@@ -1,0 +1,29 @@
+package com.yocoach.android.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+import com.yocoach.android.data.local.entity.FoodLogEntity
+
+@Dao
+interface FoodLogDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: FoodLogEntity)
+
+    @Query("DELETE FROM food_logs WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("SELECT * FROM food_logs WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC")
+    fun observeForDate(date: String): Flow<List<FoodLogEntity>>
+
+    @Query("SELECT * FROM food_logs ORDER BY loggedAtEpochMillis DESC")
+    fun observeAll(): Flow<List<FoodLogEntity>>
+
+    @Query("""
+        SELECT COALESCE(SUM(energyKcal), 0.0) FROM food_logs
+        WHERE localDate = :date
+    """)
+    fun observeEnergyKcal(date: String): Flow<Double>
+}
