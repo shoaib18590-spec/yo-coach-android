@@ -13,7 +13,7 @@ sealed interface CoachSendResult {
 
 /**
  * Coordinates local persistence and optional AI requests.
- * Consent is read afresh for every send, so a revoked permission blocks the next provider call.
+ * Consent is read afresh for every send, so revoked permissions block the next provider call.
  * The user's message is always saved locally first.
  */
 class CoachConversationService(
@@ -30,16 +30,15 @@ class CoachConversationService(
         repository.saveUserMessage(content, createdAtEpochMillis, conversationId)
 
         val consent = currentConsent()
-        if (!consent.allowsAnyContext) return CoachSendResult.ContextSharingNotApproved
+        if (!consent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
         val activeProvider = provider ?: return CoachSendResult.ProviderUnavailable
 
         val shareableContext = CoachContextPolicy.buildShareableContext(consent, localContext)
-            ?: return CoachSendResult.ContextSharingNotApproved
         val history = repository.recentContextMessages(conversationId)
         val request = CoachAiRequest(
             messages = history.map { CoachPromptMessage(it.role.lowercase(), it.content) },
             context = shareableContext,
-            userApprovedContextSharing = true,
+            userApprovedContextSharing = consent.allowsChatMessages,
             sharedCategories = consent.enabledCategories.toSet()
         )
 

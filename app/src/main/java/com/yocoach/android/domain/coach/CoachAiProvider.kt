@@ -15,21 +15,33 @@ enum class CoachContextCategory(val title: String, val description: String) {
     HYDRATION("Hydration", "Water intake summaries."),
     RECOVERY("Recovery", "Sleep, energy, soreness and readiness summaries."),
     WORK_SCHEDULE("Work schedule", "Your work pattern, including shift information."),
-    ROUTINES("Habits and routines", "Recurring patterns inferred from your app activity.")
+    ROUTINES("Habits and routines", "Recurring patterns inferred from your app activity."),
+    COACH_MESSAGES(
+        "Coach messages",
+        "The questions and notes you type in this conversation. This must be enabled separately for AI to receive your messages and reply."
+    )
 }
 
-/** An empty category set means no personal context may leave this device. */
+/**
+ * Summary categories and conversation content are separate permissions.
+ * Enabling a summary never grants permission to send free-form coach messages.
+ */
 data class CoachDataSharingConsent(
     val enabledCategories: Set<CoachContextCategory> = emptySet()
 ) {
     fun allows(category: CoachContextCategory): Boolean = category in enabledCategories
-    val allowsAnyContext: Boolean get() = enabledCategories.isNotEmpty()
+
+    val allowsChatMessages: Boolean
+        get() = allows(CoachContextCategory.COACH_MESSAGES)
+
+    val allowsAnyContext: Boolean
+        get() = enabledCategories.any { it != CoachContextCategory.COACH_MESSAGES }
 }
 
 data class CoachAiRequest(
     val messages: List<CoachPromptMessage>,
     val context: CoachUserContext,
-    /** True only when the current saved consent allows at least one context category. */
+    /** True only when coach-message sharing was explicitly approved. */
     val userApprovedContextSharing: Boolean,
     val sharedCategories: Set<CoachContextCategory> = emptySet()
 )

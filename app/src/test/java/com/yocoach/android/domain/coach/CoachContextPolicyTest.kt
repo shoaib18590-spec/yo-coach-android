@@ -8,21 +8,36 @@ import org.junit.Test
 
 class CoachContextPolicyTest {
     @Test
-    fun noContextIsSharedWhenNoCategoriesAreApproved() {
+    fun noContextOrMessagesAreSharedWhenNoCategoriesAreApproved() {
         val context = CoachUserContext(goal = "Build muscle", recoverySummary = "Ready")
-        assertNull(CoachContextPolicy.buildShareableContext(CoachDataSharingConsent(), context))
-        assertFalse(CoachContextPolicy.canSendToProvider(CoachDataSharingConsent(), true))
+        val consent = CoachDataSharingConsent()
+        val shareable = CoachContextPolicy.buildShareableContext(consent, context)
+        assertNull(shareable.goal)
+        assertNull(shareable.recoverySummary)
+        assertFalse(consent.allowsChatMessages)
+        assertFalse(CoachContextPolicy.canSendToProvider(consent, true))
     }
 
     @Test
-    fun onlyExplicitlyApprovedCategoriesAreIncludedAndBounded() {
+    fun summaryPermissionAloneNeverAllowsProviderCall() {
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.TRAINING))
+        assertTrue(consent.allowsAnyContext)
+        assertFalse(consent.allowsChatMessages)
+        assertFalse(CoachContextPolicy.canSendToProvider(consent, true))
+    }
+
+    @Test
+    fun onlyExplicitlyApprovedSummaryCategoriesAreIncludedAndBounded() {
+        val consent = CoachDataSharingConsent(setOf(
+            CoachContextCategory.TRAINING,
+            CoachContextCategory.COACH_MESSAGES
+        ))
         val context = CoachUserContext(
             goal = "Build muscle",
             trainingSummary = "x".repeat(900),
             recoverySummary = "Ready"
         )
-        val shareable = requireNotNull(CoachContextPolicy.buildShareableContext(consent, context))
+        val shareable = CoachContextPolicy.buildShareableContext(consent, context)
         assertNull(shareable.goal)
         assertEquals(800, shareable.trainingSummary?.length)
         assertNull(shareable.recoverySummary)
@@ -31,7 +46,19 @@ class CoachContextPolicyTest {
     }
 
     @Test
-    fun eachCategoryMapsOnlyToItsMatchingContextField() {
+    fun chatPermissionAloneProducesAnEmptyPersonalContext() {
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        val shareable = CoachContextPolicy.buildShareableContext(
+            consent,
+            CoachUserContext(goal = "Private", trainingSummary = "Private")
+        )
+        assertEquals(CoachUserContext(), shareable)
+        assertTrue(CoachContextPolicy.canSendToProvider(consent, true))
+        assertFalse(consent.allowsAnyContext)
+    }
+
+    @Test
+    fun eachSummaryCategoryMapsOnlyToItsMatchingContextField() {
         val context = CoachUserContext(
             goal = "Goal",
             trainingSummary = "Training",
@@ -44,9 +71,10 @@ class CoachContextPolicyTest {
         val consent = CoachDataSharingConsent(setOf(
             CoachContextCategory.GOAL,
             CoachContextCategory.NUTRITION,
-            CoachContextCategory.WORK_SCHEDULE
+            CoachContextCategory.WORK_SCHEDULE,
+            CoachContextCategory.COACH_MESSAGES
         ))
-        val shareable = requireNotNull(CoachContextPolicy.buildShareableContext(consent, context))
+        val shareable = CoachContextPolicy.buildShareableContext(consent, context)
         assertEquals("Goal", shareable.goal)
         assertEquals("Nutrition", shareable.nutritionSummary)
         assertEquals("Shifts", shareable.scheduleSummary)
