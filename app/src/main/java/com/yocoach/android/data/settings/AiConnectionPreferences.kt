@@ -75,15 +75,15 @@ object AiConnectionPreferences {
     fun saveSetup(
         context: Context,
         automaticFallback: Boolean,
-        selectedProviderIds: Set<String> = selectedProviderIds(context)
+        selectedIds: Set<String> = selectedProviderIds(context)
     ) {
         val currentOrder = providerOrder(context)
-        val ordered = currentOrder.filter { it in selectedProviderIds } +
-            selectedProviderIds.filterNot { it in currentOrder }
+        val ordered = currentOrder.filter { it in selectedIds } +
+            selectedIds.filterNot { it in currentOrder }
         preferences(context).edit()
             .putBoolean(KEY_SETUP_COMPLETED, true)
             .putBoolean(KEY_AUTOMATIC_FALLBACK, automaticFallback)
-            .putStringSet(KEY_SELECTED_PROVIDER_IDS, selectedProviderIds.toSet())
+            .putStringSet(KEY_SELECTED_PROVIDER_IDS, selectedIds.toSet())
             .putString(KEY_PROVIDER_ORDER, ordered.distinct().joinToString(","))
             .apply()
     }
