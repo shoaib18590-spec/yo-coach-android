@@ -23,8 +23,9 @@ object FoodLogValidator {
     fun validate(draft: FoodLogDraft): FoodLogValidation {
         if (draft.description.isBlank()) return FoodLogValidation.Invalid("Add a food or drink description.")
         if (draft.loggedAtEpochMillis < 0L) return FoodLogValidation.Invalid("The log time is invalid.")
-        if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(draft.localDate)) {
-            return FoodLogValidation.Invalid("The log date must use yyyy-MM-dd.")
+        val parsedDate = runCatching { java.time.LocalDate.parse(draft.localDate) }.getOrNull()
+        if (parsedDate == null) {
+            return FoodLogValidation.Invalid("The log date must be a real calendar date in yyyy-MM-dd format.")
         }
         val values = listOf(draft.energyKcal, draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams)
         if (values.any { !it.isFinite() || it < 0.0 }) {
