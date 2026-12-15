@@ -2,6 +2,7 @@ package com.yocoach.android.data.repository
 
 import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.dao.TrainingSessionDao
+import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
@@ -21,15 +22,37 @@ class WorkoutExerciseRepository(
     fun observeRecentPerformance(exerciseId: String) =
         sessionDao.observeRecentExercisePerformance(exerciseId, 2)
 
+    fun observeRecentProgrammePerformance(programmeExerciseId: String) =
+        sessionDao.observeRecentProgrammeExercisePerformance(programmeExerciseId, 2)
+
+    suspend fun addProgrammePrescription(
+        sessionId: String,
+        prescription: ProgrammeExerciseEntity
+    ): String = addExercise(
+        sessionId = sessionId,
+        exerciseId = prescription.exerciseId,
+        targetSets = prescription.targetSets,
+        minReps = prescription.minReps,
+        maxReps = prescription.maxReps,
+        restSeconds = prescription.restSeconds,
+        programmeExerciseId = prescription.id,
+        targetWeightKilograms = prescription.targetWeightKilograms
+    )
+
     suspend fun addExercise(
         sessionId: String,
         exerciseId: String,
         targetSets: Int,
         minReps: Int,
         maxReps: Int,
-        restSeconds: Int
+        restSeconds: Int,
+        programmeExerciseId: String? = null,
+        targetWeightKilograms: Double? = null
     ): String {
         require(sessionId.isNotBlank()) { "A workout session is required." }
+        require(targetWeightKilograms == null || (targetWeightKilograms.isFinite() && targetWeightKilograms > 0.0)) {
+            "The target load must be a valid value greater than zero."
+        }
         WorkoutInputRules.validatePrescription(targetSets, minReps, maxReps, restSeconds)?.let {
             throw IllegalArgumentException(it)
         }
@@ -47,7 +70,9 @@ class WorkoutExerciseRepository(
             targetSets = targetSets,
             targetMinReps = minReps,
             targetMaxReps = maxReps,
-            restSeconds = restSeconds
+            restSeconds = restSeconds,
+            programmeExerciseId = programmeExerciseId,
+            targetWeightKilograms = targetWeightKilograms
         )
         val sets = (1..targetSets).map { setNumber ->
             WorkoutSetEntity(
