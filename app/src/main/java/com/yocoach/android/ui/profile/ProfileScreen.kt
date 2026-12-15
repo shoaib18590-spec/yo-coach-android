@@ -83,7 +83,18 @@ fun ProfileScreen() {
                 OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(6); changed() }, label = { Text("Height (cm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(units, { units = it; changed() }, label = { Text("Units preference") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Text("Units preference", style = MaterialTheme.typography.titleMedium)
+                listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { units = option; changed() },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(selected = units == option, onClick = { units = option; changed() })
+                        Text(option, modifier = Modifier.padding(top = 12.dp))
+                    }
+                }
+                Text("Your records stay stored in kg and cm. The Progress screen converts entries and history to your chosen display units.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
