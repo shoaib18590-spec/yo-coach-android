@@ -23,6 +23,8 @@ data class ExerciseEntity(
     /** Optional licensed media asset identifier. */
     val maleMediaAssetId: String? = null,
     val femaleMediaAssetId: String? = null,
+    /** Shared, non-gendered demonstration asset used by the exercise detail view. */
+    val demonstrationMediaAssetId: String? = null,
     val safetyNotes: String? = null,
     /** Ordered, user-facing exercise setup and execution steps. */
     @ColumnInfo(defaultValue = "''") val instructions: String = "",
