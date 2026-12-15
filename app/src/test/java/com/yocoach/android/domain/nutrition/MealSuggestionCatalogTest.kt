@@ -9,7 +9,7 @@ class MealSuggestionCatalogTest {
     fun providesTwelveUsableMealIdeasWithPlausibleNutritionAndPreparationTimes() {
         val meals = MealSuggestionCatalog.meals
         assertEquals(30, meals.size)
-        assertEquals(12, meals.map { it.id }.distinct().size)
+        assertEquals(30, meals.map { it.id }.distinct().size)
         meals.forEach { meal ->
             assertTrue(meal.name.isNotBlank())
             assertTrue(meal.description.isNotBlank())
