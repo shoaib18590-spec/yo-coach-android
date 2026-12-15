@@ -92,6 +92,7 @@ fun NutritionScreen() {
     val scope = rememberCoroutineScope()
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
+    var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
@@ -427,27 +428,34 @@ fun NutritionScreen() {
                     error = "Nutrition values must be zero or higher."
                 } else {
                     scope.launch {
-                        val result = foodRepository.add(
-                            FoodLogDraft(
-                                description = description.trim(),
-                                loggedAtEpochMillis = System.currentTimeMillis(),
-                                localDate = today,
-                                energyKcal = kcalValue,
-                                proteinGrams = proteinValue,
-                                carbohydrateGrams = carbsValue,
-                                fatGrams = fatValue,
-                                portionDescription = portionDescription.trim().ifBlank { null },
-                                notes = foodNotes.trim().ifBlank { null },
-                                photoPath = selectedPhotoPath,
-                                source = when {
-                                    selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
-                                    selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
-                                    selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
-                                    else -> "MANUAL"
-                                },
-                            )
+                        val draft = FoodLogDraft(
+                            description = description.trim(),
+                            loggedAtEpochMillis = System.currentTimeMillis(),
+                            localDate = today,
+                            energyKcal = kcalValue,
+                            proteinGrams = proteinValue,
+                            carbohydrateGrams = carbsValue,
+                            fatGrams = fatValue,
+                            portionDescription = portionDescription.trim().ifBlank { null },
+                            notes = foodNotes.trim().ifBlank { null },
+                            photoPath = selectedPhotoPath,
+                            source = when {
+                                selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
+                                selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
+                                else -> "MANUAL"
+                            },
                         )
+                        val oldPhotoPath = entries.firstOrNull { it.id == editingFoodEntryId }?.photoPath
+                        val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
+                            ?: foodRepository.add(draft)
                         result.onSuccess {
+                            if (oldPhotoPath != null && oldPhotoPath != selectedPhotoPath &&
+                                dao.countByPhotoPath(oldPhotoPath) == 0
+                            ) {
+                                FoodPhotoStorage.delete(context, oldPhotoPath)
+                            }
+                            editingFoodEntryId = null
                             description = ""
                             portionDescription = ""
                             foodNotes = ""
@@ -470,7 +478,24 @@ fun NutritionScreen() {
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Save entry") }
+        ) { Text(if (editingFoodEntryId == null) "Save entry" else "Update entry") }
+        if (editingFoodEntryId != null) {
+            TextButton(onClick = {
+                editingFoodEntryId = null
+                description = ""
+                portionDescription = ""
+                foodNotes = ""
+                calories = ""
+                protein = ""
+                carbs = ""
+                fat = ""
+                selectedPhotoPath = null
+                selectedPhoto = null
+                selectedCatalogFood = null
+                selectedMealSuggestion = null
+                error = null
+            }) { Text("Cancel editing") }
+        }
 
         Text("Hydration", style = MaterialTheme.typography.titleLarge)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -550,8 +575,24 @@ fun NutritionScreen() {
                         Column {
                             Text("${entry.energyKcal.toInt()} kcal")
                             TextButton(onClick = {
+                                editingFoodEntryId = entry.id
+                                selectedCatalogFood = null
+                                selectedMealSuggestion = null
+                                description = entry.description
+                                portionDescription = entry.portionDescription.orEmpty()
+                                foodNotes = entry.notes.orEmpty()
+                                calories = entry.energyKcal.toString()
+                                protein = entry.proteinGrams.toString()
+                                carbs = entry.carbohydrateGrams.toString()
+                                fat = entry.fatGrams.toString()
+                                selectedPhotoPath = entry.photoPath
+                                selectedPhoto = entry.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
+                                error = null
+                            }) { Text("Edit") }
+                            TextButton(onClick = {
                                 scope.launch {
                                     dao.delete(entry.id)
+                                    if (editingFoodEntryId == entry.id) editingFoodEntryId = null
                                     entry.photoPath?.let { path ->
                                         if (dao.countByPhotoPath(path) == 0) FoodPhotoStorage.delete(context, path)
                                     }
