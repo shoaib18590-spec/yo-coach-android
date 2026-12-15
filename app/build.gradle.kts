@@ -273,6 +273,16 @@ val mealPhotoDownloads = listOf(
         "https://upload.wikimedia.org/wikipedia/commons/0/09/Beef_Steak.jpg",
         "meal_photos/beef_steak.jpg",
         "d84023565f587d3ad9ed9be3a577053903c6b7ae"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/c/c9/Stuffed_pepper.jpg",
+        "meal_photos/stuffed_pepper.jpg",
+        "72ee07de021056c8c2e0daabbd97a316150c51da"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/a/a8/2008-01-08BakedPotatoes01.jpg",
+        "meal_photos/baked_potatoes.jpg",
+        "d260186f95d8976bde9f27ea2516f74c62cc0faf"
     )
 )
 
