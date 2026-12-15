@@ -72,6 +72,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
@@ -311,22 +312,42 @@ fun NutritionScreen() {
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
-            runCatching { FoodPhotoStorage.save(context, bitmap) }
-                .onSuccess { path -> editingFoodEntrySource = null; selectedPhotoPath = path; selectedPhoto = bitmap; error = null; analyseFoodPhoto(path) }
-                .onFailure { error = "Couldn't save that photo on this device." }
-        }
-    }
-    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            runCatching { FoodPhotoStorage.importFromUri(context, uri) }
-                .onSuccess { (path, bitmap) ->
+            scope.launch {
+                try {
+                    val path = withContext(Dispatchers.IO) { FoodPhotoStorage.save(context, bitmap) }
                     editingFoodEntrySource = null
                     selectedPhotoPath = path
                     selectedPhoto = bitmap
                     error = null
                     analyseFoodPhoto(path)
+                } catch (cancelled: CancellationException) {
+                    bitmap.recycle()
+                    throw cancelled
+                } catch (_: Exception) {
+                    bitmap.recycle()
+                    error = "Couldn't save that photo on this device."
                 }
-                .onFailure { error = "Couldn't import that photo. Try another image." }
+            }
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val (path, bitmap) = withContext(Dispatchers.IO) {
+                        FoodPhotoStorage.importFromUri(context, uri)
+                    }
+                    editingFoodEntrySource = null
+                    selectedPhotoPath = path
+                    selectedPhoto = bitmap
+                    error = null
+                    analyseFoodPhoto(path)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    error = "Couldn't import that photo. Try another image."
+                }
+            }
         }
     }
 
