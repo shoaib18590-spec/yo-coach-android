@@ -655,9 +655,18 @@ fun NutritionScreen() {
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); if (selectedMealSuggestion != null) mealEstimateConfirmed = false; error = null },
             label = { Text("Portion / serving (optional)") },
-            supportingText = { Text("For example: 150 g, one bowl, or half a packet.") },
+            supportingText = {
+                Text(
+                    if (selectedCatalogFood != null) {
+                        "The gram amount above controls the nutrition calculation."
+                    } else {
+                        "For example: 150 g, one bowl, or half a packet."
+                    }
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            enabled = selectedCatalogFood == null
         )
         if (selectedMealSuggestion != null) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
