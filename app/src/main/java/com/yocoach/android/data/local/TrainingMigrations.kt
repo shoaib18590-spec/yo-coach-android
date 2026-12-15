@@ -175,3 +175,13 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_training_adjustment_proposals_createdAtEpochMillis ON training_adjustment_proposals(createdAtEpochMillis)")
     }
 }
+
+
+/** Links workout exercise snapshots to the exact programme prescription they came from. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_session_exercises ADD COLUMN programmeExerciseId TEXT")
+        db.execSQL("ALTER TABLE workout_session_exercises ADD COLUMN targetWeightKilograms REAL")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_workout_session_exercises_programmeExerciseId ON workout_session_exercises(programmeExerciseId)")
+    }
+}
