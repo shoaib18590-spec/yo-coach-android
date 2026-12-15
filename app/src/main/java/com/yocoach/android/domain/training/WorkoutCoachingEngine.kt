@@ -25,7 +25,8 @@ object WorkoutCoachingEngine {
         goalValue: String?,
         workContext: WorkContextRules.Context,
         recentSessions: List<SessionPerformanceEvidence>,
-        recoveryReadiness: RecoveryReadiness
+        recoveryReadiness: RecoveryReadiness,
+        currentPainReported: Boolean = false
     ): WorkoutCoachingBrief {
         val goal = when (goalValue?.trim()?.uppercase()?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
@@ -44,7 +45,8 @@ object WorkoutCoachingEngine {
             CoachingGoal.UNSPECIFIED -> "The primary goal is not clear. Do not invent one; ask only when it is needed to tailor a programme."
         }
         val schedule = WorkoutRecommendationContextBuilder.build(workContext)
-        val progression = TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness)
+        val progression = if (currentPainReported) LoadDecision.REVIEW_RECOVERY_OR_TECHNIQUE
+            else TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness)
         val progressionText = when (progression) {
             LoadDecision.CONSIDER_INCREASE ->
                 "Two recent successful sessions and ready recovery allow an increase to be considered. Check exercise-specific performance and technique, explain the proposed change, and obtain explicit user approval before applying anything."
