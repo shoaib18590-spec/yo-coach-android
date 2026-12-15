@@ -35,6 +35,13 @@ interface TrainingSessionDao {
     @Query("SELECT COUNT(*) FROM workout_session_exercises WHERE sessionId = :sessionId")
     suspend fun exerciseCount(sessionId: String): Int
 
+    @Query("""
+        SELECT workout_sessions.status FROM workout_sessions
+        INNER JOIN workout_session_exercises ON workout_session_exercises.sessionId = workout_sessions.id
+        WHERE workout_session_exercises.id = :sessionExerciseId LIMIT 1
+    """)
+    suspend fun getSessionStatusForExercise(sessionExerciseId: String): String?
+
     @Transaction
     suspend fun addExerciseWithSets(
         sessionId: String,
