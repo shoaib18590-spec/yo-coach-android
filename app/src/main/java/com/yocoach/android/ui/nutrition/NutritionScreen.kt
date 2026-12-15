@@ -431,6 +431,7 @@ fun NutritionScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
+                        editingFoodEntryId = null
                         editingFoodEntrySource = null
                         selectedMealSuggestion = meal
                         mealEstimateConfirmed = false
@@ -471,6 +472,7 @@ fun NutritionScreen() {
             catalogResults.take(8).forEach { food ->
                 TextButton(
                     onClick = {
+                        editingFoodEntryId = null
                         editingFoodEntrySource = null
                         selectedCatalogFood = food
                         selectedMealSuggestion = null
@@ -555,6 +557,7 @@ fun NutritionScreen() {
                 .take(6)
             previousFoods.forEach { previous ->
                 TextButton(onClick = {
+                    editingFoodEntryId = null
                     selectedCatalogFood = null
                     selectedMealSuggestion = null
                     description = previous.description
@@ -620,6 +623,7 @@ fun NutritionScreen() {
                 foodPredictions.forEach { prediction ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(onClick = {
+                            editingFoodEntryId = null
                             editingFoodEntrySource = null
                             confirmedPhotoLabel = prediction.label
                             description = prediction.label
@@ -639,6 +643,7 @@ fun NutritionScreen() {
                         val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
                         if (mealMatch != null) {
                             TextButton(onClick = {
+                                editingFoodEntryId = null
                                 editingFoodEntrySource = null
                                 confirmedPhotoLabel = prediction.label
                                 selectedMealSuggestion = mealMatch
@@ -800,10 +805,11 @@ fun NutritionScreen() {
                     error = "Nutrition values must be zero or higher."
                 } else {
                     scope.launch {
+                        val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
                         val draft = FoodLogDraft(
                             description = description.trim(),
-                            loggedAtEpochMillis = System.currentTimeMillis(),
-                            localDate = today,
+                            loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
+                            localDate = existingEntry?.localDate ?: today,
                             energyKcal = kcalValue,
                             proteinGrams = proteinValue,
                             carbohydrateGrams = carbsValue,
@@ -820,7 +826,7 @@ fun NutritionScreen() {
                                 else -> "MANUAL"
                             },
                         )
-                        val oldPhotoPath = entries.firstOrNull { it.id == editingFoodEntryId }?.photoPath
+                        val oldPhotoPath = existingEntry?.photoPath
                         val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
                             ?: foodRepository.add(draft)
                         result.onSuccess {
