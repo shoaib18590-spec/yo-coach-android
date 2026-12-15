@@ -90,7 +90,7 @@ object FoodPhotoStorage {
 
     private fun sampleSizeFor(width: Int, height: Int, maxDimension: Int): Int {
         var sample = 1
-        while (width / (sample * 2) >= maxDimension && height / (sample * 2) >= maxDimension) {
+        while (maxOf(width / (sample * 2), height / (sample * 2)) >= maxDimension) {
             sample *= 2
         }
         return sample
