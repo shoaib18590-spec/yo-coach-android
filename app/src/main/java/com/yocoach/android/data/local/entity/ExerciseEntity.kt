@@ -1,6 +1,7 @@
 package com.yocoach.android.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -24,7 +25,7 @@ data class ExerciseEntity(
     val femaleMediaAssetId: String? = null,
     val safetyNotes: String? = null,
     /** Ordered, user-facing exercise setup and execution steps. */
-    val instructions: String = "",
+    @ColumnInfo(defaultValue = "''") val instructions: String = "",
     /** Optional technique reminders and common form corrections. */
     val formTips: String? = null,
     val isPublished: Boolean = false
