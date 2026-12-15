@@ -20,12 +20,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
 fun LoadAdjustmentApprovalCard(repository: TrainingAdjustmentProposalRepository) {
+    val context = LocalContext.current
     val pending by repository.observePending().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<String?>(null) }
@@ -49,9 +52,17 @@ fun LoadAdjustmentApprovalCard(repository: TrainingAdjustmentProposalRepository)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(proposal.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
                         val oldLoad = proposal.currentWeightKilograms?.let {
-                            String.format(Locale.UK, "%.2f kg", it)
+                            String.format(
+                                Locale.UK, "%.2f %s",
+                                ProfilePreferences.displayWeight(context, it),
+                                ProfilePreferences.weightLabel(context)
+                            )
                         } ?: "No saved target load"
-                        val newLoad = String.format(Locale.UK, "%.2f kg", proposal.proposedWeightKilograms)
+                        val newLoad = String.format(
+                            Locale.UK, "%.2f %s",
+                            ProfilePreferences.displayWeight(context, proposal.proposedWeightKilograms),
+                            ProfilePreferences.weightLabel(context)
+                        )
                         Text("$oldLoad  →  $newLoad", style = MaterialTheme.typography.bodyLarge)
                         Text(proposal.reason, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)

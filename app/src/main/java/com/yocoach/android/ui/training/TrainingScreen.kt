@@ -700,6 +700,7 @@ private fun WorkoutHistoryExercise(
     exercise: WorkoutSessionExerciseEntity,
     repository: WorkoutExerciseRepository
 ) {
+    val context = LocalContext.current
     val sets by repository.observeSets(exercise.id).collectAsState(initial = emptyList())
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
@@ -710,7 +711,9 @@ private fun WorkoutHistoryExercise(
             sets.forEach { set ->
                 val result = if (set.isCompleted) {
                     "${set.completedReps ?: 0} reps" +
-                        (set.weightKilograms?.let { " × ${"%.1f".format(it)} kg" } ?: "")
+                        (set.weightKilograms?.let {
+                            " × ${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                        } ?: "")
                 } else {
                     "Not completed"
                 }
@@ -766,6 +769,7 @@ private fun WorkoutExerciseCard(
     currentSleepHours: Double?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
+    val context = LocalContext.current
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
     val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
@@ -820,7 +824,10 @@ private fun WorkoutExerciseCard(
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             item.targetWeightKilograms?.let { load ->
-                Text("Programme working load: ${load} kg", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Programme working load: ${"%.1f".format(ProfilePreferences.displayWeight(context, load))} ${ProfilePreferences.weightLabel(context)}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (item.programmeExerciseId != null) {
                 Text(
@@ -842,16 +849,20 @@ private fun WorkoutExerciseCard(
                     OutlinedTextField(
                         value = proposedLoad,
                         onValueChange = { proposedLoad = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8); proposalError = null },
-                        label = { Text("Proposed new load (kg)") },
+                        label = { Text("Proposed new load (${ProfilePreferences.weightLabel(context)})") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     proposalError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Button(onClick = {
-                        val value = proposedLoad.toDoubleOrNull()
+                        val displayedValue = proposedLoad.toDoubleOrNull()
+                        val value = displayedValue?.takeIf { it.isFinite() }?.let {
+                            ProfilePreferences.storeWeight(context, it)
+                        }
+                        val currentDisplayedLoad = ProfilePreferences.displayWeight(context, item.targetWeightKilograms)
                         if (value == null || !value.isFinite() || value <= item.targetWeightKilograms) {
-                            proposalError = "Enter a valid load greater than ${item.targetWeightKilograms} kg."
+                            proposalError = "Enter a valid load greater than ${"%.1f".format(currentDisplayedLoad)} ${ProfilePreferences.weightLabel(context)}."
                         } else {
                             scope.launch {
                                 runCatching {
@@ -955,11 +966,17 @@ private fun WorkoutSetEditor(
     repository: WorkoutExerciseRepository,
     targetWeightKilograms: Double?
 ) {
+    val context = LocalContext.current
+    val imperialUnits = ProfilePreferences.usesImperial(context)
     var reps by remember(set.id) {
         mutableStateOf((set.completedReps ?: set.targetReps).toString())
     }
-    var weight by remember(set.id) {
-        mutableStateOf(set.weightKilograms?.toString() ?: targetWeightKilograms?.toString() ?: "")
+    var weight by remember(set.id, imperialUnits) {
+        mutableStateOf(
+            (set.weightKilograms ?: targetWeightKilograms)?.let {
+                "%.2f".format(ProfilePreferences.displayWeight(context, it))
+            } ?: ""
+        )
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -979,7 +996,7 @@ private fun WorkoutSetEditor(
             OutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
-                label = { Text("Weight kg") },
+                label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -988,10 +1005,13 @@ private fun WorkoutSetEditor(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
             val repsValue = reps.toIntOrNull()
-            val weightValue = if (weight.isBlank()) null else weight.toDoubleOrNull()
+            val displayedWeight = if (weight.isBlank()) null else weight.toDoubleOrNull()
+            val weightValue = displayedWeight?.takeIf { it.isFinite() }?.let {
+                ProfilePreferences.storeWeight(context, it)
+            }
             if (repsValue == null) {
                 error = "Enter the reps completed."
-            } else if (weight.isNotBlank() && weightValue == null) {
+            } else if (weight.isNotBlank() && (displayedWeight == null || weightValue == null)) {
                 error = "Check the weight value."
             } else {
                 scope.launch {
