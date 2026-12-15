@@ -1,0 +1,44 @@
+package com.yocoach.android.domain.nutrition
+
+import com.yocoach.android.data.local.entity.FoodCatalogEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class FoodNutritionCalculatorTest {
+    private val banana = FoodCatalogEntity(
+        id = "banana",
+        name = "Banana",
+        category = "fruit",
+        sourceDescription = "Bananas, raw",
+        fdcId = 173944,
+        energyKcalPer100g = 89.0,
+        proteinGramsPer100g = 1.09,
+        carbohydrateGramsPer100g = 22.84,
+        fatGramsPer100g = 0.33,
+        defaultPortionLabel = "1 medium",
+        defaultPortionGrams = 118.0
+    )
+
+    @Test
+    fun scalesAllMacrosFromPerHundredGramReference() {
+        val result = FoodNutritionCalculator.scale(banana, 150.0)
+        assertEquals(133.5, result.energyKcal, 0.001)
+        assertEquals(1.635, result.proteinGrams, 0.001)
+        assertEquals(34.26, result.carbohydrateGrams, 0.001)
+        assertEquals(0.495, result.fatGrams, 0.001)
+    }
+
+    @Test
+    fun rejectsInvalidPortions() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodNutritionCalculator.scale(banana, 0.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodNutritionCalculator.scale(banana, Double.NaN)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoodNutritionCalculator.scale(banana, 5001.0)
+        }
+    }
+}
