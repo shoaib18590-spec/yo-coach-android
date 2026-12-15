@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 @Composable
