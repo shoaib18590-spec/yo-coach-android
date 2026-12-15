@@ -41,6 +41,16 @@ class WorkoutCoachingEngineTest {
         assertFalse(brief.requiresUserApproval)
     }
 
+
+    @Test fun currentPainReportBlocksProgressionEvenWithoutRecentHistory() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            "Muscle building", notWorking, emptyList(), RecoveryReadiness.READY,
+            currentPainReported = true
+        )
+        assertEquals(LoadDecision.REVIEW_RECOVERY_OR_TECHNIQUE, brief.progressionDecision)
+        assertFalse(brief.requiresUserApproval)
+    }
+
     @Test fun unknownGoalIsNotInvented() {
         val brief = WorkoutCoachingEngine.buildBrief("Something else", notWorking, emptyList(), RecoveryReadiness.UNKNOWN)
         assertEquals(CoachingGoal.UNSPECIFIED, brief.goal)
