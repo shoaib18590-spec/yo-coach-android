@@ -65,4 +65,25 @@ interface TrainingSessionDao {
 
     @Query("SELECT COUNT(*) FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId AND isCompleted = 1")
     suspend fun completedSetCount(sessionExerciseId: String): Int
+
+    /** Most recent completed performances for one exercise, never mixed with other exercises. */
+    @Query("""
+        SELECT wse.exerciseId AS exerciseId,
+               ws.id AS sessionId,
+               wse.targetSets AS plannedSets,
+               SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END) AS completedSets,
+               CASE WHEN SUM(CASE WHEN wset.isCompleted = 1 AND wset.completedReps >= wse.targetMinReps THEN 1 ELSE 0 END) = wse.targetSets
+                    THEN 1 ELSE 0 END AS repTargetsMet
+        FROM workout_session_exercises AS wse
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE wse.exerciseId = :exerciseId AND ws.status = 'COMPLETED'
+        GROUP BY wse.id
+        ORDER BY ws.completedAtEpochMillis DESC
+        LIMIT :limit
+    """)
+    suspend fun recentExercisePerformance(
+        exerciseId: String,
+        limit: Int = 2
+    ): List<ExerciseSessionPerformanceRow>
 }
