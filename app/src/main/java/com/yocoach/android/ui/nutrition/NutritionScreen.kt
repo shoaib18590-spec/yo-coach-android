@@ -392,7 +392,14 @@ fun NutritionScreen() {
                         }
                         Column {
                             Text("${entry.energyKcal.toInt()} kcal")
-                            TextButton(onClick = { scope.launch { dao.delete(entry.id) } }) { Text("Delete") }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    dao.delete(entry.id)
+                                    entry.photoPath?.let { path ->
+                                        if (dao.countByPhotoPath(path) == 0) FoodPhotoStorage.delete(context, path)
+                                    }
+                                }
+                            }) { Text("Delete") }
                         }
                     }
                 }
