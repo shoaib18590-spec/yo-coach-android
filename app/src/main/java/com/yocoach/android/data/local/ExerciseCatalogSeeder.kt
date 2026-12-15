@@ -63,7 +63,26 @@ object ExerciseCatalogSeeder {
         exercise("core_bird_dog","Bird Dog","CORE","BODYWEIGHT","TRUNK_STABILITY","Reach opposite arm and leg while keeping the pelvis steady."),
         exercise("cardio_treadmill_walk","Treadmill Walk","CARDIO","TREADMILL","CARDIO","Walk at a pace that allows controlled breathing."),
         exercise("cardio_stationary_bike","Stationary Bike","CARDIO","BIKE","CARDIO","Pedal smoothly and adjust resistance to your fitness level."),
-        exercise("cardio_elliptical","Elliptical Trainer","CARDIO","ELLIPTICAL","CARDIO","Use a steady stride and a comfortable resistance.")
+        exercise("cardio_elliptical","Elliptical Trainer","CARDIO","ELLIPTICAL","CARDIO","Use a steady stride and a comfortable resistance."),
+        exercise("chest_incline_machine","Incline Machine Chest Press","CHEST","MACHINE","INCLINE_PUSH","Press forward and slightly upward while keeping the shoulder blades supported."),
+        exercise("chest_cable_low_high","Low-to-High Cable Fly","CHEST","CABLE","HORIZONTAL_ADDUCTION","Bring the handles upward and together in a smooth arc without shrugging."),
+        exercise("back_straight_arm_pulldown","Straight-Arm Cable Pulldown","BACK","CABLE","SHOULDER_EXTENSION","Sweep the bar toward the thighs while keeping a soft bend in the elbows."),
+        exercise("back_back_extension","Back Extension","BACK","MACHINE","TRUNK_EXTENSION","Raise the torso until it is aligned with the legs; avoid overextending."),
+        exercise("shoulder_cable_rear_delt","Cable Rear-Delt Fly","SHOULDERS","CABLE","HORIZONTAL_ABDUCTION","Move the arms apart with light resistance and controlled shoulder motion."),
+        exercise("shoulder_y_raise","Incline Bench Y-Raise","SHOULDERS","DUMBBELL","SCAPULAR upward_rotation","Raise light dumbbells into a Y shape without shrugging excessively."),
+        exercise("arms_incline_curl","Incline Dumbbell Curl","ARMS","DUMBBELL","ELBOW_FLEXION","Keep the upper arms still and curl through a comfortable range.","INTERMEDIATE"),
+        exercise("arms_rope_overhead_extension","Rope Overhead Triceps Extension","ARMS","CABLE","ELBOW_EXTENSION","Extend the elbows smoothly while keeping the upper arms steady."),
+        exercise("legs_hip_abduction","Hip Abduction Machine","GLUTES","MACHINE","HIP_ABDUCTION","Move the knees outward with control and avoid bouncing."),
+        exercise("legs_hip_adduction","Hip Adduction Machine","LEGS","MACHINE","HIP_ADDUCTION","Bring the legs together smoothly without forcing the range."),
+        exercise("legs_glute_kickback","Cable Glute Kickback","GLUTES","CABLE","HIP_EXTENSION","Extend the hip without arching the lower back or rotating the pelvis."),
+        exercise("legs_step_up","Dumbbell Step-Up","LEGS","DUMBBELL","SINGLE_LEG_SQUAT","Step onto a stable platform and drive through the working foot.","INTERMEDIATE"),
+        exercise("legs_reverse_lunge","Reverse Lunge","LEGS","BODYWEIGHT","SINGLE_LEG_SQUAT","Step back and lower under control, using a comfortable stride.","INTERMEDIATE"),
+        exercise("legs_tibialis_raise","Tibialis Raise","LEGS","BODYWEIGHT","ANKLE_DORSIFLEXION","Lift the toes toward the shins while keeping the heels grounded."),
+        exercise("legs_trap_bar_deadlift","Trap-Bar Deadlift","LEGS","BARBELL","HIP_HINGE","Brace, push through the floor and stand tall without leaning back.","INTERMEDIATE"),
+        exercise("core_hanging_knee_raise","Hanging Knee Raise","CORE","BODYWEIGHT","TRUNK_FLEXION","Raise the knees without swinging and lower them with control.","INTERMEDIATE"),
+        exercise("core_cable_woodchop","Cable Wood Chop","CORE","CABLE","ROTATION","Rotate through the upper torso in a controlled range while keeping hips stable."),
+        exercise("core_suitcase_carry","Suitcase Carry","CORE","DUMBBELL","LATERAL_STABILITY","Walk tall with one weight at your side, resisting leaning."),
+        exercise("cardio_incline_walk","Incline Treadmill Walk","CARDIO","TREADMILL","CARDIO","Choose an incline and pace that allow steady, controlled breathing.")
     )
 
     suspend fun seedIfEmpty(dao: ExerciseCatalogDao) {
