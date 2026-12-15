@@ -307,7 +307,7 @@ private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit)
                 Button(
                     onClick = {
                         AiConnectionPreferences.setProviderEnabled(context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, false)
-                        revision++
+                        onProviderOrderChanged()
                     }
                 ) { Text("Remove from AI priority list") }
             }
