@@ -26,7 +26,9 @@ object WorkoutCoachingEngine {
         workContext: WorkContextRules.Context,
         recentSessions: List<SessionPerformanceEvidence>,
         recoveryReadiness: RecoveryReadiness,
-        currentPainReported: Boolean = false
+        currentPainReported: Boolean = false,
+        currentEnergyLevel: Int? = null,
+        currentSorenessLevel: Int? = null
     ): WorkoutCoachingBrief {
         val goal = when (goalValue?.trim()?.uppercase()?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
@@ -45,15 +47,26 @@ object WorkoutCoachingEngine {
             CoachingGoal.UNSPECIFIED -> "The primary goal is not clear. Do not invent one; ask only when it is needed to tailor a programme."
         }
         val schedule = WorkoutRecommendationContextBuilder.build(workContext)
-        val progression = if (currentPainReported) LoadDecision.REVIEW_RECOVERY_OR_TECHNIQUE
-            else TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness)
-        val progressionText = when (progression) {
+        val recoveryConcern = currentEnergyLevel?.let { it <= 2 } == true ||
+            currentSorenessLevel?.let { it >= 4 } == true
+        val progression = when {
+            currentPainReported -> LoadDecision.REVIEW_RECOVERY_OR_TECHNIQUE
+            recoveryConcern -> LoadDecision.HOLD
+            else -> TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness)
+        }
+        val progressionText = when {
+            currentPainReported ->
+                "Do not recommend a load increase while pain is reported. Review the affected area, recovery or technique first. Pain should prompt appropriate caution and, where needed, qualified clinical advice."
+            recoveryConcern ->
+                "The check-in reports low energy or high soreness. Hold load progression today and consider how the user feels before suggesting a demanding session. Do not diagnose, assume injury, or change the programme without explicit approval."
+            else -> when (progression) {
             LoadDecision.CONSIDER_INCREASE ->
                 "Two recent successful sessions and ready recovery allow an increase to be considered. Check exercise-specific performance and technique, explain the proposed change, and obtain explicit user approval before applying anything."
             LoadDecision.REVIEW_RECOVERY_OR_TECHNIQUE ->
                 "Do not recommend a load increase. Review reported pain, recovery or technique first. Pain should prompt appropriate caution and, where needed, qualified clinical advice."
             LoadDecision.HOLD ->
                 "Hold current prescribed loads for now. More successful performance evidence and confirmed readiness are needed before considering progression."
+            }
         }
         val recommendation = listOf(
             goalGuidance,
