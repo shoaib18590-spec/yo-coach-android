@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -76,8 +75,8 @@ fun ProgressScreen() {
         Text("Your history, measured over time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(it.weightKilograms)} kg" } ?: "Not logged")
-            SummaryCard("Workouts completed", completedSessions.toString())
+            SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(it.weightKilograms)} kg" } ?: "Not logged", Modifier.weight(1f))
+            SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
         }
         if (weightChange != null) {
             Text(
