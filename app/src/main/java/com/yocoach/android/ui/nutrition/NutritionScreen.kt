@@ -59,10 +59,10 @@ fun NutritionScreen() {
     }
     val nutritionTargets = remember(context) {
         NutritionTargets(
-            energyKcal = ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull(),
-            proteinGrams = ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull(),
-            carbohydrateGrams = ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull(),
-            fatGrams = ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()
+            energyKcal = ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            proteinGrams = ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            carbohydrateGrams = ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            fatGrams = ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
         )
     }
     val dailyProgress = remember(entries, nutritionTargets) {
