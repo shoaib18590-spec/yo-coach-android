@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -37,9 +39,13 @@ import java.util.UUID
 @Composable
 fun NutritionScreen() {
     val context = LocalContext.current
-    val dao = remember { DatabaseProvider.get(context).foodLogDao() }
+    val database = remember { DatabaseProvider.get(context) }
+    val dao = remember { database.foodLogDao() }
+    val hydrationDao = remember { database.hydrationEntryDao() }
     val today = remember { LocalDate.now().toString() }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
+    val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
+    val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
 
     var description by remember { mutableStateOf("") }
@@ -47,6 +53,9 @@ fun NutritionScreen() {
     var protein by remember { mutableStateOf("") }
     var carbs by remember { mutableStateOf("") }
     var fat by remember { mutableStateOf("") }
+    var drinkVolume by remember { mutableStateOf("250") }
+    var drinkType by remember { mutableStateOf("WATER") }
+    var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val totalCalories = entries.sumOf { it.energyKcal }
@@ -117,6 +126,59 @@ fun NutritionScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Save entry") }
 
+        Text("Hydration", style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = drinkVolume,
+                    onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
+                    label = { Text("Drink volume (ml)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("WATER", "MILK", "JUICE", "OTHER").forEach { type ->
+                        FilterChip(
+                            selected = drinkType == type,
+                            onClick = { drinkType = type },
+                            label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) }
+                        )
+                    }
+                }
+                hydrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(onClick = {
+                    val volume = drinkVolume.toIntOrNull()
+                    if (volume == null || volume !in 1..5000) {
+                        hydrationError = "Enter a drink volume between 1 and 5,000 ml."
+                    } else {
+                        scope.launch {
+                            hydrationDao.upsert(
+                                HydrationEntryEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    loggedAtEpochMillis = System.currentTimeMillis(),
+                                    localDate = today,
+                                    volumeMillilitres = volume,
+                                    drinkType = drinkType
+                                )
+                            )
+                            hydrationError = null
+                            drinkVolume = "250"
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Log drink") }
+            }
+        }
+        if (hydrationEntries.isNotEmpty()) {
+            hydrationEntries.asReversed().forEach { drink ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${drink.volumeMillilitres} ml · ${drink.drinkType.lowercase().replaceFirstChar { it.uppercase() }}")
+                    TextButton(onClick = { scope.launch { hydrationDao.delete(drink.id) } }) { Text("Delete") }
+                }
+            }
+        }
+
         Text("Today's entries", style = MaterialTheme.typography.titleLarge)
         if (entries.isEmpty()) {
             Text("Nothing logged yet. Your entries will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -129,7 +191,10 @@ fun NutritionScreen() {
                             Text("${entry.proteinGrams.toInt()} g protein · ${entry.carbohydrateGrams.toInt()} g carbs · ${entry.fatGrams.toInt()} g fat",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text("${entry.energyKcal.toInt()} kcal")
+                        Column {
+                            Text("${entry.energyKcal.toInt()} kcal")
+                            TextButton(onClick = { scope.launch { dao.delete(entry.id) } }) { Text("Delete") }
+                        }
                     }
                 }
             }
