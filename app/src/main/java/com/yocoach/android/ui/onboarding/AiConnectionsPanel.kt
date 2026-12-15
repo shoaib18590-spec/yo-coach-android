@@ -35,7 +35,7 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.Feature
-import com.google.mlkit.genai.prompt.ExperimentalGenAiApi
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 
