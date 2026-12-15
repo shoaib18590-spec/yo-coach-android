@@ -224,6 +224,7 @@ fun NutritionScreen() {
     var drinkType by remember { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var catalogError by remember { mutableStateOf<String?>(null) }
 
     fun clearFoodForm() {
         editingFoodEntryId = null
@@ -252,7 +253,14 @@ fun NutritionScreen() {
     }
 
     LaunchedEffect(foodCatalogDao) {
-        withContext(Dispatchers.IO) { FoodCatalogSeeder.seed(context, foodCatalogDao) }
+        try {
+            withContext(Dispatchers.IO) { FoodCatalogSeeder.seed(context, foodCatalogDao) }
+            catalogError = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            catalogError = "The offline food catalogue couldn't load. You can still enter food and nutrition manually."
+        }
     }
 
     // Recover from process death by removing old files that no diary entry references.
@@ -513,6 +521,7 @@ fun NutritionScreen() {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Text("Search food database", style = MaterialTheme.typography.titleMedium)
+        catalogError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         OutlinedTextField(
             value = catalogSearch,
             onValueChange = { catalogSearch = it },
