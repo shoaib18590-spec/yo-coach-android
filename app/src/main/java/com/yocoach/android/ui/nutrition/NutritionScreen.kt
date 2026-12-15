@@ -70,6 +70,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,19 +87,24 @@ private fun foodLogSourceLabel(source: String): String = when (source) {
     else -> "Manually entered nutrition values"
 }
 
+private object MealSuggestionPhotoCache {
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
+    }
+
+    fun load(context: android.content.Context, assetName: String): Bitmap? = synchronized(cache) {
+        cache.get(assetName) ?: runCatching {
+            val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+            context.assets.open(assetName).use { BitmapFactory.decodeStream(it, null, options) }
+        }.getOrNull()?.also { cache.put(assetName, it) }
+    }
+}
+
 @Composable
 private fun MealSuggestionPhoto(assetName: String, mealName: String) {
     val context = LocalContext.current
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = assetName) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open(assetName).use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
-        }
-    }
-    DisposableEffect(bitmap) {
-        val bitmapToRelease = bitmap
-        onDispose { bitmapToRelease?.recycle() }
+        value = withContext(Dispatchers.IO) { MealSuggestionPhotoCache.load(context, assetName) }
     }
     bitmap?.let {
         Image(
