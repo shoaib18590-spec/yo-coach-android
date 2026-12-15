@@ -1,14 +1,13 @@
 package com.yocoach.android.domain.coach
 
 /**
- * Provider boundary for a future secure backend integration.
+ * Provider boundary shared by on-device inference and user-authorised developer APIs.
  *
- * Implementations must use an authenticated HTTPS backend, never a direct model-provider
- * endpoint with credentials embedded in the APK. [CoachAiRequest.messages] already contains
- * the complete safety-first system prompt and bounded conversation history. Implementations
- * must not append unfiltered local context or bypass the category allow-list.
- *
- * The app remains fully usable with no provider configured.
+ * Implementations receive the complete safety-first system prompt and bounded conversation
+ * history. They must not append unfiltered local context or bypass the category allow-list.
+ * Cloud adapters may use only user-supplied credentials stored securely on-device or a future
+ * authenticated backend with explicit user consent. Shared secrets must never be embedded in
+ * the APK. The app remains fully usable with no provider configured.
  */
 interface CoachAiProvider {
     suspend fun reply(request: CoachAiRequest): CoachAiReply
