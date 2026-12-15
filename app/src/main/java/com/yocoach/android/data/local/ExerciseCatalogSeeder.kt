@@ -7,10 +7,12 @@ import com.yocoach.android.data.local.entity.ExerciseEntity
 object ExerciseCatalogSeeder {
     private fun exercise(
         id: String, name: String, muscle: String, equipment: String,
-        pattern: String, description: String, difficulty: String = "BEGINNER"
+        pattern: String, description: String, difficulty: String = "BEGINNER",
+        secondaryMusclesJson: String = "[]"
     ) = ExerciseEntity(
         id = id, name = name, description = description,
-        primaryMuscleGroup = muscle, equipment = equipment,
+        primaryMuscleGroup = muscle, secondaryMuscleGroupsJson = secondaryMusclesJson,
+        equipment = equipment,
         movementPattern = pattern, difficulty = difficulty,
         safetyNotes = "Use a controlled range of motion. Stop if you feel sharp pain.",
         isPublished = true
