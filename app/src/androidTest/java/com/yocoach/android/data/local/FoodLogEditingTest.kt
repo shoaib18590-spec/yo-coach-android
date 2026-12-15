@@ -49,6 +49,7 @@ class FoodLogEditingTest {
             assertEquals(47.0, entries.single().proteinGrams, 0.001)
             assertEquals("Smaller wrap, 280 g", entries.single().portionDescription)
             assertEquals("Adjusted to actual serving.", entries.single().notes)
+            assertEquals("MEAL_SUGGESTION_ESTIMATE", entries.single().source)
 
             val invalid = repository.update(id, corrected.copy(energyKcal = Double.NaN))
             assertTrue(invalid.isFailure)
