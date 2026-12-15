@@ -28,6 +28,18 @@ class CoachContextSummaryFormatterTest {
     }
 
     @Test
+    fun includesOnlyBoundedRecoveryTrendContextWhenSupplied() {
+        val context = CoachContextSummaryFormatter.format(CoachContextFacts(
+            recoveryDate = "2026-12-15",
+            recoveryReadiness = "NOT_READY",
+            energyLevel = 2,
+            recoveryTrendSummary = "Low energy was self-reported on 3 of 5 logged days."
+        ))
+        assertTrue(context.recoverySummary!!.contains("Readiness: not_ready"))
+        assertTrue(context.recoverySummary!!.contains("3 of 5 logged days"))
+    }
+
+    @Test
     fun doesNotInventWorkScheduleWhenProfileIsUnsetOrNotWorking() {
         assertNull(CoachContextSummaryFormatter.format(
             CoachContextFacts(workSituation = "Not set", shiftPattern = "ignored")
