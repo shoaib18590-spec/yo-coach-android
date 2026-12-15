@@ -82,8 +82,8 @@ interface TrainingSessionDao {
         ORDER BY ws.completedAtEpochMillis DESC
         LIMIT :limit
     """)
-    suspend fun recentExercisePerformance(
+    fun observeRecentExercisePerformance(
         exerciseId: String,
         limit: Int = 2
-    ): List<ExerciseSessionPerformanceRow>
+    ): Flow<List<ExerciseSessionPerformanceRow>>
 }
