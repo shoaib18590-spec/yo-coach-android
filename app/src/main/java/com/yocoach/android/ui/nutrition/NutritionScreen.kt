@@ -509,7 +509,13 @@ fun NutritionScreen() {
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
                     selectedPhotoPath = previous.photoPath
-                    selectedPhoto = previous.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
+                    selectedPhoto = null
+                    previous.photoPath?.let { path ->
+                        scope.launch {
+                            val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path) }
+                            if (selectedPhotoPath == path) selectedPhoto = preview else preview?.recycle()
+                        }
+                    }
                     foodPredictions = emptyList()
                     recognizingPhoto = false
                     recognitionMessage = null
@@ -817,7 +823,13 @@ fun NutritionScreen() {
                                 carbs = entry.carbohydrateGrams.toString()
                                 fat = entry.fatGrams.toString()
                                 selectedPhotoPath = entry.photoPath
-                                selectedPhoto = entry.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
+                                selectedPhoto = null
+                                entry.photoPath?.let { path ->
+                                    scope.launch {
+                                        val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path) }
+                                        if (selectedPhotoPath == path) selectedPhoto = preview else preview?.recycle()
+                                    }
+                                }
                                 foodPredictions = emptyList()
                                 recognizingPhoto = false
                                 recognitionMessage = null
