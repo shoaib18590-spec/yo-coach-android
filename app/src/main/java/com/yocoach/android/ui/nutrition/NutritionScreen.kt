@@ -68,6 +68,7 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -858,6 +859,8 @@ fun NutritionScreen() {
                 val fatValue = fat.toDoubleOrNull()
                 if (description.isBlank()) {
                     error = "Add a food or drink description."
+                } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
+                    error = "The selected photo is no longer available. Remove it or choose another photo."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
                 } else if (selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
