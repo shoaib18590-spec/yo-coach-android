@@ -16,7 +16,7 @@ The exercise catalogue stores muscle group, secondary muscle groups, equipment, 
 
 ## Workout sessions
 
-Every workout session has its own stable ID and optional originating programme ID/name snapshot. Sessions are not unique by date or programme, so multiple sessions in one day remain separate. Session exercise records preserve an exercise-name snapshot; set records store targets, completed reps, weight, completion time and optional perceived effort.
+Every workout session has its own stable ID and optional originating programme ID/name snapshot. Sessions are not unique by date or programme, so multiple sessions in one day remain separate. Session exercise records preserve an exercise-name snapshot and, for programme workouts, the exact originating programme-exercise ID and working-load snapshot. Set records store targets, completed reps, weight, completion time and optional perceived effort. Progression evidence is queried against that exact programme-exercise ID, so standalone workouts or another programme using the same exercise cannot be mixed into its evidence.
 
 An IN_PROGRESS session is persisted locally and can be reloaded after the app is backgrounded or the phone is locked. A completed or cancelled session cannot be resumed or rewritten through the domain transition rules.
 
