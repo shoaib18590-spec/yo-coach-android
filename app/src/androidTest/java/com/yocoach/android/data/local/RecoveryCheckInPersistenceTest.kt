@@ -1,0 +1,77 @@
+package com.yocoach.android.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yocoach.android.data.repository.RecoveryCheckInRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RecoveryCheckInPersistenceTest {
+    @Test
+    fun checkInPersistsEnergySorenessPainAndSleepLocally() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
+            repository.save(
+                localDate = "2026-12-15",
+                loggedAtEpochMillis = 1_000L,
+                readiness = "READY",
+                energyLevel = 4,
+                sorenessLevel = 2,
+                painReported = true,
+                painNotes = "Mild shoulder tightness",
+                sleepHours = 6.5
+            )
+            val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
+            assertEquals("READY", saved.readiness)
+            assertEquals(4, saved.energyLevel)
+            assertEquals(2, saved.sorenessLevel)
+            assertTrue(saved.painReported)
+            assertEquals("Mild shoulder tightness", saved.painNotes)
+            assertEquals(6.5, saved.sleepHours!!, 0.001)
+            assertEquals(saved.id, repository.observeLatest().first()?.id)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun optionalRecoveryFieldsMayRemainBlankAndInvalidValuesAreRejected() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
+            repository.save("2026-12-15", 1_000L, "UNKNOWN", null, null, false, null, null)
+            val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
+            assertEquals(null, saved.energyLevel)
+            assertEquals(null, saved.sorenessLevel)
+            assertFalse(saved.painReported)
+            assertEquals(null, saved.sleepHours)
+
+            val invalidEnergy = runCatching {
+                repository.save("2026-12-16", 2_000L, "READY", 6, null, false, null, null)
+            }
+            assertTrue(invalidEnergy.isFailure)
+            val invalidSoreness = runCatching {
+                repository.save("2026-12-16", 2_000L, "READY", null, 0, false, null, null)
+            }
+            assertTrue(invalidSoreness.isFailure)
+            assertEquals(null, database.recoveryCheckInDao().forDate("2026-12-16"))
+        } finally {
+            database.close()
+        }
+    }
+}
