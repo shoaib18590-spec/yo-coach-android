@@ -1,6 +1,5 @@
 package com.yocoach.android.ui.profile
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,33 +24,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-
-private class ProfileSettings(context: Context) {
-    private val prefs = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
-    fun read(key: String, fallback: String = "") = prefs.getString(key, fallback) ?: fallback
-    fun readFlag(key: String, fallback: Boolean = true) = prefs.getBoolean(key, fallback)
-    fun save(values: Map<String, String>, flags: Map<String, Boolean>) {
-        prefs.edit().apply {
-            values.forEach { (key, value) -> putString(key, value) }
-            flags.forEach { (key, value) -> putBoolean(key, value) }
-        }.apply()
-    }
-}
+import com.yocoach.android.data.settings.ProfilePreferences
 
 @Composable
 fun ProfileScreen() {
-    val context = LocalContext.current
-    val store = remember { ProfileSettings(context.applicationContext) }
-    var height by remember { mutableStateOf(store.read("height")) }
-    var age by remember { mutableStateOf(store.read("age")) }
-    var sex by remember { mutableStateOf(store.read("sex", "Not set")) }
-    var goal by remember { mutableStateOf(store.read("goal", "General fitness")) }
-    var shift by remember { mutableStateOf(store.read("shift", "No regular shift pattern")) }
-    var units by remember { mutableStateOf(store.read("units", "Metric (kg / cm)")) }
-    var workoutNotifications by remember { mutableStateOf(store.readFlag("workout_notifications")) }
-    var nutritionNotifications by remember { mutableStateOf(store.readFlag("nutrition_notifications")) }
-    var recoveryNotifications by remember { mutableStateOf(store.readFlag("recovery_notifications")) }
+    val context = LocalContext.current.applicationContext
+    var height by remember { mutableStateOf(ProfilePreferences.read(context, "height")) }
+    var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
+    var sex by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
+    var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
+    var shift by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "No regular shift pattern")) }
+    var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
+    var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications")) }
+    var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications")) }
+    var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications")) }
     var saved by remember { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -63,8 +51,8 @@ fun ProfileScreen() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(value = height, onValueChange = { height = it; saved = false }, label = { Text("Height in cm") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(value = age, onValueChange = { age = it; saved = false }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = height, onValueChange = { height = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6); saved = false; validationError = null }, label = { Text("Height in cm") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = age, onValueChange = { age = it.filter(Char::isDigit).take(3); saved = false }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(value = sex, onValueChange = { sex = it; saved = false }, label = { Text("Exercise imagery (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(value = units, onValueChange = { units = it; saved = false }, label = { Text("Units") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
@@ -87,12 +75,21 @@ fun ProfileScreen() {
             }
         }
         Button(onClick = {
-            store.save(
-                mapOf("height" to height, "age" to age, "sex" to sex, "goal" to goal, "shift" to shift, "units" to units),
-                mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications)
-            )
-            saved = true
+            val heightValue = height.toDoubleOrNull()
+            val ageValue = age.toIntOrNull()
+            validationError = when {
+                height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
+                age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
+                else -> null
+            }
+            if (validationError == null) {
+                ProfilePreferences.save(context,
+                    mapOf("height" to height, "age" to age, "sex" to sex, "goal" to goal, "shift" to shift, "units" to units),
+                    mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
+                saved = true
+            } else saved = false
         }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
+        validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile saved on this device.", color = MaterialTheme.colorScheme.primary)
         Text("Your profile stays on this device. No personal profile information is sent to an AI service.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
