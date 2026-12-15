@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(10, migrated.version)
+                assertEquals(11, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -164,6 +164,18 @@ class DatabaseMigrationTest {
                     while (cursor.moveToNext()) columns += cursor.getString(1)
                     assertTrue("Coach messages must retain their conversation identifier", "conversationId" in columns)
                     assertTrue("Coach messages must retain their role", "role" in columns)
+                }
+                migrated.query("PRAGMA table_info(exercise_media_assets)").use { cursor ->
+                    val columns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) columns += cursor.getString(1)
+                    assertTrue("Exercise media must store a replaceable local path", "localAssetPath" in columns)
+                    assertTrue("Exercise media must retain licence provenance", "licenseName" in columns)
+                    assertTrue("Exercise media must retain source attribution", "attributionText" in columns)
+                    assertTrue("Exercise media must require explicit review", "isApproved" in columns)
+                }
+                migrated.query("SELECT COUNT(*) FROM exercise_media_assets").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(0, cursor.getInt(0))
                 }
                 migrated.query("PRAGMA foreign_key_check").use { cursor ->
                     assertTrue("Migrated database must have no foreign-key violations", !cursor.moveToFirst())
