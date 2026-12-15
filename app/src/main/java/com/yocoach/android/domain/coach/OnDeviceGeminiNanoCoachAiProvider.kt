@@ -1,6 +1,7 @@
 package com.yocoach.android.domain.coach
 
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.ExperimentalGenAiApi
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.GenerateContentRequest
@@ -14,7 +15,14 @@ const val ON_DEVICE_GEMINI_NANO_PROVIDER_ID = "on_device_gemini_nano"
 /** Gemini Nano runs through Android AICore. Prompts and replies stay on the device. */
 class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
     override suspend fun reply(request: CoachAiRequest): CoachAiReply {
-        val model = Generation.getClient()
+        val model = try {
+            Generation.getClient()
+        } catch (_: Exception) {
+            throw AiProviderRequestException(
+                AiProviderFailure.TEMPORARY_UNAVAILABLE,
+                "The on-device AI service could not be started."
+            )
+        }
         try {
             when (model.checkStatus()) {
                 FeatureStatus.AVAILABLE -> Unit
@@ -61,6 +69,30 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
             throw cancelled
         } catch (failure: AiProviderRequestException) {
             throw failure
+        } catch (failure: GenAiException) {
+            val category = when (failure.errorCode) {
+                GenAiException.ErrorCode.BUSY,
+                GenAiException.ErrorCode.RESOURCE_EXHAUSTED,
+                GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED,
+                GenAiException.ErrorCode.PER_DEVICE_BATTERY_USE_QUOTA_EXCEEDED ->
+                    AiProviderFailure.QUOTA_OR_RATE_LIMIT
+                GenAiException.ErrorCode.NOT_AVAILABLE,
+                GenAiException.ErrorCode.NOT_SUPPORTED,
+                GenAiException.ErrorCode.AICORE_INCOMPATIBLE,
+                GenAiException.ErrorCode.NEEDS_SYSTEM_UPDATE,
+                GenAiException.ErrorCode.FEATURE_NOT_FOUND ->
+                    AiProviderFailure.UNSUPPORTED_CAPABILITY
+                GenAiException.ErrorCode.PERMISSION_DENIED,
+                GenAiException.ErrorCode.UNAUTHENTICATED ->
+                    AiProviderFailure.AUTHENTICATION_REQUIRED
+                GenAiException.ErrorCode.REQUEST_TOO_LARGE,
+                GenAiException.ErrorCode.REQUEST_PROCESSING_ERROR,
+                GenAiException.ErrorCode.RESPONSE_GENERATION_ERROR,
+                GenAiException.ErrorCode.RESPONSE_PROCESSING_ERROR ->
+                    AiProviderFailure.INVALID_REQUEST
+                else -> AiProviderFailure.TEMPORARY_UNAVAILABLE
+            }
+            throw AiProviderRequestException(category, "The on-device AI could not complete this request.")
         } catch (_: Exception) {
             throw AiProviderRequestException(
                 AiProviderFailure.TEMPORARY_UNAVAILABLE,
