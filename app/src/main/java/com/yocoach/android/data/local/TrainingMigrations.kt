@@ -128,3 +128,25 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_body_measurements_loggedAtEpochMillis ON body_measurements(loggedAtEpochMillis)")
     }
 }
+
+
+/** Adds private, on-device daily recovery check-ins. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS recovery_check_ins (
+                id TEXT NOT NULL PRIMARY KEY,
+                localDate TEXT NOT NULL,
+                loggedAtEpochMillis INTEGER NOT NULL,
+                readiness TEXT NOT NULL,
+                energyLevel INTEGER,
+                sorenessLevel INTEGER,
+                painReported INTEGER NOT NULL,
+                painNotes TEXT,
+                sleepHours REAL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_recovery_check_ins_localDate ON recovery_check_ins(localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_recovery_check_ins_loggedAtEpochMillis ON recovery_check_ins(loggedAtEpochMillis)")
+    }
+}
