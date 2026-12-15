@@ -251,6 +251,15 @@ fun TrainingScreen() {
                                     }
                                     Text("Target muscle: ${exercise.primaryMuscleGroup.lowercase().replaceFirstChar { it.uppercase() }}",
                                         style = MaterialTheme.typography.bodySmall)
+                                    exercise.secondaryMuscleGroupsJson
+                                        .removePrefix("[")
+                                        .removeSuffix("]")
+                                        .replace("\"", "")
+                                        .takeIf { it.isNotBlank() }
+                                        ?.let { secondary ->
+                                            Text("Also works: ${secondary.replace(",", ", ")}",
+                                                style = MaterialTheme.typography.bodySmall)
+                                        }
                                     Text(
                                         if (exercise.maleMediaAssetId != null || exercise.femaleMediaAssetId != null)
                                             "Demonstration media is linked to a reviewed catalogue asset."
