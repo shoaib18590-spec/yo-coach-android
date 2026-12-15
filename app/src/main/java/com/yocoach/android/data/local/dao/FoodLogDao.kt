@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import com.yocoach.android.data.local.entity.FoodLogEntity
 
@@ -11,6 +12,9 @@ import com.yocoach.android.data.local.entity.FoodLogEntity
 interface FoodLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: FoodLogEntity)
+
+    @Update
+    suspend fun update(entry: FoodLogEntity)
 
     @Query("DELETE FROM food_logs WHERE id = :id")
     suspend fun delete(id: String)
