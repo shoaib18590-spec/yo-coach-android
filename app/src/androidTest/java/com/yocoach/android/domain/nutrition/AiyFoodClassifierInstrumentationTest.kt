@@ -1,0 +1,37 @@
+package com.yocoach.android.domain.nutrition
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.content.Context
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AiyFoodClassifierInstrumentationTest {
+    @Test
+    fun bundledModelRunsOnDeviceAndReturnsDishSuggestions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bitmap = Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.rgb(180, 90, 45))
+        }
+        val photo = File(context.cacheDir, "food-classifier-smoke-test.png")
+        try {
+            photo.outputStream().use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+            val predictions = AiyFoodClassifier.classify(context, photo.absolutePath)
+            assertFalse(predictions.isEmpty())
+            assertTrue(predictions.size <= 5)
+            assertTrue(predictions.all { it.label.isNotBlank() && it.scorePercent in 0..100 })
+        } finally {
+            bitmap.recycle()
+            photo.delete()
+        }
+    }
+}

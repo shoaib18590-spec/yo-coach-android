@@ -1,7 +1,6 @@
 package com.yocoach.android.domain.nutrition
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter

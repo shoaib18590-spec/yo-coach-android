@@ -466,6 +466,10 @@ fun NutritionScreen() {
                     fat = previous.fatGrams.toString()
                     selectedPhotoPath = previous.photoPath
                     selectedPhoto = previous.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
+                    foodPredictions = emptyList()
+                    recognizingPhoto = false
+                    recognitionMessage = null
+                    confirmedPhotoLabel = null
                     error = null
                 }) {
                     Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
@@ -476,7 +480,7 @@ fun NutritionScreen() {
             TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take food photo") }
             TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
             if (selectedPhotoPath != null) {
-                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null; foodPredictions = emptyList(); recognitionMessage = null; confirmedPhotoLabel = null }) { Text("Remove") }
+                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null; foodPredictions = emptyList(); recognizingPhoto = false; recognitionMessage = null; confirmedPhotoLabel = null }) { Text("Remove") }
             }
         }
         selectedPhoto?.let { bitmap ->
@@ -738,6 +742,10 @@ fun NutritionScreen() {
                                 fat = entry.fatGrams.toString()
                                 selectedPhotoPath = entry.photoPath
                                 selectedPhoto = entry.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
+                                foodPredictions = emptyList()
+                                recognizingPhoto = false
+                                recognitionMessage = null
+                                confirmedPhotoLabel = null
                                 error = null
                             }) { Text("Edit") }
                             TextButton(onClick = {
