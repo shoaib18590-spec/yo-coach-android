@@ -243,6 +243,18 @@ fun TrainingScreen() {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Movement: ${exercise.movementPattern.lowercase().replace('_', ' ')}",
                                         style = MaterialTheme.typography.bodySmall)
+                                    exercise.instructions
+                                        .lineSequence()
+                                        .map { it.trim() }
+                                        .filter { it.isNotBlank() }
+                                        .toList()
+                                        .takeIf { it.isNotEmpty() }
+                                        ?.let { steps ->
+                                            Text("How to perform", style = MaterialTheme.typography.labelLarge)
+                                            steps.forEachIndexed { index, step ->
+                                                Text("${index + 1}. $step", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
                                     Text("Difficulty: ${exercise.difficulty.lowercase().replaceFirstChar { it.uppercase() }}",
                                         style = MaterialTheme.typography.bodySmall)
                                     exercise.safetyNotes?.let {
