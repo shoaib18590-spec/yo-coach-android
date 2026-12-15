@@ -158,6 +158,7 @@ class TrainingPersistenceTest {
         } finally {
             database.close()
         }
+    }
 
     @Test
     fun progressEntriesRemainIndependentlyStoredAndOrdered() = runBlocking {
@@ -207,6 +208,5 @@ class TrainingPersistenceTest {
         } finally {
             database.close()
         }
-    }
     }
 }
