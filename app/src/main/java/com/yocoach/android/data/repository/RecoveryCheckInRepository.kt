@@ -24,7 +24,6 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
         require(energyLevel == null || energyLevel in 1..5)
         require(sorenessLevel == null || sorenessLevel in 1..5)
         require(sleepHours == null || (sleepHours.isFinite() && sleepHours in 0.0..24.0))
-        require(!painReported || !painNotes.isNullOrBlank() || painReported) 
         dao.insert(
             RecoveryCheckInEntity(
                 id = UUID.randomUUID().toString(),
