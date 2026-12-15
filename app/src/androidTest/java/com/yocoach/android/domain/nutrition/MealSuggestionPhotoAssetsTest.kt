@@ -16,8 +16,8 @@ class MealSuggestionPhotoAssetsTest {
     fun everyReferencedMealPhotoIsBundledAndDownscaledForOfflineUse() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val mealsWithPhotos = MealSuggestionCatalog.meals.filter { it.photoAssetName != null }
-        assertEquals(13, mealsWithPhotos.size)
-        assertEquals(10, mealsWithPhotos.map { it.photoAssetName }.toSet().size)
+        assertEquals(28, mealsWithPhotos.size)
+        assertEquals(14, mealsWithPhotos.map { it.photoAssetName }.toSet().size)
 
         mealsWithPhotos.forEach { meal ->
             val bytes = context.assets.open(meal.photoAssetName!!).use { it.readBytes() }
