@@ -31,4 +31,12 @@ object FoodPhotoStorage {
             throw failure
         }
     }
+
+    /** Deletes only files created in this app's private food-photo directory. */
+    fun delete(context: Context, path: String): Boolean = runCatching {
+        val directory = File(context.filesDir, "food_photos").canonicalFile
+        val photo = File(path).canonicalFile
+        if (photo.parentFile != directory || !photo.isFile) return@runCatching false
+        photo.delete()
+    }.getOrDefault(false)
 }
