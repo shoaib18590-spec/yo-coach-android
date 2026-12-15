@@ -1,6 +1,7 @@
 package com.yocoach.android.domain.coach
 
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.prompt.ExperimentalGenAiApi
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
@@ -70,6 +71,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
         }
     }
 
+    @OptIn(ExperimentalGenAiApi::class)
     private fun buildRequest(
         systemPrompt: String,
         history: List<CoachPromptMessage>,
