@@ -19,7 +19,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
-- A first batch of five rights-cleared meal photos is bundled for offline use, downscaled and SHA-1 verified during the build. Creator, source and licence details are shown in Profile and included in the app assets.
+- A first batch of ten rights-cleared meal photos is bundled for offline use, downscaled and SHA-1 verified during the build. Creator, source and licence details are shown in Profile and included in the app assets.
 - Recipe estimates require the user to confirm the dish and serving before saving; changing the selected food name clears stale catalogue or recipe nutrition. Diary entries show and preserve their nutrition source when edited.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
@@ -39,7 +39,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Additional exercise-image coverage across the full catalogue, plus meal-suggestion photographs. The current 14 exercise demonstrations use reviewed CC0 illustrations; dish photographs are not yet bundled.
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
-- Five rights-cleared illustrative meal photographs are bundled offline for chicken karahi, chicken shawarma, seekh kebabs, lamb curry and beef curry. The remaining suggestions currently use written descriptions and ingredient lists until matching photos can be verified; every image is labelled illustrative rather than an exact recipe or portion.
+- Ten rights-cleared illustrative meal photographs are bundled offline across chicken karahi, shawarma, kebabs, lamb and beef curries, daal, chicken soup, pasta, burger and lamb chops. The remaining suggestions currently use written descriptions and ingredient lists until matching photos can be verified; every image is labelled illustrative rather than an exact recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export and restore tools, plus optional integrations.
