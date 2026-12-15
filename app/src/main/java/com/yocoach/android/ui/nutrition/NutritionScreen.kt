@@ -287,6 +287,7 @@ fun NutritionScreen() {
                 TextButton(
                     onClick = {
                         selectedCatalogFood = food
+                        selectedMealSuggestion = null
                         description = food.name
                         val grams = food.defaultPortionGrams ?: 100.0
                         foodPortionGrams = grams.toInt().toString()
