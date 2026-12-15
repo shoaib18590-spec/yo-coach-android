@@ -393,7 +393,7 @@ fun NutritionScreen() {
                         foodPortionGrams = grams.toInt().toString()
                         portionDescription = food.defaultPortionLabel ?: "${grams} g"
                         val scaled = FoodNutritionCalculator.scale(food, grams)
-                        calories = scaled.energyKcal.toInt().toString()
+                        calories = "%.1f".format(java.util.Locale.US, scaled.energyKcal)
                         protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
                         carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
                         fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
@@ -425,8 +425,8 @@ fun NutritionScreen() {
                 value = foodPortionGrams,
                 onValueChange = { value ->
                     foodPortionGrams = value.filter { it.isDigit() || it == '.' }.take(7)
-                    val grams = foodPortionGrams.toDoubleOrNull()
-                    if (grams != null && grams > 0.0 && grams <= 5000.0) {
+                    val grams = FoodNutritionCalculator.parsePortionGrams(foodPortionGrams)
+                    if (grams != null) {
                         val scaled = FoodNutritionCalculator.scale(selected, grams)
                         calories = scaled.energyKcal.toInt().toString()
                         protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
@@ -571,6 +571,8 @@ fun NutritionScreen() {
                 val fatValue = fat.toDoubleOrNull()
                 if (description.isBlank()) {
                     error = "Add a food or drink description."
+                } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                    error = "Enter a portion greater than 0 g and no more than 5,000 g."
                 } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
                     error = "Enter a valid number for each nutrition value."
                 } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
