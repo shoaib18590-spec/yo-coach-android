@@ -50,20 +50,12 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
     suspend fun finish(sessionId: String, completedAtEpochMillis: Long): Boolean {
         require(completedAtEpochMillis >= 0L) { "The completion time is invalid." }
         val session = dao.getById(sessionId) ?: return false
-        if (session.status != "IN_PROGRESS") return false
-        dao.update(
-            session.copy(
-                completedAtEpochMillis = completedAtEpochMillis,
-                status = "COMPLETED"
-            )
-        )
-        return true
+        require(completedAtEpochMillis >= session.startedAtEpochMillis) {
+            "A workout cannot finish before its start time."
+        }
+        return dao.completeIfInProgress(sessionId, completedAtEpochMillis) == 1
     }
 
-    suspend fun cancel(sessionId: String): Boolean {
-        val session = dao.getById(sessionId) ?: return false
-        if (session.status != "IN_PROGRESS") return false
-        dao.update(session.copy(status = "CANCELLED"))
-        return true
-    }
+    suspend fun cancel(sessionId: String): Boolean =
+        dao.cancelIfInProgress(sessionId) == 1
 }
