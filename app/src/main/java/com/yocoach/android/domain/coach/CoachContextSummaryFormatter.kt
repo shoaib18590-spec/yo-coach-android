@@ -24,6 +24,7 @@ data class CoachContextFacts(
     val sorenessLevel: Int? = null,
     val sleepHours: Double? = null,
     val painReported: Boolean? = null,
+    val recoveryTrendSummary: String? = null,
     val workSituation: String? = null,
     val shiftPattern: String? = null,
     val nextShift: String? = null,
@@ -88,6 +89,7 @@ object CoachContextSummaryFormatter {
             facts.sleepHours?.takeIf { it.isFinite() && it in 0.0..24.0 }
                 ?.let { add("Sleep: ${number(it)} hours.") }
             facts.painReported?.let { add(if (it) "Pain was reported." else "No pain reported.") }
+            facts.recoveryTrendSummary?.takeIf { it.isNotBlank() }?.let { add(it.take(240)) }
         }.joinToString(" ").ifBlank { null }
 
         val situation = facts.workSituation?.trim().orEmpty()
