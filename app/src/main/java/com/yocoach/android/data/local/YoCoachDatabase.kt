@@ -2,6 +2,7 @@ package com.yocoach.android.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.yocoach.android.data.local.dao.CoachMessageDao
 import com.yocoach.android.data.local.dao.FoodLogDao
 import com.yocoach.android.data.local.dao.FoodCatalogDao
 import com.yocoach.android.data.local.dao.ExerciseCatalogDao
@@ -12,6 +13,7 @@ import com.yocoach.android.data.local.dao.ProgressDao
 import com.yocoach.android.data.local.dao.TrainingSessionDao
 import com.yocoach.android.data.local.dao.TrainingAdjustmentProposalDao
 import com.yocoach.android.data.local.dao.WorkoutSessionDao
+import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.local.entity.ExerciseEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
@@ -40,9 +42,10 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         BodyWeightEntryEntity::class,
         BodyMeasurementEntity::class,
         RecoveryCheckInEntity::class,
-        TrainingAdjustmentProposalEntity::class
+        TrainingAdjustmentProposalEntity::class,
+        CoachMessageEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
@@ -56,4 +59,5 @@ abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun progressDao(): ProgressDao
     abstract fun recoveryCheckInDao(): RecoveryCheckInDao
     abstract fun trainingAdjustmentProposalDao(): TrainingAdjustmentProposalDao
+    abstract fun coachMessageDao(): CoachMessageDao
 }

@@ -226,3 +226,20 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_food_catalog_category ON food_catalog(category)")
     }
 }
+
+
+/** Adds private, on-device coach conversation history. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS coach_messages (
+                id TEXT NOT NULL PRIMARY KEY,
+                conversationId TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                createdAtEpochMillis INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_coach_messages_conversationId_createdAtEpochMillis ON coach_messages(conversationId, createdAtEpochMillis)")
+    }
+}
