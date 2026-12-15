@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# Keep one authoritative verification run per branch. Rapid code commits
+# should not leave older builds competing for the hosted runner pool.
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: Build, unit tests and lint
@@ -51,7 +57,7 @@ jobs:
       - name: Run unit tests, lint and debug build
         run: gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 
-      # KSP exports the Room v7 schema during compilation. Commit the official
+      # KSP exports the current Room schema during compilation. Commit the official
       # wrapper and current schema snapshot so future upgrades have a baseline.
       - name: Commit generated wrapper and Room schema
         if: github.event_name == 'push'
