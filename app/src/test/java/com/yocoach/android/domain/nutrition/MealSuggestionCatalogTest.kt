@@ -6,6 +6,19 @@ import org.junit.Test
 
 class MealSuggestionCatalogTest {
     @Test
+    fun mealIdeasAvoidTheConfiguredDislikedIngredients() {
+        val catalogueText = MealSuggestionCatalog.meals.joinToString(" ") { meal ->
+            listOf(meal.name, meal.description).plus(meal.ingredients).joinToString(" ")
+        }.lowercase()
+        listOf(
+            "rice", "chickpea", "fish", "avocado", "tuna", "egg",
+            "cottage cheese", "turkey", "blueberr", "broccoli", "grape", "quinoa"
+        ).forEach { disliked ->
+            assertTrue("Meal ideas should not include $disliked", !catalogueText.contains(disliked))
+        }
+    }
+
+    @Test
     fun providesThirtyUsableMealIdeasWithPlausibleNutritionAndPreparationTimes() {
         val meals = MealSuggestionCatalog.meals
         assertEquals(30, meals.size)
