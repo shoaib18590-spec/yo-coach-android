@@ -120,7 +120,9 @@ fun TrainingScreen() {
         workContext = workContext,
         recentSessions = emptyList(),
         recoveryReadiness = recoveryReadiness,
-        currentPainReported = currentPainReported
+        currentPainReported = currentPainReported,
+        currentEnergyLevel = currentRecovery?.energyLevel,
+        currentSorenessLevel = currentRecovery?.sorenessLevel
     )
 
     var name by remember { mutableStateOf("") }
