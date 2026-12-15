@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,25 @@ interface ProgrammeDao {
 
     @Query("UPDATE programmes SET isActive = :active, updatedAtEpochMillis = :updatedAt WHERE id = :programmeId")
     suspend fun setActive(programmeId: String, active: Boolean, updatedAt: Long)
+
+    @Query("SELECT * FROM programmes WHERE id = :programmeId LIMIT 1")
+    suspend fun getById(programmeId: String): ProgrammeEntity?
+
+    @Update
+    suspend fun updateProgramme(programme: ProgrammeEntity)
+
+    @Query("DELETE FROM programme_exercises WHERE programmeId = :programmeId")
+    suspend fun deleteProgrammeExercises(programmeId: String)
+
+    @Transaction
+    suspend fun updateProgrammeWithExercises(
+        programme: ProgrammeEntity,
+        exercises: List<ProgrammeExerciseEntity>
+    ) {
+        updateProgramme(programme)
+        deleteProgrammeExercises(programme.id)
+        if (exercises.isNotEmpty()) insertProgrammeExercises(exercises)
+    }
 
     @Query("SELECT * FROM programmes WHERE isActive = 1 ORDER BY createdAtEpochMillis ASC")
     fun observeActiveProgrammes(): Flow<List<ProgrammeEntity>>
