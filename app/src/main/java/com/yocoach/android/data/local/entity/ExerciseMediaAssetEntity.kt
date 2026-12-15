@@ -5,8 +5,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Replaceable, reviewed exercise demonstration media.
- * Provenance stays beside the local asset so imagery can be swapped without changing exercise IDs.
+ * Replaceable, reviewed exercise demonstration media with source and licence provenance.
+ * Asset paths point to bundled files, so the exercise library works offline.
  */
 @Entity(
     tableName = "exercise_media_assets",
@@ -14,8 +14,9 @@ import androidx.room.PrimaryKey
 )
 data class ExerciseMediaAssetEntity(
     @PrimaryKey val assetId: String,
-    /** App-private relative path, for example exercise_media/chest_press.webp. */
-    val localAssetPath: String,
+    /** App-private asset paths for the two movement positions. */
+    val startAssetPath: String,
+    val endAssetPath: String?,
     val mimeType: String,
     val sourceName: String,
     val sourceUrl: String?,
