@@ -34,7 +34,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
-import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
