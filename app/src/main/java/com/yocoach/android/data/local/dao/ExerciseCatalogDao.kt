@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Transaction
 import com.yocoach.android.data.local.entity.ExerciseEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -11,6 +13,15 @@ import kotlinx.coroutines.flow.Flow
 interface ExerciseCatalogDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(exercises: List<ExerciseEntity>)
+
+    @Update
+    suspend fun updateAll(exercises: List<ExerciseEntity>)
+
+    @Transaction
+    suspend fun upsertAll(exercises: List<ExerciseEntity>) {
+        insertAll(exercises)
+        updateAll(exercises)
+    }
 
     @Query("SELECT * FROM exercises WHERE isPublished = 1 ORDER BY name COLLATE NOCASE ASC")
     fun observePublished(): Flow<List<ExerciseEntity>>
