@@ -33,6 +33,8 @@ fun RecoveryCheckInCard(
     localDate: String
 ) {
     var readiness by remember(latest?.id) { mutableStateOf(latest?.readiness ?: "UNKNOWN") }
+    var energyLevel by remember(latest?.id) { mutableStateOf(latest?.energyLevel) }
+    var sorenessLevel by remember(latest?.id) { mutableStateOf(latest?.sorenessLevel) }
     var pain by remember(latest?.id) { mutableStateOf(latest?.painReported ?: false) }
     var painNotes by remember(latest?.id) { mutableStateOf(latest?.painNotes ?: "") }
     var sleep by remember(latest?.id) { mutableStateOf(latest?.sleepHours?.toString() ?: "") }
@@ -48,6 +50,28 @@ fun RecoveryCheckInCard(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("READY" to "Ready", "NOT_READY" to "Not ready", "UNKNOWN" to "Unsure").forEach { (value, label) ->
                     FilterChip(selected = readiness == value, onClick = { readiness = value; saved = false }, label = { Text(label) })
+                }
+            }
+            Text("Energy level (optional)", style = MaterialTheme.typography.labelLarge)
+            Text("1 = very low · 5 = excellent", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..5).forEach { level ->
+                    FilterChip(selected = energyLevel == level, onClick = {
+                        energyLevel = if (energyLevel == level) null else level
+                        saved = false
+                    }, label = { Text(level.toString()) })
+                }
+            }
+            Text("Muscle soreness (optional)", style = MaterialTheme.typography.labelLarge)
+            Text("1 = none · 5 = very sore", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..5).forEach { level ->
+                    FilterChip(selected = sorenessLevel == level, onClick = {
+                        sorenessLevel = if (sorenessLevel == level) null else level
+                        saved = false
+                    }, label = { Text(level.toString()) })
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -69,7 +93,7 @@ fun RecoveryCheckInCard(
                 } else {
                     scope.launch {
                         runCatching {
-                            repository.save(localDate, System.currentTimeMillis(), readiness, null, null, pain, painNotes, hours)
+                            repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes, hours)
                         }.onSuccess { saved = true; error = null }
                             .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
                     }
