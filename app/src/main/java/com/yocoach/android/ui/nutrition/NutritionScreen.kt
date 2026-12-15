@@ -393,6 +393,7 @@ fun NutritionScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
+                        editingFoodEntrySource = null
                         selectedMealSuggestion = meal
                         mealEstimateConfirmed = false
                         mealEstimateServings = "1"
@@ -432,6 +433,7 @@ fun NutritionScreen() {
             catalogResults.take(8).forEach { food ->
                 TextButton(
                     onClick = {
+                        editingFoodEntrySource = null
                         selectedCatalogFood = food
                         selectedMealSuggestion = null
                         mealEstimateConfirmed = false
@@ -579,6 +581,7 @@ fun NutritionScreen() {
                 foodPredictions.forEach { prediction ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(onClick = {
+                            editingFoodEntrySource = null
                             confirmedPhotoLabel = prediction.label
                             description = prediction.label
                             catalogSearch = prediction.label
@@ -597,6 +600,7 @@ fun NutritionScreen() {
                         val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
                         if (mealMatch != null) {
                             TextButton(onClick = {
+                                editingFoodEntrySource = null
                                 confirmedPhotoLabel = prediction.label
                                 selectedMealSuggestion = mealMatch
                                 mealEstimateConfirmed = false
