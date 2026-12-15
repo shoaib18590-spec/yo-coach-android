@@ -4,7 +4,7 @@ package com.yocoach.android.domain.coach
  * Provider boundary for a future secure backend integration.
  * Implementations must call an authenticated backend, never embed a provider API key in the APK.
  */
-interface CoachAiProvider {
+fun interface CoachAiProvider {
     suspend fun reply(request: CoachAiRequest): CoachAiReply
 }
 
