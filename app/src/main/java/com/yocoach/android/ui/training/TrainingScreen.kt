@@ -20,6 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.ExerciseCatalogSeeder
+import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
+import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -41,6 +46,9 @@ fun TrainingScreen() {
     val database = remember { DatabaseProvider.get(context) }
     val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
+    val exerciseRepository = remember {
+        WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
+    }
     val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
     val today = remember { LocalDate.now().toString() }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
@@ -50,6 +58,17 @@ fun TrainingScreen() {
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
     var location by remember { mutableStateOf("GYM") }
     var error by remember { mutableStateOf<String?>(null) }
+    var exerciseSearch by remember { mutableStateOf("") }
+    var selectedSessionId by remember { mutableStateOf<String?>(null) }
+    val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
+        .collectAsState(initial = emptyList())
+    val activeSessions = sessions.filter { it.status == "IN_PROGRESS" }
+    val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
+        ?: activeSessions.firstOrNull()
+
+    LaunchedEffect(database) {
+        ExerciseCatalogSeeder.seedIfEmpty(database.exerciseCatalogDao())
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -71,9 +90,9 @@ fun TrainingScreen() {
                                 Button(onClick = {
                                     scope.launch {
                                         sessionRepository.resume(session.id)
-                                        error = "Workout restored. Exercise-by-exercise logging is being built next."
+                                        selectedSessionId = session.id
                                     }
-                                }) { Text("Resume") }
+                                }) { Text(if (selectedSession?.id == session.id) "Selected" else "Resume") }
                                 TextButton(onClick = {
                                     scope.launch { sessionRepository.finish(session.id, System.currentTimeMillis()) }
                                 }) { Text("Finish") }
@@ -82,6 +101,59 @@ fun TrainingScreen() {
                     }
                 }
             }
+        }
+
+        if (selectedSession != null) {
+            Text("Build your workout", style = MaterialTheme.typography.titleLarge)
+            Text("Adding exercises to: ${selectedSession.sessionName}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WorkoutSessionExerciseList(
+                sessionId = selectedSession.id,
+                repository = exerciseRepository
+            )
+            Text("Exercise library", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = exerciseSearch,
+                onValueChange = { exerciseSearch = it },
+                label = { Text("Search exercises") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            if (exercises.isEmpty()) {
+                Text("No matching exercises. Try another search.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                exercises.forEach { exercise ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                            Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(exercise.description, style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = {
+                                scope.launch {
+                                    runCatching {
+                                        exerciseRepository.addExercise(
+                                            sessionId = selectedSession.id,
+                                            exerciseId = exercise.id,
+                                            targetSets = 3,
+                                            minReps = 8,
+                                            maxReps = 12,
+                                            restSeconds = 90
+                                        )
+                                    }.onFailure { error = it.message ?: "Couldn't add this exercise." }
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Add to workout · 3 × 8–12") }
+                        }
+                    }
+                }
+            }
+            Text("Exercise demonstrations will be added using properly licensed male or female media. No unverified images are bundled.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("Start a workout to choose exercises and record your sets.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Text("Your programmes", style = MaterialTheme.typography.titleLarge)
@@ -113,7 +185,7 @@ fun TrainingScreen() {
                         if (programme.isActive) {
                             Button(onClick = {
                                 scope.launch {
-                                    sessionRepository.start(
+                                    selectedSessionId = sessionRepository.start(
                                         programmeId = programme.id,
                                         programmeName = programme.name,
                                         sessionName = programme.name,
@@ -130,7 +202,7 @@ fun TrainingScreen() {
 
         Button(onClick = {
             scope.launch {
-                sessionRepository.start(
+                selectedSessionId = sessionRepository.start(
                     programmeId = null,
                     programmeName = null,
                     sessionName = "Standalone workout",
@@ -193,8 +265,29 @@ fun TrainingScreen() {
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Create programme") }
 
-        Text("Workouts are saved independently, including multiple sessions on the same day. Detailed exercise and set logging is the next training layer.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun WorkoutSessionExerciseList(
+    sessionId: String,
+    repository: WorkoutExerciseRepository
+) {
+    val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
+    if (items.isEmpty()) {
+        Text("No exercises added to this workout yet.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        items.forEach { item ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
+                    Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
