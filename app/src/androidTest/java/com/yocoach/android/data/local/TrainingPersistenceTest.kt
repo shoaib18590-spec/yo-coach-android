@@ -234,7 +234,7 @@ class TrainingPersistenceTest {
             dao.save(reviewed)
             assertEquals(
                 "exercise_media/machine_press_start.webp",
-                dao.observeApprovedById(draft.assetId).first()?.localAssetPath
+                dao.observeApprovedById(draft.assetId).first()?.startAssetPath
             )
             assertEquals("CC BY 4.0", dao.getById(draft.assetId)?.licenseName)
 
