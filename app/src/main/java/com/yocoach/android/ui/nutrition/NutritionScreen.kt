@@ -389,7 +389,7 @@ fun NutritionScreen() {
                 contentDescription = "Selected food photograph",
                 modifier = Modifier.fillMaxWidth().height(180.dp)
             )
-            Text("Photo saved privately on this device. AI calorie estimation is being added; enter or check the nutrition values before saving.")
+            Text("Photo saved privately on this device. Choose the matching food from the database and confirm the portion and nutrition values; automatic photo recognition is not enabled yet.")
         }
         OutlinedTextField(description, { description = it; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
