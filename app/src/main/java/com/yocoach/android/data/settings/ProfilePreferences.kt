@@ -1,7 +1,6 @@
 package com.yocoach.android.data.settings
 
 import android.content.Context
-import java.util.Locale
 
 /** Locally stored profile preferences. No account or network dependency. */
 object ProfilePreferences {
