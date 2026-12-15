@@ -22,6 +22,9 @@ interface TrainingAdjustmentProposalDao {
     @Query("SELECT * FROM training_adjustment_proposals WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): TrainingAdjustmentProposalEntity?
 
+    @Query("SELECT * FROM training_adjustment_proposals WHERE programmeExerciseId = :programmeExerciseId AND status = 'PROPOSED' LIMIT 1")
+    suspend fun getPendingForExercise(programmeExerciseId: String): TrainingAdjustmentProposalEntity?
+
     @Query("""
         UPDATE programme_exercises
         SET targetWeightKilograms = :proposedWeight
