@@ -42,6 +42,10 @@ import com.yocoach.android.data.local.FoodCatalogSeeder
 import com.yocoach.android.data.local.entity.FoodCatalogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
+import com.yocoach.android.domain.routine.RoutineActivityType
+import com.yocoach.android.domain.routine.RoutineObservation
+import com.yocoach.android.domain.routine.RoutinePatternFeedback
+import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.nutrition.FoodLogDraft
 import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
@@ -88,8 +92,32 @@ fun NutritionScreen() {
         NutritionProgressCalculator.calculate(DailyNutritionCalculator.calculate(entries), nutritionTargets)
     }
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
+    val allHydrationEntries by hydrationDao.observeAll().collectAsState(initial = emptyList())
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
+    var routineFeedbackRevision by remember { mutableStateOf(0) }
+    val routineObservations = remember(allFoodEntries, allHydrationEntries) {
+        buildList {
+            allFoodEntries.forEach { add(RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis)) }
+            allHydrationEntries.forEach { add(RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)) }
+        }
+    }
+    val routineCandidates = remember(routineObservations) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
+    }
+    val routineFeedback = remember(routineCandidates, routineFeedbackRevision) {
+        routineCandidates.associate { pattern ->
+            val saved = ProfilePreferences.read(context, "routine_feedback_${pattern.id}")
+            pattern.id to when (saved) {
+                "CONFIRMED" -> RoutinePatternFeedback.CONFIRMED
+                "DISMISSED" -> RoutinePatternFeedback.DISMISSED
+                else -> RoutinePatternFeedback.UNREVIEWED
+            }
+        }
+    }
+    val routinePatterns = remember(routineObservations, routineFeedback) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now(), feedbackByPatternId = routineFeedback)
+    }
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
@@ -232,6 +260,40 @@ fun NutritionScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        if (routinePatterns.isNotEmpty()) {
+            Text("Your nutrition routines", style = MaterialTheme.typography.titleLarge)
+            routinePatterns.forEach { pattern ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(pattern.summary(), style = MaterialTheme.typography.titleMedium)
+                        Text("Seen ${pattern.occurrenceCount} times across ${pattern.distinctWeeks} separate weeks in the last four weeks. This is a pattern, not a target or rule.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        when (pattern.feedback) {
+                            RoutinePatternFeedback.CONFIRMED -> Text("You confirmed this routine.", color = MaterialTheme.colorScheme.primary)
+                            RoutinePatternFeedback.DISMISSED -> Text("You marked this as not a routine.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            RoutinePatternFeedback.UNREVIEWED -> Text("Emerging pattern. Yo! Coach will not treat it as a fixed commitment.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to "CONFIRMED"), emptyMap())
+                                routineFeedbackRevision++
+                            }) { Text("That's right") }
+                            TextButton(onClick = {
+                                ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to "DISMISSED"), emptyMap())
+                                routineFeedbackRevision++
+                            }) { Text("Not a routine") }
+                            if (pattern.feedback != RoutinePatternFeedback.UNREVIEWED) {
+                                TextButton(onClick = {
+                                    ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to ""), emptyMap())
+                                    routineFeedbackRevision++
+                                }) { Text("Undo") }
+                            }
+                        }
+                    }
+                }
             }
         }
 
