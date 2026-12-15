@@ -161,6 +161,14 @@ class TrainingPersistenceTest {
             assertTrue(history.any { it.programmeId == programmeId })
             assertTrue(history.any { it.programmeId == homeProgrammeId })
 
+            val strengthHistory = database.trainingSessionDao().observeRecentStrengthHistory().first()
+            assertEquals(1, strengthHistory.size)
+            assertEquals("Machine Chest Press", strengthHistory.single().exerciseName)
+            assertEquals(1, strengthHistory.single().completedSets)
+            assertEquals(2, strengthHistory.single().plannedSets)
+            assertEquals(10, strengthHistory.single().minimumCompletedReps)
+            assertEquals(25.0, strengthHistory.single().minimumLoadKilograms!!, 0.001)
+
             val historicalSets = database.trainingSessionDao().observeSets(firstExerciseId).first()
             assertEquals(2, historicalSets.size)
             assertTrue(historicalSets.first { it.setNumber == 1 }.isCompleted)
