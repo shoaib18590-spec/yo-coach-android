@@ -15,6 +15,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -281,13 +283,91 @@ private fun WorkoutSessionExerciseList(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         items.forEach { item ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
-                    Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WorkoutExerciseCard(item = item, repository = repository)
+        }
+    }
+}
+
+@Composable
+private fun WorkoutExerciseCard(
+    item: WorkoutSessionExerciseEntity,
+    repository: WorkoutExerciseRepository
+) {
+    val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
+            Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            sets.forEach { set ->
+                WorkoutSetEditor(set = set, repository = repository)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutSetEditor(
+    set: com.yocoach.android.data.local.entity.WorkoutSetEntity,
+    repository: WorkoutExerciseRepository
+) {
+    var reps by remember(set.id) {
+        mutableStateOf((set.completedReps ?: set.targetReps).toString())
+    }
+    var weight by remember(set.id) {
+        mutableStateOf(set.weightKilograms?.toString() ?: "")
+    }
+    var error by remember(set.id) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Set ${set.setNumber}${if (set.isCompleted) " · Completed" else ""}",
+            style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = reps,
+                onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
+                label = { Text("Reps") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+            OutlinedTextField(
+                value = weight,
+                onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
+                label = { Text("Weight kg") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = {
+            val repsValue = reps.toIntOrNull()
+            val weightValue = if (weight.isBlank()) null else weight.toDoubleOrNull()
+            if (repsValue == null) {
+                error = "Enter the reps completed."
+            } else if (weight.isNotBlank() && weightValue == null) {
+                error = "Check the weight value."
+            } else {
+                scope.launch {
+                    runCatching {
+                        repository.recordSet(
+                            setId = set.id,
+                            completedReps = repsValue,
+                            weightKilograms = weightValue,
+                            perceivedEffort = set.perceivedEffort,
+                            completedAtEpochMillis = System.currentTimeMillis()
+                        )
+                    }.onSuccess {
+                        error = null
+                    }.onFailure {
+                        error = it.message ?: "Couldn't save this set."
+                    }
                 }
             }
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (set.isCompleted) "Update set" else "Complete set")
         }
     }
 }
