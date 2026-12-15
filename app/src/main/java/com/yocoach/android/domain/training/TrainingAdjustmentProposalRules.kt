@@ -21,7 +21,7 @@ object TrainingAdjustmentProposalRules {
         if (currentPainReported || recentSessions.any { it.painReported }) {
             return "A load increase cannot be proposed while pain is reported."
         }
-        if (recoveryConcernReported) return "A load increase should wait while low energy or high soreness is reported."
+        if (recoveryConcernReported) return "A load increase should wait while low energy, high soreness or very short sleep is reported."
         if (TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness) !=
             LoadDecision.CONSIDER_INCREASE
         ) {
