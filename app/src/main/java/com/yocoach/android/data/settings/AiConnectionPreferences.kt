@@ -2,18 +2,13 @@ package com.yocoach.android.data.settings
 
 import android.content.Context
 
-/**
- * Stores the user's first-run AI connection choices locally.
- *
- * Provider IDs are deliberately opaque and only become selectable when a real, supported
- * connector is installed in the app. Installed assistant apps are not treated as permission
- * to use their subscriptions or private model endpoints.
- */
+/** Locally persisted first-run AI connection choices. */
 object AiConnectionPreferences {
     private const val FILE = "yo_coach_ai_connections"
     private const val KEY_SETUP_COMPLETED = "setup_completed"
     private const val KEY_AUTOMATIC_FALLBACK = "automatic_fallback"
     private const val KEY_SELECTED_PROVIDER_IDS = "selected_provider_ids"
+    private const val KEY_PROVIDER_ORDER = "provider_order"
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -27,15 +22,45 @@ object AiConnectionPreferences {
     fun selectedProviderIds(context: Context): Set<String> =
         preferences(context).getStringSet(KEY_SELECTED_PROVIDER_IDS, emptySet())?.toSet().orEmpty()
 
+    fun providerOrder(context: Context): List<String> =
+        preferences(context).getString(KEY_PROVIDER_ORDER, null)
+            ?.split(",")?.filter { it.isNotBlank() }?.distinct()
+            ?: selectedProviderIds(context).sorted()
+
+    fun setProviderEnabled(context: Context, providerId: String, enabled: Boolean) {
+        val order = providerOrder(context).toMutableList()
+        if (enabled && providerId !in order) order.add(providerId)
+        if (!enabled) order.remove(providerId)
+        saveProviderOrder(context, order)
+    }
+
+    fun moveProvider(context: Context, providerId: String, direction: Int) {
+        val order = providerOrder(context).toMutableList()
+        val index = order.indexOf(providerId)
+        val target = index + direction
+        if (index < 0 || target !in order.indices) return
+        val item = order.removeAt(index)
+        order.add(target, item)
+        saveProviderOrder(context, order)
+    }
+
+    private fun saveProviderOrder(context: Context, order: List<String>) {
+        preferences(context).edit()
+            .putStringSet(KEY_SELECTED_PROVIDER_IDS, order.toSet())
+            .putString(KEY_PROVIDER_ORDER, order.distinct().joinToString(","))
+            .apply()
+    }
+
     fun saveSetup(
         context: Context,
         automaticFallback: Boolean,
-        selectedProviderIds: Set<String> = emptySet()
+        selectedProviderIds: Set<String> = selectedProviderIds(context)
     ) {
         preferences(context).edit()
             .putBoolean(KEY_SETUP_COMPLETED, true)
             .putBoolean(KEY_AUTOMATIC_FALLBACK, automaticFallback)
             .putStringSet(KEY_SELECTED_PROVIDER_IDS, selectedProviderIds.toSet())
+            .putString(KEY_PROVIDER_ORDER, selectedProviderIds.distinct().joinToString(","))
             .apply()
     }
 }
