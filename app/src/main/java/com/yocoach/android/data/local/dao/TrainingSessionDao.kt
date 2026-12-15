@@ -36,6 +36,21 @@ interface TrainingSessionDao {
     suspend fun exerciseCount(sessionId: String): Int
 
     @Query("""
+        SELECT COUNT(*) FROM programme_exercises AS pe
+        INNER JOIN workout_sessions AS ws ON ws.programmeId = pe.programmeId
+        WHERE ws.id = :sessionId
+          AND pe.id = :programmeExerciseId
+          AND pe.exerciseId = :exerciseId
+          AND pe.targetWeightKilograms IS :targetWeightKilograms
+    """)
+    suspend fun isProgrammePrescriptionForSession(
+        sessionId: String,
+        programmeExerciseId: String,
+        exerciseId: String,
+        targetWeightKilograms: Double?
+    ): Int
+
+    @Query("""
         SELECT workout_sessions.status FROM workout_sessions
         INNER JOIN workout_session_exercises ON workout_session_exercises.sessionId = workout_sessions.id
         WHERE workout_session_exercises.id = :sessionExerciseId LIMIT 1
@@ -50,6 +65,13 @@ interface TrainingSessionDao {
     ) {
         check(getSessionStatus(sessionId) == "IN_PROGRESS") {
             "This workout is no longer in progress."
+        }
+        exercise.programmeExerciseId?.let { programmeExerciseId ->
+            check(isProgrammePrescriptionForSession(
+                sessionId, programmeExerciseId, exercise.exerciseId, exercise.targetWeightKilograms
+            ) == 1) {
+                "This exercise does not match the programme prescription for this workout."
+            }
         }
         insertSessionExercise(exercise)
         if (sets.isNotEmpty()) saveSets(sets)
