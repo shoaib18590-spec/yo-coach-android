@@ -11,6 +11,8 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
     fun observeAll(): Flow<List<ProgrammeEntity>> = dao.observeAllProgrammes()
     fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>> =
         dao.observeExercises(programmeId)
+    suspend fun getExercises(programmeId: String): List<ProgrammeExerciseEntity> =
+        dao.getExercises(programmeId)
 
     suspend fun create(
         name: String,
@@ -27,12 +29,9 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         require(goal.isNotBlank()) { "Choose a training goal." }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
         require(prescriptions.all {
-            it.targetSets > 0 &&
-                it.minReps > 0 &&
-                it.maxReps >= it.minReps &&
-                it.restSeconds >= 0 &&
-                it.sortOrder >= 0 &&
-                it.dayLabel.isNotBlank()
+            it.targetSets > 0 && it.minReps > 0 && it.maxReps >= it.minReps &&
+                it.restSeconds >= 0 && it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+                (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
         val id = UUID.randomUUID().toString()
