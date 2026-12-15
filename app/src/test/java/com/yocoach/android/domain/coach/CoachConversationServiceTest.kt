@@ -46,7 +46,8 @@ class CoachConversationServiceTest {
 
         assertTrue(result is CoachSendResult.Replied)
         assertEquals(1, provider.calls)
-        assertEquals(listOf("Help me plan"), provider.lastRequest?.messages?.map { it.content })
+        assertEquals("system", provider.lastRequest?.messages?.first()?.role)
+        assertEquals("Help me plan", provider.lastRequest?.messages?.last()?.content)
         assertEquals(CoachUserContext(), provider.lastRequest?.context)
         assertEquals(setOf(CoachContextCategory.COACH_MESSAGES), provider.lastRequest?.sharedCategories)
         assertTrue(provider.lastRequest?.userApprovedContextSharing == true)
@@ -76,7 +77,8 @@ class CoachConversationServiceTest {
         assertEquals(null, provider.lastRequest?.context?.recoverySummary)
         assertEquals(setOf(CoachContextCategory.TRAINING, CoachContextCategory.COACH_MESSAGES),
             provider.lastRequest?.sharedCategories)
-        assertEquals(listOf("Help me plan"), provider.lastRequest?.messages?.map { it.content })
+        assertEquals(true, provider.lastRequest?.messages?.first()?.content?.contains("Training: " + "x".repeat(800)))
+        assertEquals("Help me plan", provider.lastRequest?.messages?.last()?.content)
     }
 
     @Test
