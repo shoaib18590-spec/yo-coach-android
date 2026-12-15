@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 
@@ -17,7 +18,7 @@ class MainNavigationTest {
     @Test
     fun bottomNavigationOpensEveryPrimaryScreen() {
         if (composeRule.onAllNodesWithText("Save and continue").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Save and continue").performClick()
+            composeRule.onNodeWithText("Save and continue").performScrollTo().performClick()
         }
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
 
@@ -35,7 +36,7 @@ class MainNavigationTest {
 
         composeRule.onNodeWithContentDescription("Coach").performClick()
         composeRule.onNodeWithText("Your coach").assertIsDisplayed()
-        composeRule.onNodeWithText("AI connection not active yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Your AI connections").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Home").performClick()
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
