@@ -37,6 +37,8 @@ import com.yocoach.android.domain.coach.CoachConversationService
 import com.yocoach.android.domain.coach.CoachSendResult
 import com.yocoach.android.domain.coach.HttpCoachAiProvider
 import com.yocoach.android.domain.coach.MultiProviderCoachAiProvider
+import com.yocoach.android.domain.coach.OnDeviceGeminiNanoCoachAiProvider
+import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.ui.onboarding.AiConnectionsPanel
@@ -63,14 +65,22 @@ fun CoachScreen() {
             providerOrder = { AiConnectionPreferences.providerOrder(context) },
             credentialAvailable = { id ->
                 val provider = AiProviderId.fromId(id)
-                provider != null && credentialStore.hasCredential(id) &&
-                    (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+                if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                    AiConnectionPreferences.onDeviceAiAvailable(context)
+                } else {
+                    provider != null && credentialStore.read(id) != null &&
+                        (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+                }
             },
             automaticFallbackEnabled = { AiConnectionPreferences.automaticFallbackEnabled(context) },
             providerFactory = { id ->
-                val provider = AiProviderId.fromId(id)
-                val key = credentialStore.read(id)
-                if (provider != null && !key.isNullOrBlank()) HttpCoachAiProvider(provider, key) else null
+                if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                    OnDeviceGeminiNanoCoachAiProvider()
+                } else {
+                    val provider = AiProviderId.fromId(id)
+                    val key = credentialStore.read(id)
+                    if (provider != null && !key.isNullOrBlank()) HttpCoachAiProvider(provider, key) else null
+                }
             }
         )
     }
