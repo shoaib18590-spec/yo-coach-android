@@ -173,7 +173,8 @@ class DatabaseMigrationTest {
                 migrated.query("PRAGMA table_info(exercise_media_assets)").use { cursor ->
                     val columns = mutableSetOf<String>()
                     while (cursor.moveToNext()) columns += cursor.getString(1)
-                    assertTrue("Exercise media must store a replaceable local path", "localAssetPath" in columns)
+                    assertTrue("Exercise media must store a replaceable starting frame", "startAssetPath" in columns)
+                    assertTrue("Exercise media must store an optional finishing frame", "endAssetPath" in columns)
                     assertTrue("Exercise media must retain licence provenance", "licenseName" in columns)
                     assertTrue("Exercise media must retain source attribution", "attributionText" in columns)
                     assertTrue("Exercise media must require explicit review", "isApproved" in columns)
