@@ -9,6 +9,21 @@ import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Aggregated, completed exercise performance for the progress timeline. */
+data class WorkoutStrengthHistoryRow(
+    val sessionId: String,
+    val sessionName: String,
+    val localDate: String,
+    val completedAtEpochMillis: Long?,
+    val exerciseName: String,
+    val completedSets: Int,
+    val plannedSets: Int,
+    val minimumCompletedReps: Int?,
+    val maximumCompletedReps: Int?,
+    val minimumLoadKilograms: Double?,
+    val maximumLoadKilograms: Double?
+)
+
 @Dao
 interface TrainingSessionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -108,6 +123,33 @@ interface TrainingSessionDao {
         exerciseId: String,
         limit: Int = 2
     ): Flow<List<ExerciseSessionPerformanceRow>>
+
+    /** Recent strength work is grouped by exercise within each completed session. */
+    @Query("""
+        SELECT ws.id AS sessionId,
+               ws.sessionName AS sessionName,
+               ws.localDate AS localDate,
+               ws.completedAtEpochMillis AS completedAtEpochMillis,
+               wse.exerciseNameSnapshot AS exerciseName,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets,
+               wse.targetSets AS plannedSets,
+               MIN(CASE WHEN wset.isCompleted = 1 THEN wset.completedReps ELSE NULL END) AS minimumCompletedReps,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.completedReps ELSE NULL END) AS maximumCompletedReps,
+               MIN(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS minimumLoadKilograms,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS maximumLoadKilograms
+        FROM workout_session_exercises AS wse
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED'
+          AND EXISTS (
+              SELECT 1 FROM workout_sets AS completed_set
+              WHERE completed_set.sessionExerciseId = wse.id AND completed_set.isCompleted = 1
+          )
+        GROUP BY wse.id
+        ORDER BY ws.completedAtEpochMillis DESC
+        LIMIT :limit
+    """)
+    fun observeRecentStrengthHistory(limit: Int = 20): Flow<List<WorkoutStrengthHistoryRow>>
 
     /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
     @Query("""
