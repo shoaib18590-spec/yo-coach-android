@@ -58,13 +58,20 @@ object FoodPhotoStorage {
         val decoded = context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
         } ?: throw IllegalArgumentException("The selected image couldn't be decoded.")
-        val orientation = context.contentResolver.openInputStream(uri)?.use { stream ->
-            ExifInterface(stream).getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL
-            )
-        } ?: ExifInterface.ORIENTATION_NORMAL
-        val bitmap = applyExifOrientation(decoded, orientation)
+        val orientation = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val bitmap = try {
+            applyExifOrientation(decoded, orientation)
+        } catch (failure: Exception) {
+            decoded.recycle()
+            throw failure
+        }
         if (bitmap !== decoded) decoded.recycle()
 
         return try {
