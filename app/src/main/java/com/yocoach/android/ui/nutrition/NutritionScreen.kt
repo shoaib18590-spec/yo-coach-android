@@ -373,7 +373,7 @@ fun NutritionScreen() {
         }
 
         Text("Meal ideas", style = MaterialTheme.typography.titleLarge)
-        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces and seasonings. Adjust the portion and values to match how you cook.",
+        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
