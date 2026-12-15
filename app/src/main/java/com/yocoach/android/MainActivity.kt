@@ -125,7 +125,7 @@ private fun HomeScreen() {
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${sessions.size} sessions total")
         DashboardCard("Hydration", "${waterMl} ml water logged today")
         DashboardCard("Latest body weight", latestWeight.firstOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
-        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight ${targetWeight} kg"); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
+        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
