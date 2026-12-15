@@ -16,6 +16,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Five-section navigation: Home, Train, Nutrition, Progress and Profile.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
+- Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Private food-photo storage with sampled image imports and bounded previews.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
@@ -31,11 +32,19 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Further catalogue coverage and licensed demonstration imagery. The current exercise instructions and metadata are bundled; exercise images are not yet bundled because the free dataset contains illustrations rather than the real photographs requested.
 - Full set-by-set workout history and richer progress reporting.
-- Food database search, meal suggestions and food-photo recognition/calorie estimation. Food photographs currently attach to manually reviewed diary entries; the app does not claim to identify food automatically.
+- Meal suggestions and food-photo recognition/calorie estimation. Food photographs currently attach to manually reviewed diary entries; the app does not claim to identify food automatically. Users can search the bundled food catalogue offline and edit the calculated portion values.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export, backup/recovery and optional integrations.
 
+
+## Food data attribution
+
+The bundled 461-food reference catalogue is derived from the CC0 public-domain CalorTracker Food Nutrition Dataset, with nutrient values sourced from USDA FoodData Central (SR Legacy and FNDDS). Values are generic references per 100 g; branded products, recipes, food preparation and portion sizes can differ. Users can edit the resulting diary values and should prefer package labels where available.
+
+Source: U.S. Department of Agriculture, Agricultural Research Service. [FoodData Central](https://fdc.nal.usda.gov/).
+
+Dataset: [CalorTracker Food Nutrition Dataset](https://github.com/DavidArthur2/food-nutrition-dataset), CC0 1.0 Universal.
 
 ## Exercise data attribution
 
