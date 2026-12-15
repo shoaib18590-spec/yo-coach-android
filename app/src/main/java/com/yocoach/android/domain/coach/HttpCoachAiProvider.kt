@@ -86,7 +86,7 @@ class HttpCoachAiProvider(
         return JSONObject()
             .put("model", providerId.model)
             .put("messages", messages)
-            .put("max_tokens", 1200)
+            .put("max_completion_tokens", 1200)
     }
 
     private fun geminiPayload(request: CoachAiRequest): JSONObject {
