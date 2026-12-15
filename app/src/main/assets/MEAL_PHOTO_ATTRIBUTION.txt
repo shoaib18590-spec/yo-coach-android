@@ -36,3 +36,38 @@ These are illustrative food photographs, not exact depictions of every suggested
    Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
    Licence text: https://creativecommons.org/licenses/by-sa/4.0/
    In-app change: Resized to a maximum 960-pixel dimension. The image is illustrative, not a photograph of the exact suggested recipe.
+
+6. Chicken Soup.JPG
+   Author: Miansari66
+   Source: https://commons.wikimedia.org/wiki/File:Chicken_Soup.JPG
+   Licence: CC0 1.0 Universal public-domain dedication.
+   Licence text: https://creativecommons.org/publicdomain/zero/1.0/
+   In-app change: Resized to a maximum 960-pixel dimension.
+
+7. Dal, part of the Indian staple diet.jpg
+   Author: Neha Sonal
+   Source: https://commons.wikimedia.org/wiki/File:Dal,_part_of_the_Indian_staple_diet.jpg
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+   Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+   In-app change: Resized to a maximum 960-pixel dimension.
+
+8. Chicken Pasta in White Sauce.jpg
+   Author: TourismSchool
+   Source: https://commons.wikimedia.org/wiki/File:Chicken_Pasta_in_White_Sauce.jpg
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+   Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+   In-app change: Resized to a maximum 960-pixel dimension.
+
+9. Beef burger (3352570237).jpg
+   Author: pelican (Flickr)
+   Source: https://commons.wikimedia.org/wiki/File:Beef_burger_(3352570237).jpg
+   Licence: Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0).
+   Licence text: https://creativecommons.org/licenses/by-sa/2.0/
+   In-app change: Resized to a maximum 960-pixel dimension.
+
+10. Lamb chops (4589716291).jpg
+    Author: Klearchos Kapoutsis
+    Source: https://commons.wikimedia.org/wiki/File:Lamb_chops_(4589716291).jpg
+    Licence: Creative Commons Attribution 2.0 Generic (CC BY 2.0).
+    Licence text: https://creativecommons.org/licenses/by/2.0/
+    In-app change: Resized to a maximum 960-pixel dimension.
