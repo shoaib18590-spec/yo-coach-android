@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify:
@@ -27,8 +27,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # GitHub-hosted Ubuntu runners already include the Android SDK.
-      # Avoid setup-android's legacy "tools" package request, which no longer exists.
       - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
@@ -42,8 +40,30 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Generate the official Gradle wrapper once, then use it for all project tasks.
+      - name: Generate Gradle wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper --gradle-version 8.9 --distribution-type bin
+          fi
+          chmod +x gradlew
+          ./gradlew --version
+
       - name: Run unit tests, lint and debug build
-        run: gradle testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      # KSP exports the Room v7 schema during compilation. Commit the official
+      # wrapper and current schema snapshot so future upgrades have a baseline.
+      - name: Commit generated wrapper and Room schema
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradlew gradlew.bat gradle/wrapper app/schemas
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Gradle wrapper and export Room schema"
+            git push
+          fi
 
       - name: Start Android Debug Bridge
         run: |
@@ -51,11 +71,9 @@ jobs:
           adb start-server
           adb devices
 
-      - name: Run database migration instrumentation tests
+      - name: Run database, photo, preferences and navigation instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          # GitHub's Linux runner may lack KVM. Android Emulator 37 requires
-          # explicit opt-in before falling back to QEMU software CPU emulation.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
@@ -63,4 +81,4 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-wait-timeout: 600
-          script: gradle connectedDebugAndroidTest
+          script: ./gradlew connectedDebugAndroidTest
