@@ -510,7 +510,7 @@ fun NutritionScreen() {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            val previousFoods = allFoodEntries.asReversed()
+            val previousFoods = allFoodEntries
                 .filter { foodSearch.isBlank() || it.description.contains(foodSearch, ignoreCase = true) }
                 .distinctBy { it.description.trim().lowercase() }
                 .take(6)
