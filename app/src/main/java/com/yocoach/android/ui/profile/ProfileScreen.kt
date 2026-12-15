@@ -312,7 +312,7 @@ fun ProfileScreen() {
                     Text("Lamb chops photo source")
                 }
                 Text(
-                    "The two CC BY-SA photographs are distributed under their share-alike licence. Full attribution is also included in the app assets.",
+                    "CC BY-SA photographs are distributed under their respective share-alike licences; CC BY and CC0 photographs retain their listed terms. Full attribution is also included in the app assets.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
