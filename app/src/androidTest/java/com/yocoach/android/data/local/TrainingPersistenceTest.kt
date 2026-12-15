@@ -183,6 +183,54 @@ class TrainingPersistenceTest {
     }
 
     @Test
+    fun exerciseMediaRequiresApprovalAndCanBeReplacedOrDeactivated() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.exerciseMediaAssetDao()
+            val draft = com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity(
+                assetId = "machine-press-demo",
+                localAssetPath = "exercise_media/machine_press.webp",
+                mimeType = "image/webp",
+                sourceName = "Example Exercise Media Source",
+                sourceUrl = "https://example.org/exercise-demo",
+                attributionText = "Creator attribution recorded",
+                licenseName = "CC BY 4.0",
+                licenseUrl = "https://creativecommons.org/licenses/by/4.0/",
+                reviewedAtEpochMillis = 1_000L,
+                isApproved = false
+            )
+            dao.save(draft)
+            assertEquals(null, dao.observeApprovedById(draft.assetId).first())
+
+            val reviewed = draft.copy(isApproved = true)
+            dao.save(reviewed)
+            assertEquals(
+                "exercise_media/machine_press.webp",
+                dao.observeApprovedById(draft.assetId).first()?.localAssetPath
+            )
+            assertEquals("CC BY 4.0", dao.getById(draft.assetId)?.licenseName)
+
+            val replacement = reviewed.copy(
+                localAssetPath = "exercise_media/machine_press_v2.webp",
+                sourceName = "Replacement source"
+            )
+            dao.save(replacement)
+            assertEquals(
+                "exercise_media/machine_press_v2.webp",
+                dao.observeApprovedById(draft.assetId).first()?.localAssetPath
+            )
+            assertEquals(1, dao.deactivate(draft.assetId))
+            assertEquals(null, dao.observeApprovedById(draft.assetId).first())
+            assertEquals("Replacement source", dao.getById(draft.assetId)?.sourceName)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun progressEntriesRemainIndependentlyStoredAndOrdered() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
