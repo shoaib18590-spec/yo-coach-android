@@ -30,7 +30,6 @@ fun AiConnectionsPanel() {
     val context = LocalContext.current
     val credentialStore = remember { AiCredentialStore(context) }
     var providerOrder by remember { mutableStateOf(AiConnectionPreferences.providerOrder(context)) }
-    var refresh by remember { mutableStateOf(0) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
@@ -40,17 +39,17 @@ fun AiConnectionsPanel() {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         AiProviderId.entries.forEach { provider ->
-            val isConnected = provider.id in providerOrder && credentialStore.hasCredential(provider.id) &&
+            val isConnected = provider.id in providerOrder && credentialStore.read(provider.id) != null &&
                 (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, provider.id))
             AiProviderConnectionCard(
                 provider = provider,
                 connected = isConnected,
                 priority = providerOrder.indexOf(provider.id),
                 credentialStore = credentialStore,
+                onBillingApprovalChanged = { providerOrder = AiConnectionPreferences.providerOrder(context) },
                 onConnected = {
                     AiConnectionPreferences.setProviderEnabled(context, provider.id, true)
                     providerOrder = AiConnectionPreferences.providerOrder(context)
-                    refresh = !refresh
                 },
                 onDisconnected = {
                     credentialStore.delete(provider.id)
@@ -90,6 +89,7 @@ private fun AiProviderConnectionCard(
     connected: Boolean,
     priority: Int,
     credentialStore: AiCredentialStore,
+    onBillingApprovalChanged: () -> Unit,
     onConnected: () -> Unit,
     onDisconnected: () -> Unit,
     onMoveUp: () -> Unit,
@@ -124,6 +124,7 @@ private fun AiProviderConnectionCard(
                         onCheckedChange = {
                             billingApproval = it
                             AiConnectionPreferences.setPaidUsageApproval(context, provider.id, it)
+                            onBillingApprovalChanged()
                         }
                     )
                     Text(
