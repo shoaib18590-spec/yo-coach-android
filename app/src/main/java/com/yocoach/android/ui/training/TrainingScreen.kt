@@ -80,9 +80,24 @@ fun TrainingScreen() {
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
+    val routineWindowStartEpochMillis = remember {
+        System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
+    }
+    val recentFoodLogs by database.foodLogDao()
+        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
+    val recentHydrationEntries by database.hydrationEntryDao()
+        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
     val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
-    val routineObservations = completedSessionsForPatterns.map {
-        RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis)
+    val routineObservations = buildList {
+        addAll(completedSessionsForPatterns.map {
+            RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis)
+        })
+        addAll(recentFoodLogs.map {
+            RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis)
+        })
+        addAll(recentHydrationEntries.map {
+            RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)
+        })
     }
     val routineCandidates = remember(completedSessionsForPatterns) {
         RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
