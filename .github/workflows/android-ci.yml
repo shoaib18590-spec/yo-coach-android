@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 # Keep one authoritative verification run per branch. Rapid code commits
 # should not leave older builds competing for the hosted runner pool.
@@ -59,19 +59,9 @@ jobs:
       - name: Run unit tests, lint and debug build
         run: gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 
-      # KSP exports the current Room schema during compilation. Commit the official
-      # wrapper and current schema snapshot so future upgrades have a baseline.
-      - name: Commit generated wrapper and Room schema
-        if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradlew gradlew.bat gradle/wrapper
-          if [ -d app/schemas ]; then git add app/schemas; fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Gradle wrapper and export Room schema [skip ci]"
-            git push
-          fi
+      # CI must never push generated files back to a moving feature branch.
+      # Room schemas are generated locally for instrumentation tests; intentional
+      # schema changes are committed with the source migration in normal PRs.
 
       - name: Run database, photo, preferences and navigation instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
