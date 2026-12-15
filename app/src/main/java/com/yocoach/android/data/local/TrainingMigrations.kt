@@ -202,3 +202,27 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE exercises ADD COLUMN formTips TEXT")
     }
 }
+
+
+/** Adds the bundled, searchable offline generic-food reference catalogue. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS food_catalog (
+                id TEXT NOT NULL PRIMARY KEY,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                sourceDescription TEXT NOT NULL,
+                fdcId INTEGER NOT NULL,
+                energyKcalPer100g REAL NOT NULL,
+                proteinGramsPer100g REAL NOT NULL,
+                carbohydrateGramsPer100g REAL NOT NULL,
+                fatGramsPer100g REAL NOT NULL,
+                defaultPortionLabel TEXT,
+                defaultPortionGrams REAL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_food_catalog_name ON food_catalog(name)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_food_catalog_category ON food_catalog(category)")
+    }
+}
