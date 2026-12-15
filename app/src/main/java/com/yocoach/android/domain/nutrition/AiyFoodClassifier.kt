@@ -1,6 +1,7 @@
 package com.yocoach.android.domain.nutrition
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
@@ -22,10 +23,10 @@ object FoodPredictionParser {
         require(topK in 1..20) { "topK must be between 1 and 20." }
         return scores.indices
             .filterNot { labels[it].contains("background", ignoreCase = true) }
-            .sortedByDescending { scores[it].toInt() and 0xff }
+            .sortedByDescending { scores[it].toInt().and(0xff) }
             .take(topK)
             .map { index ->
-                val unsignedScore = scores[index].toInt() and 0xff
+                val unsignedScore = scores[index].toInt().and(0xff)
                 FoodPhotoPrediction(
                     label = labels[index],
                     scorePercent = ((unsignedScore * 100f) / 255f).toInt().coerceIn(0, 100)
@@ -63,9 +64,9 @@ object AiyFoodClassifier {
                 for (y in 0 until INPUT_SIZE) {
                     for (x in 0 until INPUT_SIZE) {
                         val pixel = resized.getPixel(x, y)
-                        input.put(((pixel shr 16) and 0xff).toByte())
-                        input.put(((pixel shr 8) and 0xff).toByte())
-                        input.put((pixel and 0xff).toByte())
+                        input.put((pixel ushr 16).and(0xff).toByte())
+                        input.put((pixel ushr 8).and(0xff).toByte())
+                        input.put(pixel.and(0xff).toByte())
                     }
                 }
                 input.rewind()
