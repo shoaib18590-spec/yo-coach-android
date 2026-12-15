@@ -139,7 +139,11 @@ class NutritionWorkflowUiTest {
             }
             assertEquals(beforeWater + 500, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
-            dao.delete(added.id)
+            composeRule.onNodeWithTag("nutrition-delete-drink-" + added.id).performScrollTo().performClick()
+            composeRule.waitUntil(10_000) {
+                runBlocking { dao.observeAll().first().none { it.id == added.id } }
+            }
+            assertEquals(beforeWater, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
         } finally {
             dao.observeAll().first().filter { it.id !in beforeIds }.forEach { dao.delete(it.id) }
         }
