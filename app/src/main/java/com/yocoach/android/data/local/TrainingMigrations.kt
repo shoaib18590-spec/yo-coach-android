@@ -44,6 +44,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 
         db.execSQL("""
             CREATE TABLE IF NOT EXISTS programme_exercises (
+                id TEXT NOT NULL PRIMARY KEY,
                 programmeId TEXT NOT NULL,
                 exerciseId TEXT NOT NULL,
                 sortOrder INTEGER NOT NULL,
@@ -53,11 +54,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 maxReps INTEGER NOT NULL,
                 restSeconds INTEGER NOT NULL,
                 notes TEXT,
-                PRIMARY KEY(programmeId, exerciseId),
                 FOREIGN KEY(programmeId) REFERENCES programmes(id) ON UPDATE NO ACTION ON DELETE CASCADE,
                 FOREIGN KEY(exerciseId) REFERENCES exercises(id) ON UPDATE NO ACTION ON DELETE RESTRICT
             )
         """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_programme_exercises_programmeId ON programme_exercises(programmeId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_programme_exercises_exerciseId ON programme_exercises(exerciseId)")
 
         db.execSQL("""
