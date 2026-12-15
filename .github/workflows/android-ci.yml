@@ -47,10 +47,13 @@ jobs:
             gradle wrapper --gradle-version 8.9 --distribution-type bin
           fi
           chmod +x gradlew
-          ./gradlew --version
+          test -x gradlew
+          test -f gradlew.bat
+          test -f gradle/wrapper/gradle-wrapper.jar
+          grep -q 'gradle-8.9-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
       - name: Run unit tests, lint and debug build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+        run: gradle testDebugUnitTest lintDebug assembleDebug
 
       # KSP exports the Room v7 schema during compilation. Commit the official
       # wrapper and current schema snapshot so future upgrades have a baseline.
@@ -82,4 +85,4 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-wait-timeout: 600
-          script: ./gradlew connectedDebugAndroidTest
+          script: gradle connectedDebugAndroidTest
