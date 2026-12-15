@@ -1,0 +1,273 @@
+package com.yocoach.android.ui.progress
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.UUID
+import kotlin.math.max
+
+@Composable
+fun ProgressScreen() {
+    val context = LocalContext.current
+    val database = remember { DatabaseProvider.get(context) }
+    val progressDao = remember { database.progressDao() }
+    val sessionDao = remember { database.workoutSessionDao() }
+    val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
+    val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
+    val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    val today = LocalDate.now().toString()
+
+    var weightInput by remember { mutableStateOf("") }
+    var weightNote by remember { mutableStateOf("") }
+    var measurementInput by remember { mutableStateOf("") }
+    var measurementNote by remember { mutableStateOf("") }
+    var measurementType by remember { mutableStateOf("WAIST") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val completedSessions = sessions.count { it.status == "COMPLETED" }
+    val latestWeight = weights.firstOrNull()
+    val oldestWeight = weights.lastOrNull()
+    val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
+    val latestMeasurement = measurements.firstOrNull { it.measurementType == measurementType }
+    val measurementTypes = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Progress", style = MaterialTheme.typography.headlineMedium)
+        Text("Your history, measured over time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(it.weightKilograms)} kg" } ?: "Not logged")
+            SummaryCard("Workouts completed", completedSessions.toString())
+        }
+        if (weightChange != null) {
+            Text(
+                "Change across recorded history: ${if (weightChange > 0) "+" else ""}${"%.1f".format(weightChange)} kg",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text("Weight trend", style = MaterialTheme.typography.titleLarge)
+        if (weights.size >= 2) {
+            WeightTrendChart(weights = weights.reversed())
+            Text("Showing ${weights.size} recorded weigh-ins, oldest to newest.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("Log at least two weigh-ins to see your trend line.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Log body weight", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = weightInput,
+                    onValueChange = { weightInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
+                    label = { Text("Weight (kg)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = weightNote,
+                    onValueChange = { weightNote = it },
+                    label = { Text("Note (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                Button(onClick = {
+                    val value = weightInput.toDoubleOrNull()
+                    if (value == null || !value.isFinite() || value !in 20.0..500.0) {
+                        error = "Enter a valid weight between 20 and 500 kg."
+                    } else {
+                        scope.launch {
+                            progressDao.insertWeight(
+                                BodyWeightEntryEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    weightKilograms = value,
+                                    loggedAtEpochMillis = System.currentTimeMillis(),
+                                    localDate = today,
+                                    note = weightNote.trim().ifBlank { null }
+                                )
+                            )
+                            weightInput = ""
+                            weightNote = ""
+                            error = null
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
+            }
+        }
+
+        Text("Body measurements", style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            measurementTypes.forEach { type ->
+                FilterChip(
+                    selected = measurementType == type,
+                    onClick = { measurementType = type; error = null },
+                    label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) }
+                )
+            }
+        }
+        Text(
+            latestMeasurement?.let { "Latest ${measurementType.lowercase()}: ${"%.1f".format(it.valueCentimetres)} cm" }
+                ?: "No ${measurementType.lowercase()} measurement recorded yet.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedTextField(
+            value = measurementInput,
+            onValueChange = { measurementInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
+            label = { Text("Measurement (cm)") },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = measurementNote,
+            onValueChange = { measurementNote = it },
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = {
+            val value = measurementInput.toDoubleOrNull()
+            if (value == null || !value.isFinite() || value !in 5.0..300.0) {
+                error = "Enter a valid measurement between 5 and 300 cm."
+            } else {
+                scope.launch {
+                    progressDao.insertMeasurement(
+                        BodyMeasurementEntity(
+                            id = UUID.randomUUID().toString(),
+                            measurementType = measurementType,
+                            valueCentimetres = value,
+                            loggedAtEpochMillis = System.currentTimeMillis(),
+                            localDate = today,
+                            note = measurementNote.trim().ifBlank { null }
+                        )
+                    )
+                    measurementInput = ""
+                    measurementNote = ""
+                    error = null
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
+
+        Text("Recent weigh-ins", style = MaterialTheme.typography.titleLarge)
+        if (weights.isEmpty()) {
+            Text("Your weight history will appear here once you log your first entry.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            weights.take(10).forEach { entry ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${"%.1f".format(entry.weightKilograms)} kg")
+                        Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { scope.launch { progressDao.deleteWeight(entry.id) } }) { Text("Delete") }
+                }
+            }
+        }
+
+        Text("Recent measurements", style = MaterialTheme.typography.titleLarge)
+        if (measurements.isEmpty()) {
+            Text("Your measurement history will appear here.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            measurements.take(12).forEach { entry ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(entry.valueCentimetres)} cm")
+                        Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { scope.launch { progressDao.deleteMeasurement(entry.id) } }) { Text("Delete") }
+                }
+            }
+        }
+        Text("BMI will appear once you add your height in Profile. It won't be guessed.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun SummaryCard(label: String, value: String) {
+    Card(modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
+private fun WeightTrendChart(weights: List<BodyWeightEntryEntity>) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val pointColor = MaterialTheme.colorScheme.tertiary
+    val values = weights.map { it.weightKilograms }
+    val minValue = values.minOrNull() ?: 0.0
+    val maxValue = values.maxOrNull() ?: minValue
+    val range = max(0.5, maxValue - minValue)
+    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        val left = 12.dp.toPx()
+        val right = size.width - 12.dp.toPx()
+        val top = 12.dp.toPx()
+        val bottom = size.height - 12.dp.toPx()
+        val points = values.mapIndexed { index, value ->
+            val x = if (values.size == 1) (left + right) / 2f
+                else left + (right - left) * index / (values.size - 1).toFloat()
+            val y = bottom - ((value - minValue) / range).toFloat() * (bottom - top)
+            Offset(x, y)
+        }
+        for (index in 0 until points.lastIndex) {
+            drawLine(lineColor, points[index], points[index + 1], strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+        }
+        points.forEach { point ->
+            drawCircle(pointColor, radius = 5.dp.toPx(), center = point)
+        }
+    }
+}
