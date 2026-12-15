@@ -67,6 +67,16 @@ class TrainingPersistenceTest {
                 nowEpochMillis = start
             )
             val originalPrescription = programmeRepository.getExercises(programmeId).single()
+            val homeProgrammeId = programmeRepository.create(
+                name = "Home strength",
+                description = null,
+                origin = "USER_CREATED",
+                trainingLocation = "HOME",
+                goal = "GENERAL_FITNESS",
+                prescriptions = emptyList(),
+                nowEpochMillis = start + 500L
+            )
+            assertEquals(2, programmeRepository.observeActive().first().size)
 
             val firstSessionId = sessionRepository.start(
                 programmeId, "Gym strength", "Gym strength", start, date
@@ -75,6 +85,10 @@ class TrainingPersistenceTest {
                 programmeId, "Gym strength", "Gym strength", start + 1_000L, date
             )
             assertNotEquals(firstSessionId, secondSessionId)
+            val homeSessionId = sessionRepository.start(
+                homeProgrammeId, "Home strength", "Home strength", start + 1_500L, date
+            )
+            assertNotEquals(firstSessionId, homeSessionId)
 
             val firstExerciseId = exerciseRepository.addProgrammePrescription(firstSessionId, originalPrescription)
             val secondExerciseId = exerciseRepository.addProgrammePrescription(secondSessionId, originalPrescription)
@@ -91,6 +105,7 @@ class TrainingPersistenceTest {
 
             assertTrue(sessionRepository.finish(firstSessionId, start + 3_000L))
             assertTrue(sessionRepository.finish(secondSessionId, start + 4_000L))
+            assertTrue(sessionRepository.finish(homeSessionId, start + 4_500L))
             assertTrue(!sessionRepository.finish(firstSessionId, start + 5_000L))
 
             val updatedPrescription = originalPrescription.copy(targetSets = 3, maxReps = 10)
@@ -108,13 +123,15 @@ class TrainingPersistenceTest {
             assertEquals(3, savedPrescription.targetSets)
 
             val sessionsForDate = sessionRepository.observeForDate(date).first()
-            assertEquals(2, sessionsForDate.size)
-            assertEquals(2, sessionsForDate.map { it.id }.distinct().size)
+            assertEquals(3, sessionsForDate.size)
+            assertEquals(3, sessionsForDate.map { it.id }.distinct().size)
             assertTrue(sessionsForDate.all { it.status == "COMPLETED" })
 
             val history = sessionRepository.observeAll().first()
-            assertEquals(2, history.size)
-            assertEquals(2, history.map { it.id }.distinct().size)
+            assertEquals(3, history.size)
+            assertEquals(3, history.map { it.id }.distinct().size)
+            assertTrue(history.any { it.programmeId == programmeId })
+            assertTrue(history.any { it.programmeId == homeProgrammeId })
 
             val historicalSets = database.trainingSessionDao().observeSets(firstExerciseId).first()
             assertEquals(2, historicalSets.size)
