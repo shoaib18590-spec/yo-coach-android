@@ -28,11 +28,25 @@ class TrainingPersistenceTest {
             .build()
         try {
             val catalogueDao = database.exerciseCatalogDao()
+            catalogueDao.insertAll(listOf(
+                com.yocoach.android.data.local.entity.ExerciseEntity(
+                    id = "chest_machine_press",
+                    name = "Machine Chest Press",
+                    description = "Old catalogue description",
+                    primaryMuscleGroup = "CHEST",
+                    secondaryMuscleGroupsJson = "[]",
+                    equipment = "MACHINE",
+                    movementPattern = "HORIZONTAL_PUSH",
+                    difficulty = "BEGINNER",
+                    isPublished = true
+                )
+            ))
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             val seededCount = catalogueDao.publishedCount()
             assertTrue("Starter catalogue should contain a useful range of exercises", seededCount >= 60)
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
             assertTrue("Machine press should include ordered instructions", machinePress.instructions.lines().size >= 4)
+            assertNotEquals("Old catalogue description", machinePress.description)
             assertTrue("Compound press should include secondary muscle targets",
                 machinePress.secondaryMuscleGroupsJson.contains("Triceps"))
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
