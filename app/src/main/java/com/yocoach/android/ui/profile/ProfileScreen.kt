@@ -50,7 +50,7 @@ fun ProfileScreen() {
     var targetProtein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
     var targetCarbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
     var targetFat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
-    var workSituation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not working")) }
+    var workSituation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
     var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
     var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
     var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
@@ -124,11 +124,11 @@ fun ProfileScreen() {
                 Text("Work and availability", style = MaterialTheme.typography.titleLarge)
                 Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                listOf("Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
+                listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             workSituation = option
-                            if (option == "Not working") {
+                            if (option == "Not set" || option == "Not working") {
                                 shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
                             } else if (option == "Self-employed" || option == "Flexible / variable hours") {
                                 nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
