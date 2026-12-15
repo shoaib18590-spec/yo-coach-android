@@ -32,6 +32,14 @@ class ProgrammeProgressionEligibilityTest {
     }
 
     @Test
+    fun lowEnergyOrHighSorenessBlocksProposalEvenWhenReadyWasSelected() {
+        assertFalse(ProgrammeProgressionEligibility.canPrepareProposal(
+            20.0, listOf(successful, successful), RecoveryReadiness.READY, false,
+            recoveryConcernReported = true
+        ))
+    }
+
+    @Test
     fun blocksMissingOrInvalidProgrammeLoadAndIncompleteSets() {
         assertFalse(ProgrammeProgressionEligibility.canPrepareProposal(null, listOf(successful, successful), RecoveryReadiness.READY, false))
         assertFalse(ProgrammeProgressionEligibility.canPrepareProposal(Double.NaN, listOf(successful, successful), RecoveryReadiness.READY, false))
