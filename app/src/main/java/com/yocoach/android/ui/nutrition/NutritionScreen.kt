@@ -634,8 +634,8 @@ fun NutritionScreen() {
                                 selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                 confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
-                                selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                 editingFoodEntryId != null -> editingFoodEntrySource ?: "MANUAL"
+                                selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                 else -> "MANUAL"
                             },
                         )
