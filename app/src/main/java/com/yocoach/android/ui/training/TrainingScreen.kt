@@ -320,8 +320,24 @@ fun TrainingScreen() {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
             selectedProgrammeExercises.forEachIndexed { index, prescription ->
                 val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${selectedName} · 3 × 8–12", modifier = Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${selectedName} · ${prescription.targetSets} × ${prescription.minReps}–${prescription.maxReps}")
+                        OutlinedTextField(
+                            value = prescription.targetWeightKilograms?.toString() ?: "",
+                            onValueChange = { raw ->
+                                val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
+                                val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                                selectedProgrammeExercises[index] = prescription.copy(
+                                    targetWeightKilograms = if (cleaned.isBlank()) null else load
+                                )
+                            },
+                            label = { Text("Starting load kg (optional)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        )
+                    }
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
