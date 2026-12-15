@@ -99,3 +99,17 @@ These are illustrative food photographs, not exact depictions of every suggested
     Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
     Licence text: https://creativecommons.org/licenses/by-sa/4.0/
     In-app change: Resized to a maximum 960-pixel dimension.
+
+15. Stuffed pepper.jpg
+    Author: Darwin Bell
+    Source: https://commons.wikimedia.org/wiki/File:Stuffed_pepper.jpg
+    Licence: Creative Commons Attribution 2.0 Generic (CC BY 2.0).
+    Licence text: https://creativecommons.org/licenses/by/2.0/
+    In-app change: Resized to a maximum 960-pixel dimension. The original photograph shows a minced-meat stuffed pepper.
+
+16. 2008-01-08BakedPotatoes01.jpg
+    Author: Wildfeuer
+    Source: https://commons.wikimedia.org/wiki/File:2008-01-08BakedPotatoes01.jpg
+    Licence: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).
+    Licence text: https://creativecommons.org/licenses/by-sa/3.0/
+    In-app change: Resized to a maximum 960-pixel dimension. The original photograph shows baked potatoes with cheese and cream, used as an illustrative potato reference rather than the exact beef-chilli topping.
