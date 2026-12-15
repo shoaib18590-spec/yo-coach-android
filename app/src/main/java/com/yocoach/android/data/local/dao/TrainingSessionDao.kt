@@ -26,9 +26,28 @@ interface TrainingSessionDao {
     @Query("SELECT * FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId ORDER BY setNumber ASC")
     fun observeSets(sessionExerciseId: String): Flow<List<WorkoutSetEntity>>
 
+    @Query("SELECT * FROM workout_sets WHERE id = :setId LIMIT 1")
+    suspend fun getSetById(setId: String): WorkoutSetEntity?
+
+    @Query("SELECT status FROM workout_sessions WHERE id = :sessionId LIMIT 1")
+    suspend fun getSessionStatus(sessionId: String): String?
+
+    @Query("SELECT COUNT(*) FROM workout_session_exercises WHERE sessionId = :sessionId")
+    suspend fun exerciseCount(sessionId: String): Int
+
+    @Transaction
+    suspend fun addExerciseWithSets(
+        sessionId: String,
+        exercise: WorkoutSessionExerciseEntity,
+        sets: List<WorkoutSetEntity>
+    ) {
+        check(getSessionStatus(sessionId) == "IN_PROGRESS") {
+            "This workout is no longer in progress."
+        }
+        insertSessionExercise(exercise)
+        if (sets.isNotEmpty()) saveSets(sets)
+    }
+
     @Query("SELECT COUNT(*) FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId AND isCompleted = 1")
     suspend fun completedSetCount(sessionExerciseId: String): Int
-
-    @Query("UPDATE workout_sessions SET status = :status WHERE id = :sessionId")
-    suspend fun updateSessionStatus(sessionId: String, status: String)
 }
