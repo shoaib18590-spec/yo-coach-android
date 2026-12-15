@@ -29,6 +29,10 @@ class MainNavigationTest {
         composeRule.onNodeWithContentDescription("Profile").performClick()
         composeRule.onNodeWithText("Your profile").assertIsDisplayed()
 
+        composeRule.onNodeWithContentDescription("Coach").performClick()
+        composeRule.onNodeWithText("Your coach").assertIsDisplayed()
+        composeRule.onNodeWithText("AI connection not active yet").assertIsDisplayed()
+
         composeRule.onNodeWithContentDescription("Home").performClick()
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
     }

@@ -35,9 +35,12 @@ data class CoachAiReply(
     val suggestions: List<CoachSuggestedAction> = emptyList()
 )
 
+/**
+ * A proposal only. Every suggested action must be shown for user review and explicit
+ * confirmation by the app; the model cannot mark an action as pre-approved.
+ */
 data class CoachSuggestedAction(
     val type: String,
     val title: String,
-    val explanation: String,
-    val requiresExplicitApproval: Boolean = true
+    val explanation: String
 )
