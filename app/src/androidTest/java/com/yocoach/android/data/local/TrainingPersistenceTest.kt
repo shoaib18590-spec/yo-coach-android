@@ -111,10 +111,24 @@ class TrainingPersistenceTest {
                 origin = "USER_CREATED",
                 trainingLocation = "HOME",
                 goal = "GENERAL_FITNESS",
-                prescriptions = emptyList(),
+                prescriptions = listOf(
+                    ProgrammeExerciseEntity(
+                        id = "",
+                        programmeId = "",
+                        exerciseId = exercise.id,
+                        sortOrder = 0,
+                        dayLabel = "Day 1",
+                        targetSets = 2,
+                        minReps = 8,
+                        maxReps = 12,
+                        restSeconds = 90
+                    )
+                ),
                 nowEpochMillis = start + 500L
             )
             assertEquals(2, programmeRepository.observeActive().first().size)
+            val homePrescription = programmeRepository.getExercises(homeProgrammeId).single()
+            assertNotEquals(originalPrescription.id, homePrescription.id)
 
             val firstSessionId = sessionRepository.start(
                 programmeId, "Gym strength", "Gym strength", start, date
@@ -130,7 +144,10 @@ class TrainingPersistenceTest {
 
             val firstExerciseId = exerciseRepository.addProgrammePrescription(firstSessionId, originalPrescription)
             val secondExerciseId = exerciseRepository.addProgrammePrescription(secondSessionId, originalPrescription)
+            val homeExerciseId = exerciseRepository.addProgrammePrescription(homeSessionId, homePrescription)
             assertNotEquals(firstExerciseId, secondExerciseId)
+            assertNotEquals(firstExerciseId, homeExerciseId)
+            assertNotEquals(secondExerciseId, homeExerciseId)
 
             val firstSet = database.trainingSessionDao().observeSets(firstExerciseId).first().first()
             exerciseRepository.recordSet(
@@ -139,6 +156,22 @@ class TrainingPersistenceTest {
                 weightKilograms = 25.0,
                 perceivedEffort = 7,
                 completedAtEpochMillis = start + 2_000L
+            )
+            val secondSet = database.trainingSessionDao().observeSets(secondExerciseId).first().first()
+            exerciseRepository.recordSet(
+                setId = secondSet.id,
+                completedReps = 11,
+                weightKilograms = 27.5,
+                perceivedEffort = 8,
+                completedAtEpochMillis = start + 2_500L
+            )
+            val homeSet = database.trainingSessionDao().observeSets(homeExerciseId).first().first()
+            exerciseRepository.recordSet(
+                setId = homeSet.id,
+                completedReps = 9,
+                weightKilograms = 20.0,
+                perceivedEffort = 7,
+                completedAtEpochMillis = start + 2_750L
             )
 
             assertTrue(sessionRepository.finish(firstSessionId, start + 3_000L))
@@ -186,12 +219,17 @@ class TrainingPersistenceTest {
             assertTrue(history.any { it.programmeId == homeProgrammeId })
 
             val strengthHistory = database.trainingSessionDao().observeRecentStrengthHistory().first()
-            assertEquals(1, strengthHistory.size)
-            assertEquals("Machine Chest Press", strengthHistory.single().exerciseName)
-            assertEquals(1, strengthHistory.single().completedSets)
-            assertEquals(2, strengthHistory.single().plannedSets)
-            assertEquals(10, strengthHistory.single().minimumCompletedReps)
-            assertEquals(25.0, strengthHistory.single().minimumLoadKilograms!!, 0.001)
+            assertEquals("Each completed performance must remain a separate history row", 3, strengthHistory.size)
+            assertEquals(3, strengthHistory.map { it.sessionId }.distinct().size)
+            assertEquals(setOf(firstSessionId, secondSessionId, homeSessionId), strengthHistory.map { it.sessionId }.toSet())
+            assertTrue(strengthHistory.all { it.exerciseName == "Machine Chest Press" })
+            assertTrue(strengthHistory.all { it.completedSets == 1 && it.plannedSets == 2 })
+            assertEquals(10, strengthHistory.single { it.sessionId == firstSessionId }.minimumCompletedReps)
+            assertEquals(25.0, strengthHistory.single { it.sessionId == firstSessionId }.minimumLoadKilograms!!, 0.001)
+            assertEquals(11, strengthHistory.single { it.sessionId == secondSessionId }.maximumCompletedReps)
+            assertEquals(27.5, strengthHistory.single { it.sessionId == secondSessionId }.maximumLoadKilograms!!, 0.001)
+            assertEquals(9, strengthHistory.single { it.sessionId == homeSessionId }.minimumCompletedReps)
+            assertEquals(20.0, strengthHistory.single { it.sessionId == homeSessionId }.minimumLoadKilograms!!, 0.001)
 
             val historicalSets = database.trainingSessionDao().observeSets(firstExerciseId).first()
             assertEquals(2, historicalSets.size)
@@ -245,7 +283,7 @@ class TrainingPersistenceTest {
             dao.save(replacement)
             assertEquals(
                 "exercise_media/machine_press_v2_start.webp",
-                dao.observeApprovedById(draft.assetId).first()?.localAssetPath
+                dao.observeApprovedById(draft.assetId).first()?.startAssetPath
             )
             assertEquals(1, dao.deactivate(draft.assetId))
             assertEquals(null, dao.observeApprovedById(draft.assetId).first())
