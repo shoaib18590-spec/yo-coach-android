@@ -31,15 +31,15 @@ The current first-run screen is therefore honest about the integration status: n
 3. The local context repository builds factual, bounded summaries from app records. Free-text recovery/pain notes, food notes, photos and unrelated profile data are excluded.
 4. The context policy filters every summary field against the selected categories.
 5. The prompt builder adds the Yo! Coach safety and instruction-boundary rules, includes only approved summaries, and bounds conversation history.
-6. A configured provider receives the request through a secure HTTPS backend. The backend owns provider credentials and must never expose them to the APK.
+6. A configured direct provider adapter receives the request over HTTPS using the user's own credential, encrypted at rest with Android Keystore. No shared provider secret is embedded in the APK. If a centrally managed provider is added later, it must use a secure authenticated backend.
 7. The app validates the response before displaying or persisting it. Invalid output is rejected.
 8. Suggested changes remain proposals. No workout, nutrition, hydration, goal, reminder or profile data is changed without a separate explicit user approval in the app.
 
 ## Security and privacy requirements
 
-- Never ship model-provider credentials, backend secrets or privileged tokens in the Android package.
+- Never ship shared model-provider credentials, backend secrets or privileged tokens in the Android package. User-supplied API keys may be stored encrypted with Android Keystore and are sent only to their fixed provider endpoint.
 - Use HTTPS only. Reject clear-text HTTP endpoints and invalid TLS certificates.
-- Use short-lived, scoped user authentication for the backend. Do not treat a hard-coded app secret as authentication.
+- Do not introduce a centrally managed backend or shared API key without a separate security review, scoped authentication and explicit cost approval.
 - Re-check user consent for every send. Revoking coach-message permission blocks the next provider request.
 - Send only the categories explicitly enabled by the user. The conversation permission is separate from summary permissions.
 - Do not send photos, raw diary notes, private recovery notes, or unnecessary identifiers as coaching context.
@@ -59,7 +59,7 @@ The current first-run screen is therefore honest about the integration status: n
 
 ## Cost and provider decision
 
-The project target remains £0 ongoing service cost. No paid model API, hosting service or subscription may be silently introduced. The provider implementation remains behind `CoachAiProvider` until a viable zero-cost option is verified or the user explicitly approves a revised cost. The app must continue to work locally when no provider is configured.
+The project target remains £0 ongoing service cost. No paid model API, hosting service or subscription may be silently introduced. Direct user-key provider adapters now implement `CoachAiProvider`. The project target remains £0 ongoing service cost for the app owner; individual users may independently authorise API usage under their own provider billing settings. The app must continue to work locally when no provider is configured.
 
 ## Verification gates
 
