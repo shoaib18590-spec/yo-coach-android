@@ -209,6 +209,16 @@ Set the resistance and ramp so you can hold a smooth stride, and continue for th
      * snapshots remain stable while existing installs receive new instructions.
      */
     suspend fun seedCatalog(dao: ExerciseCatalogDao) {
-        dao.upsertAll(starterExercises)
+        // Catalogue refreshes must not erase independently managed media references.
+        val existingMediaIds = starterExercises.mapNotNull { exercise ->
+            dao.getPublishedById(exercise.id)?.demonstrationMediaAssetId
+                ?.let { assetId -> exercise.id to assetId }
+        }.toMap()
+        dao.upsertAll(starterExercises.map { exercise ->
+            exercise.copy(
+                demonstrationMediaAssetId =
+                    existingMediaIds[exercise.id] ?: exercise.demonstrationMediaAssetId
+            )
+        })
     }
 }
