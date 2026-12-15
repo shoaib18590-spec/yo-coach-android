@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.yocoach.android.data.local.dao.FoodLogDao
+import com.yocoach.android.data.local.dao.FoodCatalogDao
 import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.dao.HydrationEntryDao
 import com.yocoach.android.data.local.dao.ProgrammeDao
@@ -16,6 +17,7 @@ import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.FoodCatalogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
@@ -27,6 +29,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
 @Database(
     entities = [
         FoodLogEntity::class,
+        FoodCatalogEntity::class,
         WorkoutSessionEntity::class,
         HydrationEntryEntity::class,
         ProgrammeEntity::class,
@@ -39,11 +42,12 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         RecoveryCheckInEntity::class,
         TrainingAdjustmentProposalEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun foodLogDao(): FoodLogDao
+    abstract fun foodCatalogDao(): FoodCatalogDao
     abstract fun exerciseCatalogDao(): ExerciseCatalogDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
     abstract fun hydrationEntryDao(): HydrationEntryDao
