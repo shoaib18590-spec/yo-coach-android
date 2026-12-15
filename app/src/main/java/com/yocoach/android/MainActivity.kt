@@ -5,10 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +41,7 @@ import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
+import com.yocoach.android.ui.profile.ProfileScreen
 import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.theme.YoCoachTheme
 
@@ -91,7 +90,7 @@ private fun YoCoachApp() {
                 1 -> TrainingScreen()
                 2 -> NutritionScreen()
                 3 -> ProgressScreen()
-                else -> PlaceholderScreen("Profile", "Your goals, preferences, schedule and coaching settings will live here.")
+                else -> ProfileScreen()
             }
         }
     }
@@ -127,18 +126,6 @@ private fun HomeScreen() {
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
         Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(section: String, message: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(section, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
