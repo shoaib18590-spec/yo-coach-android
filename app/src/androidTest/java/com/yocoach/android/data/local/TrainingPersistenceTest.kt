@@ -34,7 +34,7 @@ class TrainingPersistenceTest {
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
             assertTrue("Machine press should include ordered instructions", machinePress.instructions.lines().size >= 4)
             assertTrue("Compound press should include secondary muscle targets",
-                machinePress.secondaryMusclesJsonForTest().contains("Triceps"))
+                machinePress.secondaryMuscleGroupsJson.contains("Triceps"))
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             assertEquals("Seeding twice must not duplicate catalogue rows", seededCount, catalogueDao.publishedCount())
             val exercise = machinePress
