@@ -285,6 +285,7 @@ fun TrainingScreen() {
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentRecovery?.energyLevel,
                 currentSorenessLevel = currentRecovery?.sorenessLevel,
+                currentSleepHours = currentRecovery?.sleepHours,
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
@@ -729,6 +730,7 @@ private fun WorkoutSessionExerciseList(
     currentPainReported: Boolean,
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
+    currentSleepHours: Double?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
@@ -743,6 +745,7 @@ private fun WorkoutSessionExerciseList(
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentEnergyLevel,
                 currentSorenessLevel = currentSorenessLevel,
+                currentSleepHours = currentSleepHours,
                 proposalRepository = proposalRepository
             )
         }
@@ -759,6 +762,7 @@ private fun WorkoutExerciseCard(
     currentPainReported: Boolean,
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
+    currentSleepHours: Double?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
@@ -785,7 +789,7 @@ private fun WorkoutExerciseCard(
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
-        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
+        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
     )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = goalValue,
@@ -794,7 +798,8 @@ private fun WorkoutExerciseCard(
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentEnergyLevel,
-        currentSorenessLevel = currentSorenessLevel
+        currentSorenessLevel = currentSorenessLevel,
+        currentSleepHours = currentSleepHours
     )
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -820,7 +825,7 @@ private fun WorkoutExerciseCard(
                 Text(
                     when {
                         currentPainReported -> "Progression paused because pain has been reported today."
-                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy or high soreness."
+                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy, high soreness or very short sleep."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
                         item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
