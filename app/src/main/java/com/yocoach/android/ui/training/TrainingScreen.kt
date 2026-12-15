@@ -103,6 +103,7 @@ fun TrainingScreen() {
     var programmeExerciseSearch by remember { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
@@ -315,6 +316,7 @@ fun TrainingScreen() {
                         )
                     )
                     selectedProgrammeExerciseNames[exercise.id] = exercise.name
+                    selectedProgrammeExerciseLoads[exercise.id] = ""
                 }) { Text("Add") }
             }
         }
@@ -326,9 +328,10 @@ fun TrainingScreen() {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${selectedName} · ${prescription.targetSets} × ${prescription.minReps}–${prescription.maxReps}")
                         OutlinedTextField(
-                            value = prescription.targetWeightKilograms?.toString() ?: "",
+                            value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
                             onValueChange = { raw ->
                                 val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
+                                selectedProgrammeExerciseLoads[prescription.exerciseId] = cleaned
                                 val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                                 selectedProgrammeExercises[index] = prescription.copy(
                                     targetWeightKilograms = if (cleaned.isBlank()) null else load
@@ -342,6 +345,7 @@ fun TrainingScreen() {
                     }
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
                     }) { Text("Remove") }
                 }
@@ -393,6 +397,7 @@ fun TrainingScreen() {
                         name = ""
                         selectedProgrammeExercises.clear()
                         selectedProgrammeExerciseNames.clear()
+                        selectedProgrammeExerciseLoads.clear()
                         programmeExerciseSearch = ""
                         error = null
                     }.onFailure {
