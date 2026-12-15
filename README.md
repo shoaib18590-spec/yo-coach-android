@@ -34,7 +34,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Still being developed
 
 - Additional exercise-image coverage across the full catalogue, plus meal-suggestion photographs. The current 14 exercise demonstrations use reviewed CC0 illustrations; dish photographs are not yet bundled.
-- Full set-by-set workout history and richer progress reporting.
+- Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
 - More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
