@@ -15,7 +15,7 @@ The intended finished experience is a user-controlled multi-provider connection 
 - Let the user explicitly authorise each provider and select multiple providers.
 - Let the user set a preferred order. Never infer permission from an app merely being installed.
 - Prefer on-device inference when the user selects it and a compatible generative model is genuinely available.
-- Fall back only among providers the user selected. Quota/rate-limit, context-window and temporary availability failures may trigger fallback when enabled.
+- Fall back only among providers the user selected. Quota/rate-limit, context-window and temporary availability failures may trigger fallback when enabled. When fallback is disabled, only the first-priority provider may be used; the router must never skip an unavailable primary and silently send to a cloud provider.
 - Authentication failures, revoked permissions, unsupported capabilities and invalid requests must be surfaced, not silently bypassed.
 - Never cause paid usage or charges without explicit user approval.
 - Keep provider selection separate from consent to share personal coaching categories.
@@ -91,7 +91,7 @@ User-supplied keys are encrypted at rest with AES-GCM using an Android Keystore 
 
 Requests go directly from the device to the fixed provider endpoint. No custom endpoint or clear-text HTTP is accepted. The response body is read with a fixed size limit, API keys and request bodies are not logged, and provider error responses are converted to safe user-facing messages. A future centrally managed provider integration may use a secure backend, but it must not replace user-key consent or silently introduce a paid service.
 
-The on-device provider is selected without an API key and is available only when AICore reports the model as ready. Users may combine it with any selected cloud providers. Provider selection and order are stored locally. The multi-provider router uses only providers that the user has selected, supplied a key for, and explicitly authorised for potentially billable API usage where applicable. OpenRouter is pinned to its free-model route. Automatic fallback is limited to quota/rate-limit, context-window and temporary-unavailability failures. It must not bypass authentication errors, revoked consent, unsupported capabilities or malformed requests.
+The on-device provider is selected without an API key and is available only when AICore reports the model as ready. Users may combine it with any selected cloud providers. Provider selection and order are stored locally. The multi-provider router uses only providers that the user has selected, supplied a key for (where required), and explicitly authorised for potentially billable API usage where applicable. With fallback disabled, the first-priority provider is the only provider that may receive the request. OpenRouter is pinned to its free-model route. Automatic fallback is limited to quota/rate-limit, context-window and temporary-unavailability failures. It must not bypass authentication errors, revoked consent, unsupported capabilities or malformed requests.
 
 The Coach screen now sends messages through the provider router. The message is persisted locally first. The provider receives nothing unless Coach messages consent is enabled. The local context repository builds a snapshot, and the existing category allow-list and safety prompt filter it before sending. If no provider is configured or consent is missing, the message remains local and the app explains why no AI reply was returned.
 
