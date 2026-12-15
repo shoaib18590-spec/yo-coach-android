@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -15,6 +16,9 @@ class MainNavigationTest {
 
     @Test
     fun bottomNavigationOpensEveryPrimaryScreen() {
+        if (composeRule.onAllNodesWithText("Save and continue").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText("Save and continue").performClick()
+        }
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Train").performClick()
