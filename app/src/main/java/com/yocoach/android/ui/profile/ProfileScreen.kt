@@ -291,6 +291,26 @@ fun ProfileScreen() {
                 TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_curry_from_Kerala.jpg") }) {
                     Text("Beef curry photo source")
                 }
+                Text("Chicken Soup: Miansari66, CC0 1.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Soup.JPG") }) {
+                    Text("Chicken soup photo source")
+                }
+                Text("Dal: Neha Sonal, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Dal,_part_of_the_Indian_staple_diet.jpg") }) {
+                    Text("Dal photo source")
+                }
+                Text("Chicken Pasta: TourismSchool, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Pasta_in_White_Sauce.jpg") }) {
+                    Text("Chicken pasta photo source")
+                }
+                Text("Beef burger: pelican, CC BY-SA 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_burger_(3352570237).jpg") }) {
+                    Text("Beef burger photo source")
+                }
+                Text("Lamb chops: Klearchos Kapoutsis, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Lamb_chops_(4589716291).jpg") }) {
+                    Text("Lamb chops photo source")
+                }
                 Text(
                     "The two CC BY-SA photographs are distributed under their share-alike licence. Full attribution is also included in the app assets.",
                     style = MaterialTheme.typography.bodySmall,
