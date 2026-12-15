@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -77,6 +78,24 @@ private fun foodLogSourceLabel(source: String): String = when (source) {
     "PHOTO_RECOGNITION_CONFIRMED" -> "Dish name confirmed from photo; nutrition entered separately"
     "PHOTO_REVIEWED_MANUAL" -> "Photo reviewed; nutrition entered manually"
     else -> "Manually entered nutrition values"
+}
+
+@Composable
+private fun FoodLogPhotoPreview(path: String) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = path) {
+        value = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path, 720) }
+    }
+    DisposableEffect(bitmap) {
+        val bitmapToRelease = bitmap
+        onDispose { bitmapToRelease?.recycle() }
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it.asImageBitmap(),
+            contentDescription = "Food diary photo",
+            modifier = Modifier.fillMaxWidth().height(120.dp)
+        )
+    }
 }
 
 @Composable
@@ -771,10 +790,7 @@ fun NutritionScreen() {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
-                            entry.photoPath?.let { path ->
-                                val image = remember(path) { FoodPhotoStorage.loadPreview(path, 720) }
-                                image?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "Food diary photo", modifier = Modifier.fillMaxWidth().height(120.dp)) }
-                            }
+                            entry.photoPath?.let { path -> FoodLogPhotoPreview(path) }
                             entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
