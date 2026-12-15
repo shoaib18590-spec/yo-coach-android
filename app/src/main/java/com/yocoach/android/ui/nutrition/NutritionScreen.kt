@@ -1007,7 +1007,7 @@ fun NutritionScreen() {
             hydrationEntries.asReversed().forEach { drink ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("${drink.volumeMillilitres} ml · ${drink.drinkType.lowercase().replaceFirstChar { it.uppercase() }}")
-                    TextButton(onClick = { scope.launch { hydrationDao.delete(drink.id) } }) { Text("Delete") }
+                    TextButton(onClick = { scope.launch { hydrationDao.delete(drink.id) } }, modifier = Modifier.testTag("nutrition-delete-drink-${drink.id}")) { Text("Delete") }
                 }
             }
         }
