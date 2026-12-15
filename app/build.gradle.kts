@@ -253,6 +253,26 @@ val mealPhotoDownloads = listOf(
         "https://upload.wikimedia.org/wikipedia/commons/d/d0/Lamb_chops_%284589716291%29.jpg",
         "meal_photos/lamb_chops.jpg",
         "2378c67913b6b2572cb2fe4937c2a48436dc5645"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/9/9d/Chicken-Tikka.jpg",
+        "meal_photos/chicken_tikka.jpg",
+        "72c19a4eda61ce4167c5fbbebd443d77cb252fd2"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/a/a5/Peri-Peri_Chicken_dish.jpg",
+        "meal_photos/peri_peri_chicken.jpg",
+        "220f4139b190bb77d5f0f074e6c8c6dc3b764081"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Chicken_burger_%2826765418241%29.jpg",
+        "meal_photos/chicken_burger.jpg",
+        "8f31d402337b48b3f6ca156b3d23c1f8c5ac434e"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/0/09/Beef_Steak.jpg",
+        "meal_photos/beef_steak.jpg",
+        "d84023565f587d3ad9ed9be3a577053903c6b7ae"
     )
 )
 
