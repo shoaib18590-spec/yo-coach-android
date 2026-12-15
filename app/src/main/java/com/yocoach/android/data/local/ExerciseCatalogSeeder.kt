@@ -204,9 +204,9 @@ Set the resistance and ramp so you can hold a smooth stride, and continue for th
     )
 
     /**
-     * Idempotently adds new catalogue entries on every launch. Existing rows are
-     * never overwritten, so user-visible catalogue updates reach existing installs
-     * without changing exercise snapshots or programme prescriptions.
+     * Idempotently refreshes curated catalogue metadata on every launch. Updates
+     * existing rows in place so foreign-key references and historical exercise
+     * snapshots remain stable while existing installs receive new instructions.
      */
     suspend fun seedCatalog(dao: ExerciseCatalogDao) {
         dao.upsertAll(starterExercises)
