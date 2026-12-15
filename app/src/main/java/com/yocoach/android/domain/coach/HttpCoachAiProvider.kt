@@ -49,8 +49,8 @@ class HttpCoachAiProvider(
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseBody = stream?.bufferedReader()?.use { it.readText().take(MAX_RESPONSE_CHARS) }.orEmpty()
-            if (status !in 200..299) throw mapHttpFailure(status)
+            val responseBody = stream?.let { readLimited(it, MAX_RESPONSE_CHARS) }.orEmpty()
+            if (status !in 200..299) throw mapHttpFailure(status, responseBody)
             val response = JSONObject(responseBody)
             val text = when (providerId.protocol) {
                 AiProviderProtocol.GEMINI -> response.optJSONArray("candidates")
@@ -112,8 +112,20 @@ class HttpCoachAiProvider(
         }
     }
 
-    private fun mapHttpFailure(status: Int): AiProviderRequestException = when {
-        status == 429 -> AiProviderRequestException(
+    private fun readLimited(stream: java.io.InputStream, limit: Int): String =
+        stream.bufferedReader().use { reader ->
+            val result = StringBuilder()
+            val buffer = CharArray(2048)
+            while (result.length < limit) {
+                val count = reader.read(buffer, 0, minOf(buffer.size, limit - result.length))
+                if (count < 0) break
+                result.append(buffer, 0, count)
+            }
+            result.toString()
+        }
+
+    private fun mapHttpFailure(status: Int, body: String): AiProviderRequestException = when {
+        status == 429 || (status == 403 && (body.contains("RESOURCE_EXHAUSTED", true) || body.contains("quota", true))) -> AiProviderRequestException(
             AiProviderFailure.QUOTA_OR_RATE_LIMIT, "This AI provider has reached its usage limit."
         )
         status == 401 || status == 403 -> AiProviderRequestException(
