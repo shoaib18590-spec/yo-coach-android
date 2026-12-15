@@ -34,6 +34,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
 import com.yocoach.android.domain.nutrition.FoodLogDraft
+import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -46,7 +47,12 @@ fun NutritionScreen() {
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
     val today = remember { LocalDate.now().toString() }
+    val weekStart = remember { LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString() }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
+    val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
+    val weeklySummary = remember(weeklyEntries) {
+        NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
+    }
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
@@ -78,6 +84,35 @@ fun NutritionScreen() {
                 Text("Protein ${totalProtein.toInt()} g  ·  Carbs ${totalCarbs.toInt()} g  ·  Fat ${totalFat.toInt()} g",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "${weeklySummary.averageEnergyPerDayKcal.toInt()} kcal average per day",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    "${weeklySummary.averageProteinPerDayGrams.toInt()} g protein average per day",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Weekly totals: ${weeklySummary.totalEnergyKcal.toInt()} kcal · " +
+                        "${weeklySummary.totalProteinGrams.toInt()} g protein · " +
+                        "${weeklySummary.totalCarbohydrateGrams.toInt()} g carbs · " +
+                        "${weeklySummary.totalFatGrams.toInt()} g fat",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
