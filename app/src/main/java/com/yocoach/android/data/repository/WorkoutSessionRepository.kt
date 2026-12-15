@@ -14,6 +14,8 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
 
     fun observeAll(): Flow<List<WorkoutSessionEntity>> = dao.observeAll()
 
+    fun observeInProgress(): Flow<List<WorkoutSessionEntity>> = dao.observeInProgress()
+
     suspend fun start(
         programmeId: String?,
         programmeName: String?,
