@@ -19,6 +19,8 @@ jobs:
   verify:
     name: Build, unit tests and lint
     runs-on: ubuntu-latest
+    # Bound a wedged hosted emulator so the branch's next verification can run.
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
