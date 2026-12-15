@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
@@ -764,7 +765,7 @@ fun NutritionScreen() {
                 error = null
             },
             label = { Text("What did you have?") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("nutrition-food-description"),
             singleLine = true
         )
         OutlinedTextField(
@@ -835,11 +836,11 @@ fun NutritionScreen() {
                 }
             }
         }
-        OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth().testTag("nutrition-calories"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-protein"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-carbs"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-fat"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         }
         OutlinedTextField(
             value = foodNotes,
@@ -918,7 +919,7 @@ fun NutritionScreen() {
                 }
             },
             enabled = !savingFoodEntry,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("nutrition-save-entry")
         ) { Text(if (savingFoodEntry) "Saving…" else if (editingFoodEntryId == null) "Save entry" else "Update entry") }
         if (editingFoodEntryId != null) {
             TextButton(onClick = { clearFoodForm() }) { Text("Cancel editing") }
@@ -1041,7 +1042,7 @@ fun NutritionScreen() {
                                 recognitionMessage = null
                                 confirmedPhotoLabel = null
                                 error = null
-                            }) { Text("Edit") }
+                            }, modifier = Modifier.testTag("nutrition-edit-${entry.id}")) { Text("Edit") }
                             TextButton(onClick = {
                                 scope.launch {
                                     val wasEditingThisEntry = editingFoodEntryId == entry.id
@@ -1053,7 +1054,7 @@ fun NutritionScreen() {
                                         }
                                     }
                                 }
-                            }) { Text("Delete") }
+                            }, modifier = Modifier.testTag("nutrition-delete-${entry.id}")) { Text("Delete") }
                         }
                     }
                 }
