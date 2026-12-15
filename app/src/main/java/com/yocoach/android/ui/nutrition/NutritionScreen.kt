@@ -406,7 +406,7 @@ fun NutritionScreen() {
                         protein = meal.proteinGrams.toInt().toString()
                         carbs = meal.carbohydrateGrams.toInt().toString()
                         fat = meal.fatGrams.toInt().toString()
-                        foodNotes = "Estimated values for one serving. Adjust to match the recipe and portion you ate."
+                        foodNotes = "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
                         error = null
                     }) { Text("Use this meal") }
                 }
@@ -613,7 +613,7 @@ fun NutritionScreen() {
                                 protein = mealMatch.proteinGrams.toInt().toString()
                                 carbs = mealMatch.carbohydrateGrams.toInt().toString()
                                 fat = mealMatch.fatGrams.toInt().toString()
-                                foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate. Confirm the recipe and portion; all values are editable."
+                                foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate, scaled by the servings count above. Confirm the recipe and portion; all values are editable."
                             }) { Text("Use one-serving recipe estimate") }
                         } else {
                             Text(
