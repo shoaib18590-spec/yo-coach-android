@@ -99,7 +99,7 @@ fun TrainingScreen() {
             RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)
         })
     }
-    val routineCandidates = remember(completedSessionsForPatterns) {
+    val routineCandidates = remember(routineObservations) {
         RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
     }
     val routineFeedback = remember(routineCandidates, routineFeedbackRevision) {
