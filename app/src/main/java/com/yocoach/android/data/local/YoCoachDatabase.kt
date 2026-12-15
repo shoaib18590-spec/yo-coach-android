@@ -6,6 +6,7 @@ import com.yocoach.android.data.local.dao.CoachMessageDao
 import com.yocoach.android.data.local.dao.FoodLogDao
 import com.yocoach.android.data.local.dao.FoodCatalogDao
 import com.yocoach.android.data.local.dao.ExerciseCatalogDao
+import com.yocoach.android.data.local.dao.ExerciseMediaAssetDao
 import com.yocoach.android.data.local.dao.HydrationEntryDao
 import com.yocoach.android.data.local.dao.ProgrammeDao
 import com.yocoach.android.data.local.dao.RecoveryCheckInDao
@@ -15,6 +16,7 @@ import com.yocoach.android.data.local.dao.TrainingAdjustmentProposalDao
 import com.yocoach.android.data.local.dao.WorkoutSessionDao
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.local.entity.ExerciseEntity
+import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
@@ -36,6 +38,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         HydrationEntryEntity::class,
         ProgrammeEntity::class,
         ExerciseEntity::class,
+        ExerciseMediaAssetEntity::class,
         ProgrammeExerciseEntity::class,
         WorkoutSessionExerciseEntity::class,
         WorkoutSetEntity::class,
@@ -45,13 +48,14 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         TrainingAdjustmentProposalEntity::class,
         CoachMessageEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun foodLogDao(): FoodLogDao
     abstract fun foodCatalogDao(): FoodCatalogDao
     abstract fun exerciseCatalogDao(): ExerciseCatalogDao
+    abstract fun exerciseMediaAssetDao(): ExerciseMediaAssetDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
     abstract fun hydrationEntryDao(): HydrationEntryDao
     abstract fun programmeDao(): ProgrammeDao
