@@ -85,7 +85,7 @@ fun AiConnectionsPanel() {
             )
         }
         Text(
-            "A saved key is encrypted using Android Keystore on this device. Yo! Coach does not upload keys to its own server. Provider requests go directly to the provider over HTTPS. Provider terms, retention and billing still apply.",
+            "A saved key is encrypted using Android Keystore on this device. Yo! Coach does not upload keys to its own server. Provider requests go directly to the provider over HTTPS. Provider terms, retention and billing still apply. A rooted or compromised phone may expose a key while it is being used, so revoke a key if the device is lost or compromised.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
