@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(8, migrated.version)
+                assertEquals(9, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -144,6 +144,16 @@ class DatabaseMigrationTest {
                 migrated.query("SELECT COUNT(*) FROM recovery_check_ins").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals(0, cursor.getInt(0))
+                }
+                migrated.query("SELECT COUNT(*) FROM food_catalog").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(0, cursor.getInt(0))
+                }
+                migrated.query("PRAGMA table_info(food_catalog)").use { cursor ->
+                    val columns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) columns += cursor.getString(1)
+                    assertTrue("Food catalogue must include per-100 g energy", "energyKcalPer100g" in columns)
+                    assertTrue("Food catalogue must include USDA source ID", "fdcId" in columns)
                 }
                 migrated.query("PRAGMA foreign_key_check").use { cursor ->
                     assertTrue("Migrated database must have no foreign-key violations", !cursor.moveToFirst())
