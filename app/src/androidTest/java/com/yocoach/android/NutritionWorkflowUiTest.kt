@@ -103,7 +103,8 @@ class NutritionWorkflowUiTest {
 
             composeRule.onNodeWithTag("nutrition-meal-estimate-confirm").performScrollTo().performClick()
             composeRule.onNodeWithTag("nutrition-notes").performScrollTo()
-                .performTextClearance().performTextInput(marker)
+            composeRule.onNodeWithTag("nutrition-notes").performTextClearance()
+            composeRule.onNodeWithTag("nutrition-notes").performTextInput(marker)
             composeRule.onNodeWithTag("nutrition-save-entry").performScrollTo().performClick()
 
             composeRule.waitUntil(10_000) {
@@ -127,7 +128,8 @@ class NutritionWorkflowUiTest {
         try {
             openNutrition()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performScrollTo()
-                .performTextClearance().performTextInput("500")
+            composeRule.onNodeWithTag("nutrition-hydration-volume").performTextClearance()
+            composeRule.onNodeWithTag("nutrition-hydration-volume").performTextInput("500")
             composeRule.onNodeWithTag("nutrition-log-drink").performScrollTo().performClick()
 
             composeRule.waitUntil(10_000) {
