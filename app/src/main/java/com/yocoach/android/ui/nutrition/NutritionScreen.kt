@@ -35,6 +35,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
@@ -150,8 +153,20 @@ fun NutritionScreen() {
     val foodCatalogDao = remember { database.foodCatalogDao() }
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
-    val today = remember { LocalDate.now().toString() }
-    val weekStart = remember { LocalDate.now().minusDays(6).toString() }
+    var today by remember { mutableStateOf(LocalDate.now().toString()) }
+    var weekStart by remember { mutableStateOf(LocalDate.now().minusDays(6).toString()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val currentDate = LocalDate.now()
+                today = currentDate.toString()
+                weekStart = currentDate.minusDays(6).toString()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
     val allFoodEntries by dao.observeAll().collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
@@ -180,8 +195,8 @@ fun NutritionScreen() {
             allHydrationEntries.forEach { add(RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)) }
         }
     }
-    val routineCandidates = remember(routineObservations) {
-        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
+    val routineCandidates = remember(routineObservations, today) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today))
     }
     val routineFeedback = remember(routineCandidates, routineFeedbackRevision) {
         routineCandidates.associate { pattern ->
@@ -193,7 +208,7 @@ fun NutritionScreen() {
             }
         }
     }
-    val routinePatterns = remember(routineObservations, routineFeedback) {
+    val routinePatterns = remember(routineObservations, routineFeedback, today) {
         RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now(), feedbackByPatternId = routineFeedback)
     }
     var catalogSearch by remember { mutableStateOf("") }
