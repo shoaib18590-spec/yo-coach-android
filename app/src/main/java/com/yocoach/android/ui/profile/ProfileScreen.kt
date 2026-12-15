@@ -73,9 +73,11 @@ fun ProfileScreen() {
     var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+    var notificationPermissionDenied by remember { mutableStateOf(false) }
 
-    fun changed() { saved = false; validationError = null }
+    fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationPermissionDenied = !granted
         if (granted) CoachReminderScheduler.scheduleAll(context)
     }
 
@@ -210,6 +212,12 @@ fun ProfileScreen() {
                 OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (notificationPermissionDenied) {
+                    Text(
+                        "Reminder settings are saved, but Android notifications are blocked. Allow notifications in system settings to receive them.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -257,7 +265,10 @@ fun ProfileScreen() {
                 // Alarm scheduling is independent of notification permission. This also
                 // cancels disabled reminders even when Android notifications are denied.
                 CoachReminderScheduler.scheduleAll(context)
-                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                if ((workoutNotifications || nutritionNotifications || recoveryNotifications) &&
+                    Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             } else saved = false
