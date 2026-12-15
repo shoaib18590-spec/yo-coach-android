@@ -14,7 +14,7 @@ class MultiProviderCoachAiProviderTest {
     )
 
     @Test
-    fun fallsBackToNextSelectedProviderAfterRateLimit() = runBlocking {
+    fun fallsBackToNextSelectedProviderAfterRateLimit() {
         val calls = mutableListOf<String>()
         val provider = MultiProviderCoachAiProvider(
             providerOrder = { listOf("primary", "backup") },
@@ -33,12 +33,12 @@ class MultiProviderCoachAiProviderTest {
             }
         )
 
-        assertEquals("Backup response", provider.reply(request).content)
+        assertEquals("Backup response", runBlocking { provider.reply(request) }.content)
         assertEquals(listOf("primary", "backup"), calls)
     }
 
     @Test
-    fun doesNotFallbackWhenAutomaticFallbackIsDisabled() = runBlocking {
+    fun doesNotFallbackWhenAutomaticFallbackIsDisabled() {
         val calls = mutableListOf<String>()
         val provider = MultiProviderCoachAiProvider(
             providerOrder = { listOf("primary", "backup") },
@@ -54,12 +54,14 @@ class MultiProviderCoachAiProviderTest {
             }
         )
 
-        assertThrows(AiProviderRequestException::class.java) { runBlocking { provider.reply(request) } }
+        assertThrows(AiProviderRequestException::class.java) {
+            runBlocking { provider.reply(request) }
+        }
         assertEquals(listOf("primary"), calls)
     }
 
     @Test
-    fun doesNotFallbackAfterAuthenticationFailure() = runBlocking {
+    fun doesNotFallbackAfterAuthenticationFailure() {
         val calls = mutableListOf<String>()
         val provider = MultiProviderCoachAiProvider(
             providerOrder = { listOf("primary", "backup") },
@@ -75,12 +77,14 @@ class MultiProviderCoachAiProviderTest {
             }
         )
 
-        assertThrows(AiProviderRequestException::class.java) { provider.reply(request) }
+        assertThrows(AiProviderRequestException::class.java) {
+            runBlocking { provider.reply(request) }
+        }
         assertEquals(listOf("primary"), calls)
     }
 
     @Test
-    fun neverUsesProvidersNotSelectedOrWithoutCredentials() = runBlocking {
+    fun neverUsesProvidersNotSelectedOrWithoutCredentials() {
         val calls = mutableListOf<String>()
         val provider = MultiProviderCoachAiProvider(
             providerOrder = { listOf("selected", "no-key", "not-selected") },
@@ -96,7 +100,7 @@ class MultiProviderCoachAiProviderTest {
             }
         )
 
-        provider.reply(request)
+        runBlocking { provider.reply(request) }
         assertEquals(listOf("selected"), calls)
     }
 }
