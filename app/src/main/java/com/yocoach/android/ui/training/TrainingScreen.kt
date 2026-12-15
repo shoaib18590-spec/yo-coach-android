@@ -207,16 +207,19 @@ fun TrainingScreen() {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO")
-                    .forEach { muscle ->
-                        FilterChip(
-                            selected = exerciseMuscleFilter == muscle,
-                            onClick = { exerciseMuscleFilter = muscle },
-                            label = { Text(muscle.lowercase().replaceFirstChar { it.uppercase() }) }
-                        )
+            listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO")
+                .chunked(3)
+                .forEach { muscleRow ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        muscleRow.forEach { muscle ->
+                            FilterChip(
+                                selected = exerciseMuscleFilter == muscle,
+                                onClick = { exerciseMuscleFilter = muscle },
+                                label = { Text(muscle.lowercase().replaceFirstChar { it.uppercase() }) }
+                            )
+                        }
                     }
-            }
+                }
             if (visibleExercises.isEmpty()) {
                 Text("No matching exercises. Try another search.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
