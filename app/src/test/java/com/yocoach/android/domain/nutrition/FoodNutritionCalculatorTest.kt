@@ -30,6 +30,15 @@ class FoodNutritionCalculatorTest {
     }
 
     @Test
+    fun parsesOnlyValidPortionInputs() {
+        assertEquals(150.5, FoodNutritionCalculator.parsePortionGrams(" 150.5 ")!!, 0.0)
+        listOf("", " ", "0", "-1", "5000.1", "NaN", "Infinity", "1.2.3").forEach { input ->
+            assertEquals(null, FoodNutritionCalculator.parsePortionGrams(input))
+        }
+        assertEquals(5000.0, FoodNutritionCalculator.parsePortionGrams("5000")!!, 0.0)
+    }
+
+    @Test
     fun rejectsInvalidPortions() {
         assertThrows(IllegalArgumentException::class.java) {
             FoodNutritionCalculator.scale(banana, 0.0)
