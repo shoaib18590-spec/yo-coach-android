@@ -1,4 +1,7 @@
 import java.io.File
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import java.net.URL
 import java.security.MessageDigest
 
@@ -175,8 +178,96 @@ val prepareExerciseMediaAssets by tasks.registering {
     }
 }
 
+// Meal suggestion photographs are bundled for offline use. Original Commons files are
+// SHA-1 pinned, then resized at build time to keep the installed app lightweight.
+data class MealPhotoDownload(
+    val sourceUrl: String,
+    val targetPath: String,
+    val expectedSha1: String
+)
+
+fun rawSha1(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-1")
+    file.inputStream().buffered().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+val mealPhotoDirectory = layout.buildDirectory.dir("generated/mealSuggestionPhotoAssets")
+android.sourceSets.getByName("main").assets.srcDir(mealPhotoDirectory)
+
+val mealPhotoDownloads = listOf(
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chicken_Karahi.JPG",
+        "meal_photos/chicken_karahi.jpg",
+        "f2743a9cee89f5c6ded170cc9e85364ee6856124"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/9/90/Chicken_Shawarma.jpg",
+        "meal_photos/chicken_shawarma.jpg",
+        "bf8bcfc3008dcab3de6ef558daa1a486da2120ad"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/5/57/Seekh_Kebabs.jpg",
+        "meal_photos/seekh_kebabs.jpg",
+        "d55d95f6384c326e5edc5948530a61b1c5017be0"
+    )
+)
+
+val prepareMealSuggestionPhotoAssets by tasks.registering {
+    outputs.dir(mealPhotoDirectory)
+    doLast {
+        val root = mealPhotoDirectory.get().asFile
+        mealPhotoDownloads.forEach { asset ->
+            val output = File(root, asset.targetPath)
+            val marker = File(output.parentFile, output.name + ".source-sha1")
+            if (output.isFile && marker.isFile && marker.readText().trim() == asset.expectedSha1) {
+                return@forEach
+            }
+            output.parentFile.mkdirs()
+            val original = File(output.parentFile, output.name + ".original.download")
+            URL(asset.sourceUrl).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 120_000
+            }.getInputStream().use { input ->
+                original.outputStream().buffered().use { destination -> input.copyTo(destination) }
+            }
+            check(rawSha1(original) == asset.expectedSha1) {
+                "Meal photograph failed its pinned SHA-1 integrity check: ${asset.sourceUrl}"
+            }
+            val decoded = ImageIO.read(original)
+                ?: error("Meal photograph is not a supported image: ${asset.sourceUrl}")
+            val maxDimension = 960
+            val ratio = minOf(1.0, maxDimension.toDouble() / maxOf(decoded.width, decoded.height))
+            val width = (decoded.width * ratio).toInt().coerceAtLeast(1)
+            val height = (decoded.height * ratio).toInt().coerceAtLeast(1)
+            val resized = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+            val graphics = resized.createGraphics()
+            try {
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+                graphics.drawImage(decoded, 0, 0, width, height, null)
+            } finally {
+                graphics.dispose()
+                decoded.flush()
+            }
+            check(ImageIO.write(resized, "jpg", output)) {
+                "Could not encode resized meal photograph: ${asset.targetPath}"
+            }
+            resized.flush()
+            marker.writeText(asset.expectedSha1)
+            check(original.delete()) { "Could not remove temporary original meal photo." }
+        }
+    }
+}
+
 tasks.named("preBuild").configure {
-    dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets)
+    dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets, prepareMealSuggestionPhotoAssets)
 }
 
 dependencies {
