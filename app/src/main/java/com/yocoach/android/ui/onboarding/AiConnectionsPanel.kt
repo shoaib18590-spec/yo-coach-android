@@ -234,10 +234,15 @@ private fun OnDeviceGeminiNanoConnectionCard() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("On-device AI · Gemini Nano", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Uses Android AICore on supported phones. No API key, subscription or cloud request is needed. The model has device-specific limits and may not be available on every Android phone.",
+                "Uses Android AICore on supported phones. No API key or subscription is needed. Once ready, prompts are processed locally. The initial model download may use internet.",
                 style = MaterialTheme.typography.bodySmall
             )
             Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Gemini Nano has per-app usage limits and a smaller context window than many cloud models. If automatic fallback is on, a selected cloud provider may receive your prompt when this model cannot respond. Turn fallback off if you want to keep requests on-device only.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (downloading) {
                 CircularProgressIndicator()
             } else if (featureStatus == FeatureStatus.DOWNLOADABLE) {
