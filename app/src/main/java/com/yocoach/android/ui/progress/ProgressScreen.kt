@@ -34,6 +34,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import kotlinx.coroutines.launch
@@ -52,6 +54,7 @@ fun ProgressScreen() {
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val today = LocalDate.now().toString()
+    val heightCentimetres = ProfilePreferences.heightCentimetres(context)
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
@@ -85,6 +88,13 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
+        val currentBmi = latestWeight?.let { weight ->
+            heightCentimetres?.let { height -> BodyMetricsCalculator.bmi(weight.weightKilograms, height) }
+        }
+        SummaryCard("BMI", currentBmi?.let { "%.1f".format(it) } ?: "Add height in Profile", Modifier.fillMaxWidth())
+        Text("BMI is a screening measure, not a diagnosis or a measure of body composition.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Text("Weight trend", style = MaterialTheme.typography.titleLarge)
         if (weights.size >= 2) {
