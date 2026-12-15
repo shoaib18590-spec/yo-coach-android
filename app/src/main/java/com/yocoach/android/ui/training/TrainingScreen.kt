@@ -41,6 +41,8 @@ import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
+import com.yocoach.android.domain.training.ProgrammeLoadEvidence
+import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
@@ -449,11 +451,20 @@ private fun WorkoutExerciseCard(
     var proposedLoad by remember(item.id) { mutableStateOf("") }
     var proposalError by remember(item.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val twoSuccessfulSessions = programmeRows.size >= 2 && programmeRows.take(2).all { row ->
-        row.repTargetsMet && row.maxLoggedLoadKilograms != null &&
-            item.targetWeightKilograms != null &&
-            kotlin.math.abs(row.maxLoggedLoadKilograms - item.targetWeightKilograms) < 0.001
+    val progressionEvidence = programmeRows.map { row ->
+        ProgrammeLoadEvidence(
+            plannedSets = row.plannedSets,
+            completedSets = row.completedSets,
+            repTargetsMet = row.repTargetsMet,
+            maxLoggedLoadKilograms = row.maxLoggedLoadKilograms
+        )
     }
+    val twoSuccessfulSessions = ProgrammeProgressionEligibility.canPrepareProposal(
+        currentWeightKilograms = item.targetWeightKilograms,
+        recentSessions = progressionEvidence,
+        recoveryReadiness = recoveryReadiness,
+        currentPainReported = currentPainReported
+    )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue, workContext, evidence, recoveryReadiness, currentPainReported
     )
