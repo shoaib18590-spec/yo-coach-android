@@ -10,6 +10,7 @@ import com.yocoach.android.domain.routine.RoutineActivityType
 import com.yocoach.android.domain.routine.RoutineObservation
 import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
+import com.yocoach.android.domain.training.RecoveryCheckInFreshness
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,6 +52,7 @@ class CoachLocalContextRepository(
         val weights = database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
         val recovery = database.recoveryCheckInDao().latest()
+            ?.takeIf { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
 
         val routineObservations = buildList {
             addAll(routineWorkouts.map { RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis) })
