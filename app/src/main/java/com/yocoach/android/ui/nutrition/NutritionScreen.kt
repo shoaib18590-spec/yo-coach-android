@@ -267,7 +267,7 @@ fun NutritionScreen() {
             }
         }
         TextButton(onClick = { showAllMealSuggestions = !showAllMealSuggestions }) {
-            Text(if (showAllMealSuggestions) "Show fewer ideas" else "Show all 12 meal ideas")
+            Text(if (showAllMealSuggestions) "Show fewer ideas" else "Show all 30 meal ideas")
         }
 
         Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
