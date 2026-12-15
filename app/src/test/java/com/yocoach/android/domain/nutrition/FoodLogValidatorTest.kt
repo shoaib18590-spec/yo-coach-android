@@ -1,0 +1,52 @@
+package com.yocoach.android.domain.nutrition
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FoodLogValidatorTest {
+    private fun draft(
+        description: String = "Chicken karahi",
+        kcal: Double = 540.0,
+        protein: Double = 42.0,
+        carbs: Double = 18.0,
+        fat: Double = 30.0
+    ) = FoodLogDraft(
+        description = description,
+        loggedAtEpochMillis = 1_800_000_000_000,
+        localDate = "2026-12-15",
+        energyKcal = kcal,
+        proteinGrams = protein,
+        carbohydrateGrams = carbs,
+        fatGrams = fat
+    )
+
+    @Test fun acceptsNormalEntryWithoutMealCategory() {
+        assertEquals(FoodLogValidation.Valid, FoodLogValidator.validate(draft()))
+    }
+
+    @Test fun rejectsBlankDescription() {
+        assertEquals(
+            FoodLogValidation.Invalid("Add a food or drink description."),
+            FoodLogValidator.validate(draft(description = " "))
+        )
+    }
+
+    @Test fun rejectsNegativeAndNonFiniteNutritionValues() {
+        assertEquals(
+            FoodLogValidation.Invalid("Nutrition values must be finite and cannot be negative."),
+            FoodLogValidator.validate(draft(kcal = -1.0))
+        )
+        assertEquals(
+            FoodLogValidation.Invalid("Nutrition values must be finite and cannot be negative."),
+            FoodLogValidator.validate(draft(protein = Double.NaN))
+        )
+    }
+
+    @Test fun rejectsMalformedLocalDate() {
+        val malformed = draft().copy(localDate = "15/12/2026")
+        assertEquals(
+            FoodLogValidation.Invalid("The log date must use yyyy-MM-dd."),
+            FoodLogValidator.validate(malformed)
+        )
+    }
+}

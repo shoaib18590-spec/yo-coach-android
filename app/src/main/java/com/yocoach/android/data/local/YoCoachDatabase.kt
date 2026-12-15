@@ -1,0 +1,39 @@
+package com.yocoach.android.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import com.yocoach.android.data.local.dao.FoodLogDao
+import com.yocoach.android.data.local.dao.HydrationEntryDao
+import com.yocoach.android.data.local.dao.ProgrammeDao
+import com.yocoach.android.data.local.dao.TrainingSessionDao
+import com.yocoach.android.data.local.dao.WorkoutSessionDao
+import com.yocoach.android.data.local.entity.ExerciseEntity
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.local.entity.ProgrammeEntity
+import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSetEntity
+
+@Database(
+    entities = [
+        FoodLogEntity::class,
+        WorkoutSessionEntity::class,
+        HydrationEntryEntity::class,
+        ProgrammeEntity::class,
+        ExerciseEntity::class,
+        ProgrammeExerciseEntity::class,
+        WorkoutSessionExerciseEntity::class,
+        WorkoutSetEntity::class
+    ],
+    version = 2,
+    exportSchema = true
+)
+abstract class YoCoachDatabase : RoomDatabase() {
+    abstract fun foodLogDao(): FoodLogDao
+    abstract fun workoutSessionDao(): WorkoutSessionDao
+    abstract fun hydrationEntryDao(): HydrationEntryDao
+    abstract fun programmeDao(): ProgrammeDao
+    abstract fun trainingSessionDao(): TrainingSessionDao
+}

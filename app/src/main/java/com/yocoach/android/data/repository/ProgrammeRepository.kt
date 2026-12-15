@@ -1,0 +1,61 @@
+package com.yocoach.android.data.repository
+
+import com.yocoach.android.data.local.dao.ProgrammeDao
+import com.yocoach.android.data.local.entity.ProgrammeEntity
+import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+class ProgrammeRepository(private val dao: ProgrammeDao) {
+    fun observeActive(): Flow<List<ProgrammeEntity>> = dao.observeActiveProgrammes()
+    fun observeAll(): Flow<List<ProgrammeEntity>> = dao.observeAllProgrammes()
+    fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>> =
+        dao.observeExercises(programmeId)
+
+    suspend fun create(
+        name: String,
+        description: String?,
+        origin: String,
+        trainingLocation: String,
+        goal: String,
+        prescriptions: List<ProgrammeExerciseEntity>,
+        nowEpochMillis: Long
+    ): String {
+        require(name.isNotBlank()) { "A programme needs a name." }
+        require(origin in setOf("USER_CREATED", "AI_GENERATED")) { "Unknown programme origin." }
+        require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
+        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(nowEpochMillis >= 0L) { "The creation time is invalid." }
+        require(prescriptions.all {
+            it.targetSets > 0 &&
+                it.minReps > 0 &&
+                it.maxReps >= it.minReps &&
+                it.restSeconds >= 0 &&
+                it.sortOrder >= 0 &&
+                it.dayLabel.isNotBlank()
+        }) { "One or more exercise prescriptions are invalid." }
+
+        val id = UUID.randomUUID().toString()
+        val programme = ProgrammeEntity(
+            id = id,
+            name = name.trim(),
+            description = description,
+            origin = origin,
+            trainingLocation = trainingLocation,
+            goal = goal,
+            isActive = true,
+            createdAtEpochMillis = nowEpochMillis,
+            updatedAtEpochMillis = nowEpochMillis
+        )
+        val linked = prescriptions.map { it.copy(id = UUID.randomUUID().toString(), programmeId = id) }
+        dao.createProgrammeWithExercises(programme, linked)
+        return id
+    }
+
+    suspend fun setActive(programmeId: String, active: Boolean, nowEpochMillis: Long) {
+        require(nowEpochMillis >= 0L) { "The update time is invalid." }
+        dao.setActive(programmeId, active, nowEpochMillis)
+    }
+
+    suspend fun delete(programmeId: String) = dao.deleteProgramme(programmeId)
+}

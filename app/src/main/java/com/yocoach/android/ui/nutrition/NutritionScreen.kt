@@ -1,0 +1,139 @@
+package com.yocoach.android.ui.nutrition
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.UUID
+
+@Composable
+fun NutritionScreen() {
+    val context = LocalContext.current
+    val dao = remember { DatabaseProvider.get(context).foodLogDao() }
+    val today = remember { LocalDate.now().toString() }
+    val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+
+    var description by remember { mutableStateOf("") }
+    var calories by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    var carbs by remember { mutableStateOf("") }
+    var fat by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val totalCalories = entries.sumOf { it.energyKcal }
+    val totalProtein = entries.sumOf { it.proteinGrams }
+    val totalCarbs = entries.sumOf { it.carbohydrateGrams }
+    val totalFat = entries.sumOf { it.fatGrams }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Nutrition", style = MaterialTheme.typography.headlineMedium)
+        Text("Your food diary", style = MaterialTheme.typography.titleMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${totalCalories.toInt()} kcal", style = MaterialTheme.typography.headlineSmall)
+                Text("Protein ${totalProtein.toInt()} g  ·  Carbs ${totalCarbs.toInt()} g  ·  Fat ${totalFat.toInt()} g",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
+        Text("Log it whenever you like. You don't need to choose a meal category.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(
+            onClick = {
+                val kcalValue = calories.toDoubleOrNull()
+                val proteinValue = protein.toDoubleOrNull()
+                val carbsValue = carbs.toDoubleOrNull()
+                val fatValue = fat.toDoubleOrNull()
+                if (description.isBlank()) {
+                    error = "Add a food or drink description."
+                } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
+                    error = "Enter a valid number for each nutrition value."
+                } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
+                    error = "Nutrition values must be zero or higher."
+                } else {
+                    scope.launch {
+                        dao.upsert(
+                            FoodLogEntity(
+                                id = UUID.randomUUID().toString(),
+                                description = description.trim(),
+                                loggedAtEpochMillis = System.currentTimeMillis(),
+                                localDate = today,
+                                energyKcal = kcalValue,
+                                proteinGrams = proteinValue,
+                                carbohydrateGrams = carbsValue,
+                                fatGrams = fatValue
+                            )
+                        )
+                        description = ""
+                        calories = ""
+                        protein = ""
+                        carbs = ""
+                        fat = ""
+                        error = null
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save entry") }
+
+        Text("Today's entries", style = MaterialTheme.typography.titleLarge)
+        if (entries.isEmpty()) {
+            Text("Nothing logged yet. Your entries will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            entries.asReversed().forEach { entry ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.description, style = MaterialTheme.typography.titleMedium)
+                            Text("${entry.proteinGrams.toInt()} g protein · ${entry.carbohydrateGrams.toInt()} g carbs · ${entry.fatGrams.toInt()} g fat",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${entry.energyKcal.toInt()} kcal")
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
