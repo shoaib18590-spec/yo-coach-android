@@ -101,6 +101,7 @@ fun TrainingScreen() {
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
     var location by remember { mutableStateOf("GYM") }
+    var editingProgrammeId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
     var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
@@ -271,6 +272,26 @@ fun TrainingScreen() {
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    val prescriptions = programmeRepository.getExercises(programme.id)
+                                    selectedProgrammeExercises.clear()
+                                    selectedProgrammeExerciseNames.clear()
+                                    selectedProgrammeExerciseLoads.clear()
+                                    prescriptions.forEach { prescription ->
+                                        selectedProgrammeExercises.add(prescription)
+                                        selectedProgrammeExerciseLoads[prescription.exerciseId] =
+                                            prescription.targetWeightKilograms?.toString() ?: ""
+                                        database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
+                                            ?.let { selectedProgrammeExerciseNames[prescription.exerciseId] = it.name }
+                                    }
+                                    name = programme.name
+                                    goal = programme.goal
+                                    location = programme.trainingLocation
+                                    editingProgrammeId = programme.id
+                                    error = null
+                                }
+                            }) { Text(if (editingProgrammeId == programme.id) "Editing" else "Edit") }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(if (programme.isActive) "Active" else "Inactive")
                                 Switch(checked = programme.isActive, onCheckedChange = { active ->
@@ -318,7 +339,7 @@ fun TrainingScreen() {
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
 
-        Text("Create a programme", style = MaterialTheme.typography.titleLarge)
+        Text(if (editingProgrammeId == null) "Create a programme" else "Edit programme", style = MaterialTheme.typography.titleLarge)
         Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = programmeExerciseSearch,
@@ -419,17 +440,31 @@ fun TrainingScreen() {
             } else {
                 scope.launch {
                     runCatching {
-                        programmeRepository.create(
-                            name = name,
-                            description = null,
-                            origin = "USER_CREATED",
-                            trainingLocation = location,
-                            goal = goal,
-                            prescriptions = selectedProgrammeExercises.toList(),
-                            nowEpochMillis = System.currentTimeMillis()
-                        )
+                        val editingId = editingProgrammeId
+                        if (editingId == null) {
+                            programmeRepository.create(
+                                name = name,
+                                description = null,
+                                origin = "USER_CREATED",
+                                trainingLocation = location,
+                                goal = goal,
+                                prescriptions = selectedProgrammeExercises.toList(),
+                                nowEpochMillis = System.currentTimeMillis()
+                            )
+                        } else {
+                            programmeRepository.update(
+                                programmeId = editingId,
+                                name = name,
+                                description = null,
+                                trainingLocation = location,
+                                goal = goal,
+                                prescriptions = selectedProgrammeExercises.toList(),
+                                nowEpochMillis = System.currentTimeMillis()
+                            )
+                        }
                     }.onSuccess {
                         name = ""
+                        editingProgrammeId = null
                         selectedProgrammeExercises.clear()
                         selectedProgrammeExerciseNames.clear()
                         selectedProgrammeExerciseLoads.clear()
@@ -440,8 +475,18 @@ fun TrainingScreen() {
                     }
                 }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Create programme") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
 
+        if (editingProgrammeId != null) {
+            TextButton(onClick = {
+                editingProgrammeId = null
+                name = ""
+                selectedProgrammeExercises.clear()
+                selectedProgrammeExerciseNames.clear()
+                selectedProgrammeExerciseLoads.clear()
+                error = null
+            }) { Text("Cancel editing") }
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(12.dp))
     }
