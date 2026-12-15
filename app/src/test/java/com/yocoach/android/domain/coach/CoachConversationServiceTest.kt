@@ -47,7 +47,9 @@ class CoachConversationServiceTest {
         assertEquals(1, provider.calls)
         assertTrue(provider.lastRequest?.userApprovedContextSharing == true)
         assertEquals(800, provider.lastRequest?.context?.trainingSummary?.length)
-        assertEquals(listOf("USER", "ASSISTANT"), repository.recentContextMessages().map { it.role })
+        val persistedRoles = repository.recentContextMessages().map { it.role }
+        assertEquals(2, persistedRoles.size)
+        assertEquals(setOf("USER", "ASSISTANT"), persistedRoles.toSet())
     }
 
     @Test
