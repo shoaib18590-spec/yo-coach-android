@@ -23,7 +23,8 @@ class TrainingAdjustmentProposalRepository(
         recentSessions: List<SessionPerformanceEvidence>,
         recoveryReadiness: RecoveryReadiness,
         currentPainReported: Boolean,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        recoveryConcernReported: Boolean = false
     ): String {
         require(programmeExerciseId.isNotBlank()) { "A programme exercise is required." }
         require(exerciseName.isNotBlank()) { "An exercise name is required." }
@@ -33,7 +34,8 @@ class TrainingAdjustmentProposalRepository(
             reason = reason,
             recentSessions = recentSessions,
             recoveryReadiness = recoveryReadiness,
-            currentPainReported = currentPainReported
+            currentPainReported = currentPainReported,
+            recoveryConcernReported = recoveryConcernReported
         )?.let { throw IllegalArgumentException(it) }
         require(nowEpochMillis >= 0L) { "The proposal time is invalid." }
         require(dao.getPendingForExercise(programmeExerciseId) == null) {
