@@ -43,6 +43,12 @@ jobs:
       - name: Run unit tests, lint and debug build
         run: gradle testDebugUnitTest lintDebug assembleDebug
 
+      - name: Start Android Debug Bridge
+        run: |
+          adb kill-server || true
+          adb start-server
+          adb devices
+
       - name: Run database migration instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
