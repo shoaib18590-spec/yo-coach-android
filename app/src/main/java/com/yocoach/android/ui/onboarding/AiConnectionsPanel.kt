@@ -195,7 +195,7 @@ private fun AiProviderConnectionCard(
 @Composable
 private fun OnDeviceGeminiNanoConnectionCard() {
     val context = LocalContext.current
-    val model = remember { Generation.getClient() }
+    val model = remember { runCatching { Generation.getClient() }.getOrNull() }
     val scope = rememberCoroutineScope()
     var featureStatus by remember { mutableIntStateOf(-1) }
     var downloading by remember { mutableStateOf(false) }
@@ -204,6 +204,12 @@ private fun OnDeviceGeminiNanoConnectionCard() {
     val selected = remember(revision) { ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context) }
 
     LaunchedEffect(model) {
+        if (model == null) {
+            featureStatus = FeatureStatus.UNAVAILABLE
+            AiConnectionPreferences.setOnDeviceAiAvailable(context, false)
+            statusText = "On-device AI could not be started on this phone. You can still connect a cloud provider."
+            return@LaunchedEffect
+        }
         try {
             featureStatus = model.checkStatus()
             val available = featureStatus == FeatureStatus.AVAILABLE
@@ -221,7 +227,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
         }
     }
     DisposableEffect(model) {
-        onDispose { model.close() }
+        onDispose { model?.close() }
     }
 
     Card(Modifier.fillMaxWidth()) {
@@ -238,9 +244,10 @@ private fun OnDeviceGeminiNanoConnectionCard() {
                 Button(
                     onClick = {
                         scope.launch {
+                            val activeModel = model ?: return@launch
                             downloading = true
                             try {
-                                model.download().collect { downloadStatus ->
+                                activeModel.download().collect { downloadStatus ->
                                     when (downloadStatus) {
                                         is DownloadStatus.DownloadStarted -> statusText = "Starting on-device model download..."
                                         is DownloadStatus.DownloadProgress -> statusText = "Downloading the on-device model..."
@@ -248,7 +255,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
                                         is DownloadStatus.DownloadFailed -> throw downloadStatus.e
                                     }
                                 }
-                                featureStatus = model.checkStatus()
+                                featureStatus = activeModel.checkStatus()
                                 val available = featureStatus == FeatureStatus.AVAILABLE
                                 AiConnectionPreferences.setOnDeviceAiAvailable(context, available)
                                 if (available) {
