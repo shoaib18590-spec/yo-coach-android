@@ -106,8 +106,77 @@ val prepareAiyFoodClassifierAssets by tasks.registering {
     }
 }
 
+// A compact, visually screened subset of CC0 exercise illustrations.
+// The exact upstream commit and Git blob hashes are pinned for reproducible, offline runtime assets.
+data class ExerciseMediaDownload(
+    val sourcePath: String,
+    val targetPath: String,
+    val expectedGitBlobSha1: String
+)
+
+val exerciseMediaDirectory = layout.buildDirectory.dir("generated/exerciseMediaAssets")
+android.sourceSets.getByName("main").assets.srcDir(exerciseMediaDirectory)
+
+val exerciseMediaDownloads = listOf(
+    ExerciseMediaDownload("images/chest-press-machine/start.webp", "exercise_media/media_machine_chest_press_start.webp", "4cfee4790c8f62251f339c405002d1752f67d6f6"),
+    ExerciseMediaDownload("images/chest-press-machine/end.webp", "exercise_media/media_machine_chest_press_end.webp", "e5471fa8b8f4046f11b6884bafd14a54d9c3e51b"),
+    // The source labels these positions in reverse for this movement; map the bent-elbow pose first.
+    ExerciseMediaDownload("images/dumbbell-chest-press/end.webp", "exercise_media/media_dumbbell_bench_press_start.webp", "896da0a65fcb4e3db92b805554b5e39e0919e270"),
+    ExerciseMediaDownload("images/dumbbell-chest-press/start.webp", "exercise_media/media_dumbbell_bench_press_end.webp", "5cf35ca3b21ff6aac79116ad400d1cde488412ad"),
+    ExerciseMediaDownload("images/lat-pulldown/start.webp", "exercise_media/media_lat_pulldown_start.webp", "5e403cb3ed257decf1b87cbc1716525d299d4031"),
+    ExerciseMediaDownload("images/lat-pulldown/end.webp", "exercise_media/media_lat_pulldown_end.webp", "51f25aa48265da23742aa21c69b7113785241ca2"),
+    ExerciseMediaDownload("images/seated-cable-row/start.webp", "exercise_media/media_seated_cable_row_start.webp", "6b862b19ae28cce107f879a10c8fa307c4aabe1a"),
+    ExerciseMediaDownload("images/seated-cable-row/end.webp", "exercise_media/media_seated_cable_row_end.webp", "9a24d60a1e324484cadcf5e490a1ff09265c4e9f"),
+    ExerciseMediaDownload("images/shoulder-press-machine/start.webp", "exercise_media/media_machine_shoulder_press_start.webp", "34889796750192b5f156051e9a8686c25290f12f"),
+    ExerciseMediaDownload("images/shoulder-press-machine/end.webp", "exercise_media/media_machine_shoulder_press_end.webp", "91813607e9155481406147d9f4971eaee19c13b4"),
+    ExerciseMediaDownload("images/cable-lateral-raise/start.webp", "exercise_media/media_cable_lateral_raise_start.webp", "2bc04efff07f5ba0919e9e363a9f8177feae8fed"),
+    ExerciseMediaDownload("images/cable-lateral-raise/end.webp", "exercise_media/media_cable_lateral_raise_end.webp", "39b7cd022e8ebbbc9e09e22e70f82679db78ee34"),
+    ExerciseMediaDownload("images/reverse-pec-deck/start.webp", "exercise_media/media_reverse_pec_deck_start.webp", "32e54546640cae595333d4a77e9572750f056177"),
+    ExerciseMediaDownload("images/reverse-pec-deck/end.webp", "exercise_media/media_reverse_pec_deck_end.webp", "451107205924e07831b7512d087a66448ba786c4"),
+    // The source labels the leg-press positions in reverse; map bent knees to start.
+    ExerciseMediaDownload("images/leg-press/end.webp", "exercise_media/media_leg_press_start.webp", "de75dcf399bf41a3026821c8c245b8902349ec83"),
+    ExerciseMediaDownload("images/leg-press/start.webp", "exercise_media/media_leg_press_end.webp", "be0ec9c6d2dc3a02633dde96184f0c1121e260d5"),
+    ExerciseMediaDownload("images/hip-thrusts/start.webp", "exercise_media/media_hip_thrust_start.webp", "bb2f9af628cb565134f4f59ede20d48ad8b42189"),
+    ExerciseMediaDownload("images/hip-thrusts/end.webp", "exercise_media/media_hip_thrust_end.webp", "276a0a4ad9e881a0d291a1cd416c378d9e3f9b06"),
+    ExerciseMediaDownload("images/pallof-press/start.webp", "exercise_media/media_pallof_press_start.webp", "c6bbe1bcaf71d38de78b9586f849fb9941b33ccf"),
+    ExerciseMediaDownload("images/pallof-press/end.webp", "exercise_media/media_pallof_press_end.webp", "67f1e99f61a38ecca71d3fe63c937eadc6a42e2d"),
+    ExerciseMediaDownload("images/dead-bug/start.webp", "exercise_media/media_dead_bug_start.webp", "7f99c191cfa3ca810f51e2243d097d5d63db838b"),
+    ExerciseMediaDownload("images/dead-bug/end.webp", "exercise_media/media_dead_bug_end.webp", "e267db45430f48808b940e14c9852d6e1f498e20"),
+    ExerciseMediaDownload("images/plank/hold.webp", "exercise_media/media_forearm_plank_start.webp", "4c23e0a154f41116dd7494a657f7c6b9c59f4409"),
+    ExerciseMediaDownload("images/stationary-bike/hold.webp", "exercise_media/media_stationary_bike_start.webp", "a6609f43ec9fcc8bc20037ac3ca53722d5278f5a"),
+    // The source labels calf-raise positions in reverse; map heels lowered to start.
+    ExerciseMediaDownload("images/calf-raises/end.webp", "exercise_media/media_standing_calf_raise_start.webp", "f029b04f27c55e0d38bf863687b8cdabb3724457"),
+    ExerciseMediaDownload("images/calf-raises/start.webp", "exercise_media/media_standing_calf_raise_end.webp", "99dcf8c31f3c717d5e802b4c11f9e2bf93484c11")
+)
+
+val prepareExerciseMediaAssets by tasks.registering {
+    outputs.dir(exerciseMediaDirectory)
+    doLast {
+        val upstreamCommit = "2786aefa4b36a08faeca8114e0d1eb0af3ef6732"
+        val root = exerciseMediaDirectory.get().asFile
+        exerciseMediaDownloads.forEach { asset ->
+            val output = File(root, asset.targetPath)
+            if (output.isFile && verifiedGitBlobSha1(output) == asset.expectedGitBlobSha1) return@forEach
+            output.parentFile.mkdirs()
+            val temporary = File(output.parentFile, output.name + ".download")
+            val url = URL("https://raw.githubusercontent.com/MarvinNazari/exercise-images/$upstreamCommit/${asset.sourcePath}")
+            url.openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 120_000
+            }.getInputStream().use { input ->
+                temporary.outputStream().buffered().use { destination -> input.copyTo(destination) }
+            }
+            check(verifiedGitBlobSha1(temporary) == asset.expectedGitBlobSha1) {
+                "Exercise illustration failed its pinned Git blob integrity check: ${asset.sourcePath}"
+            }
+            if (output.exists()) check(output.delete()) { "Could not replace stale exercise image: ${asset.targetPath}" }
+            check(temporary.renameTo(output)) { "Could not install exercise image: ${asset.targetPath}" }
+        }
+    }
+}
+
 tasks.named("preBuild").configure {
-    dependsOn(prepareAiyFoodClassifierAssets)
+    dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets)
 }
 
 dependencies {
