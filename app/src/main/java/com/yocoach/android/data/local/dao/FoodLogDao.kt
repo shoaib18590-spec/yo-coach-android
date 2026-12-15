@@ -15,6 +15,9 @@ interface FoodLogDao {
     @Query("DELETE FROM food_logs WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("SELECT COUNT(*) FROM food_logs WHERE photoPath = :photoPath")
+    suspend fun countByPhotoPath(photoPath: String): Int
+
     @Query("SELECT * FROM food_logs WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<FoodLogEntity>>
 
