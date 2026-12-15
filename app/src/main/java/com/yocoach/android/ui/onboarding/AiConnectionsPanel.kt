@@ -242,7 +242,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
             )
             Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Gemini Nano has per-app usage limits and a smaller context window than many cloud models. If automatic fallback is on, a selected cloud provider may receive your prompt when this model cannot respond. Turn fallback off if you want to keep requests on-device only.",
+                "Gemini Nano has per-app usage limits and a smaller context window than many cloud models. A cloud provider higher in your priority list will receive requests first. If automatic fallback is on, a selected cloud provider may also receive your prompt when this model cannot respond. Put Gemini Nano first and turn fallback off to keep requests on-device only.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
