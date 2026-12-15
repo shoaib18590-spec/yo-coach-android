@@ -45,9 +45,14 @@ jobs:
 
       - name: Run database migration instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner may lack KVM. Android Emulator 37 requires
+          # explicit opt-in before falling back to QEMU software CPU emulation.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-wait-timeout: 600
           script: gradle connectedDebugAndroidTest
