@@ -283,6 +283,14 @@ fun ProfileScreen() {
                 TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Seekh_Kebabs.jpg") }) {
                     Text("Seekh Kebabs photo source")
                 }
+                Text("Lamb Curry Pot: CoralBrowne, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Lamb_Curry_Pot.JPG") }) {
+                    Text("Lamb curry photo source")
+                }
+                Text("Beef curry from Kerala: Hegeljoseph, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_curry_from_Kerala.jpg") }) {
+                    Text("Beef curry photo source")
+                }
                 Text(
                     "The two CC BY-SA photographs are distributed under their share-alike licence. Full attribution is also included in the app assets.",
                     style = MaterialTheme.typography.bodySmall,
