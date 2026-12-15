@@ -317,6 +317,7 @@ fun NutritionScreen() {
                 .take(6)
             previousFoods.forEach { previous ->
                 TextButton(onClick = {
+                    selectedCatalogFood = null
                     description = previous.description
                     portionDescription = previous.portionDescription.orEmpty()
                     foodNotes = previous.notes.orEmpty()
