@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,7 +30,8 @@ import com.yocoach.android.domain.coach.AiProviderId
 fun AiConnectionsPanel() {
     val context = LocalContext.current
     val credentialStore = remember { AiCredentialStore(context) }
-    var providerOrder by remember { mutableStateOf(AiConnectionPreferences.providerOrder(context)) }
+    var revision by remember { mutableIntStateOf(0) }
+    val providerOrder = remember(revision) { AiConnectionPreferences.providerOrder(context) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
@@ -46,10 +48,10 @@ fun AiConnectionsPanel() {
                 connected = isConnected,
                 priority = providerOrder.indexOf(provider.id),
                 credentialStore = credentialStore,
-                onBillingApprovalChanged = { providerOrder = AiConnectionPreferences.providerOrder(context) },
+                onBillingApprovalChanged = { revision++ },
                 onConnected = {
                     AiConnectionPreferences.setProviderEnabled(context, provider.id, true)
-                    providerOrder = AiConnectionPreferences.providerOrder(context)
+                    revision++
                 },
                 onDisconnected = {
                     credentialStore.delete(provider.id)
