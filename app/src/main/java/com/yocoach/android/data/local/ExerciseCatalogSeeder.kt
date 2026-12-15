@@ -209,6 +209,6 @@ Set the resistance and ramp so you can hold a smooth stride, and continue for th
      * without changing exercise snapshots or programme prescriptions.
      */
     suspend fun seedCatalog(dao: ExerciseCatalogDao) {
-        dao.insertAll(starterExercises)
+        dao.upsertAll(starterExercises)
     }
 }
