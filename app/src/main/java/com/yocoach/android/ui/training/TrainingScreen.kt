@@ -171,7 +171,8 @@ fun TrainingScreen() {
                 goalValue = ProfilePreferences.read(context, "goal", ""),
                 workContext = workContext,
                 recoveryReadiness = recoveryReadiness,
-                currentPainReported = currentPainReported
+                currentPainReported = currentPainReported,
+                proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -247,13 +248,18 @@ fun TrainingScreen() {
                         if (programme.isActive) {
                             Button(onClick = {
                                 scope.launch {
-                                    selectedSessionId = sessionRepository.start(
+                                    val sessionId = sessionRepository.start(
                                         programmeId = programme.id,
                                         programmeName = programme.name,
                                         sessionName = programme.name,
                                         startedAtEpochMillis = System.currentTimeMillis(),
                                         localDate = today
                                     )
+                                    val prescriptions = programmeRepository.getExercises(programme.id)
+                                    prescriptions.forEach { prescription ->
+                                        exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                    }
+                                    selectedSessionId = sessionId
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
                         }
@@ -390,7 +396,8 @@ private fun WorkoutSessionExerciseList(
     goalValue: String,
     workContext: WorkContextRules.Context,
     recoveryReadiness: RecoveryReadiness,
-    currentPainReported: Boolean
+    currentPainReported: Boolean,
+    proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
     if (items.isEmpty()) {
@@ -401,7 +408,8 @@ private fun WorkoutSessionExerciseList(
             WorkoutExerciseCard(
                 item = item, repository = repository, goalValue = goalValue,
                 workContext = workContext, recoveryReadiness = recoveryReadiness,
-                currentPainReported = currentPainReported
+                currentPainReported = currentPainReported,
+                proposalRepository = proposalRepository
             )
         }
     }
@@ -414,12 +422,22 @@ private fun WorkoutExerciseCard(
     goalValue: String,
     workContext: WorkContextRules.Context,
     recoveryReadiness: RecoveryReadiness,
-    currentPainReported: Boolean
+    currentPainReported: Boolean,
+    proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
     val performanceRows by repository.observeRecentPerformance(item.exerciseId).collectAsState(initial = emptyList())
-    val evidence = performanceRows.map { row ->
+    val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
+    val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
+    }
+    var proposedLoad by remember(item.id) { mutableStateOf("") }
+    var proposalError by remember(item.id) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val twoSuccessfulSessions = programmeRows.size >= 2 && programmeRows.take(2).all { row ->
+        row.repTargetsMet && row.maxLoggedLoadKilograms != null &&
+            item.targetWeightKilograms != null &&
+            kotlin.math.abs(row.maxLoggedLoadKilograms - item.targetWeightKilograms) < 0.001
     }
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue, workContext, evidence, recoveryReadiness, currentPainReported
@@ -430,6 +448,62 @@ private fun WorkoutExerciseCard(
             Text(exerciseBrief.recommendationGuidance, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item.targetWeightKilograms?.let { load ->
+                Text("Programme working load: ${load} kg", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (item.programmeExerciseId != null) {
+                Text(
+                    when {
+                        currentPainReported -> "Progression paused because pain has been reported today."
+                        recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
+                        item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
+                        twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
+                        else -> "Progression review needs two completed sessions meeting every prescribed set and minimum rep target at the current load."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
+                    recoveryReadiness == RecoveryReadiness.READY && !currentPainReported
+                ) {
+                    OutlinedTextField(
+                        value = proposedLoad,
+                        onValueChange = { proposedLoad = it.filter { ch -> ch.isDigit() || ch == '.' }.take(8); proposalError = null },
+                        label = { Text("Proposed new load (kg)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                    proposalError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Button(onClick = {
+                        val value = proposedLoad.toDoubleOrNull()
+                        if (value == null || !value.isFinite() || value <= item.targetWeightKilograms) {
+                            proposalError = "Enter a valid load greater than ${item.targetWeightKilograms} kg."
+                        } else {
+                            scope.launch {
+                                runCatching {
+                                    proposalRepository.proposeLoadIncrease(
+                                        programmeExerciseId = item.programmeExerciseId,
+                                        exerciseName = item.exerciseNameSnapshot,
+                                        currentWeightKilograms = item.targetWeightKilograms,
+                                        proposedWeightKilograms = value,
+                                        reason = "All prescribed sets and minimum reps were completed in the last two sessions at the current programme load.",
+                                        recentSessions = evidence,
+                                        recoveryReadiness = recoveryReadiness,
+                                        currentPainReported = currentPainReported,
+                                        nowEpochMillis = System.currentTimeMillis()
+                                    )
+                                }.onSuccess {
+                                    proposedLoad = ""
+                                    proposalError = null
+                                }.onFailure {
+                                    proposalError = it.message ?: "Couldn't prepare this proposal."
+                                }
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Send for approval") }
+                }
+            }
             sets.forEach { set ->
                 WorkoutSetEditor(set = set, repository = repository)
             }
