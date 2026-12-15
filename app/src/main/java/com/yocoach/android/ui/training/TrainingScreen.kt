@@ -762,10 +762,17 @@ private fun WorkoutExerciseCard(
         currentWeightKilograms = item.targetWeightKilograms,
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
-        currentPainReported = currentPainReported
+        currentPainReported = currentPainReported,
+        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
     )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
-        goalValue, workContext, evidence, recoveryReadiness, currentPainReported
+        goalValue = goalValue,
+        workContext = workContext,
+        recentSessions = evidence,
+        recoveryReadiness = recoveryReadiness,
+        currentPainReported = currentPainReported,
+        currentEnergyLevel = currentEnergyLevel,
+        currentSorenessLevel = currentSorenessLevel
     )
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
