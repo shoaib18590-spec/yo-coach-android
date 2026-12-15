@@ -39,7 +39,7 @@ data class RoutinePattern(
         val activity = when (activityType) {
             RoutineActivityType.WORKOUT -> "workouts"
             RoutineActivityType.FOOD_LOG -> "food logging"
-            RoutineActivityType.HYDRATION -> "water logging"
+            RoutineActivityType.HYDRATION -> "hydration logging"
         }
         return "$activity often happens on $day around $timeWindowLabel"
     }
