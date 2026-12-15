@@ -76,7 +76,7 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         val existingPrescriptions = dao.getExercises(programmeId).associateBy { it.id }
         val updated = existing.copy(
             name = name.trim(),
-            description = description,
+            description = description ?: existing.description,
             trainingLocation = trainingLocation,
             goal = goal,
             updatedAtEpochMillis = nowEpochMillis
