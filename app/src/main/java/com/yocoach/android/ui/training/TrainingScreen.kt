@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -33,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
@@ -55,6 +58,18 @@ fun TrainingScreen() {
     val today = remember { LocalDate.now().toString() }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    // Build training context only from details the user explicitly saved.
+    val workContext = remember(context) {
+        WorkContextRules.buildContext(
+            situationValue = ProfilePreferences.read(context, "work_situation", ""),
+            availability = ProfilePreferences.read(context, "availability", ""),
+            shiftPattern = ProfilePreferences.read(context, "shift", ""),
+            nextShift = ProfilePreferences.read(context, "next_shift", ""),
+            startTime = ProfilePreferences.read(context, "shift_start", ""),
+            endTime = ProfilePreferences.read(context, "shift_end", "")
+        )
+    }
+    val workGuidance = remember(workContext) { WorkContextRules.guidance(workContext) }
 
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
@@ -77,6 +92,16 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
+                Text(workGuidance.scheduleConstraint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (workGuidance.followUpNeeded) {
+                    Text("Some schedule details are missing. Yo! Coach should ask only if they affect the timing of a recommendation.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
         Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
         if (sessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
