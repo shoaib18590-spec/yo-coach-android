@@ -57,8 +57,7 @@ fun AiConnectionsPanel() {
                     credentialStore.delete(provider.id)
                     AiConnectionPreferences.setProviderEnabled(context, provider.id, false)
                     AiConnectionPreferences.setPaidUsageApproval(context, provider.id, false)
-                    providerOrder = AiConnectionPreferences.providerOrder(context)
-                    refresh = !refresh
+                    revision++
                 },
                 onMoveUp = {
                     AiConnectionPreferences.moveProvider(context, provider.id, -1)
@@ -112,7 +111,7 @@ private fun AiProviderConnectionCard(
                     Text(provider.description, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    if (connected) "Connected" else "Not connected",
+                    if (connected) "Key saved" else "Not connected",
                     color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium
                 )
