@@ -263,6 +263,34 @@ fun ProfileScreen() {
             }
         }
 
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Meal suggestion photo credits", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Some meal ideas include illustrative photographs. They are resized for the app and may not show the exact recipe or portion.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text("Chicken Karahi: Miansari66, public domain.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Karahi.JPG") }) {
+                    Text("Chicken Karahi photo source")
+                }
+                Text("Chicken Shawarma: Zebaarts, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Shawarma.jpg") }) {
+                    Text("Chicken Shawarma photo source")
+                }
+                Text("Seekh Kebabs: Delhifoodwalks, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Seekh_Kebabs.jpg") }) {
+                    Text("Seekh Kebabs photo source")
+                }
+                Text(
+                    "The two CC BY-SA photographs are distributed under their share-alike licence. Full attribution is also included in the app assets.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         Button(onClick = {
             val heightValue = height.toDoubleOrNull()
             val ageValue = age.toIntOrNull()
