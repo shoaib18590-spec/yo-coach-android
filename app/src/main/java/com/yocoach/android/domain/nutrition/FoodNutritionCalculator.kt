@@ -11,6 +11,10 @@ data class ScaledFoodNutrition(
 
 /** Scales a generic reference record to the edible portion entered by the user. */
 object FoodNutritionCalculator {
+    /** Returns a valid edible portion, rejecting blank, non-finite and out-of-range input. */
+    fun parsePortionGrams(input: String): Double? = input.trim().toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it > 0.0 && it <= 5000.0 }
+
     fun scale(food: FoodCatalogEntity, portionGrams: Double): ScaledFoodNutrition {
         require(portionGrams.isFinite() && portionGrams > 0.0 && portionGrams <= 5000.0) {
             "Portion must be greater than zero and no more than 5,000 g."
