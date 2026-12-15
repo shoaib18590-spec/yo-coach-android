@@ -523,7 +523,7 @@ fun NutritionScreen() {
                     protein = previous.proteinGrams.toString()
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
-                    if (editingFoodEntryId != null) editingFoodEntrySource = previous.source
+                    editingFoodEntrySource = previous.source
                     selectedPhotoPath = previous.photoPath
                     selectedPhoto = null
                     previous.photoPath?.let { path ->
@@ -629,7 +629,7 @@ fun NutritionScreen() {
             value = description,
             onValueChange = { value ->
                 if (value != description) {
-                    if (selectedCatalogFood != null || selectedMealSuggestion != null || confirmedPhotoLabel != null) {
+                    if (selectedCatalogFood != null || selectedMealSuggestion != null || confirmedPhotoLabel != null || editingFoodEntrySource != null) {
                         portionDescription = ""
                         calories = ""
                         protein = ""
@@ -642,7 +642,7 @@ fun NutritionScreen() {
                     selectedMealSuggestion = null
                     mealEstimateServings = "1"
                     mealEstimateConfirmed = false
-                    if (editingFoodEntryId != null) editingFoodEntrySource = "MANUAL"
+                    if (editingFoodEntryId != null || editingFoodEntrySource != null) editingFoodEntrySource = "MANUAL"
                 }
                 description = value
                 error = null
@@ -768,7 +768,7 @@ fun NutritionScreen() {
                                 selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                 confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
-                                editingFoodEntryId != null -> editingFoodEntrySource ?: "MANUAL"
+                                editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
                                 selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                 else -> "MANUAL"
                             },
