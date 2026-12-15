@@ -173,6 +173,7 @@ fun TrainingScreen() {
             Text("Build your workout", style = MaterialTheme.typography.titleLarge)
             Text("Adding exercises to: ${selectedSession.sessionName}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            WorkoutDurationCard(startedAtEpochMillis = selectedSession.startedAtEpochMillis)
             WorkoutSessionExerciseList(
                 sessionId = selectedSession.id,
                 repository = exerciseRepository,
@@ -414,6 +415,39 @@ fun TrainingScreen() {
 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
+    var nowEpochMillis by remember(startedAtEpochMillis) { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startedAtEpochMillis) {
+        while (true) {
+            nowEpochMillis = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    val elapsed = com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(
+        startedAtEpochMillis, nowEpochMillis
+    )
+    val hours = elapsed / 3_600L
+    val minutes = (elapsed % 3_600L) / 60L
+    val seconds = elapsed % 60L
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Workout duration", style = MaterialTheme.typography.labelLarge)
+            Text(
+                if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
+                else "%02d:%02d".format(minutes, seconds),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "Calculated from the saved start time, so it remains accurate when the app is backgrounded or the phone is locked.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
