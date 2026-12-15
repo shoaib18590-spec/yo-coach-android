@@ -47,6 +47,28 @@ class RecoveryCheckInPersistenceTest {
     }
 
     @Test
+    fun recentHistoryKeepsOnlyTheLatestCheckInPerDate() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
+            repository.save("2026-12-14", 1_000L, "READY", 4, 2, false, null, 7.0)
+            repository.save("2026-12-14", 2_000L, "NOT_READY", 2, 4, false, null, 5.0)
+            repository.save("2026-12-15", 3_000L, "READY", 5, 1, false, null, 8.0)
+            val history = repository.observeRecentDaily().first()
+            assertEquals(2, history.size)
+            assertEquals("2026-12-15", history[0].localDate)
+            assertEquals("2026-12-14", history[1].localDate)
+            assertEquals("NOT_READY", history[1].readiness)
+            assertEquals(2, history[1].energyLevel)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun optionalRecoveryFieldsMayRemainBlankAndInvalidValuesAreRejected() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
@@ -69,6 +91,10 @@ class RecoveryCheckInPersistenceTest {
                 repository.save("2026-12-16", 2_000L, "READY", null, 0, false, null, null)
             }
             assertTrue(invalidSoreness.isFailure)
+            val impossibleDate = runCatching {
+                repository.save("2026-02-30", 2_000L, "READY", null, null, false, null, null)
+            }
+            assertTrue(impossibleDate.isFailure)
             assertEquals(null, database.recoveryCheckInDao().forDate("2026-12-16"))
         } finally {
             database.close()

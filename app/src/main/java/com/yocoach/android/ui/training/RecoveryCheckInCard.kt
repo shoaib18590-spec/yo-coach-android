@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ fun RecoveryCheckInCard(
     latest: RecoveryCheckInEntity?,
     localDate: String
 ) {
+    val recentCheckIns by repository.observeRecentDaily().collectAsState(initial = emptyList())
     var readiness by remember(latest?.id) { mutableStateOf(latest?.readiness ?: "UNKNOWN") }
     var energyLevel by remember(latest?.id) { mutableStateOf(latest?.energyLevel) }
     var sorenessLevel by remember(latest?.id) { mutableStateOf(latest?.sorenessLevel) }
@@ -102,6 +104,26 @@ fun RecoveryCheckInCard(
             if (saved || latest?.localDate == localDate) {
                 Text(if (saved) "Recovery check-in saved on this device." else "Today's recovery check-in is saved.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (recentCheckIns.isNotEmpty()) {
+                Text("Recent recovery history", style = MaterialTheme.typography.titleSmall)
+                recentCheckIns.forEach { entry ->
+                    val readinessLabel = when (entry.readiness) {
+                        "READY" -> "Ready"
+                        "NOT_READY" -> "Not ready"
+                        else -> "Unsure"
+                    }
+                    val details = buildList {
+                        entry.energyLevel?.let { add("Energy " + it + "/5") }
+                        entry.sorenessLevel?.let { add("Soreness " + it + "/5") }
+                        entry.sleepHours?.let { add("Sleep " + it + "h") }
+                        if (entry.painReported) add("Pain reported")
+                    }.joinToString(" · ")
+                    val line = entry.localDate + " · " + readinessLabel +
+                        if (details.isNotBlank()) " · " + details else ""
+                    Text(line, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

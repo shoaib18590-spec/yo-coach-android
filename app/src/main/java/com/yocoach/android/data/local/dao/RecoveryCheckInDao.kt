@@ -15,6 +15,18 @@ interface RecoveryCheckInDao {
     @Query("SELECT * FROM recovery_check_ins ORDER BY loggedAtEpochMillis DESC LIMIT 1")
     fun observeLatest(): Flow<RecoveryCheckInEntity?>
 
+    @Query("""
+        SELECT current.* FROM recovery_check_ins AS current
+        WHERE current.loggedAtEpochMillis = (
+            SELECT MAX(previous.loggedAtEpochMillis)
+            FROM recovery_check_ins AS previous
+            WHERE previous.localDate = current.localDate
+        )
+        ORDER BY current.localDate DESC
+        LIMIT 7
+    """)
+    fun observeRecentDaily(): Flow<List<RecoveryCheckInEntity>>
+
     @Query("SELECT * FROM recovery_check_ins ORDER BY loggedAtEpochMillis DESC LIMIT 1")
     suspend fun latest(): RecoveryCheckInEntity?
 
