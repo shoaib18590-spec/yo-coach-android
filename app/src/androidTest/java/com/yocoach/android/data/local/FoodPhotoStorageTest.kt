@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,22 @@ class FoodPhotoStorageTest {
         } finally {
             FoodPhotoStorage.delete(context, path)
         }
+    }
+
+    @Test
+    fun orphanCleanupPreservesReferencedPhotosAndRemovesAbandonedOnes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        fun savePhoto(): String {
+            val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            return try { FoodPhotoStorage.save(context, bitmap) } finally { bitmap.recycle() }
+        }
+        val referenced = savePhoto()
+        val abandoned = savePhoto()
+
+        assertEquals(1, FoodPhotoStorage.cleanupOrphans(context, setOf(referenced)))
+        assertTrue(File(referenced).exists())
+        assertFalse(File(abandoned).exists())
+        FoodPhotoStorage.delete(context, referenced)
     }
 
     @Test
