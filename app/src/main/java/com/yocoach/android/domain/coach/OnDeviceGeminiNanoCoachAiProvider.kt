@@ -25,7 +25,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
                 "The on-device AI service could not be started."
             )
         }
-        return try {
+        try {
             when (model.checkStatus()) {
                 FeatureStatus.AVAILABLE -> {
                     if (Feature.SYSTEM_PROMPT !in model.getAvailableFeatures()) {
@@ -73,7 +73,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
                 AiProviderFailure.INVALID_REQUEST,
                 "The on-device AI returned an empty response."
             )
-            CoachAiReply(text)
+            return CoachAiReply(text)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: AiProviderRequestException) {
