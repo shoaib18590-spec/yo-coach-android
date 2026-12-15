@@ -96,7 +96,6 @@ object RoutinePatternRecognizer {
             }
             val id = "${key.activityType.name}:${key.weekday.name}:${key.twoHourWindowStart}"
             val feedback = feedbackByPatternId[id] ?: RoutinePatternFeedback.UNREVIEWED
-            if (feedback == RoutinePatternFeedback.DISMISSED) return@mapNotNull null
             val confidence = (distinctDates.size.coerceAtMost(4) / 4.0)
                 .coerceAtLeast(0.0).coerceAtMost(1.0)
             RoutinePattern(
