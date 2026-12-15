@@ -5,6 +5,7 @@ enum class AiProviderId(
     val displayName: String,
     val description: String,
     val credentialHelp: String,
+    val keyCreationUrl: String,
     val endpoint: String,
     val model: String,
     val protocol: AiProviderProtocol,
@@ -14,6 +15,7 @@ enum class AiProviderId(
     GEMINI(
         "gemini", "Google Gemini API", "Google's Gemini models through the Gemini Developer API.",
         "Create an API key in Google AI Studio. A Google AI app subscription does not automatically include API usage.",
+        "https://aistudio.google.com/app/apikey",
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         "gemini-2.5-flash", AiProviderProtocol.GEMINI,
         "Free API quotas may be available. Google AI app subscriptions and API billing are separate."
@@ -21,6 +23,7 @@ enum class AiProviderId(
     GROQ(
         "groq", "Groq API", "Fast hosted open models, including GPT-OSS.",
         "Create an API key in the Groq developer console.",
+        "https://console.groq.com/keys",
         "https://api.groq.com/openai/v1/chat/completions",
         "openai/gpt-oss-120b", AiProviderProtocol.OPENAI_COMPATIBLE,
         "A free developer tier is available subject to changing model and account limits."
@@ -28,6 +31,7 @@ enum class AiProviderId(
     OPENROUTER(
         "openrouter", "OpenRouter", "One connection to a range of models, including free model routing.",
         "Create an API key in OpenRouter. The openrouter/free model selects an available free model.",
+        "https://openrouter.ai/keys",
         "https://openrouter.ai/api/v1/chat/completions",
         "openrouter/free", AiProviderProtocol.OPENAI_COMPATIBLE,
         "Free models have usage limits. Paid models are not used by this configuration.",
@@ -36,6 +40,7 @@ enum class AiProviderId(
     OPENAI(
         "openai", "OpenAI API", "Direct access to OpenAI models through the developer API.",
         "Create an API key in the OpenAI developer platform. ChatGPT Plus/Pro subscriptions do not include API credits.",
+        "https://platform.openai.com/api-keys",
         "https://api.openai.com/v1/chat/completions",
         "gpt-4.1-mini", AiProviderProtocol.OPENAI_COMPATIBLE,
         "API usage is billed separately from ChatGPT subscriptions. Only connect if you understand and approve that billing."
