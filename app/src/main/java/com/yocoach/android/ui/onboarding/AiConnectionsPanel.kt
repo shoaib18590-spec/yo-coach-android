@@ -34,6 +34,7 @@ import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun AiConnectionsPanel() {
@@ -277,6 +278,13 @@ private fun OnDeviceGeminiNanoConnectionCard() {
                 if (selected) {
                     Text("Selected priority: ${AiConnectionPreferences.providerOrder(context).indexOf(ON_DEVICE_GEMINI_NANO_PROVIDER_ID) + 1}", style = MaterialTheme.typography.labelSmall)
                 }
+            } else if (selected) {
+                Button(
+                    onClick = {
+                        AiConnectionPreferences.setProviderEnabled(context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, false)
+                        revision++
+                    }
+                ) { Text("Remove from AI priority list") }
             }
         }
     }
