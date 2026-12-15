@@ -16,6 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.notifications.CoachReminderScheduler
 
 @Composable
 fun ProfileScreen() {
@@ -43,10 +50,16 @@ fun ProfileScreen() {
     var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications")) }
     var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications")) }
     var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications")) }
+    var workoutTime by remember { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
+    var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
+    var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     fun changed() { saved = false; validationError = null }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) CoachReminderScheduler.scheduleAll(context)
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -97,7 +110,10 @@ fun ProfileScreen() {
                 PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
                 PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
                 PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
-                Text("These preferences are saved now. Actual reminder scheduling and quiet hours are a separate integration step.",
+                OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -114,6 +130,7 @@ fun ProfileScreen() {
                 targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in 20.0..500.0) -> "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
                 !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
+                !validTime(workoutTime) || !validTime(nutritionTime) || !validTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
                 shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
                 else -> null
             }
@@ -122,10 +139,16 @@ fun ProfileScreen() {
                     mapOf(
                         "height" to height, "age" to age, "sex" to imagery, "units" to units,
                         "goal" to goal, "target_weight" to targetWeight, "target_sessions_per_week" to targetSessions,
-                        "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd
+                        "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd,
+                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
                 saved = true
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    CoachReminderScheduler.scheduleAll(context)
+                }
             } else saved = false
         }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
 
