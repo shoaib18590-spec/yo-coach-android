@@ -250,6 +250,16 @@ fun ProfileScreen() {
                 TextButton(onClick = { uriHandler.openUri("https://repdb.co") }) {
                     Text("Exercise data by RepDB (repdb.co)")
                 }
+                Text(
+                    "The exercise demonstration illustrations are from Open Exercise Illustrations and are released under CC0 1.0. They are AI-generated visual aids, not professional form validation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = {
+                    uriHandler.openUri("https://github.com/MarvinNazari/exercise-images")
+                }) {
+                    Text("Open Exercise Illustrations (CC0)")
+                }
             }
         }
 
