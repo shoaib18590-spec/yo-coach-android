@@ -25,7 +25,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
                 "The on-device AI service could not be started."
             )
         }
-        try {
+        return try {
             when (model.checkStatus()) {
                 FeatureStatus.AVAILABLE -> {
                     if (Feature.SYSTEM_PROMPT !in model.getAvailableFeatures()) {
