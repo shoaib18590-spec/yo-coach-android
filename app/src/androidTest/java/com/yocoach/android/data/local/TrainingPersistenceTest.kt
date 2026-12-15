@@ -29,7 +29,15 @@ class TrainingPersistenceTest {
         try {
             val catalogueDao = database.exerciseCatalogDao()
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
-            val exercise = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
+            val seededCount = catalogueDao.publishedCount()
+            assertTrue("Starter catalogue should contain a useful range of exercises", seededCount >= 60)
+            val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
+            assertTrue("Machine press should include ordered instructions", machinePress.instructions.lines().size >= 4)
+            assertTrue("Compound press should include secondary muscle targets",
+                machinePress.secondaryMusclesJsonForTest().contains("Triceps"))
+            ExerciseCatalogSeeder.seedCatalog(catalogueDao)
+            assertEquals("Seeding twice must not duplicate catalogue rows", seededCount, catalogueDao.publishedCount())
+            val exercise = machinePress
 
             val programmeRepository = ProgrammeRepository(database.programmeDao())
             val sessionRepository = WorkoutSessionRepository(database.workoutSessionDao())
@@ -115,5 +123,55 @@ class TrainingPersistenceTest {
         } finally {
             database.close()
         }
+
+    @Test
+    fun progressEntriesRemainIndependentlyStoredAndOrdered() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val dao = database.progressDao()
+            dao.insertWeight(
+                com.yocoach.android.data.local.entity.BodyWeightEntryEntity(
+                    id = "weight-old", weightKilograms = 90.0, loggedAtEpochMillis = 1_000L,
+                    localDate = "2026-12-01", note = "Morning"
+                )
+            )
+            dao.insertWeight(
+                com.yocoach.android.data.local.entity.BodyWeightEntryEntity(
+                    id = "weight-new", weightKilograms = 88.5, loggedAtEpochMillis = 2_000L,
+                    localDate = "2026-12-02", note = null
+                )
+            )
+            dao.insertMeasurement(
+                com.yocoach.android.data.local.entity.BodyMeasurementEntity(
+                    id = "waist-1", measurementType = "WAIST", valueCentimetres = 95.0,
+                    loggedAtEpochMillis = 1_500L, localDate = "2026-12-01", note = null
+                )
+            )
+            dao.insertMeasurement(
+                com.yocoach.android.data.local.entity.BodyMeasurementEntity(
+                    id = "chest-1", measurementType = "CHEST", valueCentimetres = 105.0,
+                    loggedAtEpochMillis = 2_500L, localDate = "2026-12-02", note = null
+                )
+            )
+
+            val weights = dao.observeWeights().first()
+            assertEquals(listOf("weight-new", "weight-old"), weights.map { it.id })
+            assertEquals(88.5, weights.first().weightKilograms, 0.001)
+            val measurements = dao.observeMeasurements().first()
+            assertEquals(2, measurements.size)
+            assertEquals("chest-1", measurements.first().id)
+            assertEquals(1, dao.observeMeasurementsOfType("WAIST").first().size)
+
+            dao.deleteWeight("weight-old")
+            dao.deleteMeasurement("waist-1")
+            assertEquals(listOf("weight-new"), dao.observeWeights().first().map { it.id })
+            assertEquals(listOf("chest-1"), dao.observeMeasurements().first().map { it.id })
+        } finally {
+            database.close()
+        }
+    }
     }
 }
