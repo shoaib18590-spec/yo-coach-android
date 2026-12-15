@@ -96,6 +96,19 @@ jobs:
             echo "Branch: ${{ github.ref_name }}"
           } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
 
+      - name: Record disk capacity before emulator setup
+        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        run: |
+          mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+          {
+            echo "=== Filesystem capacity ==="
+            df -h "$HOME" "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
+            echo "=== Android SDK footprint ==="
+            du -sh "$ANDROID_HOME" "$HOME/.android" 2>/dev/null || true
+            echo "=== Available inode capacity ==="
+            df -i "$HOME" "$RUNNER_TEMP"
+          } 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/disk-before.txt"
+
       - name: Run database, photo, preferences and navigation instrumentation tests
         id: instrumentation
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
@@ -110,6 +123,7 @@ jobs:
           cores: 2
           ram-size: 3072
           heap-size: 512
+          disk-size: 4G
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
           script: |
             set +e
