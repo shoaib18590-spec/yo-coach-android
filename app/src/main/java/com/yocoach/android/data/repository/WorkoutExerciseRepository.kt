@@ -4,6 +4,7 @@ import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.dao.TrainingSessionDao
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
+import com.yocoach.android.domain.training.WorkoutInputRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -26,9 +27,9 @@ class WorkoutExerciseRepository(
         restSeconds: Int
     ): String {
         require(sessionId.isNotBlank()) { "A workout session is required." }
-        require(targetSets in 1..20) { "Sets must be between 1 and 20." }
-        require(minReps in 1..100 && maxReps in minReps..100) { "Check the target rep range." }
-        require(restSeconds in 0..3600) { "Rest time must be between 0 and 60 minutes." }
+        WorkoutInputRules.validatePrescription(targetSets, minReps, maxReps, restSeconds)?.let {
+            throw IllegalArgumentException(it)
+        }
 
         val exercise = catalogDao.getPublishedById(exerciseId)
             ?: throw IllegalArgumentException("This exercise is not available in the reviewed catalogue.")
@@ -64,21 +65,13 @@ class WorkoutExerciseRepository(
         perceivedEffort: Int?,
         completedAtEpochMillis: Long
     ) {
-        require(completedReps in 0..100) { "Completed reps must be between 0 and 100." }
-        require(weightKilograms == null || (weightKilograms.isFinite() && weightKilograms >= 0.0)) {
-            "Weight must be a valid non-negative number."
-        }
-        require(perceivedEffort == null || perceivedEffort in 1..10) {
-            "Effort rating must be between 1 and 10."
-        }
-        require(completedAtEpochMillis >= 0L) { "The completion time is invalid." }
+        WorkoutInputRules.validateCompletedSet(
+            completedReps, weightKilograms, perceivedEffort, completedAtEpochMillis
+        )?.let { throw IllegalArgumentException(it) }
 
         val set = sessionDao.getSetById(setId)
             ?: throw IllegalArgumentException("This set could not be found.")
-        check(sessionDao.getSessionStatusForExercise(set.sessionExerciseId) == "IN_PROGRESS") {
-            "Sets can only be changed while the workout is in progress."
-        }
-        sessionDao.saveSet(
+        sessionDao.saveSetForActiveSession(
             set.copy(
                 completedReps = completedReps,
                 weightKilograms = weightKilograms,
