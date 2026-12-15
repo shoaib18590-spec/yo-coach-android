@@ -9,7 +9,6 @@ import com.yocoach.android.domain.nutrition.FoodLogDraft
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +53,11 @@ class FoodLogEditingTest {
             val invalid = repository.update(id, corrected.copy(energyKcal = Double.NaN))
             assertTrue(invalid.isFailure)
             assertEquals(465.0, database.foodLogDao().observeForDate("2026-12-15").first().single().energyKcal, 0.001)
+
+            database.foodLogDao().delete(id)
+            val missing = repository.update(id, corrected)
+            assertTrue(missing.isFailure)
+            assertTrue(missing.exceptionOrNull() is NoSuchElementException)
         } finally {
             database.close()
         }
