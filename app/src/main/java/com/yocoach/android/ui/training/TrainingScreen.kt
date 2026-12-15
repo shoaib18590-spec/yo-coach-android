@@ -51,6 +51,7 @@ import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -539,6 +540,70 @@ private fun WorkoutExerciseCard(
             }
             sets.forEach { set ->
                 WorkoutSetEditor(set = set, repository = repository, targetWeightKilograms = item.targetWeightKilograms)
+            }
+            val latestCompletedSet = sets.filter { it.isCompleted && it.completedAtEpochMillis != null }
+                .maxByOrNull { it.completedAtEpochMillis ?: 0L }
+            if (latestCompletedSet != null && sets.any { !it.isCompleted }) {
+                RestTimerCard(
+                    completedAtEpochMillis = latestCompletedSet.completedAtEpochMillis!!,
+                    restSeconds = item.restSeconds
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestTimerCard(
+    completedAtEpochMillis: Long,
+    restSeconds: Int
+) {
+    var nowEpochMillis by remember(completedAtEpochMillis) {
+        mutableStateOf(System.currentTimeMillis())
+    }
+    var skippedCompletion by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(completedAtEpochMillis, skippedCompletion) {
+        if (skippedCompletion != completedAtEpochMillis) {
+            while (true) {
+                nowEpochMillis = System.currentTimeMillis()
+                val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+                    completedAtEpochMillis, restSeconds, nowEpochMillis
+                )
+                if (remaining <= 0) break
+                delay(1_000L)
+            }
+        }
+    }
+
+    val remainingSeconds = if (skippedCompletion == completedAtEpochMillis) 0 else
+        com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+            completedAtEpochMillis, restSeconds, nowEpochMillis
+        )
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("Rest timer", style = MaterialTheme.typography.labelLarge)
+            if (remainingSeconds > 0) {
+                val minutes = remainingSeconds / 60
+                val seconds = remainingSeconds % 60
+                Text(
+                    "%d:%02d remaining".format(minutes, seconds),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "The timer is based on the saved set completion time, so it stays accurate if you lock your phone or leave the app.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { skippedCompletion = completedAtEpochMillis }) {
+                    Text("Skip rest")
+                }
+            } else {
+                Text("Rest complete. Ready for your next set.")
             }
         }
     }
