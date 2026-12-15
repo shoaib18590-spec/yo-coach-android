@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -29,6 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
+import com.yocoach.android.data.repository.CoachLocalContextRepository
+import com.yocoach.android.data.settings.AiCredentialStore
+import com.yocoach.android.domain.coach.AiProviderId
+import com.yocoach.android.domain.coach.CoachConversationService
+import com.yocoach.android.domain.coach.CoachSendResult
+import com.yocoach.android.domain.coach.HttpCoachAiProvider
+import com.yocoach.android.domain.coach.MultiProviderCoachAiProvider
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.ui.onboarding.AiConnectionsPanel
@@ -46,6 +54,29 @@ fun CoachScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     var automaticFallback by remember { mutableStateOf(AiConnectionPreferences.automaticFallbackEnabled(context)) }
+    var sending by remember { mutableStateOf(false) }
+    var sendStatus by remember { mutableStateOf<String?>(null) }
+    val credentialStore = remember { AiCredentialStore(context) }
+    val localContextRepository = remember { CoachLocalContextRepository(database, context) }
+    val aiProvider = remember {
+        MultiProviderCoachAiProvider(
+            providerOrder = { AiConnectionPreferences.providerOrder(context) },
+            credentialAvailable = { id ->
+                val provider = AiProviderId.fromId(id)
+                provider != null && credentialStore.hasCredential(id) &&
+                    (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+            },
+            automaticFallbackEnabled = { AiConnectionPreferences.automaticFallbackEnabled(context) },
+            providerFactory = { id ->
+                val provider = AiProviderId.fromId(id)
+                val key = credentialStore.read(id)
+                if (provider != null && !key.isNullOrBlank()) HttpCoachAiProvider(provider, key) else null
+            }
+        )
+    }
+    val conversationService = remember {
+        CoachConversationService(repository, aiProvider) { CoachSharingPreferences.read(context) }
+    }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -55,9 +86,9 @@ fun CoachScreen() {
         Text("Your coach", style = MaterialTheme.typography.headlineMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("AI connection not active yet", style = MaterialTheme.typography.titleSmall)
+                Text("Your AI connections", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control what could be shared if a secure connection is added later.",
+                    "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -171,28 +202,57 @@ fun CoachScreen() {
         }
         OutlinedTextField(
             value = draft,
-            onValueChange = { draft = it; error = null },
+            onValueChange = { draft = it; error = null; sendStatus = null },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Write a note for your coach") },
-            supportingText = { Text("${draft.length}/4,000 characters · saved locally only") }
+            label = { Text("Message your coach") },
+            supportingText = { Text("${draft.length}/4,000 characters · messages are stored on this device") }
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        sendStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         Button(
             onClick = {
+                val message = draft.trim()
                 scope.launch {
-                    runCatching {
-                        repository.saveUserMessage(draft, System.currentTimeMillis())
-                    }.onSuccess {
-                        draft = ""
-                        error = null
-                    }.onFailure {
-                        error = it.message ?: "Couldn't save this note."
+                    sending = true
+                    error = null
+                    sendStatus = null
+                    try {
+                        val contextSnapshot = runCatching { localContextRepository.build() }
+                            .getOrDefault(com.yocoach.android.domain.coach.CoachUserContext())
+                        when (conversationService.send(message, System.currentTimeMillis(), contextSnapshot)) {
+                            is CoachSendResult.Replied -> {
+                                draft = ""
+                                sendStatus = "Yo! Coach has replied."
+                            }
+                            CoachSendResult.ContextSharingNotApproved -> {
+                                draft = ""
+                                sendStatus = "Your message was saved locally. Enable the separate Coach messages permission to receive an AI reply."
+                            }
+                            CoachSendResult.ProviderUnavailable -> {
+                                draft = ""
+                                sendStatus = "Your message was saved locally. Connect an AI provider above to receive replies."
+                            }
+                            CoachSendResult.ReplyRejected -> {
+                                draft = ""
+                                sendStatus = "Your message was saved, but the AI response did not pass safety checks."
+                            }
+                            CoachSendResult.ProviderFailed -> {
+                                draft = ""
+                                sendStatus = "Your message was saved. The AI provider could not complete this request. Check its connection or usage limit."
+                            }
+                        }
+                    } catch (failure: Exception) {
+                        error = failure.message ?: "Couldn't send this message."
+                    } finally {
+                        sending = false
                     }
                 }
             },
-            enabled = draft.isNotBlank(),
+            enabled = draft.isNotBlank() && !sending,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Save note on this device") }
+        ) {
+            if (sending) CircularProgressIndicator() else Text("Send to Yo! Coach")
+        }
     }
 }
 
