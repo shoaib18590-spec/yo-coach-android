@@ -47,7 +47,7 @@ fun NutritionScreen() {
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
     val today = remember { LocalDate.now().toString() }
-    val weekStart = remember { LocalDate.now().with(java.time.DayOfWeek.MONDAY).toString() }
+    val weekStart = remember { LocalDate.now().minusDays(6).toString() }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
     val weeklySummary = remember(weeklyEntries) {
