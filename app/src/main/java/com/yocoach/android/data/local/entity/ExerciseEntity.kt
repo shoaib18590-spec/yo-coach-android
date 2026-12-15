@@ -23,5 +23,9 @@ data class ExerciseEntity(
     val maleMediaAssetId: String? = null,
     val femaleMediaAssetId: String? = null,
     val safetyNotes: String? = null,
+    /** Ordered, user-facing exercise setup and execution steps. */
+    val instructions: String = "",
+    /** Optional technique reminders and common form corrections. */
+    val formTips: String? = null,
     val isPublished: Boolean = false
 )
