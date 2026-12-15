@@ -151,7 +151,7 @@ private fun HomeScreen() {
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
-        Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
+        Text("Your daily logs stay on this device unless you choose to share selected information with your connected AI provider.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
