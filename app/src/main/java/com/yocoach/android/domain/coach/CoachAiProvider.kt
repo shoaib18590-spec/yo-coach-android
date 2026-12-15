@@ -11,6 +11,7 @@ interface CoachAiProvider {
 data class CoachAiRequest(
     val messages: List<CoachPromptMessage>,
     val context: CoachUserContext,
+    /** True only when the user explicitly enabled context sharing for this request. */
     val userApprovedContextSharing: Boolean
 )
 
@@ -31,13 +32,12 @@ data class CoachUserContext(
 
 data class CoachAiReply(
     val content: String,
-    /** Optional structured suggestions. These are proposals only and must never be auto-applied. */
+    /** Suggestions are proposals only. The app must require a separate user approval for every action. */
     val suggestions: List<CoachSuggestedAction> = emptyList()
 )
 
 data class CoachSuggestedAction(
     val type: String,
     val title: String,
-    val explanation: String,
-    val requiresExplicitApproval: Boolean = true
+    val explanation: String
 )
