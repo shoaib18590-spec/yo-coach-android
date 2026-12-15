@@ -69,7 +69,7 @@ object ExerciseCatalogSeeder {
         exercise("back_straight_arm_pulldown","Straight-Arm Cable Pulldown","BACK","CABLE","SHOULDER_EXTENSION","Sweep the bar toward the thighs while keeping a soft bend in the elbows."),
         exercise("back_back_extension","Back Extension","BACK","MACHINE","TRUNK_EXTENSION","Raise the torso until it is aligned with the legs; avoid overextending."),
         exercise("shoulder_cable_rear_delt","Cable Rear-Delt Fly","SHOULDERS","CABLE","HORIZONTAL_ABDUCTION","Move the arms apart with light resistance and controlled shoulder motion."),
-        exercise("shoulder_y_raise","Incline Bench Y-Raise","SHOULDERS","DUMBBELL","SCAPULAR upward_rotation","Raise light dumbbells into a Y shape without shrugging excessively."),
+        exercise("shoulder_y_raise","Incline Bench Y-Raise","SHOULDERS","DUMBBELL","SCAPULAR_UPWARD_ROTATION","Raise light dumbbells into a Y shape without shrugging excessively."),
         exercise("arms_incline_curl","Incline Dumbbell Curl","ARMS","DUMBBELL","ELBOW_FLEXION","Keep the upper arms still and curl through a comfortable range.","INTERMEDIATE"),
         exercise("arms_rope_overhead_extension","Rope Overhead Triceps Extension","ARMS","CABLE","ELBOW_EXTENSION","Extend the elbows smoothly while keeping the upper arms steady."),
         exercise("legs_hip_abduction","Hip Abduction Machine","GLUTES","MACHINE","HIP_ABDUCTION","Move the knees outward with control and avoid bouncing."),
