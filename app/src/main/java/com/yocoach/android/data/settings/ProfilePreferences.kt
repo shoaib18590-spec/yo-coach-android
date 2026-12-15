@@ -31,16 +31,16 @@ object ProfilePreferences {
     fun measurementLabel(context: Context): String = if (usesImperial(context)) "in" else "cm"
 
     fun displayWeight(context: Context, kilograms: Double): Double =
-        if (usesImperial(context)) kilograms * 2.2046226218 else kilograms
+        if (usesImperial(context)) UnitConversions.kilogramsToPounds(kilograms) else kilograms
 
     fun storeWeight(context: Context, displayedWeight: Double): Double =
-        if (usesImperial(context)) displayedWeight / 2.2046226218 else displayedWeight
+        if (usesImperial(context)) UnitConversions.poundsToKilograms(displayedWeight) else displayedWeight
 
     fun displayMeasurement(context: Context, centimetres: Double): Double =
-        if (usesImperial(context)) centimetres / 2.54 else centimetres
+        if (usesImperial(context)) UnitConversions.centimetresToInches(centimetres) else centimetres
 
     fun storeMeasurement(context: Context, displayedMeasurement: Double): Double =
-        if (usesImperial(context)) displayedMeasurement * 2.54 else displayedMeasurement
+        if (usesImperial(context)) UnitConversions.inchesToCentimetres(displayedMeasurement) else displayedMeasurement
 
     fun heightCentimetres(context: Context): Double? =
         read(context, "height").toDoubleOrNull()?.takeIf { it.isFinite() && it in 50.0..260.0 }
