@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -99,6 +100,7 @@ fun TrainingScreen() {
     var exerciseSearch by remember { mutableStateOf("") }
     var programmeExerciseSearch by remember { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
+    val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
@@ -288,7 +290,9 @@ fun TrainingScreen() {
                     Text(exercise.primaryMuscleGroup, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = {
+                TextButton(
+                    enabled = selectedProgrammeExercises.none { it.exerciseId == exercise.id },
+                    onClick = {
                     selectedProgrammeExercises.add(
                         ProgrammeExerciseEntity(
                             id = "",
@@ -302,17 +306,20 @@ fun TrainingScreen() {
                             restSeconds = 90
                         )
                     )
+                    selectedProgrammeExerciseNames[exercise.id] = exercise.name
                 }) { Text("Add") }
             }
         }
         if (selectedProgrammeExercises.isNotEmpty()) {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
             selectedProgrammeExercises.forEachIndexed { index, prescription ->
-                val selectedName = programmeExerciseOptions.firstOrNull { it.id == prescription.exerciseId }?.name
-                    ?: "Selected exercise"
+                val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("${selectedName} · 3 × 8–12", modifier = Modifier.weight(1f))
-                    TextButton(onClick = { selectedProgrammeExercises.removeAt(index) }) { Text("Remove") }
+                    TextButton(onClick = {
+                        selectedProgrammeExerciseNames.remove(prescription.exerciseId)
+                        selectedProgrammeExercises.removeAt(index)
+                    }) { Text("Remove") }
                 }
             }
         }
@@ -361,6 +368,7 @@ fun TrainingScreen() {
                     }.onSuccess {
                         name = ""
                         selectedProgrammeExercises.clear()
+                        selectedProgrammeExerciseNames.clear()
                         programmeExerciseSearch = ""
                         error = null
                     }.onFailure {
