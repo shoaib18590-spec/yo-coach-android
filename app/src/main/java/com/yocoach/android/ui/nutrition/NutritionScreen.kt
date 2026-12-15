@@ -415,6 +415,12 @@ fun NutritionScreen() {
         }
 
         Text("Meal ideas", style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Keeping kebab night in the plan", style = MaterialTheme.typography.titleSmall)
+                Text("Choose grilled chicken or lean meat, add plenty of salad, go lighter on creamy sauce, and consider a wholemeal wrap. You can still enjoy the kebab; these are optional swaps, not rules.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
