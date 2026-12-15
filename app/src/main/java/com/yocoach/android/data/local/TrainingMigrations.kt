@@ -98,3 +98,33 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_workout_sets_sessionExerciseId ON workout_sets(sessionExerciseId)")
     }
 }
+
+/** Adds dated body-weight and circumference history without altering existing records. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS body_weight_entries (
+                id TEXT NOT NULL PRIMARY KEY,
+                weightKilograms REAL NOT NULL,
+                loggedAtEpochMillis INTEGER NOT NULL,
+                localDate TEXT NOT NULL,
+                note TEXT
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_body_weight_entries_localDate ON body_weight_entries(localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_body_weight_entries_loggedAtEpochMillis ON body_weight_entries(loggedAtEpochMillis)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS body_measurements (
+                id TEXT NOT NULL PRIMARY KEY,
+                measurementType TEXT NOT NULL,
+                valueCentimetres REAL NOT NULL,
+                loggedAtEpochMillis INTEGER NOT NULL,
+                localDate TEXT NOT NULL,
+                note TEXT
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_body_measurements_measurementType ON body_measurements(measurementType)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_body_measurements_localDate ON body_measurements(localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_body_measurements_loggedAtEpochMillis ON body_measurements(loggedAtEpochMillis)")
+    }
+}
