@@ -55,6 +55,14 @@ interface TrainingSessionDao {
         if (sets.isNotEmpty()) saveSets(sets)
     }
 
+    @Transaction
+    suspend fun saveSetForActiveSession(set: WorkoutSetEntity) {
+        check(getSessionStatusForExercise(set.sessionExerciseId) == "IN_PROGRESS") {
+            "Sets can only be changed while the workout is in progress."
+        }
+        saveSet(set)
+    }
+
     @Query("SELECT COUNT(*) FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId AND isCompleted = 1")
     suspend fun completedSetCount(sessionExerciseId: String): Int
 }
