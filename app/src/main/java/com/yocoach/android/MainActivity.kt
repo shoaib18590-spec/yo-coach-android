@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -28,6 +30,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.domain.daily.DailyNutritionCalculator
+import java.time.LocalDate
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.training.TrainingScreen
@@ -93,17 +102,34 @@ private fun YoCoachApp() {
 
 @Composable
 private fun HomeScreen() {
+    val context = LocalContext.current
+    val database = remember { DatabaseProvider.get(context) }
+    val today = remember { LocalDate.now().toString() }
+    val foodEntries by database.foodLogDao().observeForDate(today).collectAsState(initial = emptyList())
+    val sessions by database.workoutSessionDao().observeForDate(today).collectAsState(initial = emptyList())
+    val waterMl by database.hydrationEntryDao().observeWaterMillilitres(today).collectAsState(initial = 0)
+    val latestWeight by database.progressDao().observeWeights().collectAsState(initial = emptyList())
+    val nutrition = DailyNutritionCalculator.calculate(foodEntries)
+    val completedWorkouts = sessions.count { it.status == "COMPLETED" }
+    val activeWorkouts = sessions.count { it.status == "IN_PROGRESS" }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
-        Text("A coach that joins the dots between training, food and recovery.",
-            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        DashboardCard("Today's overview", "Your daily activity, training and nutrition are being connected.")
-        DashboardCard("Your coach", "Personalised AI coaching will be enabled after provider, privacy and safety checks are complete.")
+        Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${sessions.size} sessions total")
+        DashboardCard("Hydration", "${waterMl} ml water logged today")
+        DashboardCard("Latest body weight", latestWeight.firstOrNull()?.let { "${"%.1f".format(it.weightKilograms)} kg · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
+
+        Text("Your coach", style = MaterialTheme.typography.titleLarge)
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
+        Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
