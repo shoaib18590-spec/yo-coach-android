@@ -125,6 +125,12 @@ class HttpCoachAiProvider(
         }
 
     private fun mapHttpFailure(status: Int, body: String): AiProviderRequestException = when {
+        status == 413 || (status == 400 && (
+            (body.contains("context", true) && body.contains("limit", true)) ||
+                (body.contains("token", true) && body.contains("limit", true))
+            )) -> AiProviderRequestException(
+            AiProviderFailure.CONTEXT_LIMIT, "This AI provider reached its context or request-size limit."
+        )
         status == 429 || (status == 403 && (body.contains("RESOURCE_EXHAUSTED", true) || body.contains("quota", true))) -> AiProviderRequestException(
             AiProviderFailure.QUOTA_OR_RATE_LIMIT, "This AI provider has reached its usage limit."
         )
