@@ -47,9 +47,9 @@ fun ProfileScreen() {
     var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
     var shiftStart by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start")) }
     var shiftEnd by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end")) }
-    var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications")) }
-    var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications")) }
-    var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications")) }
+    var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications", false)) }
+    var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications", false)) }
+    var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications", false)) }
     var workoutTime by remember { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
     var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
     var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
@@ -123,14 +123,14 @@ fun ProfileScreen() {
             val ageValue = age.toIntOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
-            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
+            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)\n            fun validReminderTime(value: String) = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
             validationError = when {
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
                 targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in 20.0..500.0) -> "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
                 !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
-                !validTime(workoutTime) || !validTime(nutritionTime) || !validTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
+                !validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
                 shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
                 else -> null
             }
