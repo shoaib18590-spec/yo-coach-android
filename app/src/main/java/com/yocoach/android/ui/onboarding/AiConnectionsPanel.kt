@@ -8,15 +8,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -25,6 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.domain.coach.AiProviderId
+import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
+import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.prompt.Generation
+import kotlinx.coroutines.launch
 
 @Composable
 fun AiConnectionsPanel() {
@@ -35,6 +44,7 @@ fun AiConnectionsPanel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
+        OnDeviceGeminiNanoConnectionCard()
         Text(
             "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
             style = MaterialTheme.typography.bodySmall,
@@ -175,6 +185,97 @@ private fun AiProviderConnectionCard(
                 }
                 if (hasSavedKey) {
                     TextButton(onClick = onDisconnected) { Text("Disconnect") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnDeviceGeminiNanoConnectionCard() {
+    val context = LocalContext.current
+    val model = remember { Generation.getClient() }
+    val scope = rememberCoroutineScope()
+    var featureStatus by remember { mutableIntStateOf(-1) }
+    var downloading by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("Checking whether this phone supports on-device AI...") }
+    var revision by remember { mutableIntStateOf(0) }
+    val selected = ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context)
+
+    LaunchedEffect(model) {
+        try {
+            featureStatus = model.checkStatus()
+            val available = featureStatus == FeatureStatus.AVAILABLE
+            AiConnectionPreferences.setOnDeviceAiAvailable(context, available)
+            statusText = when (featureStatus) {
+                FeatureStatus.AVAILABLE -> "Ready. Prompts are processed on this phone and are not sent to a cloud AI provider."
+                FeatureStatus.DOWNLOADABLE -> "Available to download on this phone. The model download may be large; Wi-Fi is recommended."
+                FeatureStatus.DOWNLOADING -> "The on-device model is currently downloading."
+                else -> "Gemini Nano is not supported or is not currently available on this phone."
+            }
+        } catch (_: Exception) {
+            featureStatus = FeatureStatus.UNAVAILABLE
+            AiConnectionPreferences.setOnDeviceAiAvailable(context, false)
+            statusText = "Could not check on-device AI availability. You can still connect a cloud provider."
+        }
+    }
+    DisposableEffect(model) {
+        onDispose { model.close() }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("On-device AI · Gemini Nano", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Uses Android AICore on supported phones. No API key, subscription or cloud request is needed. The model has device-specific limits and may not be available on every Android phone.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (downloading) {
+                CircularProgressIndicator()
+            } else if (featureStatus == FeatureStatus.DOWNLOADABLE) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            downloading = true
+                            try {
+                                model.download().collect { downloadStatus ->
+                                    when (downloadStatus) {
+                                        is DownloadStatus.DownloadStarted -> statusText = "Starting on-device model download..."
+                                        is DownloadStatus.DownloadProgress -> statusText = "Downloading the on-device model..."
+                                        DownloadStatus.DownloadCompleted -> statusText = "Download complete. Preparing the model..."
+                                        is DownloadStatus.DownloadFailed -> throw downloadStatus.e
+                                    }
+                                }
+                                featureStatus = model.checkStatus()
+                                val available = featureStatus == FeatureStatus.AVAILABLE
+                                AiConnectionPreferences.setOnDeviceAiAvailable(context, available)
+                                if (available) {
+                                    AiConnectionPreferences.setProviderEnabled(context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, true)
+                                    revision++
+                                    statusText = "Ready and added to your AI priority list. This AI stays on your phone."
+                                } else {
+                                    statusText = "The model download finished, but the device has not made it available yet."
+                                }
+                            } catch (_: Exception) {
+                                statusText = "The model could not be downloaded. You can try again later or use another AI."
+                            } finally {
+                                downloading = false
+                            }
+                        }
+                    }
+                ) { Text("Download on-device model") }
+            } else if (featureStatus == FeatureStatus.AVAILABLE) {
+                Button(
+                    onClick = {
+                        AiConnectionPreferences.setProviderEnabled(
+                            context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, !selected
+                        )
+                        revision++
+                    }
+                ) { Text(if (selected) "Remove from AI priority list" else "Add to AI priority list") }
+                if (selected) {
+                    Text("Selected priority: ${AiConnectionPreferences.providerOrder(context).indexOf(ON_DEVICE_GEMINI_NANO_PROVIDER_ID) + 1}", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
