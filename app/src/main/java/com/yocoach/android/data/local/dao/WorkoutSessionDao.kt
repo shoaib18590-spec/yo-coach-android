@@ -24,6 +24,10 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
+    /** Active sessions remain resumable even when they cross midnight. */
+    @Query("SELECT * FROM workout_sessions WHERE status = 'IN_PROGRESS' ORDER BY startedAtEpochMillis DESC")
+    fun observeInProgress(): Flow<List<WorkoutSessionEntity>>
+
     @Query("SELECT * FROM workout_sessions WHERE programmeId = :programmeId ORDER BY startedAtEpochMillis DESC")
     fun observeForProgramme(programmeId: String): Flow<List<WorkoutSessionEntity>>
 
