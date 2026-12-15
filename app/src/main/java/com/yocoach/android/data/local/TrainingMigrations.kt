@@ -228,6 +228,29 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
 }
 
 
+/** Adds replaceable exercise media records with source and licence provenance. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS exercise_media_assets (
+                assetId TEXT NOT NULL PRIMARY KEY,
+                localAssetPath TEXT NOT NULL,
+                mimeType TEXT NOT NULL,
+                sourceName TEXT NOT NULL,
+                sourceUrl TEXT,
+                attributionText TEXT,
+                licenseName TEXT NOT NULL,
+                licenseUrl TEXT,
+                reviewedAtEpochMillis INTEGER NOT NULL,
+                isApproved INTEGER NOT NULL,
+                isActive INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_exercise_media_assets_isApproved ON exercise_media_assets(isApproved)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_exercise_media_assets_isActive ON exercise_media_assets(isActive)")
+    }
+}
+
 /** Adds private, on-device coach conversation history. */
 val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
