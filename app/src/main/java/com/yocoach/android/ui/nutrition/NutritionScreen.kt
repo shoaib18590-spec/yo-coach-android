@@ -629,13 +629,20 @@ fun NutritionScreen() {
             value = description,
             onValueChange = { value ->
                 if (value != description) {
-                    if (selectedCatalogFood != null || selectedMealSuggestion != null || confirmedPhotoLabel != null || editingFoodEntrySource != null) {
+                    if (selectedCatalogFood != null || selectedMealSuggestion != null ||
+                        confirmedPhotoLabel != null || editingFoodEntrySource != null || selectedPhotoPath != null
+                    ) {
                         portionDescription = ""
                         calories = ""
                         protein = ""
                         carbs = ""
                         fat = ""
                         foodNotes = ""
+                        selectedPhotoPath = null
+                        selectedPhoto = null
+                        foodPredictions = emptyList()
+                        recognizingPhoto = false
+                        recognitionMessage = null
                     }
                     if (value != confirmedPhotoLabel) confirmedPhotoLabel = null
                     selectedCatalogFood = null
