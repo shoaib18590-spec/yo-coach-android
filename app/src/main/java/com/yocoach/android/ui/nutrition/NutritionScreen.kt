@@ -447,6 +447,7 @@ fun NutritionScreen() {
                         protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
                         carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
                         fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
+                        foodNotes = ""
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth()
