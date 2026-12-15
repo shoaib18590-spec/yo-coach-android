@@ -129,7 +129,7 @@ fun ProgressScreen() {
                     val displayedValue = weightInput.toDoubleOrNull()
                     val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeWeight(context, it) }
                     if (value == null || !value.isFinite() || value !in 20.0..500.0) {
-                        error = "Enter a valid weight between 20 and 500 ${if (ProfilePreferences.usesImperial(context)) "lb" else "kg"}."
+                        error = if (ProfilePreferences.usesImperial(context)) "Enter a valid weight between 44 and 1,102 lb." else "Enter a valid weight between 20 and 500 kg."
                     } else {
                         scope.launch {
                             progressDao.insertWeight(
@@ -185,7 +185,7 @@ fun ProgressScreen() {
             val displayedValue = measurementInput.toDoubleOrNull()
             val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeMeasurement(context, it) }
             if (value == null || !value.isFinite() || value !in 5.0..300.0) {
-                error = "Enter a valid measurement between 5 and 300 ${if (ProfilePreferences.usesImperial(context)) "in" else "cm"}."
+                error = if (ProfilePreferences.usesImperial(context)) "Enter a valid measurement between 2 and 118 in." else "Enter a valid measurement between 5 and 300 cm."
             } else {
                 scope.launch {
                     progressDao.insertMeasurement(
