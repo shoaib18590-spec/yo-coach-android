@@ -511,7 +511,7 @@ fun NutritionScreen() {
                         fat = meal.fatGrams.toInt().toString()
                         foodNotes = "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
                         error = null
-                    }) { Text("Use this meal") }
+                    }, modifier = Modifier.testTag("nutrition-use-meal-${meal.id}")) { Text("Use this meal") }
                 }
             }
         }
@@ -830,7 +830,7 @@ fun NutritionScreen() {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked = mealEstimateConfirmed, onCheckedChange = { mealEstimateConfirmed = it })
+                        Checkbox(checked = mealEstimateConfirmed, onCheckedChange = { mealEstimateConfirmed = it }, modifier = Modifier.testTag("nutrition-meal-estimate-confirm"))
                         Text("I've checked the recipe and portion against what I ate.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
