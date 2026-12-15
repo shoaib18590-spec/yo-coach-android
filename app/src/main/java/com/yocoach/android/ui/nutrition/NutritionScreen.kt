@@ -846,7 +846,7 @@ fun NutritionScreen() {
             value = foodNotes,
             onValueChange = { foodNotes = it.take(1000) },
             label = { Text("Notes (optional)") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("nutrition-notes"),
             minLines = 2
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -938,7 +938,7 @@ fun NutritionScreen() {
                     value = drinkVolume,
                     onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
                     label = { Text("Drink volume (ml)") },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("nutrition-hydration-volume"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true
                 )
@@ -980,7 +980,7 @@ fun NutritionScreen() {
                             }
                         }
                     }
-                }, enabled = !savingHydrationEntry, modifier = Modifier.fillMaxWidth()) {
+                }, enabled = !savingHydrationEntry, modifier = Modifier.fillMaxWidth().testTag("nutrition-log-drink")) {
                     Text(if (savingHydrationEntry) "Saving…" else "Log drink")
                 }
             }
