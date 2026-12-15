@@ -136,13 +136,13 @@ class HttpCoachAiProvider(
             )) -> AiProviderRequestException(
             AiProviderFailure.CONTEXT_LIMIT, "This AI provider reached its context or request-size limit."
         )
-        status == 429 || (status == 403 && (body.contains("RESOURCE_EXHAUSTED", true) || body.contains("quota", true))) -> AiProviderRequestException(
+        status == 402 || status == 429 || (status == 403 && (body.contains("RESOURCE_EXHAUSTED", true) || body.contains("quota", true))) -> AiProviderRequestException(
             AiProviderFailure.QUOTA_OR_RATE_LIMIT, "This AI provider has reached its usage limit."
         )
         status == 401 || status == 403 -> AiProviderRequestException(
             AiProviderFailure.AUTHENTICATION_REQUIRED, "This AI connection was rejected. Check its API key and provider account."
         )
-        status in 500..599 -> AiProviderRequestException(
+        status == 404 || status in 500..599 -> AiProviderRequestException(
             AiProviderFailure.TEMPORARY_UNAVAILABLE, "This AI provider is temporarily unavailable."
         )
         else -> AiProviderRequestException(
