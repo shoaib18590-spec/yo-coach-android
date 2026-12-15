@@ -4,6 +4,8 @@ package com.yocoach.android.domain.coach
  * Tries only providers the user explicitly selected and connected, in their saved priority order.
  * It never switches after consent, authentication, capability or invalid-request failures.
  */
+class AiProviderNotConfiguredException : IllegalStateException("No AI provider is connected.")
+
 class MultiProviderCoachAiProvider(
     private val providerOrder: () -> List<String>,
     private val credentialAvailable: (String) -> Boolean,
@@ -12,10 +14,7 @@ class MultiProviderCoachAiProvider(
 ) : CoachAiProvider {
     override suspend fun reply(request: CoachAiRequest): CoachAiReply {
         val eligible = providerOrder().distinct().filter { credentialAvailable(it) }
-        if (eligible.isEmpty()) throw AiProviderRequestException(
-            AiProviderFailure.AUTHENTICATION_REQUIRED,
-            "Connect at least one AI provider in AI Connections."
-        )
+        if (eligible.isEmpty()) throw AiProviderNotConfiguredException()
         var lastFailure: AiProviderRequestException? = null
         eligible.forEachIndexed { index, id ->
             val provider = providerFactory(id) ?: return@forEachIndexed
