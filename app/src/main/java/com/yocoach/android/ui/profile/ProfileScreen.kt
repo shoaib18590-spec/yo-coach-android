@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.data.notifications.ReminderTimeParser
 
 @Composable
 fun ProfileScreen() {
@@ -202,8 +203,8 @@ fun ProfileScreen() {
             val targetFatValue = targetFat.toDoubleOrNull()
             fun validNutritionTarget(raw: String, parsed: Double?, range: ClosedFloatingPointRange<Double>) =
                 raw.isBlank() || (parsed != null && parsed.isFinite() && parsed in range)
-            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
-            fun validReminderTime(value: String) = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
+            fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
+            fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
             validationError = when {
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
