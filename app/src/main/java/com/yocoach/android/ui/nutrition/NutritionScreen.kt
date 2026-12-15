@@ -291,7 +291,8 @@ fun NutritionScreen() {
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
-                                source = if (selectedPhotoPath != null) "PHOTO_REVIEWED_MANUAL" else "MANUAL"
+                                source = if (selectedPhotoPath != null) "PHOTO_REVIEWED_MANUAL" else "MANUAL",
+                                photoPath = selectedPhotoPath
                             )
                         )
                         result.onSuccess {
