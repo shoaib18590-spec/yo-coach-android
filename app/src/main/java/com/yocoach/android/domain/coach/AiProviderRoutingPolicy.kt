@@ -10,6 +10,7 @@ data class AiProviderCandidate(
 
 enum class AiProviderFailure {
     QUOTA_OR_RATE_LIMIT,
+    CONTEXT_LIMIT,
     TEMPORARY_UNAVAILABLE,
     AUTHENTICATION_REQUIRED,
     PERMISSION_REVOKED,
@@ -33,6 +34,7 @@ object AiProviderRoutingPolicy {
         failure: AiProviderFailure
     ): Boolean = automaticFallbackEnabled && failure in setOf(
         AiProviderFailure.QUOTA_OR_RATE_LIMIT,
+        AiProviderFailure.CONTEXT_LIMIT,
         AiProviderFailure.TEMPORARY_UNAVAILABLE
     )
 }
