@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.ui.nutrition.NutritionScreen
+import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.theme.YoCoachTheme
 
@@ -83,7 +84,7 @@ private fun YoCoachApp() {
                 0 -> HomeScreen()
                 1 -> TrainingScreen()
                 2 -> NutritionScreen()
-                3 -> PlaceholderScreen("Progress", "Your measurements, strength history and progress reviews will live here.")
+                3 -> ProgressScreen()
                 else -> PlaceholderScreen("Profile", "Your goals, preferences, schedule and coaching settings will live here.")
             }
         }
