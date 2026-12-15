@@ -109,3 +109,4 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - Invalid, blank, non-finite, or out-of-range catalogue portions are blocked at save time so stale macro values cannot be logged against an invalid amount.
 - Catalogue-based calorie values retain one decimal place during portion recalculation; protein, carbohydrate, and fat values retain one decimal place.
 - Automated unit coverage includes decimal input, whitespace, zero, negative values, malformed numbers, non-finite values, and the 5,000 g upper boundary.
+- Android UI instrumentation covers manual diary creation, editing and deletion, the recipe-estimate confirmation gate, and hydration logging and deletion.
