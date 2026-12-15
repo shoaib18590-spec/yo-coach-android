@@ -139,7 +139,7 @@ fun ProfileScreen() {
                     ) {
                         RadioButton(selected = workSituation == option, onClick = {
                             workSituation = option
-                            if (option == "Not working") {
+                            if (option == "Not set" || option == "Not working") {
                                 shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
                             } else if (option == "Self-employed" || option == "Flexible / variable hours") {
                                 nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
