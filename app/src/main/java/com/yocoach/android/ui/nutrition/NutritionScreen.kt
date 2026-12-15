@@ -690,7 +690,7 @@ fun NutritionScreen() {
                 contentDescription = "Selected food photograph",
                 modifier = Modifier.fillMaxWidth().height(180.dp)
             )
-            Text("Photo saved privately on this device. Dish suggestions run on your device; nutrition and portion are never guessed from the photograph.")
+            Text("Photo saved privately on this device. Dish suggestions run on your device and may be less reliable for regional dishes or mixed meals. They do not identify ingredients, allergens, portions or nutrition.")
             if (recognizingPhoto) {
                 Text("Checking possible dish matches on this device…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
