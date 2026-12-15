@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -32,6 +33,19 @@ class FoodPhotoStorageTest {
 
         assertTrue(FoodPhotoStorage.delete(context, path))
         assertFalse(photo.exists())
+    }
+
+    @Test
+    fun exifRotationNormalizesPortraitPhotoOrientation() {
+        val bitmap = Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888)
+        val rotated = FoodPhotoStorage.applyExifOrientation(bitmap, ExifInterface.ORIENTATION_ROTATE_90)
+        try {
+            assertEquals(2, rotated.width)
+            assertEquals(4, rotated.height)
+        } finally {
+            if (rotated !== bitmap) rotated.recycle()
+            bitmap.recycle()
+        }
     }
 
     @Test

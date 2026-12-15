@@ -35,6 +35,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +57,7 @@ import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
+import com.yocoach.android.domain.nutrition.MealEstimateNutritionCalculator
 import com.yocoach.android.domain.nutrition.HydrationEntryRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
@@ -67,10 +69,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
+
+private fun formatNutritionValue(value: Double): String =
+    "%.1f".format(java.util.Locale.US, value)
 
 private fun foodLogSourceLabel(source: String): String = when (source) {
     "USDA_FOOD_DATABASE" -> "USDA reference values (editable)"
@@ -78,6 +85,40 @@ private fun foodLogSourceLabel(source: String): String = when (source) {
     "PHOTO_RECOGNITION_CONFIRMED" -> "Dish name confirmed from photo; nutrition entered separately"
     "PHOTO_REVIEWED_MANUAL" -> "Photo reviewed; nutrition entered manually"
     else -> "Manually entered nutrition values"
+}
+
+private object MealSuggestionPhotoCache {
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
+    }
+
+    fun load(context: android.content.Context, assetName: String): Bitmap? = synchronized(cache) {
+        cache.get(assetName) ?: runCatching {
+            val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+            context.assets.open(assetName).use { BitmapFactory.decodeStream(it, null, options) }
+        }.getOrNull()?.also { cache.put(assetName, it) }
+    }
+}
+
+@Composable
+private fun MealSuggestionPhoto(assetName: String, mealName: String) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = assetName) {
+        value = withContext(Dispatchers.IO) { MealSuggestionPhotoCache.load(context, assetName) }
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it.asImageBitmap(),
+            contentDescription = "Illustrative food photograph for $mealName",
+            modifier = Modifier.fillMaxWidth().height(150.dp),
+            contentScale = ContentScale.Crop
+        )
+        Text(
+            "Illustrative photo. Your recipe and portion may look different.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable
@@ -155,6 +196,7 @@ fun NutritionScreen() {
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
     var mealEstimateConfirmed by remember { mutableStateOf(false) }
+    var mealEstimateServings by remember { mutableStateOf("1") }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
@@ -275,8 +317,8 @@ fun NutritionScreen() {
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${totalCalories.toInt()} kcal", style = MaterialTheme.typography.headlineSmall)
-                Text("Protein ${totalProtein.toInt()} g  ·  Carbs ${totalCarbs.toInt()} g  ·  Fat ${totalFat.toInt()} g",
+                Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
+                Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -292,16 +334,16 @@ fun NutritionScreen() {
                     Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
                 } else {
                     dailyProgress.energy.target?.let {
-                        Text("Calories: ${dailyProgress.energy.consumed.toInt()} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
+                        Text("Calories: ${formatNutritionValue(dailyProgress.energy.consumed)} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
                     }
                     dailyProgress.protein.target?.let {
-                        Text("Protein: ${dailyProgress.protein.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
+                        Text("Protein: ${formatNutritionValue(dailyProgress.protein.consumed)} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
                     }
                     dailyProgress.carbohydrate.target?.let {
-                        Text("Carbs: ${dailyProgress.carbohydrate.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
+                        Text("Carbs: ${formatNutritionValue(dailyProgress.carbohydrate.consumed)} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
                     }
                     dailyProgress.fat.target?.let {
-                        Text("Fat: ${dailyProgress.fat.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
+                        Text("Fat: ${formatNutritionValue(dailyProgress.fat.consumed)} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
                     }
                     Text("These are your own targets. Going over is shown as information, not a judgement.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -312,11 +354,11 @@ fun NutritionScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "${weeklySummary.averageEnergyPerDayKcal.toInt()} kcal average per day",
+                    "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    "${weeklySummary.averageProteinPerDayGrams.toInt()} g protein average per day",
+                    "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
@@ -324,10 +366,10 @@ fun NutritionScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Weekly totals: ${weeklySummary.totalEnergyKcal.toInt()} kcal · " +
-                        "${weeklySummary.totalProteinGrams.toInt()} g protein · " +
-                        "${weeklySummary.totalCarbohydrateGrams.toInt()} g carbs · " +
-                        "${weeklySummary.totalFatGrams.toInt()} g fat",
+                    "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
+                        "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
+                        "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
+                        "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
@@ -373,12 +415,13 @@ fun NutritionScreen() {
         }
 
         Text("Meal ideas", style = MaterialTheme.typography.titleLarge)
-        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces and seasonings. Adjust the portion and values to match how you cook.",
+        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    meal.photoAssetName?.let { MealSuggestionPhoto(it, meal.name) }
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Text(meal.description, style = MaterialTheme.typography.bodySmall)
                     Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
@@ -388,8 +431,10 @@ fun NutritionScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
+                        editingFoodEntrySource = null
                         selectedMealSuggestion = meal
                         mealEstimateConfirmed = false
+                        mealEstimateServings = "1"
                         selectedCatalogFood = null
                         confirmedPhotoLabel = null
                         description = meal.name
@@ -399,7 +444,7 @@ fun NutritionScreen() {
                         protein = meal.proteinGrams.toInt().toString()
                         carbs = meal.carbohydrateGrams.toInt().toString()
                         fat = meal.fatGrams.toInt().toString()
-                        foodNotes = "Estimated values for one serving. Adjust to match the recipe and portion you ate."
+                        foodNotes = "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
                         error = null
                     }) { Text("Use this meal") }
                 }
@@ -426,6 +471,7 @@ fun NutritionScreen() {
             catalogResults.take(8).forEach { food ->
                 TextButton(
                     onClick = {
+                        editingFoodEntrySource = null
                         selectedCatalogFood = food
                         selectedMealSuggestion = null
                         mealEstimateConfirmed = false
@@ -439,6 +485,7 @@ fun NutritionScreen() {
                         protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
                         carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
                         fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
+                        foodNotes = ""
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -466,7 +513,7 @@ fun NutritionScreen() {
             OutlinedTextField(
                 value = foodPortionGrams,
                 onValueChange = { value ->
-                    foodPortionGrams = value.filter { it.isDigit() || it == '.' }.take(7)
+                    foodPortionGrams = value.take(8)
                     val grams = FoodNutritionCalculator.parsePortionGrams(foodPortionGrams)
                     if (grams != null) {
                         val scaled = FoodNutritionCalculator.scale(selected, grams)
@@ -479,7 +526,15 @@ fun NutritionScreen() {
                     error = null
                 },
                 label = { Text("Amount (g)") },
-                supportingText = { Text("Nutrition values recalculate from the selected food's per-100 g reference.") },
+                supportingText = {
+                    Text(
+                        if (FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                            "Enter a valid amount greater than 0 g and no more than 5,000 g."
+                        } else {
+                            "Nutrition values recalculate from the selected food's per-100 g reference."
+                        }
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -494,7 +549,7 @@ fun NutritionScreen() {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            val previousFoods = allFoodEntries.asReversed()
+            val previousFoods = allFoodEntries
                 .filter { foodSearch.isBlank() || it.description.contains(foodSearch, ignoreCase = true) }
                 .distinctBy { it.description.trim().lowercase() }
                 .take(6)
@@ -509,7 +564,7 @@ fun NutritionScreen() {
                     protein = previous.proteinGrams.toString()
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
-                    if (editingFoodEntryId != null) editingFoodEntrySource = previous.source
+                    editingFoodEntrySource = previous.source
                     selectedPhotoPath = previous.photoPath
                     selectedPhoto = null
                     previous.photoPath?.let { path ->
@@ -565,6 +620,7 @@ fun NutritionScreen() {
                 foodPredictions.forEach { prediction ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         TextButton(onClick = {
+                            editingFoodEntrySource = null
                             confirmedPhotoLabel = prediction.label
                             description = prediction.label
                             catalogSearch = prediction.label
@@ -583,9 +639,11 @@ fun NutritionScreen() {
                         val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
                         if (mealMatch != null) {
                             TextButton(onClick = {
+                                editingFoodEntrySource = null
                                 confirmedPhotoLabel = prediction.label
                                 selectedMealSuggestion = mealMatch
                                 mealEstimateConfirmed = false
+                                mealEstimateServings = "1"
                                 selectedCatalogFood = null
                                 description = mealMatch.name
                                 portionDescription = mealMatch.portionDescription
@@ -594,7 +652,7 @@ fun NutritionScreen() {
                                 protein = mealMatch.proteinGrams.toInt().toString()
                                 carbs = mealMatch.carbohydrateGrams.toInt().toString()
                                 fat = mealMatch.fatGrams.toInt().toString()
-                                foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate. Confirm the recipe and portion; all values are editable."
+                                foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate, scaled by the servings count above. Confirm the recipe and portion; all values are editable."
                             }) { Text("Use one-serving recipe estimate") }
                         } else {
                             Text(
@@ -614,19 +672,27 @@ fun NutritionScreen() {
             value = description,
             onValueChange = { value ->
                 if (value != description) {
-                    if (selectedCatalogFood != null || selectedMealSuggestion != null || confirmedPhotoLabel != null) {
+                    if (selectedCatalogFood != null || selectedMealSuggestion != null ||
+                        confirmedPhotoLabel != null || editingFoodEntrySource != null || selectedPhotoPath != null
+                    ) {
                         portionDescription = ""
                         calories = ""
                         protein = ""
                         carbs = ""
                         fat = ""
                         foodNotes = ""
+                        selectedPhotoPath = null
+                        selectedPhoto = null
+                        foodPredictions = emptyList()
+                        recognizingPhoto = false
+                        recognitionMessage = null
                     }
                     if (value != confirmedPhotoLabel) confirmedPhotoLabel = null
                     selectedCatalogFood = null
                     selectedMealSuggestion = null
+                    mealEstimateServings = "1"
                     mealEstimateConfirmed = false
-                    if (editingFoodEntryId != null) editingFoodEntrySource = "MANUAL"
+                    if (editingFoodEntryId != null || editingFoodEntrySource != null) editingFoodEntrySource = "MANUAL"
                 }
                 description = value
                 error = null
@@ -639,15 +705,63 @@ fun NutritionScreen() {
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); if (selectedMealSuggestion != null) mealEstimateConfirmed = false; error = null },
             label = { Text("Portion / serving (optional)") },
-            supportingText = { Text("For example: 150 g, one bowl, or half a packet.") },
+            supportingText = {
+                Text(
+                    if (selectedCatalogFood != null) {
+                        "The gram amount above controls the nutrition calculation."
+                    } else {
+                        "For example: 150 g, one bowl, or half a packet."
+                    }
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            enabled = selectedCatalogFood == null
         )
         if (selectedMealSuggestion != null) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated one-serving recipe", style = MaterialTheme.typography.titleSmall)
-                    Text("These are generic recipe estimates, not verified food-database values. Check that the dish and serving match what you ate, then adjust the portion and nutrition values if needed.", style = MaterialTheme.typography.bodySmall)
+                    Text("These are generic recipe estimates, not verified food-database values. Set how many servings you ate, then check the recipe and portion before saving.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = mealEstimateServings,
+                        onValueChange = { input ->
+                            mealEstimateServings = input.take(5)
+                            mealEstimateConfirmed = false
+                            val servings = MealEstimateConfirmationRules.parseServings(mealEstimateServings)
+                            val meal = selectedMealSuggestion
+                            if (servings != null && meal != null) {
+                                val scaled = MealEstimateNutritionCalculator.scale(meal, servings)
+                                calories = formatNutritionValue(scaled.energyKcal)
+                                protein = formatNutritionValue(scaled.proteinGrams)
+                                carbs = formatNutritionValue(scaled.carbohydrateGrams)
+                                fat = formatNutritionValue(scaled.fatGrams)
+                                val servingLabel = if (servings % 1.0 == 0.0) {
+                                    servings.toInt().toString()
+                                } else {
+                                    formatNutritionValue(servings)
+                                }
+                                portionDescription = if (servings == 1.0) {
+                                    meal.portionDescription
+                                } else {
+                                    "${meal.portionDescription} × ${servingLabel} servings"
+                                }
+                            }
+                        },
+                        label = { Text("Servings eaten") },
+                        supportingText = {
+                            Text(
+                                if (MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                                    "Enter between 0.1 and 10 servings."
+                                } else {
+                                    "Nutrition values scale from the one-serving recipe estimate."
+                                }
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Checkbox(checked = mealEstimateConfirmed, onCheckedChange = { mealEstimateConfirmed = it })
                         Text("I've checked the recipe and portion against what I ate.", style = MaterialTheme.typography.bodySmall)
@@ -679,6 +793,8 @@ fun NutritionScreen() {
                     error = "Add a food or drink description."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
+                } else if (selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                    error = "Enter between 0.1 and 10 servings for this recipe estimate."
                 } else if (!MealEstimateConfirmationRules.canSave(selectedMealSuggestion != null, mealEstimateConfirmed)) {
                     error = "Confirm that the recipe and serving match what you ate before saving this estimate."
                 } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
@@ -702,7 +818,7 @@ fun NutritionScreen() {
                                 selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                 confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
-                                editingFoodEntryId != null -> editingFoodEntrySource ?: "MANUAL"
+                                editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
                                 selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                 else -> "MANUAL"
                             },
@@ -731,6 +847,7 @@ fun NutritionScreen() {
                             selectedCatalogFood = null
                             selectedMealSuggestion = null
                             mealEstimateConfirmed = false
+                            mealEstimateServings = "1"
                             foodPortionGrams = "100"
                             catalogSearch = ""
                             calories = ""
@@ -774,6 +891,11 @@ fun NutritionScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     value = drinkVolume,
                     onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
@@ -840,11 +962,11 @@ fun NutritionScreen() {
                             entry.notes?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${entry.proteinGrams.toInt()} g protein · ${entry.carbohydrateGrams.toInt()} g carbs · ${entry.fatGrams.toInt()} g fat",
+                            Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Column {
-                            Text("${entry.energyKcal.toInt()} kcal")
+                            Text("${formatNutritionValue(entry.energyKcal)} kcal")
                             TextButton(onClick = {
                                 editingFoodEntryId = entry.id
                                 editingFoodEntrySource = entry.source

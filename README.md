@@ -16,11 +16,15 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
+- Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
+- Sixteen rights-cleared meal photos are bundled for offline use, downscaled and SHA-1 verified during the build. Creator, source and licence details are shown in Profile and included in the app assets.
+- Recipe estimates require the user to confirm the dish and serving before saving; changing the selected food name clears stale catalogue or recipe nutrition. Diary entries show and preserve their nutrition source when edited.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
 - Offline on-device dish suggestions using Google AIY Food Classifier (2,023 dish labels plus background); users confirm or correct the dish, and the model is never used to infer ingredients, allergens or nutrition.
+- Photo-recognised dish labels never populate calories, macros or portion sizes. Exact recipe-name matches only offer a separately labelled estimate, with explicit serving confirmation; otherwise users must choose a food reference or enter nutrition manually.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
@@ -35,7 +39,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Additional exercise-image coverage across the full catalogue, plus meal-suggestion photographs. The current 14 exercise demonstrations use reviewed CC0 illustrations; dish photographs are not yet bundled.
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
-- More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
+- Sixteen rights-cleared illustrative meal photographs are bundled offline and used across all thirty meal suggestions, covering chicken tikka, peri-peri chicken, burgers, steak, shawarma, kebabs, curries, daal, soup, pasta, lamb chops, stuffed peppers and baked potatoes. The remaining suggestions currently use written descriptions and ingredient lists until matching photos can be verified; every image is labelled illustrative rather than an exact recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export and restore tools, plus optional integrations.
@@ -98,6 +102,10 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 ## Phase 3 nutrition workflow
 
 - USDA food portions use a shared validator that accepts finite amounts greater than 0 g and up to 5,000 g.
+- Food diary dates are validated as real ISO calendar dates, not merely strings that resemble a date.
+- Hydration volume and drink-type input share tested validation rules; only water contributes to the water total, while other drinks remain separately logged.
+- Meal recipe estimates scale calories and all macros by a user-entered 0.1–10 serving count; saving requires explicit confirmation that the recipe and portion match what was eaten.
+- Fractional gram portions recalculate all four USDA nutrition values without intermediate rounding; displayed catalogue values retain one decimal place.
 - Invalid, blank, non-finite, or out-of-range catalogue portions are blocked at save time so stale macro values cannot be logged against an invalid amount.
 - Catalogue-based calorie values retain one decimal place during portion recalculation; protein, carbohydrate, and fat values retain one decimal place.
 - Automated unit coverage includes decimal input, whitespace, zero, negative values, malformed numbers, non-finite values, and the 5,000 g upper boundary.

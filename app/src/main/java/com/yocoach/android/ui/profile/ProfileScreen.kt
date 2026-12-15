@@ -263,6 +263,86 @@ fun ProfileScreen() {
             }
         }
 
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Meal suggestion photo credits", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Some meal ideas include illustrative photographs. They are resized for the app and may not show the exact recipe or portion.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text("Chicken Karahi: Miansari66, public domain.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Karahi.JPG") }) {
+                    Text("Chicken Karahi photo source")
+                }
+                Text("Chicken Shawarma: Zebaarts, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Shawarma.jpg") }) {
+                    Text("Chicken Shawarma photo source")
+                }
+                Text("Seekh Kebabs: Delhifoodwalks, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Seekh_Kebabs.jpg") }) {
+                    Text("Seekh Kebabs photo source")
+                }
+                Text("Lamb Curry Pot: CoralBrowne, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Lamb_Curry_Pot.JPG") }) {
+                    Text("Lamb curry photo source")
+                }
+                Text("Beef curry from Kerala: Hegeljoseph, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_curry_from_Kerala.jpg") }) {
+                    Text("Beef curry photo source")
+                }
+                Text("Chicken Soup: Miansari66, CC0 1.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Soup.JPG") }) {
+                    Text("Chicken soup photo source")
+                }
+                Text("Dal: Neha Sonal, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Dal,_part_of_the_Indian_staple_diet.jpg") }) {
+                    Text("Dal photo source")
+                }
+                Text("Chicken Pasta: TourismSchool, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_Pasta_in_White_Sauce.jpg") }) {
+                    Text("Chicken pasta photo source")
+                }
+                Text("Beef burger: pelican, CC BY-SA 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_burger_(3352570237).jpg") }) {
+                    Text("Beef burger photo source")
+                }
+                Text("Lamb chops: Klearchos Kapoutsis, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Lamb_chops_(4589716291).jpg") }) {
+                    Text("Lamb chops photo source")
+                }
+                Text("Chicken tikka: Minaxibose1992, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken-Tikka.jpg") }) {
+                    Text("Chicken tikka photo source")
+                }
+                Text("Peri-peri chicken: CNEcija12345, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Peri-Peri_Chicken_dish.jpg") }) {
+                    Text("Peri-peri chicken photo source")
+                }
+                Text("Chicken burger: milo-photo, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_burger_(26765418241).jpg") }) {
+                    Text("Chicken burger photo source")
+                }
+                Text("Beef steak: nadiiapuspita, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_Steak.jpg") }) {
+                    Text("Beef steak photo source")
+                }
+                Text("Stuffed pepper: Darwin Bell, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Stuffed_pepper.jpg") }) {
+                    Text("Stuffed pepper photo source")
+                }
+                Text("Baked potatoes: Wildfeuer, CC BY-SA 3.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:2008-01-08BakedPotatoes01.jpg") }) {
+                    Text("Baked potato photo source")
+                }
+                Text(
+                    "CC BY-SA photographs are distributed under their respective share-alike licences; CC BY and CC0 photographs retain their listed terms. Full attribution is also included in the app assets.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         Button(onClick = {
             val heightValue = height.toDoubleOrNull()
             val ageValue = age.toIntOrNull()

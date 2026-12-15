@@ -1,4 +1,7 @@
 import java.io.File
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import java.net.URL
 import java.security.MessageDigest
 
@@ -175,8 +178,165 @@ val prepareExerciseMediaAssets by tasks.registering {
     }
 }
 
+// Meal suggestion photographs are bundled for offline use. Original Commons files are
+// SHA-1 pinned, then resized at build time to keep the installed app lightweight.
+data class MealPhotoDownload(
+    val sourceUrl: String,
+    val targetPath: String,
+    val expectedSha1: String
+)
+
+fun rawSha1(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-1")
+    file.inputStream().buffered().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+val mealPhotoDirectory = layout.buildDirectory.dir("generated/mealSuggestionPhotoAssets")
+val mealPhotoHashDirectory = layout.buildDirectory.dir("generated/mealPhotoSourceHashes")
+android.sourceSets.getByName("main").assets.srcDir(mealPhotoDirectory)
+
+val mealPhotoDownloads = listOf(
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chicken_Karahi.JPG",
+        "meal_photos/chicken_karahi.jpg",
+        "f2743a9cee89f5c6ded170cc9e85364ee6856124"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/9/90/Chicken_Shawarma.jpg",
+        "meal_photos/chicken_shawarma.jpg",
+        "bf8bcfc3008dcab3de6ef558daa1a486da2120ad"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/5/57/Seekh_Kebabs.jpg",
+        "meal_photos/seekh_kebabs.jpg",
+        "d55d95f6384c326e5edc5948530a61b1c5017be0"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/b/bd/Lamb_Curry_Pot.JPG",
+        "meal_photos/lamb_curry.jpg",
+        "984cd538e5e792fbff42f0fb1f56ba901fd27030"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/3/32/Beef_curry_from_Kerala.jpg",
+        "meal_photos/beef_curry.jpg",
+        "3f37ef77f45284b85db3d4077fab7514340e1ce9"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/6/68/Chicken_Soup.JPG",
+        "meal_photos/chicken_soup.jpg",
+        "3948d5d12f420dfd49e84d1882ac1f12fa9ad10a"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/4/4d/Dal%2C_part_of_the_Indian_staple_diet.jpg",
+        "meal_photos/masoor_daal.jpg",
+        "51a12472844e1256594a51f9880f70fd499f92c7"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/4/4d/Chicken_Pasta_in_White_Sauce.jpg",
+        "meal_photos/chicken_pasta.jpg",
+        "ba1e71af0a8988697458790a97539303c08720c4"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/f/f4/Beef_burger_%283352570237%29.jpg",
+        "meal_photos/beef_burger.jpg",
+        "842094ba02b729113ceb0513205c4d481823392e"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/d/d0/Lamb_chops_%284589716291%29.jpg",
+        "meal_photos/lamb_chops.jpg",
+        "2378c67913b6b2572cb2fe4937c2a48436dc5645"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/9/9d/Chicken-Tikka.jpg",
+        "meal_photos/chicken_tikka.jpg",
+        "72c19a4eda61ce4167c5fbbebd443d77cb252fd2"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/a/a5/Peri-Peri_Chicken_dish.jpg",
+        "meal_photos/peri_peri_chicken.jpg",
+        "220f4139b190bb77d5f0f074e6c8c6dc3b764081"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Chicken_burger_%2826765418241%29.jpg",
+        "meal_photos/chicken_burger.jpg",
+        "8f31d402337b48b3f6ca156b3d23c1f8c5ac434e"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/0/09/Beef_Steak.jpg",
+        "meal_photos/beef_steak.jpg",
+        "d84023565f587d3ad9ed9be3a577053903c6b7ae"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/c/c9/Stuffed_pepper.jpg",
+        "meal_photos/stuffed_pepper.jpg",
+        "72ee07de021056c8c2e0daabbd97a316150c51da"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/a/a8/2008-01-08BakedPotatoes01.jpg",
+        "meal_photos/baked_potatoes.jpg",
+        "d260186f95d8976bde9f27ea2516f74c62cc0faf"
+    )
+)
+
+val prepareMealSuggestionPhotoAssets by tasks.registering {
+    outputs.dirs(mealPhotoDirectory, mealPhotoHashDirectory)
+    doLast {
+        val root = mealPhotoDirectory.get().asFile
+        val hashRoot = mealPhotoHashDirectory.get().asFile
+        mealPhotoDownloads.forEach { asset ->
+            val output = File(root, asset.targetPath)
+            val marker = File(hashRoot, asset.targetPath.replace('/', '_') + ".sha1")
+            marker.parentFile.mkdirs()
+            if (output.isFile && marker.isFile && marker.readText().trim() == asset.expectedSha1) {
+                return@forEach
+            }
+            output.parentFile.mkdirs()
+            val original = File(output.parentFile, output.name + ".original.download")
+            URL(asset.sourceUrl).openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 120_000
+                setRequestProperty("User-Agent", "YoCoach-Android/0.1 offline asset bundler")
+            }.getInputStream().use { input ->
+                original.outputStream().buffered().use { destination -> input.copyTo(destination) }
+            }
+            check(rawSha1(original) == asset.expectedSha1) {
+                "Meal photograph failed its pinned SHA-1 integrity check: ${asset.sourceUrl}"
+            }
+            val decoded = ImageIO.read(original)
+                ?: error("Meal photograph is not a supported image: ${asset.sourceUrl}")
+            val maxDimension = 960
+            val ratio = minOf(1.0, maxDimension.toDouble() / maxOf(decoded.width, decoded.height))
+            val width = (decoded.width * ratio).toInt().coerceAtLeast(1)
+            val height = (decoded.height * ratio).toInt().coerceAtLeast(1)
+            val resized = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+            val graphics = resized.createGraphics()
+            try {
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+                graphics.drawImage(decoded, 0, 0, width, height, null)
+            } finally {
+                graphics.dispose()
+                decoded.flush()
+            }
+            check(ImageIO.write(resized, "jpg", output)) {
+                "Could not encode resized meal photograph: ${asset.targetPath}"
+            }
+            resized.flush()
+            marker.writeText(asset.expectedSha1)
+            check(original.delete()) { "Could not remove temporary original meal photo." }
+        }
+    }
+}
+
 tasks.named("preBuild").configure {
-    dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets)
+    dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets, prepareMealSuggestionPhotoAssets)
 }
 
 dependencies {
@@ -186,6 +346,7 @@ dependencies {
     androidTestImplementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
