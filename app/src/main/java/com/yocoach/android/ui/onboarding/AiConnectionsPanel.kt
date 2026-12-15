@@ -65,8 +65,7 @@ fun AiConnectionsPanel() {
                 },
                 onMoveDown = {
                     AiConnectionPreferences.moveProvider(context, provider.id, 1)
-                    providerOrder = AiConnectionPreferences.providerOrder(context)
-                    refresh = !refresh
+                    revision++
                 }
             )
         }
