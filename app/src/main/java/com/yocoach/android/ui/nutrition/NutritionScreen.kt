@@ -49,6 +49,7 @@ import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.nutrition.AiyFoodClassifier
 import com.yocoach.android.domain.nutrition.FoodPhotoPrediction
 import com.yocoach.android.domain.nutrition.FoodLogDraft
+import com.yocoach.android.domain.nutrition.FoodNutritionCalculator
 import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
@@ -391,11 +392,11 @@ fun NutritionScreen() {
                         val grams = food.defaultPortionGrams ?: 100.0
                         foodPortionGrams = grams.toInt().toString()
                         portionDescription = food.defaultPortionLabel ?: "${grams} g"
-                        val factor = grams / 100.0
-                        calories = (food.energyKcalPer100g * factor).toInt().toString()
-                        protein = "%.1f".format(java.util.Locale.US, food.proteinGramsPer100g * factor)
-                        carbs = "%.1f".format(java.util.Locale.US, food.carbohydrateGramsPer100g * factor)
-                        fat = "%.1f".format(java.util.Locale.US, food.fatGramsPer100g * factor)
+                        val scaled = FoodNutritionCalculator.scale(food, grams)
+                        calories = scaled.energyKcal.toInt().toString()
+                        protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
+                        carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
+                        fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -426,11 +427,11 @@ fun NutritionScreen() {
                     foodPortionGrams = value.filter { it.isDigit() || it == '.' }.take(7)
                     val grams = foodPortionGrams.toDoubleOrNull()
                     if (grams != null && grams > 0.0 && grams <= 5000.0) {
-                        val factor = grams / 100.0
-                        calories = (selected.energyKcalPer100g * factor).toInt().toString()
-                        protein = "%.1f".format(java.util.Locale.US, selected.proteinGramsPer100g * factor)
-                        carbs = "%.1f".format(java.util.Locale.US, selected.carbohydrateGramsPer100g * factor)
-                        fat = "%.1f".format(java.util.Locale.US, selected.fatGramsPer100g * factor)
+                        val scaled = FoodNutritionCalculator.scale(selected, grams)
+                        calories = scaled.energyKcal.toInt().toString()
+                        protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
+                        carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
+                        fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
                         portionDescription = "${grams} g"
                     }
                     error = null
