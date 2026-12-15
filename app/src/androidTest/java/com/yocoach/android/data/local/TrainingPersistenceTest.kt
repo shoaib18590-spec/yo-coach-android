@@ -216,7 +216,8 @@ class TrainingPersistenceTest {
             val dao = database.exerciseMediaAssetDao()
             val draft = com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity(
                 assetId = "machine-press-demo",
-                localAssetPath = "exercise_media/machine_press.webp",
+                startAssetPath = "exercise_media/machine_press_start.webp",
+                endAssetPath = "exercise_media/machine_press_end.webp",
                 mimeType = "image/webp",
                 sourceName = "Example Exercise Media Source",
                 sourceUrl = "https://example.org/exercise-demo",
@@ -232,18 +233,18 @@ class TrainingPersistenceTest {
             val reviewed = draft.copy(isApproved = true)
             dao.save(reviewed)
             assertEquals(
-                "exercise_media/machine_press.webp",
+                "exercise_media/machine_press_start.webp",
                 dao.observeApprovedById(draft.assetId).first()?.localAssetPath
             )
             assertEquals("CC BY 4.0", dao.getById(draft.assetId)?.licenseName)
 
             val replacement = reviewed.copy(
-                localAssetPath = "exercise_media/machine_press_v2.webp",
+                startAssetPath = "exercise_media/machine_press_v2_start.webp",
                 sourceName = "Replacement source"
             )
             dao.save(replacement)
             assertEquals(
-                "exercise_media/machine_press_v2.webp",
+                "exercise_media/machine_press_v2_start.webp",
                 dao.observeApprovedById(draft.assetId).first()?.localAssetPath
             )
             assertEquals(1, dao.deactivate(draft.assetId))
