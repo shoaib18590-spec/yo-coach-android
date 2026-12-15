@@ -122,6 +122,18 @@ class TrainingPersistenceTest {
             assertTrue(sessionRepository.finish(homeSessionId, start + 4_500L))
             assertTrue(!sessionRepository.finish(firstSessionId, start + 5_000L))
 
+            database.trainingAdjustmentProposalDao().insert(
+                com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity(
+                    id = "pending-load-change",
+                    programmeExerciseId = originalPrescription.id,
+                    exerciseNameSnapshot = "Machine Chest Press",
+                    currentWeightKilograms = null,
+                    proposedWeightKilograms = 27.5,
+                    reason = "Recent sessions completed the prescribed rep targets.",
+                    status = "PROPOSED",
+                    createdAtEpochMillis = start + 5_500L
+                )
+            )
             val updatedPrescription = originalPrescription.copy(targetSets = 3, maxReps = 10)
             programmeRepository.update(
                 programmeId = programmeId,
@@ -135,6 +147,8 @@ class TrainingPersistenceTest {
             val savedPrescription = programmeRepository.getExercises(programmeId).single()
             assertEquals(originalPrescription.id, savedPrescription.id)
             assertEquals(3, savedPrescription.targetSets)
+            assertTrue("Editing an unchanged prescription must preserve its pending coaching proposal",
+                database.trainingAdjustmentProposalDao().getById("pending-load-change") != null)
 
             val sessionsForDate = sessionRepository.observeForDate(date).first()
             assertEquals(3, sessionsForDate.size)
