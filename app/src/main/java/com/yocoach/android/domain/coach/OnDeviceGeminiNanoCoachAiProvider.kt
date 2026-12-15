@@ -2,7 +2,7 @@ package com.yocoach.android.domain.coach
 
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
-import com.google.mlkit.genai.prompt.ExperimentalGenAiApi
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.prompt.Feature
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.GenerateContentRequest
@@ -81,9 +81,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
         } catch (failure: GenAiException) {
             val category = when (failure.errorCode) {
                 GenAiException.ErrorCode.BUSY,
-                GenAiException.ErrorCode.RESOURCE_EXHAUSTED,
-                GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED,
-                GenAiException.ErrorCode.PER_DEVICE_BATTERY_USE_QUOTA_EXCEEDED ->
+                GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED ->
                     AiProviderFailure.QUOTA_OR_RATE_LIMIT
                 GenAiException.ErrorCode.NOT_AVAILABLE,
                 GenAiException.ErrorCode.NOT_SUPPORTED,
@@ -91,9 +89,6 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
                 GenAiException.ErrorCode.NEEDS_SYSTEM_UPDATE,
                 GenAiException.ErrorCode.FEATURE_NOT_FOUND ->
                     AiProviderFailure.UNSUPPORTED_CAPABILITY
-                GenAiException.ErrorCode.PERMISSION_DENIED,
-                GenAiException.ErrorCode.UNAUTHENTICATED ->
-                    AiProviderFailure.AUTHENTICATION_REQUIRED
                 GenAiException.ErrorCode.REQUEST_TOO_LARGE ->
                     AiProviderFailure.CONTEXT_LIMIT
                 GenAiException.ErrorCode.REQUEST_PROCESSING_ERROR,
