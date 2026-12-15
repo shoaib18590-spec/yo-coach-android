@@ -45,6 +45,10 @@ fun ProfileScreen() {
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
     var targetWeight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight")) }
     var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
+    var targetCalories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
+    var targetProtein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
+    var targetCarbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
+    var targetFat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
     var workSituation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not working")) }
     var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
     var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
@@ -89,6 +93,15 @@ fun ProfileScreen() {
                 OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (kg, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(targetProtein, { targetProtein = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(targetCarbs, { targetCarbs = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(targetFat, { targetFat = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                Text("Targets are optional and user-controlled. Leave any field blank if you don't want to track it. Your coach must not silently change them.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -172,6 +185,12 @@ fun ProfileScreen() {
             val ageValue = age.toIntOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
+            val targetCaloriesValue = targetCalories.toDoubleOrNull()
+            val targetProteinValue = targetProtein.toDoubleOrNull()
+            val targetCarbsValue = targetCarbs.toDoubleOrNull()
+            val targetFatValue = targetFat.toDoubleOrNull()
+            fun validNutritionTarget(raw: String, parsed: Double?, range: ClosedFloatingPointRange<Double>) =
+                raw.isBlank() || (parsed != null && parsed.isFinite() && parsed in range)
             fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
             fun validReminderTime(value: String) = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
             validationError = when {
@@ -179,6 +198,10 @@ fun ProfileScreen() {
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
                 targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in 20.0..500.0) -> "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
+                !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
+                !validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
+                    !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
+                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
                 !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
                 !validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
                 shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
@@ -189,6 +212,8 @@ fun ProfileScreen() {
                     mapOf(
                         "height" to height, "age" to age, "sex" to imagery, "units" to units,
                         "goal" to goal, "target_weight" to targetWeight, "target_sessions_per_week" to targetSessions,
+                        "target_calories_kcal" to targetCalories, "target_protein_grams" to targetProtein,
+                        "target_carbs_grams" to targetCarbs, "target_fat_grams" to targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
                     ),
