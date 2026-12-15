@@ -469,7 +469,7 @@ fun NutritionScreen() {
             OutlinedTextField(
                 value = foodPortionGrams,
                 onValueChange = { value ->
-                    foodPortionGrams = value.filter { it.isDigit() || it == '.' }.take(7)
+                    foodPortionGrams = value.take(8)
                     val grams = FoodNutritionCalculator.parsePortionGrams(foodPortionGrams)
                     if (grams != null) {
                         val scaled = FoodNutritionCalculator.scale(selected, grams)
@@ -482,7 +482,15 @@ fun NutritionScreen() {
                     error = null
                 },
                 label = { Text("Amount (g)") },
-                supportingText = { Text("Nutrition values recalculate from the selected food's per-100 g reference.") },
+                supportingText = {
+                    Text(
+                        if (FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                            "Enter a valid amount greater than 0 g and no more than 5,000 g."
+                        } else {
+                            "Nutrition values recalculate from the selected food's per-100 g reference."
+                        }
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
