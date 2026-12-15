@@ -14,8 +14,17 @@ interface ProgrammeDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertProgramme(programme: ProgrammeEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun replaceProgrammeExercises(exercises: List<ProgrammeExerciseEntity>)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertProgrammeExercises(exercises: List<ProgrammeExerciseEntity>)
+
+    @Transaction
+    suspend fun createProgrammeWithExercises(
+        programme: ProgrammeEntity,
+        exercises: List<ProgrammeExerciseEntity>
+    ) {
+        insertProgramme(programme)
+        if (exercises.isNotEmpty()) insertProgrammeExercises(exercises)
+    }
 
     @Query("UPDATE programmes SET isActive = :active, updatedAtEpochMillis = :updatedAt WHERE id = :programmeId")
     suspend fun setActive(programmeId: String, active: Boolean, updatedAt: Long)
