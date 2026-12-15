@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import android.Manifest
@@ -43,7 +44,9 @@ fun ProfileScreen() {
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
     var targetWeight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight")) }
     var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
-    var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "No regular shift pattern")) }
+    var workSituation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not working")) }
+    var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
+    var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
     var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
     var shiftStart by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start")) }
     var shiftEnd by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end")) }
@@ -92,15 +95,60 @@ fun ProfileScreen() {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Work and shifts", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(shiftPattern, { shiftPattern = it; changed() }, label = { Text("Usual pattern (optional)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(nextShift, { nextShift = it; changed() }, label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                Text("Work and availability", style = MaterialTheme.typography.titleLarge)
+                Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf("Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            workSituation = option
+                            if (option == "Not working") {
+                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                            }
+                            changed()
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(selected = workSituation == option, onClick = {
+                            workSituation = option
+                            if (option == "Not working") {
+                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                            }
+                            changed()
+                        })
+                        Text(option, modifier = Modifier.padding(top = 12.dp))
+                    }
                 }
-                Text("For rotating work, describe the rotation and update the current shift when it changes. Times use the 24-hour clock.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (workSituation == "Fixed working hours" || workSituation == "Rotating shifts") {
+                    OutlinedTextField(shiftPattern, { shiftPattern = it; changed() },
+                        label = { Text(if (workSituation == "Rotating shifts") "Usual rotation (e.g. early / late / nights)" else "Usual working days / pattern") },
+                        modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(nextShift, { nextShift = it; changed() },
+                        label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                    Text("Only enter times when they are useful. For overnight shifts, the end time may be earlier than the start time.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (workSituation == "Self-employed") {
+                    OutlinedTextField(availability, { availability = it; changed() },
+                        label = { Text("Usual availability (optional)") },
+                        supportingText = { Text("For example: mornings, school hours, or varies day to day.") },
+                        modifier = Modifier.fillMaxWidth())
+                } else if (workSituation == "Flexible / variable hours") {
+                    OutlinedTextField(availability, { availability = it; changed() },
+                        label = { Text("Usual availability (optional)") },
+                        supportingText = { Text("Describe any regular windows, or leave blank if it changes.") },
+                        modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text("No work schedule is needed. Your coach can plan around the availability you choose to share elsewhere.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
 
@@ -140,7 +188,7 @@ fun ProfileScreen() {
                     mapOf(
                         "height" to height, "age" to age, "sex" to imagery, "units" to units,
                         "goal" to goal, "target_weight" to targetWeight, "target_sessions_per_week" to targetSessions,
-                        "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd,
+                        "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
