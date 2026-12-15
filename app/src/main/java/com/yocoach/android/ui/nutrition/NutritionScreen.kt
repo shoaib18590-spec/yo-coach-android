@@ -54,6 +54,7 @@ import com.yocoach.android.domain.nutrition.FoodNutritionCalculator
 import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
+import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
@@ -601,7 +602,7 @@ fun NutritionScreen() {
                     error = "Add a food or drink description."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
-                } else if (selectedMealSuggestion != null && !mealEstimateConfirmed) {
+                } else if (!MealEstimateConfirmationRules.canSave(selectedMealSuggestion != null, mealEstimateConfirmed)) {
                     error = "Confirm that the recipe and serving match what you ate before saving this estimate."
                 } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
                     error = "Enter a valid number for each nutrition value."
