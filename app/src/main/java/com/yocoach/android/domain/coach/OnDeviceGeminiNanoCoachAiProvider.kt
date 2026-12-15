@@ -53,7 +53,7 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
             }
             if (inputTokens + maxOutputTokens > tokenLimit) {
                 throw AiProviderRequestException(
-                    AiProviderFailure.INVALID_REQUEST,
+                    AiProviderFailure.CONTEXT_LIMIT,
                     "This conversation is too large for the on-device model. Shorten the latest message or use another selected AI."
                 )
             }
