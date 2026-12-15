@@ -72,3 +72,36 @@ Before a provider can be enabled, tests must cover:
 - Provider failures, timeouts and cancellation do not corrupt local conversation history.
 - Suggestions cannot execute actions and require explicit app-side approval.
 - No credentials or personal payloads are written to logs.
+
+
+## Implemented user-key provider connections
+
+The Android client now includes an initial multi-provider API connection manager:
+- Google Gemini Developer API (Gemini 2.5 Flash).
+- Groq Chat Completions (GPT-OSS 120B).
+- OpenRouter using the free-only `openrouter/free` route.
+- OpenAI Chat Completions (gpt-4.1-mini), gated behind an explicit per-provider billing acknowledgement.
+
+These are developer API integrations using keys the user supplies. They are not connections to the consumer Gemini or ChatGPT apps, and a consumer AI subscription does not automatically grant third-party access or API credits. The app must never imply otherwise.
+
+User-supplied keys are encrypted at rest with AES-GCM using an Android Keystore key. The key is decrypted only when a request is made and sent in the provider's HTTPS authentication header. The app has no shared provider secret and no key is embedded in the APK. A rooted or otherwise compromised device can still expose a key while the app is using it; this limitation must be disclosed. Android backup is disabled for the app.
+
+Requests go directly from the device to the fixed provider endpoint. No custom endpoint or clear-text HTTP is accepted. The response body is read with a fixed size limit, API keys and request bodies are not logged, and provider error responses are converted to safe user-facing messages. A future centrally managed provider integration may use a secure backend, but it must not replace user-key consent or silently introduce a paid service.
+
+Provider selection and order are stored locally. The multi-provider router uses only providers that the user has selected, supplied a key for, and explicitly authorised for potentially billable API usage where applicable. OpenRouter is pinned to its free-model route. Automatic fallback is limited to quota/rate-limit and temporary-unavailability failures. It must not bypass authentication errors, revoked consent, unsupported capabilities or malformed requests.
+
+The Coach screen now sends messages through the provider router. The message is persisted locally first. The provider receives nothing unless Coach messages consent is enabled. The local context repository builds a snapshot, and the existing category allow-list and safety prompt filter it before sending. If no provider is configured or consent is missing, the message remains local and the app explains why no AI reply was returned.
+
+## Provider and billing caveats
+
+- Free tiers, model IDs, context limits and quotas change and may vary by account, country or provider policy. The app must not promise unlimited free requests.
+- The OpenRouter route is fixed to `openrouter/free`; it must not silently select a paid model.
+- Gemini and Groq API usage is separate from their consumer app experiences and may be billable depending on the user's provider account and billing configuration. The UI requires explicit approval before enabling these providers.
+- OpenAI API use is separately billed from ChatGPT plans and requires explicit approval.
+- A user who connects several providers and enables fallback has authorised use of each connected provider, subject to the separate billing acknowledgement. No provider is added automatically.
+- A provider connection is labelled as a saved key until the first real request succeeds. Saving a key alone is not proof that it is valid.
+- The app cannot universally enumerate installed AI apps and request a Health Connect-style permission to borrow their model access. Only documented provider APIs or authorised Android integrations can be offered.
+
+## Phase 5 verification additions
+
+Unit coverage includes provider priority ordering, filtering out unselected/unavailable providers, quota fallback, disabling fallback, and refusing to switch providers after authentication failures. End-to-end provider calls require real user-owned credentials and must be manually verified without committing or logging those credentials.
