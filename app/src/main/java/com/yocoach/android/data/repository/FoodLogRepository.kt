@@ -44,7 +44,7 @@ class FoodLogRepository(private val dao: FoodLogDao) {
             FoodLogValidation.Valid -> Unit
             is FoodLogValidation.Invalid -> return Result.failure(IllegalArgumentException(validation.reason))
         }
-        dao.update(
+        val updatedRows = dao.update(
             FoodLogEntity(
                 id = id,
                 description = draft.description.trim(),
@@ -60,6 +60,9 @@ class FoodLogRepository(private val dao: FoodLogDao) {
                 photoPath = draft.photoPath
             )
         )
+        if (updatedRows != 1) {
+            return Result.failure(NoSuchElementException("This food diary entry no longer exists. Refresh your diary and try again."))
+        }
         return Result.success(id)
     }
 
