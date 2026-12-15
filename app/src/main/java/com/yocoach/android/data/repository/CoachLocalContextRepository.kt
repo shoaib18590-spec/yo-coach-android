@@ -6,8 +6,13 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.coach.CoachContextFacts
 import com.yocoach.android.domain.coach.CoachContextSummaryFormatter
 import com.yocoach.android.domain.coach.CoachUserContext
+import com.yocoach.android.domain.routine.RoutineActivityType
+import com.yocoach.android.domain.routine.RoutineObservation
+import com.yocoach.android.domain.routine.RoutinePatternFeedback
+import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Builds a factual snapshot from local records. The caller must still apply CoachContextPolicy
@@ -24,22 +29,51 @@ class CoachLocalContextRepository(
         val date = today()
         val startDate = date.minusDays(6).toString()
         val todayString = date.toString()
+        val zone = ZoneId.systemDefault()
+        val routineStart = date.minusDays(27).atStartOfDay(zone).toInstant().toEpochMilli()
         val profileGoal = ProfilePreferences.read(appContext, "goal").takeIf { it.isNotBlank() }
         val targetWeight = ProfilePreferences.read(appContext, "target_weight").toDoubleOrNull()
             ?.takeIf { it.isFinite() && it in 20.0..500.0 }
         val targetSessions = ProfilePreferences.read(appContext, "target_sessions_per_week").toIntOrNull()
             ?.takeIf { it in 0..14 }
 
-        val workouts = database.workoutSessionDao().observeAll().first()
-            .filter { it.status == "COMPLETED" && it.localDate in startDate..todayString }
+        val allWorkouts = database.workoutSessionDao().observeAll().first()
+        val workouts = allWorkouts.filter { it.status == "COMPLETED" && it.localDate in startDate..todayString }
+        val routineWorkouts = allWorkouts.filter { it.status == "COMPLETED" && it.startedAtEpochMillis >= routineStart }
+        val routineFood = database.foodLogDao().observeSince(routineStart).first()
+        val routineHydration = database.hydrationEntryDao().observeSince(routineStart).first()
         val activeProgrammes = database.programmeDao().observeActiveProgrammes().first()
             .map { it.name }.take(4)
         val food = database.foodLogDao().observeForDate(todayString).first()
-        val water = database.hydrationEntryDao().observeForDate(todayString).first()
-            .filter { it.drinkType == "WATER" }.sumOf { it.volumeMillilitres }
+        val waterEntries = database.hydrationEntryDao().observeForDate(todayString).first()
+            .filter { it.drinkType == "WATER" }
+        val water = waterEntries.takeIf { it.isNotEmpty() }?.sumOf { it.volumeMillilitres }
         val weights = database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
         val recovery = database.recoveryCheckInDao().latest()
+
+        val routineObservations = buildList {
+            addAll(routineWorkouts.map { RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis) })
+            addAll(routineFood.map { RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis) })
+            addAll(routineHydration.map { RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis) })
+        }
+        val routineCandidates = RoutinePatternRecognizer.recognize(routineObservations, date, zone)
+        val feedback = routineCandidates.associate { pattern ->
+            val saved = ProfilePreferences.read(appContext, "routine_feedback_${pattern.id}")
+            pattern.id to when (saved) {
+                "CONFIRMED" -> RoutinePatternFeedback.CONFIRMED
+                "DISMISSED" -> RoutinePatternFeedback.DISMISSED
+                else -> RoutinePatternFeedback.UNREVIEWED
+            }
+        }
+        val routinePatterns = RoutinePatternRecognizer.recognize(
+            routineObservations, date, zone, feedback
+        ).filter { it.feedback != RoutinePatternFeedback.DISMISSED }.take(3)
+        val routineSummary = routinePatterns.takeIf { it.isNotEmpty() }?.joinToString("; ") { pattern ->
+            val status = if (pattern.feedback == RoutinePatternFeedback.CONFIRMED) "confirmed routine"
+                else "emerging pattern, not a fixed commitment"
+            "${pattern.summary()} (${pattern.occurrenceCount} observations across ${pattern.distinctWeeks} weeks; $status)"
+        }?.take(500)
 
         val facts = CoachContextFacts(
             goal = profileGoal,
@@ -47,10 +81,10 @@ class CoachLocalContextRepository(
             targetSessionsPerWeek = targetSessions,
             completedWorkoutsLastSevenDays = workouts.size,
             activeProgrammeNames = activeProgrammes,
-            todayCaloriesKcal = food.sumOf { it.energyKcal },
-            todayProteinGrams = food.sumOf { it.proteinGrams },
-            todayCarbohydrateGrams = food.sumOf { it.carbohydrateGrams },
-            todayFatGrams = food.sumOf { it.fatGrams },
+            todayCaloriesKcal = food.takeIf { it.isNotEmpty() }?.sumOf { it.energyKcal },
+            todayProteinGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.proteinGrams },
+            todayCarbohydrateGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.carbohydrateGrams },
+            todayFatGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.fatGrams },
             todayWaterMillilitres = water,
             latestWeightKilograms = weights.getOrNull(0)?.weightKilograms,
             latestWeightDate = weights.getOrNull(0)?.localDate,
@@ -69,6 +103,6 @@ class CoachLocalContextRepository(
             shiftEnd = ProfilePreferences.read(appContext, "shift_end"),
             availability = ProfilePreferences.read(appContext, "availability")
         )
-        return CoachContextSummaryFormatter.format(facts)
+        return CoachContextSummaryFormatter.format(facts).copy(routineSummary = routineSummary)
     }
 }
