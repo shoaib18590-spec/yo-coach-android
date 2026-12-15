@@ -150,3 +150,28 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_recovery_check_ins_loggedAtEpochMillis ON recovery_check_ins(loggedAtEpochMillis)")
     }
 }
+
+
+/** Adds optional target loads and the explicit user approval queue for training changes. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE programme_exercises ADD COLUMN targetWeightKilograms REAL")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS training_adjustment_proposals (
+                id TEXT NOT NULL PRIMARY KEY,
+                programmeExerciseId TEXT NOT NULL,
+                exerciseNameSnapshot TEXT NOT NULL,
+                currentWeightKilograms REAL,
+                proposedWeightKilograms REAL NOT NULL,
+                reason TEXT NOT NULL,
+                status TEXT NOT NULL,
+                createdAtEpochMillis INTEGER NOT NULL,
+                decidedAtEpochMillis INTEGER,
+                FOREIGN KEY(programmeExerciseId) REFERENCES programme_exercises(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_training_adjustment_proposals_programmeExerciseId ON training_adjustment_proposals(programmeExerciseId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_training_adjustment_proposals_status ON training_adjustment_proposals(status)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_training_adjustment_proposals_createdAtEpochMillis ON training_adjustment_proposals(createdAtEpochMillis)")
+    }
+}
