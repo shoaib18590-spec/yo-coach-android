@@ -66,15 +66,15 @@ jobs:
       - name: Run database, photo, preferences and navigation instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
           emulator-boot-timeout: 900
-          cores: 4
-          ram-size: 4096
+          cores: 2
+          ram-size: 3072
           heap-size: 512
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
           script: gradle connectedDebugAndroidTest
         env:
           # GitHub-hosted virtual machines may not expose nested KVM acceleration.
