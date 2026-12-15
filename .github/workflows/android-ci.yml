@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-ci-\${{ github.ref }}
+  group: android-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -89,11 +89,11 @@ jobs:
             test ! -f "$RUNNER_TEMP/$f.log" || cp "$RUNNER_TEMP/$f.log" "$RUNNER_TEMP/ci-diagnostics/"
           done
           {
-            echo "Unit tests: \${{ steps.unit_tests.outcome }}"
-            echo "Lint: \${{ steps.lint.outcome }}"
-            echo "Compile: \${{ steps.compile.outcome }}"
-            echo "Commit: \${{ github.sha }}"
-            echo "Branch: \${{ github.ref_name }}"
+            echo "Unit tests: ${{ steps.unit_tests.outcome }}"
+            echo "Lint: ${{ steps.lint.outcome }}"
+            echo "Compile: ${{ steps.compile.outcome }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "Branch: ${{ github.ref_name }}"
           } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
 
       - name: Run database, photo, preferences and navigation instrumentation tests
@@ -133,7 +133,7 @@ jobs:
           ps auxww | grep -E '[e]mulator|[q]emu' > "$RUNNER_TEMP/emulator-diagnostics/emulator-processes.txt" || true
           find "$HOME/.android/avd" -maxdepth 3 -type f -print > "$RUNNER_TEMP/emulator-diagnostics/avd-files.txt" 2>&1 || true
           {
-            echo "Instrumentation outcome: \${{ steps.instrumentation.outcome }}"
+            echo "Instrumentation outcome: ${{ steps.instrumentation.outcome }}"
             echo "Runner: $RUNNER_OS"
           } > "$RUNNER_TEMP/emulator-diagnostics/outcome.txt"
 
@@ -141,13 +141,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-ci-diagnostics-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: android-ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            \${{ runner.temp }}/ci-diagnostics/
-            \${{ runner.temp }}/emulator-diagnostics/
-            \${{ runner.temp }}/unit-tests.log
-            \${{ runner.temp }}/lint.log
-            \${{ runner.temp }}/compile.log
+            ${{ runner.temp }}/ci-diagnostics/
+            ${{ runner.temp }}/emulator-diagnostics/
+            ${{ runner.temp }}/unit-tests.log
+            ${{ runner.temp }}/lint.log
+            ${{ runner.temp }}/compile.log
             app/build/reports/
             app/build/test-results/
             app/build/outputs/androidTest-results/
@@ -162,20 +162,20 @@ jobs:
             echo ""
             echo "| Gate | Result |"
             echo "|---|---|"
-            echo "| Unit tests | \${{ steps.unit_tests.outcome }} |"
-            echo "| Lint | \${{ steps.lint.outcome }} |"
-            echo "| App and test APK compilation | \${{ steps.compile.outcome }} |"
-            echo "| Emulator instrumentation | \${{ steps.instrumentation.outcome }} |"
+            echo "| Unit tests | ${{ steps.unit_tests.outcome }} |"
+            echo "| Lint | ${{ steps.lint.outcome }} |"
+            echo "| App and test APK compilation | ${{ steps.compile.outcome }} |"
+            echo "| Emulator instrumentation | ${{ steps.instrumentation.outcome }} |"
             echo ""
-            echo "Commit: \`\${{ github.sha }}\`"
+            echo "Commit: $GITHUB_SHA"
             echo ""
-            echo "Diagnostic artifact: android-ci-diagnostics-\${{ github.run_id }}-\${{ github.run_attempt }}"
+            echo "Diagnostic artifact: android-ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce verification gates
         if: always()
         run: |
-          test "\${{ steps.unit_tests.outcome }}" = "success"
-          test "\${{ steps.lint.outcome }}" = "success"
-          test "\${{ steps.compile.outcome }}" = "success"
-          test "\${{ steps.instrumentation.outcome }}" = "success"
+          test "${{ steps.unit_tests.outcome }}" = "success"
+          test "${{ steps.lint.outcome }}" = "success"
+          test "${{ steps.compile.outcome }}" = "success"
+          test "${{ steps.instrumentation.outcome }}" = "success"
