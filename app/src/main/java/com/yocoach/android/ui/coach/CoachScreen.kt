@@ -239,7 +239,7 @@ fun CoachScreen() {
                             }
                             CoachSendResult.ProviderUnavailable -> {
                                 draft = ""
-                                sendStatus = "Your message was saved locally. Connect an AI provider above to receive replies."
+                                sendStatus = "Your message was saved locally. Connect a supported AI provider above, or check that your selected primary provider is ready."
                             }
                             CoachSendResult.ReplyRejected -> {
                                 draft = ""
@@ -247,7 +247,7 @@ fun CoachScreen() {
                             }
                             CoachSendResult.ProviderFailed -> {
                                 draft = ""
-                                sendStatus = "Your message was saved. The AI provider could not complete this request. Check its connection or usage limit."
+                                sendStatus = "Your message was saved. The AI provider could not complete this request. Check its credentials, usage/context limit or provider status."
                             }
                         }
                     } catch (failure: Exception) {
