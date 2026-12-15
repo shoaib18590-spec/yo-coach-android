@@ -454,6 +454,7 @@ private fun WorkoutExerciseCard(
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
+    val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
     val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
@@ -483,6 +484,17 @@ private fun WorkoutExerciseCard(
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
+            exerciseDetails?.let { details ->
+                Text(
+                    "${details.primaryMuscleGroup.lowercase().replace('_', ' ')} · ${details.equipment.lowercase().replace('_', ' ')} · ${details.difficulty.lowercase()}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(details.description, style = MaterialTheme.typography.bodySmall)
+                details.safetyNotes?.takeIf { it.isNotBlank() }?.let { note ->
+                    Text("Safety: $note", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Text(exerciseBrief.recommendationGuidance, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
