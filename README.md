@@ -17,7 +17,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Five-section navigation: Home, Train, Nutrition, Progress and Profile.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
-- Twelve halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry.
+- Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
 - Hydration logging and daily water totals.
