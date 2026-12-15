@@ -82,7 +82,7 @@ class RoutinePatternRecognizerTest {
             observations, today, zone,
             mapOf("WORKOUT:MONDAY:18" to RoutinePatternFeedback.DISMISSED)
         )
-        assertTrue(dismissed.isEmpty())
+        assertEquals(RoutinePatternFeedback.DISMISSED, dismissed.single().feedback)
 
         val confirmed = RoutinePatternRecognizer.recognize(
             observations, today, zone,
