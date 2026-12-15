@@ -71,6 +71,7 @@ fun TrainingScreen() {
     val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
     val today = remember { LocalDate.now().toString() }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
+    val allSessions by sessionRepository.observeAll().collectAsState(initial = emptyList())
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     // Read saved preferences on recomposition so profile edits are reflected immediately.
@@ -166,6 +167,17 @@ fun TrainingScreen() {
                         }
                     }
                 }
+            }
+        }
+
+        val completedHistory = allSessions.filter { it.status == "COMPLETED" }.take(10)
+        Text("Workout history", style = MaterialTheme.typography.titleLarge)
+        if (completedHistory.isEmpty()) {
+            Text("Completed workouts will appear here, with their exercises and recorded sets.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            completedHistory.forEach { completedSession ->
+                WorkoutHistoryCard(session = completedSession, repository = exerciseRepository)
             }
         }
 
@@ -447,6 +459,65 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun WorkoutHistoryCard(
+    session: com.yocoach.android.data.local.entity.WorkoutSessionEntity,
+    repository: WorkoutExerciseRepository
+) {
+    val exercises by repository.observeExercises(session.id).collectAsState(initial = emptyList())
+    val durationMinutes = session.completedAtEpochMillis
+        ?.let { ((it - session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L) }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
+            Text(
+                listOfNotNull(
+                    session.localDate,
+                    session.programmeName ?: "Standalone workout",
+                    durationMinutes?.let { "$it min" }
+                ).joinToString(" · "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (exercises.isEmpty()) {
+                Text("No exercise details were recorded for this session.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                exercises.forEach { exercise ->
+                    WorkoutHistoryExercise(exercise = exercise, repository = repository)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutHistoryExercise(
+    exercise: WorkoutSessionExerciseEntity,
+    repository: WorkoutExerciseRepository
+) {
+    val sets by repository.observeSets(exercise.id).collectAsState(initial = emptyList())
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
+        if (sets.isEmpty()) {
+            Text("No sets recorded", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            sets.forEach { set ->
+                val result = if (set.isCompleted) {
+                    "${set.completedReps ?: 0} reps" +
+                        (set.weightKilograms?.let { " × ${"%.1f".format(it)} kg" } ?: "")
+                } else {
+                    "Not completed"
+                }
+                Text("Set ${set.setNumber}: $result", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
