@@ -103,6 +103,7 @@ fun TrainingScreen() {
     var location by remember { mutableStateOf("GYM") }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
+    var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
     var programmeExerciseSearch by remember { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
@@ -112,6 +113,9 @@ fun TrainingScreen() {
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsState(initial = emptyList())
+    val visibleExercises = exercises.filter {
+        exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter
+    }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -203,11 +207,21 @@ fun TrainingScreen() {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            if (exercises.isEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO")
+                    .forEach { muscle ->
+                        FilterChip(
+                            selected = exerciseMuscleFilter == muscle,
+                            onClick = { exerciseMuscleFilter = muscle },
+                            label = { Text(muscle.lowercase().replaceFirstChar { it.uppercase() }) }
+                        )
+                    }
+            }
+            if (visibleExercises.isEmpty()) {
                 Text("No matching exercises. Try another search.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                exercises.forEach { exercise ->
+                visibleExercises.forEach { exercise ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(exercise.name, style = MaterialTheme.typography.titleMedium)
