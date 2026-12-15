@@ -29,8 +29,8 @@ object FoodLogValidator {
         if (values.any { !it.isFinite() || it < 0.0 }) {
             return FoodLogValidation.Invalid("Nutrition values must be finite and cannot be negative.")
         }
-        if (draft.portionDescription?.length ?: 0 > 120) return FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer.")
-        if (draft.notes?.length ?: 0 > 1000) return FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer.")
+        if ((draft.portionDescription?.length ?: 0) > 120) return FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer.")
+        if ((draft.notes?.length ?: 0) > 1000) return FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer.")
         if (draft.energyKcal > 20000.0) return FoodLogValidation.Invalid("Check the energy value; it is unusually high for one entry.")
         if (listOf(draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams).any { it > 1000.0 }) {
             return FoodLogValidation.Invalid("Check the macro values; one entry is unusually large.")
