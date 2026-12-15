@@ -165,6 +165,11 @@ class DatabaseMigrationTest {
                     assertTrue("Coach messages must retain their conversation identifier", "conversationId" in columns)
                     assertTrue("Coach messages must retain their role", "role" in columns)
                 }
+                migrated.query("PRAGMA table_info(exercises)").use { cursor ->
+                    val exerciseColumns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) exerciseColumns += cursor.getString(1)
+                    assertTrue("Exercise catalogue must reference a demonstration asset", "demonstrationMediaAssetId" in exerciseColumns)
+                }
                 migrated.query("PRAGMA table_info(exercise_media_assets)").use { cursor ->
                     val columns = mutableSetOf<String>()
                     while (cursor.moveToNext()) columns += cursor.getString(1)
