@@ -2,23 +2,22 @@ name: Android CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "integration/**"]
   pull_request:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
-# Keep one authoritative verification run per branch. Rapid code commits
-# should not leave older builds competing for the hosted runner pool.
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    name: Build, unit tests and lint
+    name: Android verification with failure diagnostics
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,21 +28,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Verify Android SDK
+      - name: Verify and record Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
+          mkdir -p "$RUNNER_TEMP/ci-diagnostics"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "JAVA_HOME=$JAVA_HOME"
+            java -version
+            "$ANDROID_HOME/platform-tools/adb" version
+            ls -la "$ANDROID_HOME/platforms"
+            ls -la "$ANDROID_HOME/build-tools"
+            sdkmanager --list_installed
+          } 2>&1 | tee "$RUNNER_TEMP/ci-diagnostics/environment.txt"
           test -d "$ANDROID_HOME/platforms"
           test -x "$ANDROID_HOME/platform-tools/adb"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          ls "$ANDROID_HOME/platforms"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      # Generate the official Gradle wrapper once, then use it for all project tasks.
-      - name: Generate Gradle wrapper
+      - name: Verify Gradle wrapper
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
             gradle wrapper --gradle-version 8.9 --distribution-type bin
@@ -54,33 +60,122 @@ jobs:
           test -f gradle/wrapper/gradle-wrapper.jar
           grep -q 'gradle-8.9-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
-      - name: Run unit tests, lint and debug build
-        run: gradle testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
-
-      # KSP exports the current Room schema during compilation. Commit the official
-      # wrapper and current schema snapshot so future upgrades have a baseline.
-      - name: Commit generated wrapper and Room schema
-        if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+      - name: Run unit tests
+        id: unit_tests
+        continue-on-error: true
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradlew gradlew.bat gradle/wrapper
-          if [ -d app/schemas ]; then git add app/schemas; fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Gradle wrapper and export Room schema [skip ci]"
-            git push
-          fi
+          set -o pipefail
+          gradle testDebugUnitTest --stacktrace --info 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
+
+      - name: Run Android lint
+        id: lint
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle lintDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      - name: Compile debug app and instrumentation APK
+        id: compile
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/compile.log"
+
+      - name: Capture build diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-diagnostics"
+          for f in unit-tests lint compile; do
+            test ! -f "$RUNNER_TEMP/$f.log" || cp "$RUNNER_TEMP/$f.log" "$RUNNER_TEMP/ci-diagnostics/"
+          done
+          {
+            echo "Unit tests: ${{ steps.unit_tests.outcome }}"
+            echo "Lint: ${{ steps.lint.outcome }}"
+            echo "Compile: ${{ steps.compile.outcome }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "Branch: ${{ github.ref_name }}"
+          } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
 
       - name: Run database, photo, preferences and navigation instrumentation tests
+        id: instrumentation
+        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_2
+          profile: pixel_6
           emulator-boot-timeout: 900
           cores: 2
-          ram-size: 4096
+          ram-size: 3072
           heap-size: 512
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: gradle connectedDebugAndroidTest
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
+          script: |
+            set +e
+            mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+            echo "=== ADB devices before tests ==="
+            adb devices -l 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/adb-before.txt"
+            echo "=== Emulator properties ==="
+            adb shell getprop 2>&1 > "$RUNNER_TEMP/emulator-diagnostics/getprop.txt"
+            gradle connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/instrumentation.log"
+            test_exit=$?
+            adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-after.txt" 2>&1
+            adb logcat -d -t 8000 > "$RUNNER_TEMP/emulator-diagnostics/logcat.txt" 2>&1
+            adb shell dumpsys activity > "$RUNNER_TEMP/emulator-diagnostics/activity.txt" 2>&1
+            exit "$test_exit"
+
+      - name: Capture emulator provisioning diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+          adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-final.txt" 2>&1 || true
+          ps auxww | grep -E '[e]mulator|[q]emu' > "$RUNNER_TEMP/emulator-diagnostics/emulator-processes.txt" || true
+          find "$HOME/.android/avd" -maxdepth 3 -type f -print > "$RUNNER_TEMP/emulator-diagnostics/avd-files.txt" 2>&1 || true
+          {
+            echo "Instrumentation outcome: ${{ steps.instrumentation.outcome }}"
+            echo "Runner: $RUNNER_OS"
+          } > "$RUNNER_TEMP/emulator-diagnostics/outcome.txt"
+
+      - name: Publish diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ci-diagnostics/
+            ${{ runner.temp }}/emulator-diagnostics/
+            ${{ runner.temp }}/unit-tests.log
+            ${{ runner.temp }}/lint.log
+            ${{ runner.temp }}/compile.log
+            app/build/reports/
+            app/build/test-results/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write verification summary
+        if: always()
+        run: |
+          {
+            echo "## Android CI verification"
+            echo ""
+            echo "| Gate | Result |"
+            echo "|---|---|"
+            echo "| Unit tests | ${{ steps.unit_tests.outcome }} |"
+            echo "| Lint | ${{ steps.lint.outcome }} |"
+            echo "| App and test APK compilation | ${{ steps.compile.outcome }} |"
+            echo "| Emulator instrumentation | ${{ steps.instrumentation.outcome }} |"
+            echo ""
+            echo "Commit: $GITHUB_SHA"
+            echo ""
+            echo "Diagnostic artifact: android-ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce verification gates
+        if: always()
+        run: |
+          test "${{ steps.unit_tests.outcome }}" = "success"
+          test "${{ steps.lint.outcome }}" = "success"
+          test "${{ steps.compile.outcome }}" = "success"
+          test "${{ steps.instrumentation.outcome }}" = "success"
