@@ -17,6 +17,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Five-section navigation: Home, Train, Nutrition, Progress and Profile.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
+- Twelve halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry.
+- Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
@@ -32,7 +34,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Further catalogue coverage and licensed demonstration imagery. The current exercise instructions and metadata are bundled; exercise images are not yet bundled because the free dataset contains illustrations rather than the real photographs requested.
 - Full set-by-set workout history and richer progress reporting.
-- Meal suggestions and food-photo recognition/calorie estimation. Food photographs currently attach to manually reviewed diary entries; the app does not claim to identify food automatically. Users can search the bundled food catalogue offline and edit the calculated portion values.
+- Automatic food-photo recognition and calorie estimation. Photos currently attach to manually reviewed diary entries; users can search the bundled food catalogue, correct the portion and macros, and edit saved entries. The app does not claim to identify food automatically.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export, backup/recovery and optional integrations.
