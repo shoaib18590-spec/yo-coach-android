@@ -8,7 +8,8 @@ enum class AiProviderId(
     val endpoint: String,
     val model: String,
     val protocol: AiProviderProtocol,
-    val billingNote: String
+    val billingNote: String,
+    val requiresPaidApproval: Boolean = true
 ) {
     GEMINI(
         "gemini", "Google Gemini API", "Google's Gemini models through the Gemini Developer API.",
@@ -29,7 +30,8 @@ enum class AiProviderId(
         "Create an API key in OpenRouter. The openrouter/free model selects an available free model.",
         "https://openrouter.ai/api/v1/chat/completions",
         "openrouter/free", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "Free models have usage limits. Paid models are not used by this configuration."
+        "Free models have usage limits. Paid models are not used by this configuration.",
+        false
     ),
     OPENAI(
         "openai", "OpenAI API", "Direct access to OpenAI models through the developer API.",
