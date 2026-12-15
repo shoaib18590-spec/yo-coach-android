@@ -17,7 +17,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Five-section navigation: Home, Train, Nutrition, Progress and Profile.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
-- Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry.
+- Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
 - Offline on-device dish suggestions using Google AIY Food Classifier (2,023 dish labels plus background); users confirm or correct the dish, and the model is never used to infer ingredients, allergens or nutrition.
@@ -33,7 +33,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Further catalogue coverage and licensed demonstration imagery. The current exercise instructions and metadata are bundled; exercise images are not yet bundled because the free dataset contains illustrations rather than the real photographs requested.
+- Licensed meal-suggestion photographs and exercise demonstration imagery. The current meal ideas use text and estimated recipe data; dish photographs are not yet bundled. Exercise instructions and metadata are included, but exercise images are not yet bundled because the free dataset contains illustrations rather than the requested real photographs.
 - Full set-by-set workout history and richer progress reporting.
 - More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
