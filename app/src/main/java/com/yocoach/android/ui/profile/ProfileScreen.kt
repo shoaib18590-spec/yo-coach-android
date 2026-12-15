@@ -227,6 +227,21 @@ fun ProfileScreen() {
         }
 
         Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Your data and privacy", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Your training, nutrition, progress and food photographs are stored locally on this device. The app does not currently use cloud sync or automatic backups.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. Keep the app installed if you want to retain them. Export and restore tools are planned but are not available yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Exercise library credits", style = MaterialTheme.typography.titleLarge)
                 Text("Exercise instructions and catalogue data include content from RepDB's free exercise dataset. The free tier permits in-app commercial use with attribution.",

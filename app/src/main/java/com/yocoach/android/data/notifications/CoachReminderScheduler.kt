@@ -17,8 +17,6 @@ object CoachReminderScheduler {
     const val ACTION_REMINDER = "com.yocoach.android.action.COACH_REMINDER"
     const val EXTRA_KIND = "reminder_kind"
     private const val CHANNEL_ID = "coach_reminders"
-    private const val INTERVAL_DAY = AlarmManager.INTERVAL_DAY
-
     private data class Reminder(val kind: String, val preference: String, val timeKey: String, val requestCode: Int)
 
     private val reminders = listOf(
@@ -46,7 +44,9 @@ object CoachReminderScheduler {
         }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = pendingIntent(context, reminder)
-        alarmManager.setInexactRepeating(AlarmManager.RTC_WAKEUP, triggerAt, INTERVAL_DAY, pendingIntent)
+        // Use a one-shot wall-clock alarm and calculate the next local occurrence
+        // after delivery. A fixed 24-hour repeat can drift by an hour at DST changes.
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
     }
 
     private fun cancel(context: Context, reminder: Reminder) {
@@ -125,6 +125,8 @@ class CoachReminderReceiver : BroadcastReceiver() {
         }
         if (ProfilePreferences.readFlag(context, preference)) {
             CoachReminderScheduler.showReminder(context, kind)
+            // Schedule the next local-time occurrence after this one-shot alarm fires.
+            CoachReminderScheduler.scheduleAll(context)
         }
     }
 }

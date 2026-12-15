@@ -14,7 +14,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Implemented foundations
 
-- Five-section navigation: Home, Train, Nutrition, Progress and Profile.
+- Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
@@ -38,7 +38,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Data export, backup/recovery and optional integrations.
+- Data export and restore tools, plus optional integrations.
 
 
 ## Food-photo model attribution and limitations
@@ -65,7 +65,7 @@ The dataset's terms are available at [RepDB Free Tier License](https://github.co
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not currently backed up, and uninstalling the app removes its local data. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
+Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. Export and restore tools are planned but are not yet available. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
 
 ## Build and test
 
