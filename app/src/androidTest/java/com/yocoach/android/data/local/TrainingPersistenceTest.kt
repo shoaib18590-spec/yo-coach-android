@@ -58,6 +58,7 @@ class TrainingPersistenceTest {
             assertTrue(pressMedia.endAssetPath?.endsWith("_end.webp") == true)
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             assertEquals("Seeding twice must not duplicate catalogue rows", seededCount, catalogueDao.publishedCount())
+            assertEquals("media_machine_chest_press", catalogueDao.getPublishedById("chest_machine_press")?.demonstrationMediaAssetId)
             val exercise = machinePress
 
             val programmeRepository = ProgrammeRepository(database.programmeDao())
