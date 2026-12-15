@@ -45,6 +45,7 @@ import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
+import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -56,6 +57,7 @@ fun TrainingScreen() {
     val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
+    val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
     val latestRecovery by recoveryRepository.observeLatest().collectAsState(initial = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
@@ -122,7 +124,8 @@ fun TrainingScreen() {
                 }
             }
         }
-        Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
+        LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
+                Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
         if (sessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
