@@ -49,6 +49,7 @@ import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
 import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
+import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
@@ -168,6 +169,7 @@ fun TrainingScreen() {
 
     LaunchedEffect(database) {
         ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
+        ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
     }
 
     Column(
@@ -321,6 +323,10 @@ fun TrainingScreen() {
                             Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(exercise.description, style = MaterialTheme.typography.bodySmall)
+                            ExerciseMediaPreview(
+                                exerciseName = exercise.name,
+                                assetId = exercise.demonstrationMediaAssetId
+                            )
                             TextButton(onClick = {
                                 expandedExerciseDetailsId =
                                     if (expandedExerciseDetailsId == exercise.id) null else exercise.id
@@ -361,7 +367,7 @@ fun TrainingScreen() {
                                                 style = MaterialTheme.typography.bodySmall)
                                         }
                                     Text(
-                                        if (exercise.maleMediaAssetId != null || exercise.femaleMediaAssetId != null)
+                                        if (exercise.demonstrationMediaAssetId != null || exercise.maleMediaAssetId != null || exercise.femaleMediaAssetId != null)
                                             "Demonstration media is linked to a reviewed catalogue asset."
                                         else "No licensed demonstration image is packaged for this exercise yet.",
                                         style = MaterialTheme.typography.bodySmall,
