@@ -327,6 +327,14 @@ fun ProfileScreen() {
                 TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_Steak.jpg") }) {
                     Text("Beef steak photo source")
                 }
+                Text("Stuffed pepper: Darwin Bell, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Stuffed_pepper.jpg") }) {
+                    Text("Stuffed pepper photo source")
+                }
+                Text("Baked potatoes: Wildfeuer, CC BY-SA 3.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:2008-01-08BakedPotatoes01.jpg") }) {
+                    Text("Baked potato photo source")
+                }
                 Text(
                     "CC BY-SA photographs are distributed under their respective share-alike licences; CC BY and CC0 photographs retain their listed terms. Full attribution is also included in the app assets.",
                     style = MaterialTheme.typography.bodySmall,
