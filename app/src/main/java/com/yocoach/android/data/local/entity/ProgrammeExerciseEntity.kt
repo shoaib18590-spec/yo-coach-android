@@ -24,5 +24,7 @@ data class ProgrammeExerciseEntity(
     val minReps: Int,
     val maxReps: Int,
     val restSeconds: Int,
-    val notes: String? = null
+    val notes: String? = null,
+    /** Optional coach-approved working load for future sessions. */
+    val targetWeightKilograms: Double? = null
 )
