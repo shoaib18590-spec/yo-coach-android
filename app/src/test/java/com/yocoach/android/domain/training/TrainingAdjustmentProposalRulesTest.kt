@@ -48,6 +48,20 @@ class TrainingAdjustmentProposalRulesTest {
     }
 
     @Test
+    fun lowEnergyOrHighSorenessBlocksProposalEvenWhenReadyWasSelected() {
+        val result = TrainingAdjustmentProposalRules.validate(
+            currentWeightKilograms = 20.0,
+            proposedWeightKilograms = 22.0,
+            reason = "Progression",
+            recentSessions = listOf(successful, successful),
+            recoveryReadiness = RecoveryReadiness.READY,
+            currentPainReported = false,
+            recoveryConcernReported = true
+        )
+        assertEquals(true, result?.contains("low energy or high soreness") == true)
+    }
+
+    @Test
     fun rejectsNonIncreasingOrInvalidLoadsAndMissingReason() {
         val evidence = listOf(successful, successful)
         assertEquals(true, TrainingAdjustmentProposalRules.validate(20.0, 20.0, "Reason", evidence, RecoveryReadiness.READY, false) != null)
