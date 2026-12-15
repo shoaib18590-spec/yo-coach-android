@@ -90,7 +90,7 @@ object ExerciseCatalogSeeder {
      * never overwritten, so user-visible catalogue updates reach existing installs
      * without changing exercise snapshots or programme prescriptions.
      */
-    suspend fun seedIfEmpty(dao: ExerciseCatalogDao) {
+    suspend fun seedCatalog(dao: ExerciseCatalogDao) {
         dao.insertAll(starterExercises)
     }
 }
