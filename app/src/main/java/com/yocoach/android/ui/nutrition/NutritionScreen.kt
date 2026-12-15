@@ -43,6 +43,8 @@ import com.yocoach.android.data.local.entity.FoodCatalogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
 import com.yocoach.android.domain.nutrition.FoodLogDraft
+import com.yocoach.android.domain.nutrition.MealSuggestion
+import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
@@ -89,6 +91,8 @@ fun NutritionScreen() {
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
     var catalogSearch by remember { mutableStateOf("") }
+    var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
+    var showAllMealSuggestions by remember { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
 
@@ -229,6 +233,42 @@ fun NutritionScreen() {
                 )
             }
         }
+
+        Text("Meal ideas", style = MaterialTheme.typography.titleLarge)
+        Text("Quick halal-friendly ideas with estimated nutrition. Adjust the portion and values to match how you cook.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(meal.name, style = MaterialTheme.typography.titleMedium)
+                    Text(meal.description, style = MaterialTheme.typography.bodySmall)
+                    Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
+                        style = MaterialTheme.typography.bodySmall)
+                    Text("${meal.preparationMinutes} min · ${meal.portionDescription}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        selectedMealSuggestion = meal
+                        selectedCatalogFood = null
+                        description = meal.name
+                        portionDescription = meal.portionDescription
+                        foodPortionGrams = "100"
+                        calories = meal.energyKcal.toInt().toString()
+                        protein = meal.proteinGrams.toInt().toString()
+                        carbs = meal.carbohydrateGrams.toInt().toString()
+                        fat = meal.fatGrams.toInt().toString()
+                        foodNotes = "Estimated values for one serving. Adjust to match the recipe and portion you ate."
+                        error = null
+                    }) { Text("Use this meal") }
+                }
+            }
+        }
+        TextButton(onClick = { showAllMealSuggestions = !showAllMealSuggestions }) {
+            Text(if (showAllMealSuggestions) "Show fewer ideas" else "Show all 12 meal ideas")
+        }
+
         Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
         Text("Log it whenever you like. You don't need to choose a meal category.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -318,6 +358,7 @@ fun NutritionScreen() {
             previousFoods.forEach { previous ->
                 TextButton(onClick = {
                     selectedCatalogFood = null
+                    selectedMealSuggestion = null
                     description = previous.description
                     portionDescription = previous.portionDescription.orEmpty()
                     foodNotes = previous.notes.orEmpty()
@@ -348,7 +389,7 @@ fun NutritionScreen() {
             )
             Text("Photo saved privately on this device. AI calorie estimation is being added; enter or check the nutrition values before saving.")
         }
-        OutlinedTextField(description, { description = it; selectedCatalogFood = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(description, { description = it; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); error = null },
@@ -399,6 +440,7 @@ fun NutritionScreen() {
                                 photoPath = selectedPhotoPath,
                                 source = when {
                                     selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                    selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                     selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                     else -> "MANUAL"
                                 },
@@ -412,6 +454,7 @@ fun NutritionScreen() {
                             selectedPhotoPath = null
                             selectedPhoto = null
                             selectedCatalogFood = null
+                            selectedMealSuggestion = null
                             foodPortionGrams = "100"
                             catalogSearch = ""
                             calories = ""
