@@ -37,9 +37,9 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Additional exercise-image coverage across the full catalogue, plus meal-suggestion photographs. The current 14 exercise demonstrations use reviewed CC0 illustrations; dish photographs are not yet bundled.
+- Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
-- Sixteen rights-cleared illustrative meal photographs are bundled offline and used across all thirty meal suggestions, covering chicken tikka, peri-peri chicken, burgers, steak, shawarma, kebabs, curries, daal, soup, pasta, lamb chops, stuffed peppers and baked potatoes. The remaining suggestions currently use written descriptions and ingredient lists until matching photos can be verified; every image is labelled illustrative rather than an exact recipe or portion.
+- All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export and restore tools, plus optional integrations.
