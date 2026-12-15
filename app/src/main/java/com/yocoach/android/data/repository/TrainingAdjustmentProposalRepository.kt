@@ -43,6 +43,9 @@ class TrainingAdjustmentProposalRepository(
             "Two successful recent sessions and confirmed readiness are required before proposing an increase."
         }
         require(nowEpochMillis >= 0L) { "The proposal time is invalid." }
+        require(dao.getPendingForExercise(programmeExerciseId) == null) {
+            "There is already a load proposal waiting for this exercise."
+        }
 
         val id = UUID.randomUUID().toString()
         dao.insert(
