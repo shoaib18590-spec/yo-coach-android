@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -48,13 +50,11 @@ private fun ExerciseMediaFrames(
     asset: ExerciseMediaAssetEntity
 ) {
     val context = LocalContext.current
-    val frames by produceState<Pair<Bitmap?, Bitmap?>>(
-        initialValue = null to null,
-        key1 = asset.assetId,
-        key2 = asset.startAssetPath,
-        key3 = asset.endAssetPath
-    ) {
-        value = withContext(Dispatchers.IO) {
+    var frames by remember(asset.assetId, asset.startAssetPath, asset.endAssetPath) {
+        mutableStateOf<Pair<Bitmap?, Bitmap?>>(null to null)
+    }
+    LaunchedEffect(asset.assetId, asset.startAssetPath, asset.endAssetPath) {
+        frames = withContext(Dispatchers.IO) {
             fun decode(path: String?): Bitmap? {
                 if (path == null) return null
                 return runCatching {
