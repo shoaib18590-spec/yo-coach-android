@@ -40,11 +40,9 @@ object CoachReminderScheduler {
 
     private fun schedule(context: Context, reminder: Reminder) {
         val time = ProfilePreferences.read(context, reminder.timeKey, defaultTime(reminder.kind))
-        val parts = time.split(":")
-        if (parts.size != 2) return
-        val hour = parts[0].toIntOrNull() ?: return
-        val minute = parts[1].toIntOrNull() ?: return
-        if (hour !in 0..23 || minute !in 0..59) return
+        val parsedTime = ReminderTimeParser.parse(time) ?: return
+        val hour = parsedTime.hour
+        val minute = parsedTime.minute
 
         val calendar = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
