@@ -51,6 +51,26 @@ class WorkoutCoachingEngineTest {
         assertFalse(brief.requiresUserApproval)
     }
 
+    @Test fun lowEnergyHoldsLoadProgressionWithoutAssumingIllness() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            "Muscle building", notWorking, listOf(successful, successful), RecoveryReadiness.READY,
+            currentEnergyLevel = 2
+        )
+        assertEquals(LoadDecision.HOLD, brief.progressionDecision)
+        assertFalse(brief.requiresUserApproval)
+        assertTrue(brief.recommendationGuidance.contains("low energy or high soreness"))
+        assertFalse(brief.recommendationGuidance.contains("diagnose"))
+    }
+
+    @Test fun highSorenessHoldsLoadProgressionEvenWhenUserFeelsReady() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            "Strength", notWorking, listOf(successful, successful), RecoveryReadiness.READY,
+            currentSorenessLevel = 4
+        )
+        assertEquals(LoadDecision.HOLD, brief.progressionDecision)
+        assertFalse(brief.requiresUserApproval)
+    }
+
     @Test fun unknownGoalIsNotInvented() {
         val brief = WorkoutCoachingEngine.buildBrief("Something else", notWorking, emptyList(), RecoveryReadiness.UNKNOWN)
         assertEquals(CoachingGoal.UNSPECIFIED, brief.goal)
