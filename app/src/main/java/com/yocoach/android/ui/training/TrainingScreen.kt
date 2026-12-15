@@ -36,7 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.schedule.WorkContextRules
-import com.yocoach.android.domain.training.WorkoutRecommendationContextBuilder
+import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
@@ -68,7 +69,12 @@ fun TrainingScreen() {
         startTime = ProfilePreferences.read(context, "shift_start", ""),
         endTime = ProfilePreferences.read(context, "shift_end", "")
     )
-    val recommendationContext = WorkoutRecommendationContextBuilder.build(workContext)
+    val coachingBrief = WorkoutCoachingEngine.buildBrief(
+        goalValue = ProfilePreferences.read(context, "goal", ""),
+        workContext = workContext,
+        recentSessions = emptyList(),
+        recoveryReadiness = RecoveryReadiness.UNKNOWN
+    )
 
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
@@ -94,10 +100,10 @@ fun TrainingScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
-                Text(recommendationContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(coachingBrief.scheduleContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
-                Text(recommendationContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (recommendationContext.askAboutAvailability) {
+                Text(coachingBrief.recommendationGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (coachingBrief.scheduleContext.askAboutAvailability) {
                     Text("Some schedule details are missing. Yo! Coach should ask only if they affect the timing of a recommendation.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
