@@ -72,6 +72,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
 
+private fun formatNutritionValue(value: Double): String =
+    "%.1f".format(java.util.Locale.US, value)
+
 private fun foodLogSourceLabel(source: String): String = when (source) {
     "USDA_FOOD_DATABASE" -> "USDA reference values (editable)"
     "MEAL_SUGGESTION_ESTIMATE" -> "Estimated one-serving recipe values"
@@ -275,8 +278,8 @@ fun NutritionScreen() {
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${totalCalories.toInt()} kcal", style = MaterialTheme.typography.headlineSmall)
-                Text("Protein ${totalProtein.toInt()} g  ·  Carbs ${totalCarbs.toInt()} g  ·  Fat ${totalFat.toInt()} g",
+                Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
+                Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -312,11 +315,11 @@ fun NutritionScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "${weeklySummary.averageEnergyPerDayKcal.toInt()} kcal average per day",
+                    "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    "${weeklySummary.averageProteinPerDayGrams.toInt()} g protein average per day",
+                    "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
@@ -324,10 +327,10 @@ fun NutritionScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Weekly totals: ${weeklySummary.totalEnergyKcal.toInt()} kcal · " +
-                        "${weeklySummary.totalProteinGrams.toInt()} g protein · " +
-                        "${weeklySummary.totalCarbohydrateGrams.toInt()} g carbs · " +
-                        "${weeklySummary.totalFatGrams.toInt()} g fat",
+                    "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
+                        "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
+                        "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
+                        "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
@@ -840,11 +843,11 @@ fun NutritionScreen() {
                             entry.notes?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${entry.proteinGrams.toInt()} g protein · ${entry.carbohydrateGrams.toInt()} g carbs · ${entry.fatGrams.toInt()} g fat",
+                            Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Column {
-                            Text("${entry.energyKcal.toInt()} kcal")
+                            Text("${formatNutritionValue(entry.energyKcal)} kcal")
                             TextButton(onClick = {
                                 editingFoodEntryId = entry.id
                                 editingFoodEntrySource = entry.source
