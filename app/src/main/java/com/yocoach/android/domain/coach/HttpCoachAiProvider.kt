@@ -57,7 +57,7 @@ class HttpCoachAiProvider(
                     ?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
                     ?.let(::joinGeminiParts)
                 AiProviderProtocol.OPENAI_COMPATIBLE -> response.optJSONArray("choices")
-                    ?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                    ?.optJSONObject(0)?.optJSONObject("message")?.opt("content") as? String
             }.orEmpty().trim()
             if (text.isBlank()) throw AiProviderRequestException(
                 AiProviderFailure.INVALID_REQUEST,
@@ -83,10 +83,15 @@ class HttpCoachAiProvider(
         request.messages.forEach { message ->
             messages.put(JSONObject().put("role", message.role).put("content", message.content))
         }
-        return JSONObject()
+        val payload = JSONObject()
             .put("model", providerId.model)
             .put("messages", messages)
-            .put("max_completion_tokens", 1200)
+        if (providerId == AiProviderId.OPENROUTER) {
+            payload.put("max_tokens", 1200)
+        } else {
+            payload.put("max_completion_tokens", 1200)
+        }
+        return payload
     }
 
     private fun geminiPayload(request: CoachAiRequest): JSONObject {
