@@ -8,7 +8,8 @@ object TrainingAdjustmentProposalRules {
         reason: String,
         recentSessions: List<SessionPerformanceEvidence>,
         recoveryReadiness: RecoveryReadiness,
-        currentPainReported: Boolean
+        currentPainReported: Boolean,
+        recoveryConcernReported: Boolean = false
     ): String? {
         if (currentWeightKilograms == null || !currentWeightKilograms.isFinite() || currentWeightKilograms <= 0.0) {
             return "A valid current programme load is required before proposing an increase."
@@ -20,6 +21,7 @@ object TrainingAdjustmentProposalRules {
         if (currentPainReported || recentSessions.any { it.painReported }) {
             return "A load increase cannot be proposed while pain is reported."
         }
+        if (recoveryConcernReported) return "A load increase should wait while low energy or high soreness is reported."
         if (TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness) !=
             LoadDecision.CONSIDER_INCREASE
         ) {
