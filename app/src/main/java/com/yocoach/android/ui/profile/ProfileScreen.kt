@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.UnitConversions
@@ -40,6 +42,7 @@ import com.yocoach.android.data.notifications.ReminderTimeParser
 @Composable
 fun ProfileScreen() {
     val context = LocalContext.current.applicationContext
+    val uriHandler = LocalUriHandler.current
     var height by remember {
         mutableStateOf(ProfilePreferences.read(context, "height").toDoubleOrNull()?.let {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
@@ -220,6 +223,18 @@ fun ProfileScreen() {
                 }
                 Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Exercise library credits", style = MaterialTheme.typography.titleLarge)
+                Text("Exercise instructions and catalogue data include content from RepDB's free exercise dataset. The free tier permits in-app commercial use with attribution.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { uriHandler.openUri("https://repdb.co") }) {
+                    Text("Exercise data by RepDB (repdb.co)")
+                }
             }
         }
 
