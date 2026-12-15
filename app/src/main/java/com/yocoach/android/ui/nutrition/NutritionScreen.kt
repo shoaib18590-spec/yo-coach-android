@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +48,9 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
 
 @Composable
@@ -95,6 +98,20 @@ fun NutritionScreen() {
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Unsaved selections are reclaimed when replaced, removed, or the screen leaves.
+    DisposableEffect(selectedPhotoPath) {
+        val pathToCheck = selectedPhotoPath
+        onDispose {
+            if (pathToCheck != null) {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    if (dao.countByPhotoPath(pathToCheck) == 0) {
+                        FoodPhotoStorage.delete(context, pathToCheck)
+                    }
+                }
+            }
+        }
+    }
+
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
             runCatching { FoodPhotoStorage.save(context, bitmap) }
@@ -104,18 +121,13 @@ fun NutritionScreen() {
     }
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    val bitmap = BitmapFactory.decodeStream(input)
-                        ?: throw IllegalArgumentException("The selected image couldn't be read.")
-                    val path = FoodPhotoStorage.save(context, bitmap)
-                    path to bitmap
-                } ?: throw IllegalArgumentException("The selected image couldn't be opened.")
-            }.onSuccess { (path, bitmap) ->
-                selectedPhotoPath = path
-                selectedPhoto = bitmap
-                error = null
-            }.onFailure { error = "Couldn't import that photo. Try another image." }
+            runCatching { FoodPhotoStorage.importFromUri(context, uri) }
+                .onSuccess { (path, bitmap) ->
+                    selectedPhotoPath = path
+                    selectedPhoto = bitmap
+                    error = null
+                }
+                .onFailure { error = "Couldn't import that photo. Try another image." }
         }
     }
 
@@ -220,7 +232,7 @@ fun NutritionScreen() {
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
                     selectedPhotoPath = previous.photoPath
-                    selectedPhoto = previous.photoPath?.let { BitmapFactory.decodeFile(it) }
+                    selectedPhoto = previous.photoPath?.let { FoodPhotoStorage.loadPreview(it) }
                     error = null
                 }) {
                     Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
@@ -378,7 +390,7 @@ fun NutritionScreen() {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
                             entry.photoPath?.let { path ->
-                                val image = remember(path) { BitmapFactory.decodeFile(path) }
+                                val image = remember(path) { FoodPhotoStorage.loadPreview(path, 720) }
                                 image?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "Food diary photo", modifier = Modifier.fillMaxWidth().height(120.dp)) }
                             }
                             entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
