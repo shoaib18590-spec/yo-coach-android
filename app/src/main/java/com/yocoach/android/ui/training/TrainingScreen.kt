@@ -71,6 +71,7 @@ fun TrainingScreen() {
     val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
     val today = remember { LocalDate.now().toString() }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
+    val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     // Read saved preferences on recomposition so profile edits are reflected immediately.
     val workContext = WorkContextRules.buildContext(
@@ -110,7 +111,7 @@ fun TrainingScreen() {
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsState(initial = emptyList())
-    val activeSessions = sessions.filter { it.status == "IN_PROGRESS" }
+    val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
 
@@ -138,10 +139,13 @@ fun TrainingScreen() {
         }
         LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
                 Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
-        if (sessions.isEmpty()) {
+        if (sessions.isEmpty() && activeSessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            sessions.asReversed().forEach { session ->
+            (sessions + activeSessions.filterNot { active -> sessions.any { it.id == active.id } })
+                .distinctBy { it.id }
+                .sortedByDescending { it.startedAtEpochMillis }
+                .forEach { session ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
