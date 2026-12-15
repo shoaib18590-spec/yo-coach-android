@@ -19,7 +19,7 @@ enum class AiProviderFailure {
 }
 
 /**
- * Deterministic fallback rules. Only quota/rate-limit and temporary availability failures
+ * Deterministic fallback rules. Quota/rate-limit, context-window and temporary availability failures
  * may move to another user-selected provider. Authentication, consent and capability errors
  * must be surfaced rather than silently bypassed.
  */
