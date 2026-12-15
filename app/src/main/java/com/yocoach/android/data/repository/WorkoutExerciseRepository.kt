@@ -18,6 +18,9 @@ class WorkoutExerciseRepository(
     fun observeSets(sessionExerciseId: String): Flow<List<WorkoutSetEntity>> =
         sessionDao.observeSets(sessionExerciseId)
 
+    fun observeRecentPerformance(exerciseId: String) =
+        sessionDao.observeRecentExercisePerformance(exerciseId, 2)
+
     suspend fun addExercise(
         sessionId: String,
         exerciseId: String,
