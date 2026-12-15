@@ -53,6 +53,7 @@ fun NutritionScreen() {
     val today = remember { LocalDate.now().toString() }
     val weekStart = remember { LocalDate.now().minusDays(6).toString() }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
+    val allFoodEntries by dao.observeAll().collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
     val weeklySummary = remember(weeklyEntries) {
         NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
@@ -73,6 +74,9 @@ fun NutritionScreen() {
     val scope = rememberCoroutineScope()
 
     var description by remember { mutableStateOf("") }
+    var portionDescription by remember { mutableStateOf("") }
+    var foodNotes by remember { mutableStateOf("") }
+    var foodSearch by remember { mutableStateOf("") }
     var calories by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
     var carbs by remember { mutableStateOf("") }
@@ -160,13 +164,56 @@ fun NutritionScreen() {
         Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
         Text("Log it whenever you like. You don't need to choose a meal category.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (allFoodEntries.isNotEmpty()) {
+            Text("Find a food you've logged before", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = foodSearch,
+                onValueChange = { foodSearch = it },
+                label = { Text("Search your food history") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            val previousFoods = allFoodEntries.asReversed()
+                .filter { foodSearch.isBlank() || it.description.contains(foodSearch, ignoreCase = true) }
+                .distinctBy { it.description.trim().lowercase() }
+                .take(6)
+            previousFoods.forEach { previous ->
+                TextButton(onClick = {
+                    description = previous.description
+                    portionDescription = previous.portionDescription.orEmpty()
+                    foodNotes = previous.notes.orEmpty()
+                    calories = previous.energyKcal.toString()
+                    protein = previous.proteinGrams.toString()
+                    carbs = previous.carbohydrateGrams.toString()
+                    fat = previous.fatGrams.toString()
+                    error = null
+                }) {
+                    Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
+                }
+            }
+        }
         OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(
+            value = portionDescription,
+            onValueChange = { portionDescription = it; error = null },
+            label = { Text("Portion / serving (optional)") },
+            supportingText = { Text("For example: 150 g, one bowl, or half a packet.") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
         OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
             OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
             OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         }
+        OutlinedTextField(
+            value = foodNotes,
+            onValueChange = { foodNotes = it },
+            label = { Text("Notes (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2
+        )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
             onClick = {
@@ -190,11 +237,16 @@ fun NutritionScreen() {
                                 energyKcal = kcalValue,
                                 proteinGrams = proteinValue,
                                 carbohydrateGrams = carbsValue,
-                                fatGrams = fatValue
+                                fatGrams = fatValue,
+                                portionDescription = portionDescription.trim().ifBlank { null },
+                                notes = foodNotes.trim().ifBlank { null }
                             )
                         )
                         result.onSuccess {
                             description = ""
+                            portionDescription = ""
+                            foodNotes = ""
+                            foodSearch = ""
                             calories = ""
                             protein = ""
                             carbs = ""
@@ -271,6 +323,12 @@ fun NutritionScreen() {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
+                            entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            entry.notes?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             Text("${entry.proteinGrams.toInt()} g protein · ${entry.carbohydrateGrams.toInt()} g carbs · ${entry.fatGrams.toInt()} g fat",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
