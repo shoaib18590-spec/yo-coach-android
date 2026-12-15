@@ -11,10 +11,22 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-data class FoodPhotoPrediction(
-    val label: String,
-    val scorePercent: Int
-)
+data class FoodPhotoPrediction(val label: String)
+
+/** Crops around the image centre before resizing, preserving the dish's aspect ratio. */
+object FoodPhotoImagePreprocessor {
+    fun centerCropAndResize(source: Bitmap, size: Int): Bitmap {
+        require(size > 0) { "The target image size must be positive." }
+        require(source.width > 0 && source.height > 0) { "The source image is empty." }
+        val side = minOf(source.width, source.height)
+        val left = (source.width - side) / 2
+        val top = (source.height - side) / 2
+        val cropped = Bitmap.createBitmap(source, left, top, side, side)
+        val resized = Bitmap.createScaledBitmap(cropped, size, size, true)
+        if (resized !== cropped) cropped.recycle()
+        return resized
+    }
+}
 
 /** Pure parser for the model's quantized UINT8 output, kept separate for deterministic tests. */
 object FoodPredictionParser {
@@ -25,13 +37,7 @@ object FoodPredictionParser {
             .filterNot { labels[it].contains("background", ignoreCase = true) }
             .sortedByDescending { scores[it].toInt().and(0xff) }
             .take(topK)
-            .map { index ->
-                val unsignedScore = scores[index].toInt().and(0xff)
-                FoodPhotoPrediction(
-                    label = labels[index],
-                    scorePercent = ((unsignedScore * 100f) / 255f).toInt().coerceIn(0, 100)
-                )
-            }
+            .map { index -> FoodPhotoPrediction(label = labels[index]) }
     }
 }
 
@@ -55,7 +61,7 @@ object AiyFoodClassifier {
             val model = getModel(context.applicationContext)
             val source = BitmapFactory.decodeFile(File(photoPath).absolutePath)
                 ?: throw IllegalArgumentException("The saved food photo could not be decoded.")
-            val resized = Bitmap.createScaledBitmap(source, INPUT_SIZE, INPUT_SIZE, true)
+            val resized = FoodPhotoImagePreprocessor.centerCropAndResize(source, INPUT_SIZE)
             if (resized !== source) source.recycle()
 
             try {
