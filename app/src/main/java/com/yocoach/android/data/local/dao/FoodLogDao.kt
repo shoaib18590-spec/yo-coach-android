@@ -14,7 +14,7 @@ interface FoodLogDao {
     suspend fun upsert(entry: FoodLogEntity)
 
     @Update
-    suspend fun update(entry: FoodLogEntity)
+    suspend fun update(entry: FoodLogEntity): Int
 
     @Query("DELETE FROM food_logs WHERE id = :id")
     suspend fun delete(id: String)
