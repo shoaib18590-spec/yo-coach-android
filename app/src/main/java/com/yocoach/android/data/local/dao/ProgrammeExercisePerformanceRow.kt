@@ -8,5 +8,7 @@ data class ProgrammeExercisePerformanceRow(
     val plannedSets: Int,
     val completedSets: Int,
     val repTargetsMet: Boolean,
+    val loggedLoadSetCount: Int,
+    val minLoggedLoadKilograms: Double?,
     val maxLoggedLoadKilograms: Double?
 )
