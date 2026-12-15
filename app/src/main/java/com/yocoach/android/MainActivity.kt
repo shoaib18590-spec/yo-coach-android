@@ -39,9 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
 import com.yocoach.android.ui.coach.CoachScreen
+import com.yocoach.android.ui.onboarding.AiConnectionSetupScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.profile.ProfileScreen
@@ -70,6 +72,21 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun YoCoachApp() {
+    val context = LocalContext.current.applicationContext
+    var aiSetupCompleted by rememberSaveable {
+        mutableStateOf(AiConnectionPreferences.isSetupCompleted(context))
+    }
+    if (!aiSetupCompleted) {
+        AiConnectionSetupScreen(
+            automaticFallbackInitiallyEnabled = AiConnectionPreferences.automaticFallbackEnabled(context),
+            onContinue = { automaticFallback ->
+                AiConnectionPreferences.saveSetup(context, automaticFallback)
+                aiSetupCompleted = true
+            }
+        )
+        return
+    }
+
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
         bottomBar = {
