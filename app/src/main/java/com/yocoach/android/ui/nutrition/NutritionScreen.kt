@@ -56,6 +56,7 @@ import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
+import com.yocoach.android.domain.nutrition.MealEstimateNutritionCalculator
 import com.yocoach.android.domain.nutrition.HydrationEntryRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
@@ -158,6 +159,7 @@ fun NutritionScreen() {
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
     var mealEstimateConfirmed by remember { mutableStateOf(false) }
+    var mealEstimateServings by remember { mutableStateOf("1") }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
@@ -393,6 +395,7 @@ fun NutritionScreen() {
                     TextButton(onClick = {
                         selectedMealSuggestion = meal
                         mealEstimateConfirmed = false
+                        mealEstimateServings = "1"
                         selectedCatalogFood = null
                         confirmedPhotoLabel = null
                         description = meal.name
@@ -597,6 +600,7 @@ fun NutritionScreen() {
                                 confirmedPhotoLabel = prediction.label
                                 selectedMealSuggestion = mealMatch
                                 mealEstimateConfirmed = false
+                                mealEstimateServings = "1"
                                 selectedCatalogFood = null
                                 description = mealMatch.name
                                 portionDescription = mealMatch.portionDescription
@@ -636,6 +640,7 @@ fun NutritionScreen() {
                     if (value != confirmedPhotoLabel) confirmedPhotoLabel = null
                     selectedCatalogFood = null
                     selectedMealSuggestion = null
+                    mealEstimateServings = "1"
                     mealEstimateConfirmed = false
                     if (editingFoodEntryId != null) editingFoodEntrySource = "MANUAL"
                 }
@@ -658,7 +663,36 @@ fun NutritionScreen() {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated one-serving recipe", style = MaterialTheme.typography.titleSmall)
-                    Text("These are generic recipe estimates, not verified food-database values. Check that the dish and serving match what you ate, then adjust the portion and nutrition values if needed.", style = MaterialTheme.typography.bodySmall)
+                    Text("These are generic recipe estimates, not verified food-database values. Set how many servings you ate, then check the recipe and portion before saving.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = mealEstimateServings,
+                        onValueChange = { input ->
+                            mealEstimateServings = input.take(5)
+                            mealEstimateConfirmed = false
+                            val servings = MealEstimateConfirmationRules.parseServings(mealEstimateServings)
+                            val meal = selectedMealSuggestion
+                            if (servings != null && meal != null) {
+                                val scaled = MealEstimateNutritionCalculator.scale(meal, servings)
+                                calories = formatNutritionValue(scaled.energyKcal)
+                                protein = formatNutritionValue(scaled.proteinGrams)
+                                carbs = formatNutritionValue(scaled.carbohydrateGrams)
+                                fat = formatNutritionValue(scaled.fatGrams)
+                            }
+                        },
+                        label = { Text("Servings eaten") },
+                        supportingText = {
+                            Text(
+                                if (MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                                    "Enter between 0.1 and 10 servings."
+                                } else {
+                                    "Nutrition values scale from the one-serving recipe estimate."
+                                }
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Checkbox(checked = mealEstimateConfirmed, onCheckedChange = { mealEstimateConfirmed = it })
                         Text("I've checked the recipe and portion against what I ate.", style = MaterialTheme.typography.bodySmall)
@@ -690,6 +724,8 @@ fun NutritionScreen() {
                     error = "Add a food or drink description."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
+                } else if (selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                    error = "Enter between 0.1 and 10 servings for this recipe estimate."
                 } else if (!MealEstimateConfirmationRules.canSave(selectedMealSuggestion != null, mealEstimateConfirmed)) {
                     error = "Confirm that the recipe and serving match what you ate before saving this estimate."
                 } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
@@ -742,6 +778,7 @@ fun NutritionScreen() {
                             selectedCatalogFood = null
                             selectedMealSuggestion = null
                             mealEstimateConfirmed = false
+                            mealEstimateServings = "1"
                             foodPortionGrams = "100"
                             catalogSearch = ""
                             calories = ""
