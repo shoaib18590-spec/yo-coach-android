@@ -52,6 +52,7 @@ import com.yocoach.android.domain.nutrition.FoodLogDraft
 import com.yocoach.android.domain.nutrition.FoodNutritionCalculator
 import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
+import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
@@ -511,13 +512,17 @@ fun NutritionScreen() {
                             catalogSearch = prediction.label
                             selectedCatalogFood = null
                             selectedMealSuggestion = null
-                            foodNotes = "Dish name suggested by the on-device photo classifier and confirmed by you. Check the portion and nutrition values before saving."
+                            portionDescription = ""
+                            foodPortionGrams = "100"
+                            calories = ""
+                            protein = ""
+                            carbs = ""
+                            fat = ""
+                            foodNotes = "Dish name suggested by the on-device photo classifier and confirmed by you. The photo model does not estimate portion or nutrition. Search the food catalogue or enter verified values before saving."
                         }, modifier = Modifier.fillMaxWidth()) {
                             Text(prediction.label)
                         }
-                        val mealMatch = MealSuggestionCatalog.meals.firstOrNull {
-                            it.name.equals(prediction.label, ignoreCase = true)
-                        }
+                        val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
                         if (mealMatch != null) {
                             TextButton(onClick = {
                                 confirmedPhotoLabel = prediction.label
@@ -532,6 +537,12 @@ fun NutritionScreen() {
                                 fat = mealMatch.fatGrams.toInt().toString()
                                 foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate. Confirm the recipe and portion; all values are editable."
                             }) { Text("Use one-serving recipe estimate") }
+                        } else {
+                            Text(
+                                "No exact meal estimate matches this label. Search the food catalogue or enter the nutrition values yourself; no similar recipe will be substituted.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
