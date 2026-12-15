@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
@@ -52,6 +53,8 @@ fun ProgressScreen() {
     val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
     val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
+    val strengthHistory by database.trainingSessionDao().observeRecentStrengthHistory()
+        .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val today = LocalDate.now().toString()
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
@@ -110,6 +113,53 @@ fun ProgressScreen() {
         } else {
             Text("Log at least two weigh-ins to see your trend line.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Text("Recent strength performance", style = MaterialTheme.typography.titleLarge)
+        if (strengthHistory.isEmpty()) {
+            Text(
+                "Completed workout sets will appear here, helping you see how your strength develops over time.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            strengthHistory.take(10).forEach { entry ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(entry.exerciseName, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${entry.sessionName} · ${entry.localDate}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        val repsText = when {
+                            entry.minimumCompletedReps == null -> "Reps not recorded"
+                            entry.minimumCompletedReps == entry.maximumCompletedReps ->
+                                "${entry.minimumCompletedReps} reps"
+                            else -> "${entry.minimumCompletedReps}–${entry.maximumCompletedReps} reps"
+                        }
+                        val loadText = when {
+                            entry.minimumLoadKilograms == null -> "Load not logged"
+                            else -> {
+                                val low = ProfilePreferences.displayWeight(context, entry.minimumLoadKilograms)
+                                val high = ProfilePreferences.displayWeight(context, entry.maximumLoadKilograms ?: entry.minimumLoadKilograms)
+                                val range = if (kotlin.math.abs(high - low) < 0.05) {
+                                    "${"%.1f".format(low)}"
+                                } else {
+                                    "${"%.1f".format(low)}–${"%.1f".format(high)}"
+                                }
+                                "$range ${ProfilePreferences.weightLabel(context)}"
+                            }
+                        }
+                        Text(
+                            "${entry.completedSets}/${entry.plannedSets} sets · $repsText · $loadText",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
