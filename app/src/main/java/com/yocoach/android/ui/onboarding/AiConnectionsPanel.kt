@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.domain.coach.AiProviderId
@@ -112,6 +113,7 @@ private fun AiProviderConnectionCard(
 ) {
     var apiKey by remember(provider.id) { mutableStateOf("") }
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     var billingApproval by remember(provider.id) {
         mutableStateOf(AiConnectionPreferences.paidUsageApproved(context, provider.id))
     }
@@ -135,6 +137,7 @@ private fun AiProviderConnectionCard(
                 )
             }
             Text(provider.credentialHelp, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { uriHandler.openUri(provider.keyCreationUrl) }) { Text("Get API key") }
             Text(provider.billingNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (provider.requiresPaidApproval) {
                 Row(Modifier.fillMaxWidth()) {
