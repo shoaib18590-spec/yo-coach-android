@@ -60,7 +60,8 @@ class NutritionWorkflowUiTest {
 
             composeRule.onNodeWithTag("nutrition-edit-" + created.id).performScrollTo().performClick()
             composeRule.onNodeWithTag("nutrition-calories").performScrollTo()
-                .performTextClearance().performTextInput("455.5")
+            composeRule.onNodeWithTag("nutrition-calories").performTextClearance()
+            composeRule.onNodeWithTag("nutrition-calories").performTextInput("455.5")
             composeRule.onNodeWithTag("nutrition-save-entry").performScrollTo().performClick()
 
             composeRule.waitUntil(10_000) {
