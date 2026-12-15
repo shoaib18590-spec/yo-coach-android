@@ -200,6 +200,7 @@ fun rawSha1(file: File): String {
 }
 
 val mealPhotoDirectory = layout.buildDirectory.dir("generated/mealSuggestionPhotoAssets")
+val mealPhotoHashDirectory = layout.buildDirectory.dir("generated/mealPhotoSourceHashes")
 android.sourceSets.getByName("main").assets.srcDir(mealPhotoDirectory)
 
 val mealPhotoDownloads = listOf(
@@ -221,12 +222,14 @@ val mealPhotoDownloads = listOf(
 )
 
 val prepareMealSuggestionPhotoAssets by tasks.registering {
-    outputs.dir(mealPhotoDirectory)
+    outputs.dirs(mealPhotoDirectory, mealPhotoHashDirectory)
     doLast {
         val root = mealPhotoDirectory.get().asFile
+        val hashRoot = mealPhotoHashDirectory.get().asFile
         mealPhotoDownloads.forEach { asset ->
             val output = File(root, asset.targetPath)
-            val marker = File(output.parentFile, output.name + ".source-sha1")
+            val marker = File(hashRoot, asset.targetPath.replace('/', '_') + ".sha1")
+            marker.parentFile.mkdirs()
             if (output.isFile && marker.isFile && marker.readText().trim() == asset.expectedSha1) {
                 return@forEach
             }
