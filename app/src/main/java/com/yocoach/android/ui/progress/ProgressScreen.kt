@@ -78,12 +78,12 @@ fun ProgressScreen() {
         Text("Your history, measured over time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(it.weightKilograms)} kg" } ?: "Not logged", Modifier.weight(1f))
+            SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)}" } ?: "Not logged", Modifier.weight(1f))
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
         }
         if (weightChange != null) {
             Text(
-                "Change across recorded history: ${if (weightChange > 0) "+" else ""}${"%.1f".format(weightChange)} kg",
+                "Change across recorded history: ${if (weightChange > 0) "+" else ""}${"%.1f".format(ProfilePreferences.displayWeight(context, weightChange))} ${ProfilePreferences.weightLabel(context)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -113,7 +113,7 @@ fun ProgressScreen() {
                 OutlinedTextField(
                     value = weightInput,
                     onValueChange = { weightInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
-                    label = { Text("Weight (kg)") },
+                    label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
@@ -126,9 +126,10 @@ fun ProgressScreen() {
                     singleLine = true
                 )
                 Button(onClick = {
-                    val value = weightInput.toDoubleOrNull()
+                    val displayedValue = weightInput.toDoubleOrNull()
+                    val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeWeight(context, it) }
                     if (value == null || !value.isFinite() || value !in 20.0..500.0) {
-                        error = "Enter a valid weight between 20 and 500 kg."
+                        error = "Enter a valid weight between 20 and 500 ${if (ProfilePreferences.usesImperial(context)) "lb" else "kg"}."
                     } else {
                         scope.launch {
                             progressDao.insertWeight(
@@ -160,14 +161,14 @@ fun ProgressScreen() {
             }
         }
         Text(
-            latestMeasurement?.let { "Latest ${measurementType.lowercase()}: ${"%.1f".format(it.valueCentimetres)} cm" }
+            latestMeasurement?.let { "Latest ${measurementType.lowercase()}: ${"%.1f".format(ProfilePreferences.displayMeasurement(context, it.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}" }
                 ?: "No ${measurementType.lowercase()} measurement recorded yet.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OutlinedTextField(
             value = measurementInput,
             onValueChange = { measurementInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
-            label = { Text("Measurement (cm)") },
+            label = { Text("Measurement (${ProfilePreferences.measurementLabel(context)})") },
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true
@@ -181,9 +182,10 @@ fun ProgressScreen() {
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
-            val value = measurementInput.toDoubleOrNull()
+            val displayedValue = measurementInput.toDoubleOrNull()
+            val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeMeasurement(context, it) }
             if (value == null || !value.isFinite() || value !in 5.0..300.0) {
-                error = "Enter a valid measurement between 5 and 300 cm."
+                error = "Enter a valid measurement between 5 and 300 ${if (ProfilePreferences.usesImperial(context)) "in" else "cm"}."
             } else {
                 scope.launch {
                     progressDao.insertMeasurement(
@@ -211,7 +213,7 @@ fun ProgressScreen() {
             weights.take(10).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("${"%.1f".format(entry.weightKilograms)} kg")
+                        Text("${"%.1f".format(ProfilePreferences.displayWeight(context, entry.weightKilograms))} ${ProfilePreferences.weightLabel(context)}")
                         Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -228,7 +230,7 @@ fun ProgressScreen() {
             measurements.take(12).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(entry.valueCentimetres)} cm")
+                        Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}")
                         Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
