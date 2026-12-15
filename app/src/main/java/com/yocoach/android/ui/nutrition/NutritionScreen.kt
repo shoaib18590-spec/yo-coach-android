@@ -70,6 +70,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.util.UUID
 
+private fun foodLogSourceLabel(source: String): String = when (source) {
+    "USDA_FOOD_DATABASE" -> "USDA reference values (editable)"
+    "MEAL_SUGGESTION_ESTIMATE" -> "Estimated one-serving recipe values"
+    "PHOTO_RECOGNITION_CONFIRMED" -> "Dish name confirmed from photo; nutrition entered separately"
+    "PHOTO_REVIEWED_MANUAL" -> "Photo reviewed; nutrition entered manually"
+    else -> "Manually entered nutrition values"
+}
+
 @Composable
 fun NutritionScreen() {
     val context = LocalContext.current
@@ -128,6 +136,7 @@ fun NutritionScreen() {
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
     var mealEstimateConfirmed by remember { mutableStateOf(false) }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
+    var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
@@ -626,6 +635,7 @@ fun NutritionScreen() {
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                 confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
                                 selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
+                                editingFoodEntryId != null -> editingFoodEntrySource ?: "MANUAL"
                                 else -> "MANUAL"
                             },
                         )
@@ -639,6 +649,7 @@ fun NutritionScreen() {
                                 FoodPhotoStorage.delete(context, oldPhotoPath)
                             }
                             editingFoodEntryId = null
+                            editingFoodEntrySource = null
                             description = ""
                             portionDescription = ""
                             foodNotes = ""
@@ -670,6 +681,7 @@ fun NutritionScreen() {
         if (editingFoodEntryId != null) {
             TextButton(onClick = {
                 editingFoodEntryId = null
+                editingFoodEntrySource = null
                 description = ""
                 portionDescription = ""
                 foodNotes = ""
@@ -759,6 +771,7 @@ fun NutritionScreen() {
                             entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            Text(foodLogSourceLabel(entry.source), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             entry.notes?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -769,6 +782,7 @@ fun NutritionScreen() {
                             Text("${entry.energyKcal.toInt()} kcal")
                             TextButton(onClick = {
                                 editingFoodEntryId = entry.id
+                                editingFoodEntrySource = entry.source
                                 selectedCatalogFood = null
                                 selectedMealSuggestion = null
                                 mealEstimateConfirmed = false
