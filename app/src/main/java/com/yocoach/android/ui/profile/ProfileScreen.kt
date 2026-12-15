@@ -17,9 +17,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,66 +31,106 @@ fun ProfileScreen() {
     val context = LocalContext.current.applicationContext
     var height by remember { mutableStateOf(ProfilePreferences.read(context, "height")) }
     var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
-    var sex by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
-    var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
-    var shift by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "No regular shift pattern")) }
+    var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
+    var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
+    var targetWeight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight")) }
+    var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
+    var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "No regular shift pattern")) }
+    var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
+    var shiftStart by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start")) }
+    var shiftEnd by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end")) }
     var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications")) }
     var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications")) }
     var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications")) }
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    fun changed() { saved = false; validationError = null }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Your profile", style = MaterialTheme.typography.headlineMedium)
-        Text("A little context helps your coach make better decisions. You can leave anything blank and change it later.",
+        Text("Set the context your coach should use. Everything here is optional except what you choose to enter.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(value = height, onValueChange = { height = it.filter { ch -> ch.isDigit() || ch == '.' }.take(6); saved = false; validationError = null }, label = { Text("Height in cm") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(value = age, onValueChange = { age = it.filter(Char::isDigit).take(3); saved = false }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(value = sex, onValueChange = { sex = it; saved = false }, label = { Text("Exercise imagery (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(value = units, onValueChange = { units = it; saved = false }, label = { Text("Units") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(6); changed() }, label = { Text("Height (cm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(units, { units = it; changed() }, label = { Text("Units preference") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
         }
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Your direction", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(value = goal, onValueChange = { goal = it; saved = false }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = shift, onValueChange = { shift = it; saved = false }, label = { Text("Work / shift pattern (optional)") }, modifier = Modifier.fillMaxWidth())
-                Text("Examples: 6am–2pm / 2pm–10pm / 10pm–6am, rotating weekly, or regular daytime hours.",
+                Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (kg, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Notifications", style = MaterialTheme.typography.titleLarge)
-                PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; saved = false }
-                PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; saved = false }
-                PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; saved = false }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Work and shifts", style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(shiftPattern, { shiftPattern = it; changed() }, label = { Text("Usual pattern (optional)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(nextShift, { nextShift = it; changed() }, label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                Text("For rotating work, describe the rotation and update the current shift when it changes. Times use the 24-hour clock.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
+                PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
+                PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
+                PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
+                Text("These preferences are saved now. Actual reminder scheduling and quiet hours are a separate integration step.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
         Button(onClick = {
             val heightValue = height.toDoubleOrNull()
             val ageValue = age.toIntOrNull()
+            val targetWeightValue = targetWeight.toDoubleOrNull()
+            val targetSessionsValue = targetSessions.toIntOrNull()
+            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
             validationError = when {
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
+                targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in 20.0..500.0) -> "Enter a target weight between 20 and 500 kg."
+                targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
+                !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
+                shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
                 else -> null
             }
             if (validationError == null) {
                 ProfilePreferences.save(context,
-                    mapOf("height" to height, "age" to age, "sex" to sex, "goal" to goal, "shift" to shift, "units" to units),
+                    mapOf(
+                        "height" to height, "age" to age, "sex" to imagery, "units" to units,
+                        "goal" to goal, "target_weight" to targetWeight, "target_sessions_per_week" to targetSessions,
+                        "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd
+                    ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
                 saved = true
             } else saved = false
         }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
+
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (saved) Text("Profile saved on this device.", color = MaterialTheme.colorScheme.primary)
+        if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
         Text("Your profile stays on this device. No personal profile information is sent to an AI service.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
