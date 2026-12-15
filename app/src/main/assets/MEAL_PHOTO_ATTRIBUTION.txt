@@ -71,3 +71,31 @@ These are illustrative food photographs, not exact depictions of every suggested
     Licence: Creative Commons Attribution 2.0 Generic (CC BY 2.0).
     Licence text: https://creativecommons.org/licenses/by/2.0/
     In-app change: Resized to a maximum 960-pixel dimension.
+
+11. Chicken-Tikka.jpg
+    Author: Minaxibose1992
+    Source: https://commons.wikimedia.org/wiki/File:Chicken-Tikka.jpg
+    Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+    Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+    In-app change: Resized to a maximum 960-pixel dimension.
+
+12. Peri-Peri Chicken dish.jpg
+    Author: CNEcija12345
+    Source: https://commons.wikimedia.org/wiki/File:Peri-Peri_Chicken_dish.jpg
+    Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+    Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+    In-app change: Resized to a maximum 960-pixel dimension.
+
+13. Chicken burger (26765418241).jpg
+    Author: milo-photo (Flickr)
+    Source: https://commons.wikimedia.org/wiki/File:Chicken_burger_(26765418241).jpg
+    Licence: Creative Commons Attribution 2.0 Generic (CC BY 2.0).
+    Licence text: https://creativecommons.org/licenses/by/2.0/
+    In-app change: Resized to a maximum 960-pixel dimension.
+
+14. Beef Steak.jpg
+    Author: nadiiapuspita
+    Source: https://commons.wikimedia.org/wiki/File:Beef_Steak.jpg
+    Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+    Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+    In-app change: Resized to a maximum 960-pixel dimension.
