@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -41,6 +42,7 @@ import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
+import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
@@ -95,6 +97,10 @@ fun TrainingScreen() {
     var location by remember { mutableStateOf("GYM") }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
+    var programmeExerciseSearch by remember { mutableStateOf("") }
+    val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
+    val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
+        .collectAsState(initial = emptyList())
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsState(initial = emptyList())
@@ -267,6 +273,49 @@ fun TrainingScreen() {
         }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
 
         Text("Create a programme", style = MaterialTheme.typography.titleLarge)
+        Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = programmeExerciseSearch,
+            onValueChange = { programmeExerciseSearch = it },
+            label = { Text("Search the exercise library") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        programmeExerciseOptions.take(6).forEach { exercise ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
+                    Text(exercise.primaryMuscleGroup, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = {
+                    selectedProgrammeExercises.add(
+                        ProgrammeExerciseEntity(
+                            id = "",
+                            programmeId = "",
+                            exerciseId = exercise.id,
+                            sortOrder = selectedProgrammeExercises.size,
+                            dayLabel = "Day 1",
+                            targetSets = 3,
+                            minReps = 8,
+                            maxReps = 12,
+                            restSeconds = 90
+                        )
+                    )
+                }) { Text("Add") }
+            }
+        }
+        if (selectedProgrammeExercises.isNotEmpty()) {
+            Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
+            selectedProgrammeExercises.forEachIndexed { index, prescription ->
+                val selectedName = programmeExerciseOptions.firstOrNull { it.id == prescription.exerciseId }?.name
+                    ?: "Selected exercise"
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("${selectedName} · 3 × 8–12", modifier = Modifier.weight(1f))
+                    TextButton(onClick = { selectedProgrammeExercises.removeAt(index) }) { Text("Remove") }
+                }
+            }
+        }
         OutlinedTextField(
             value = name,
             onValueChange = { name = it; error = null },
@@ -306,11 +355,13 @@ fun TrainingScreen() {
                             origin = "USER_CREATED",
                             trainingLocation = location,
                             goal = goal,
-                            prescriptions = emptyList(),
+                            prescriptions = selectedProgrammeExercises.toList(),
                             nowEpochMillis = System.currentTimeMillis()
                         )
                     }.onSuccess {
                         name = ""
+                        selectedProgrammeExercises.clear()
+                        programmeExerciseSearch = ""
                         error = null
                     }.onFailure {
                         error = it.message ?: "Couldn't create this programme."
