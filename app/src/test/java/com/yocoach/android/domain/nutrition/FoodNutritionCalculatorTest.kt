@@ -30,6 +30,15 @@ class FoodNutritionCalculatorTest {
     }
 
     @Test
+    fun scalesFractionalPortionsWithoutRoundingNutrition() {
+        val result = FoodNutritionCalculator.scale(banana, 118.5)
+        assertEquals(105.465, result.energyKcal, 0.001)
+        assertEquals(1.29165, result.proteinGrams, 0.00001)
+        assertEquals(27.0534, result.carbohydrateGrams, 0.0001)
+        assertEquals(0.39105, result.fatGrams, 0.00001)
+    }
+
+    @Test
     fun parsesOnlyValidPortionInputs() {
         assertEquals(150.5, FoodNutritionCalculator.parsePortionGrams(" 150.5 ")!!, 0.0)
         listOf("", " ", "0", "-1", "5000.1", "NaN", "Infinity", "1.2.3").forEach { input ->
