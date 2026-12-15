@@ -1,0 +1,26 @@
+package com.yocoach.android.data.settings
+
+import android.content.Context
+
+/** Locally stored profile preferences. No account or network dependency. */
+object ProfilePreferences {
+    private const val FILE = "yo_coach_profile"
+    private fun preferences(context: Context) =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun read(context: Context, key: String, fallback: String = ""): String =
+        preferences(context).getString(key, fallback) ?: fallback
+
+    fun readFlag(context: Context, key: String, fallback: Boolean = true): Boolean =
+        preferences(context).getBoolean(key, fallback)
+
+    fun save(context: Context, values: Map<String, String>, flags: Map<String, Boolean>) {
+        preferences(context).edit().apply {
+            values.forEach { (key, value) -> putString(key, value) }
+            flags.forEach { (key, value) -> putBoolean(key, value) }
+        }.apply()
+    }
+
+    fun heightCentimetres(context: Context): Double? =
+        read(context, "height").toDoubleOrNull()?.takeIf { it.isFinite() && it in 50.0..260.0 }
+}
