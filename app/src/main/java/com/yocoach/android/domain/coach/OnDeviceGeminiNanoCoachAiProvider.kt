@@ -85,7 +85,8 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
                 GenAiException.ErrorCode.PERMISSION_DENIED,
                 GenAiException.ErrorCode.UNAUTHENTICATED ->
                     AiProviderFailure.AUTHENTICATION_REQUIRED
-                GenAiException.ErrorCode.REQUEST_TOO_LARGE,
+                GenAiException.ErrorCode.REQUEST_TOO_LARGE ->
+                    AiProviderFailure.CONTEXT_LIMIT
                 GenAiException.ErrorCode.REQUEST_PROCESSING_ERROR,
                 GenAiException.ErrorCode.RESPONSE_GENERATION_ERROR,
                 GenAiException.ErrorCode.RESPONSE_PROCESSING_ERROR ->
