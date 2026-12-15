@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -40,6 +41,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
+import com.yocoach.android.ui.coach.CoachScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.profile.ProfileScreen
@@ -53,7 +55,8 @@ private val destinations = listOf(
     AppDestination("Train", Icons.Filled.FitnessCenter),
     AppDestination("Nutrition", Icons.Filled.Restaurant),
     AppDestination("Progress", Icons.Filled.Assessment),
-    AppDestination("Profile", Icons.Filled.Person)
+    AppDestination("Profile", Icons.Filled.Person),
+    AppDestination("Coach", Icons.Filled.Chat)
 )
 
 class MainActivity : ComponentActivity() {
@@ -91,7 +94,8 @@ private fun YoCoachApp() {
                 1 -> TrainingScreen()
                 2 -> NutritionScreen()
                 3 -> ProgressScreen()
-                else -> ProfileScreen()
+                4 -> ProfileScreen()
+                else -> CoachScreen()
             }
         }
     }
