@@ -229,6 +229,32 @@ val mealPhotoDownloads = listOf(
         "meal_photos/beef_curry.jpg",
         "3f37ef77f45284b85db3d4077fab7514340e1ce9"
     )
+,
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/6/68/Chicken_Soup.JPG",
+        "meal_photos/chicken_soup.jpg",
+        "3948d5d12f420dfd49e84d1882ac1f12fa9ad10a"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/4/4d/Dal%2C_part_of_the_Indian_staple_diet.jpg",
+        "meal_photos/masoor_daal.jpg",
+        "51a12472844e1256594a51f9880f70fd499f92c7"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/4/4d/Chicken_Pasta_in_White_Sauce.jpg",
+        "meal_photos/chicken_pasta.jpg",
+        "ba1e71af0a8988697458790a97539303c08720c4"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/f/f4/Beef_burger_%283352570237%29.jpg",
+        "meal_photos/beef_burger.jpg",
+        "842094ba02b729113ceb0513205c4d481823392e"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/d/d0/Lamb_chops_%284589716291%29.jpg",
+        "meal_photos/lamb_chops.jpg",
+        "2378c67913b6b2572cb2fe4937c2a48436dc5645"
+    )
 )
 
 val prepareMealSuggestionPhotoAssets by tasks.registering {
