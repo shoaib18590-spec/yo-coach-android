@@ -311,6 +311,22 @@ fun ProfileScreen() {
                 TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Lamb_chops_(4589716291).jpg") }) {
                     Text("Lamb chops photo source")
                 }
+                Text("Chicken tikka: Minaxibose1992, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken-Tikka.jpg") }) {
+                    Text("Chicken tikka photo source")
+                }
+                Text("Peri-peri chicken: CNEcija12345, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Peri-Peri_Chicken_dish.jpg") }) {
+                    Text("Peri-peri chicken photo source")
+                }
+                Text("Chicken burger: milo-photo, CC BY 2.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Chicken_burger_(26765418241).jpg") }) {
+                    Text("Chicken burger photo source")
+                }
+                Text("Beef steak: nadiiapuspita, CC BY-SA 4.0.")
+                TextButton(onClick = { uriHandler.openUri("https://commons.wikimedia.org/wiki/File:Beef_Steak.jpg") }) {
+                    Text("Beef steak photo source")
+                }
                 Text(
                     "CC BY-SA photographs are distributed under their respective share-alike licences; CC BY and CC0 photographs retain their listed terms. Full attribution is also included in the app assets.",
                     style = MaterialTheme.typography.bodySmall,
