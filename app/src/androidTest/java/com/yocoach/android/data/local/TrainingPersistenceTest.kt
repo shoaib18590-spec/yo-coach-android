@@ -56,6 +56,22 @@ class TrainingPersistenceTest {
             assertEquals("CC0 1.0 Universal", pressMedia.licenseName)
             assertTrue(pressMedia.startAssetPath.endsWith("_start.webp"))
             assertTrue(pressMedia.endAssetPath?.endsWith("_end.webp") == true)
+            val approvedMedia = database.exerciseMediaAssetDao().observeApproved().first()
+            assertEquals(14, approvedMedia.size)
+            approvedMedia.forEach { media ->
+                val startFrame = context.assets.open(media.startAssetPath).use {
+                    android.graphics.BitmapFactory.decodeStream(it)
+                }
+                assertTrue("Starting illustration must decode: ${media.assetId}", startFrame != null && startFrame.width > 0)
+                media.endAssetPath?.let { path ->
+                    val endFrame = context.assets.open(path).use {
+                        android.graphics.BitmapFactory.decodeStream(it)
+                    }
+                    assertTrue("Finishing illustration must decode: ${media.assetId}", endFrame != null && endFrame.width > 0)
+                }
+            }
+            assertEquals("media_leg_press", catalogueDao.getPublishedById("legs_leg_press")?.demonstrationMediaAssetId)
+            assertEquals("media_pallof_press", catalogueDao.getPublishedById("core_pallof_press")?.demonstrationMediaAssetId)
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             assertEquals("Seeding twice must not duplicate catalogue rows", seededCount, catalogueDao.publishedCount())
             assertEquals("media_machine_chest_press", catalogueDao.getPublishedById("chest_machine_press")?.demonstrationMediaAssetId)
