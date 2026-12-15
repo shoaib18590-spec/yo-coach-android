@@ -27,10 +27,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import com.yocoach.android.ui.coach.CoachScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
@@ -62,9 +65,7 @@ private val destinations = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            YoCoachTheme { YoCoachApp() }
-        }
+        setContent { YoCoachTheme { YoCoachApp() } }
     }
 }
 
@@ -105,17 +106,46 @@ private fun YoCoachApp() {
 private fun HomeScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
-    val today = remember { LocalDate.now().toString() }
+
+    // Refresh the local date periodically so an app left open across midnight or a
+    // device time-zone change stops observing yesterday's daily records.
+    var today by remember { mutableStateOf(LocalDate.now().toString()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val currentDate = LocalDate.now().toString()
+            if (today != currentDate) today = currentDate
+            delay(60_000L)
+        }
+    }
+
     val foodEntries by database.foodLogDao().observeForDate(today).collectAsState(initial = emptyList())
     val sessions by database.workoutSessionDao().observeForDate(today).collectAsState(initial = emptyList())
     val waterMl by database.hydrationEntryDao().observeWaterMillilitres(today).collectAsState(initial = 0)
     val latestWeight by database.progressDao().observeWeights().collectAsState(initial = emptyList())
+    val latestMeasurement by database.progressDao().observeMeasurements().collectAsState(initial = emptyList())
+    val latestRecovery by database.recoveryCheckInDao().observeLatest().collectAsState(initial = null)
     val nutrition = DailyNutritionCalculator.calculate(foodEntries)
     val completedWorkouts = sessions.count { it.status == "COMPLETED" }
     val activeWorkouts = sessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
     val targetWeight = ProfilePreferences.read(context, "target_weight")
     val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
+
+    val recoverySummary = latestRecovery?.let { checkIn ->
+        buildString {
+            append(checkIn.readiness.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
+            checkIn.sleepHours?.let { append(" · $"{"%.1f".format(it)} hours sleep") }
+            checkIn.energyLevel?.let { append(" · Energy $it/5") }
+            checkIn.sorenessLevel?.let { append(" · Soreness $it/5") }
+            if (checkIn.painReported) append(" · Pain reported")
+            append(" · ${checkIn.localDate}")
+        }
+    } ?: "No recovery check-in yet. Add one to help your coach understand how you're feeling."
+
+    val measurementSummary = latestMeasurement.firstOrNull()?.let {
+        val label = it.measurementType.replace('_', ' ').lowercase().replaceFirstChar { char -> char.uppercase() }
+        "$$label · ${"%.1f".format(it.valueCentimetres)} cm · ${it.localDate}"
+    } ?: "No body measurements recorded yet."
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
@@ -129,6 +159,8 @@ private fun HomeScreen() {
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${sessions.size} sessions total")
         DashboardCard("Hydration", "${waterMl} ml water logged today")
         DashboardCard("Latest body weight", latestWeight.firstOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
+        DashboardCard("Latest body measurement", measurementSummary)
+        DashboardCard("Latest recovery check-in", recoverySummary)
         DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
