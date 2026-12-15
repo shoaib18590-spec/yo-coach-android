@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,8 @@ import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import android.graphics.Bitmap
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +100,14 @@ fun NutritionScreen() {
     var drinkType by remember { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    // Recover from process death by removing old files that no diary entry references.
+    LaunchedEffect(dao) {
+        val referencedPhotos = dao.observeAll().first().mapNotNull { it.photoPath }.toSet()
+        withContext(Dispatchers.IO) {
+            FoodPhotoStorage.cleanupOrphans(context, referencedPhotos)
+        }
+    }
 
     // Unsaved selections are reclaimed when replaced, removed, or the screen leaves.
     DisposableEffect(selectedPhotoPath) {
