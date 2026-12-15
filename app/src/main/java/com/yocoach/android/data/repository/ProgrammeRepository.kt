@@ -51,6 +51,45 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         return id
     }
 
+    suspend fun update(
+        programmeId: String,
+        name: String,
+        description: String?,
+        trainingLocation: String,
+        goal: String,
+        prescriptions: List<ProgrammeExerciseEntity>,
+        nowEpochMillis: Long
+    ) {
+        require(programmeId.isNotBlank()) { "Choose a programme to edit." }
+        require(name.isNotBlank()) { "A programme needs a name." }
+        require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
+        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(nowEpochMillis >= 0L) { "The update time is invalid." }
+        require(prescriptions.all {
+            it.targetSets > 0 && it.minReps > 0 && it.maxReps >= it.minReps &&
+                it.restSeconds >= 0 && it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+                (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
+        }) { "One or more exercise prescriptions are invalid." }
+
+        val existing = dao.getById(programmeId)
+            ?: throw IllegalArgumentException("This programme no longer exists.")
+        val updated = existing.copy(
+            name = name.trim(),
+            description = description,
+            trainingLocation = trainingLocation,
+            goal = goal,
+            updatedAtEpochMillis = nowEpochMillis
+        )
+        val linked = prescriptions.mapIndexed { index, exercise ->
+            exercise.copy(
+                id = UUID.randomUUID().toString(),
+                programmeId = programmeId,
+                sortOrder = index
+            )
+        }
+        dao.updateProgrammeWithExercises(updated, linked)
+    }
+
     suspend fun setActive(programmeId: String, active: Boolean, nowEpochMillis: Long) {
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         dao.setActive(programmeId, active, nowEpochMillis)
