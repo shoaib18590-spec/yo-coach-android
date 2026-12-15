@@ -20,7 +20,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
-- Exercise catalogue data model and searchable catalogue foundation.
+- Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, and step-by-step instructions for common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
@@ -29,12 +29,21 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Full reviewed exercise catalogue, exercise instructions and licensed exercise photography.
+- Further catalogue coverage and licensed demonstration imagery. The current exercise instructions and metadata are bundled; exercise images are not yet bundled because the free dataset contains illustrations rather than the real photographs requested.
 - Full set-by-set workout history and richer progress reporting.
 - Food database search, meal suggestions and food-photo recognition/calorie estimation. Food photographs currently attach to manually reviewed diary entries; the app does not claim to identify food automatically.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export, backup/recovery and optional integrations.
+
+
+## Exercise data attribution
+
+Exercise names, instructions and related catalogue data include material from the RepDB free exercise dataset. The free tier permits personal and commercial in-app use with a visible credit; the app displays this credit in Profile.
+
+Exercise data by [RepDB](https://repdb.co)
+
+The dataset's terms are available at [RepDB Free Tier License](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md). The data is used in-app and is not redistributed as a standalone dataset. No RepDB images are currently included in the app.
 
 ## Local data and privacy
 
