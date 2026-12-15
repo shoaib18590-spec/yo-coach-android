@@ -73,6 +73,7 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
 
         val existing = dao.getById(programmeId)
             ?: throw IllegalArgumentException("This programme no longer exists.")
+        val existingPrescriptions = dao.getExercises(programmeId).associateBy { it.id }
         val updated = existing.copy(
             name = name.trim(),
             description = description,
@@ -81,8 +82,12 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
             updatedAtEpochMillis = nowEpochMillis
         )
         val linked = prescriptions.mapIndexed { index, exercise ->
+            val previous = existingPrescriptions[exercise.id]
+                ?.takeIf { it.exerciseId == exercise.exerciseId }
             exercise.copy(
-                id = UUID.randomUUID().toString(),
+                // Keep a prescription identity when the exercise itself is unchanged.
+                // Historical sessions then retain their progression-evidence link.
+                id = previous?.id ?: UUID.randomUUID().toString(),
                 programmeId = programmeId,
                 sortOrder = index
             )
