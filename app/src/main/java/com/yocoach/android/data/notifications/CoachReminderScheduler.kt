@@ -12,7 +12,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.yocoach.android.MainActivity
 import com.yocoach.android.data.settings.ProfilePreferences
-import java.util.Calendar
 
 object CoachReminderScheduler {
     const val ACTION_REMINDER = "com.yocoach.android.action.COACH_REMINDER"
@@ -40,20 +39,14 @@ object CoachReminderScheduler {
 
     private fun schedule(context: Context, reminder: Reminder) {
         val time = ProfilePreferences.read(context, reminder.timeKey, defaultTime(reminder.kind))
-        val parsedTime = ReminderTimeParser.parse(time) ?: return
-        val hour = parsedTime.hour
-        val minute = parsedTime.minute
-
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        val triggerAt = ReminderTimeParser.nextTriggerAtMillis(System.currentTimeMillis(), time)
+        if (triggerAt == null) {
+            cancel(context, reminder)
+            return
         }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = pendingIntent(context, reminder)
-        alarmManager.setInexactRepeating(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, INTERVAL_DAY, pendingIntent)
+        alarmManager.setInexactRepeating(AlarmManager.RTC_WAKEUP, triggerAt, INTERVAL_DAY, pendingIntent)
     }
 
     private fun cancel(context: Context, reminder: Reminder) {
