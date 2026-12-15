@@ -103,4 +103,39 @@ class MultiProviderCoachAiProviderTest {
         runBlocking { provider.reply(request) }
         assertEquals(listOf("selected"), calls)
     }
+    @Test
+    fun reportsUnavailableWhenNoProviderWasSelected() {
+        val provider = MultiProviderCoachAiProvider(
+            providerOrder = { emptyList() },
+            credentialAvailable = { true },
+            automaticFallbackEnabled = { true },
+            providerFactory = { null }
+        )
+        assertThrows(AiProviderNotConfiguredException::class.java) {
+            runBlocking { provider.reply(request) }
+        }
+    }
+
+    @Test
+    fun doesNotFallbackAfterInvalidRequest() {
+        val calls = mutableListOf<String>()
+        val provider = MultiProviderCoachAiProvider(
+            providerOrder = { listOf("primary", "backup") },
+            credentialAvailable = { true },
+            automaticFallbackEnabled = { true },
+            providerFactory = { id ->
+                object : CoachAiProvider {
+                    override suspend fun reply(request: CoachAiRequest): CoachAiReply {
+                        calls += id
+                        throw AiProviderRequestException(AiProviderFailure.INVALID_REQUEST, "invalid")
+                    }
+                }
+            }
+        )
+        assertThrows(AiProviderRequestException::class.java) {
+            runBlocking { provider.reply(request) }
+        }
+        assertEquals(listOf("primary"), calls)
+    }
+
 }
