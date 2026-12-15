@@ -41,20 +41,8 @@ fun AiConnectionSetupScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Connect compatible AI services", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Yo! Coach will list AI services only when an official, supported connection is available. You will be able to select more than one, authorise each connection and choose their priority.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    "Android does not provide a universal Health Connect-style permission for every installed AI app. Simply having Gemini, ChatGPT or another assistant installed does not let Yo! Coach use its subscription or private model. We will never pretend an unsupported app is connected.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "No compatible external AI connection is enabled in this version. You can finish setup now and connect supported services later as they become available.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                AiConnectionsPanel()
+
             }
         }
 
