@@ -31,6 +31,7 @@ import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.ui.onboarding.AiConnectionsPanel
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
@@ -64,10 +65,7 @@ fun CoachScreen() {
         Card {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI connection preferences", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Compatible AI services will appear here when official connection adapters are available. You will be able to select multiple services and set their priority.",
-                    style = MaterialTheme.typography.bodySmall
-                )
+                AiConnectionsPanel()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
