@@ -58,7 +58,7 @@ class TrainingAdjustmentProposalRulesTest {
             currentPainReported = false,
             recoveryConcernReported = true
         )
-        assertEquals(true, result?.contains("low energy or high soreness") == true)
+        assertEquals(true, result?.contains("very short sleep") == true)
     }
 
     @Test
