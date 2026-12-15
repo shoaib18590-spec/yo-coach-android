@@ -231,10 +231,11 @@ fun ProfileScreen() {
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
                 saved = true
+                // Alarm scheduling is independent of notification permission. This also
+                // cancels disabled reminders even when Android notifications are denied.
+                CoachReminderScheduler.scheduleAll(context)
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    CoachReminderScheduler.scheduleAll(context)
                 }
             } else saved = false
         }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
