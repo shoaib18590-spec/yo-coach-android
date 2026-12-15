@@ -225,6 +225,8 @@ fun NutritionScreen() {
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var catalogError by remember { mutableStateOf<String?>(null) }
+    var savingFoodEntry by remember { mutableStateOf(false) }
+    var savingHydrationEntry by remember { mutableStateOf(false) }
 
     fun clearFoodForm() {
         editingFoodEntryId = null
@@ -865,8 +867,12 @@ fun NutritionScreen() {
                     error = "Enter a valid number for each nutrition value."
                 } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
                     error = "Nutrition values must be zero or higher."
+                } else if (savingFoodEntry) {
+                    Unit
                 } else {
+                    savingFoodEntry = true
                     scope.launch {
+                        try {
                         val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
                         val draft = FoodLogDraft(
                             description = description.trim(),
@@ -901,11 +907,19 @@ fun NutritionScreen() {
                         }.onFailure {
                             error = it.message ?: "Couldn't save this entry."
                         }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = failure.message ?: "Couldn't save this entry."
+                        } finally {
+                            savingFoodEntry = false
+                        }
                     }
                 }
             },
+            enabled = !savingFoodEntry,
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (editingFoodEntryId == null) "Save entry" else "Update entry") }
+        ) { Text(if (savingFoodEntry) "Saving…" else if (editingFoodEntryId == null) "Save entry" else "Update entry") }
         if (editingFoodEntryId != null) {
             TextButton(onClick = { clearFoodForm() }) { Text("Cancel editing") }
         }
@@ -941,22 +955,33 @@ fun NutritionScreen() {
                     val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
                     if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
                         hydrationError = "Enter a drink volume between 1 and 5,000 ml."
-                    } else {
+                    } else if (!savingHydrationEntry) {
+                        savingHydrationEntry = true
                         scope.launch {
-                            hydrationDao.upsert(
-                                HydrationEntryEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    loggedAtEpochMillis = System.currentTimeMillis(),
-                                    localDate = today,
-                                    volumeMillilitres = volume,
-                                    drinkType = drinkType
+                            try {
+                                hydrationDao.upsert(
+                                    HydrationEntryEntity(
+                                        id = UUID.randomUUID().toString(),
+                                        loggedAtEpochMillis = System.currentTimeMillis(),
+                                        localDate = today,
+                                        volumeMillilitres = volume,
+                                        drinkType = drinkType
+                                    )
                                 )
-                            )
-                            hydrationError = null
-                            drinkVolume = "250"
+                                hydrationError = null
+                                drinkVolume = "250"
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                hydrationError = "Couldn't save this drink. Please try again."
+                            } finally {
+                                savingHydrationEntry = false
+                            }
                         }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Log drink") }
+                }, enabled = !savingHydrationEntry, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (savingHydrationEntry) "Saving…" else "Log drink")
+                }
             }
         }
         if (hydrationEntries.isNotEmpty()) {
