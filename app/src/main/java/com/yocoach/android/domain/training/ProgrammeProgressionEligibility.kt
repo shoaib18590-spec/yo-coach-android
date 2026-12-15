@@ -5,6 +5,8 @@ data class ProgrammeLoadEvidence(
     val plannedSets: Int,
     val completedSets: Int,
     val repTargetsMet: Boolean,
+    val loggedLoadSetCount: Int,
+    val minLoggedLoadKilograms: Double?,
     val maxLoggedLoadKilograms: Double?
 )
 
@@ -25,8 +27,10 @@ object ProgrammeProgressionEligibility {
             session.plannedSets > 0 &&
                 session.completedSets == session.plannedSets &&
                 session.repTargetsMet &&
-                session.maxLoggedLoadKilograms != null &&
-                session.maxLoggedLoadKilograms.isFinite() &&
+                session.loggedLoadSetCount == session.plannedSets &&
+                session.minLoggedLoadKilograms != null && session.minLoggedLoadKilograms.isFinite() &&
+                session.maxLoggedLoadKilograms != null && session.maxLoggedLoadKilograms.isFinite() &&
+                kotlin.math.abs(session.minLoggedLoadKilograms - currentWeightKilograms) < 0.001 &&
                 kotlin.math.abs(session.maxLoggedLoadKilograms - currentWeightKilograms) < 0.001
         }
     }
