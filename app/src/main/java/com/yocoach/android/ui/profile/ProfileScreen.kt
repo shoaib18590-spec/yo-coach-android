@@ -123,7 +123,8 @@ fun ProfileScreen() {
             val ageValue = age.toIntOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
-            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)\n            fun validReminderTime(value: String) = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
+            fun validTime(value: String) = value.isBlank() || Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
+            fun validReminderTime(value: String) = Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(value)
             validationError = when {
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
