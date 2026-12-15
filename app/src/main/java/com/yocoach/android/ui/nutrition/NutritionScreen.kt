@@ -55,6 +55,7 @@ import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
+import com.yocoach.android.domain.nutrition.HydrationEntryRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
@@ -731,8 +732,8 @@ fun NutritionScreen() {
                 }
                 hydrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(onClick = {
-                    val volume = drinkVolume.toIntOrNull()
-                    if (volume == null || volume !in 1..5000) {
+                    val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
+                    if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
                         hydrationError = "Enter a drink volume between 1 and 5,000 ml."
                     } else {
                         scope.launch {
