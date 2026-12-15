@@ -121,7 +121,7 @@ fun TrainingScreen() {
         ?: activeSessions.firstOrNull()
 
     LaunchedEffect(database) {
-        ExerciseCatalogSeeder.seedIfEmpty(database.exerciseCatalogDao())
+        ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
     }
 
     Column(
