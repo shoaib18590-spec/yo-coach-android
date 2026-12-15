@@ -32,6 +32,9 @@ interface FoodLogDao {
     @Query("SELECT * FROM food_logs ORDER BY loggedAtEpochMillis DESC")
     fun observeAll(): Flow<List<FoodLogEntity>>
 
+    @Query("SELECT * FROM food_logs WHERE loggedAtEpochMillis >= :sinceEpochMillis ORDER BY loggedAtEpochMillis DESC")
+    fun observeSince(sinceEpochMillis: Long): Flow<List<FoodLogEntity>>
+
     @Query("""
         SELECT COALESCE(SUM(energyKcal), 0.0) FROM food_logs
         WHERE localDate = :date
