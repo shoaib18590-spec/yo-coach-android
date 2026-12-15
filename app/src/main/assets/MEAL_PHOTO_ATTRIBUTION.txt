@@ -22,3 +22,17 @@ Meal suggestion photographs
 
 The two CC BY-SA photographs are distributed under their respective share-alike licence terms.
 These are illustrative food photographs, not exact depictions of every suggested recipe or portion.
+
+4. Lamb Curry Pot.JPG
+   Author: CoralBrowne
+   Source: https://commons.wikimedia.org/wiki/File:Lamb_Curry_Pot.JPG
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+   Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+   In-app change: Resized to a maximum 960-pixel dimension. The image is a South African lamb curry and is illustrative, not a photograph of the exact suggested recipe.
+
+5. Beef curry from Kerala.jpg
+   Author: Hegeljoseph
+   Source: https://commons.wikimedia.org/wiki/File:Beef_curry_from_Kerala.jpg
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+   Licence text: https://creativecommons.org/licenses/by-sa/4.0/
+   In-app change: Resized to a maximum 960-pixel dimension. The image is illustrative, not a photograph of the exact suggested recipe.
