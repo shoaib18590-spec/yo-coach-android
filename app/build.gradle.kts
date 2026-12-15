@@ -3,6 +3,8 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import java.net.URL
+import java.net.HttpURLConnection
+import java.io.IOException
 import java.security.MessageDigest
 
 plugins {
@@ -286,6 +288,46 @@ val mealPhotoDownloads = listOf(
     )
 )
 
+fun downloadMealPhotoWithRetry(asset: MealPhotoDownload, destination: File) {
+    var lastFailure: Exception? = null
+    for (attempt in 1..6) {
+        val connection = URL(asset.sourceUrl).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 120_000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "YoCoach-Android/0.1 (+https://github.com/shoaib18590-spec/yo-coach-android)")
+            connection.setRequestProperty("Accept", "image/jpeg")
+            val status = connection.responseCode
+            if (status == 429 || status in 500..599) {
+                if (attempt == 6) throw IOException("Wikimedia returned HTTP $status for ${asset.sourceUrl}")
+                val retryAfterSeconds = connection.getHeaderField("Retry-After")?.toLongOrNull()
+                    ?.coerceIn(1L, 30L)
+                val delayMillis = retryAfterSeconds?.times(1000L)
+                    ?: (2_000L * (1L shl (attempt - 1))).coerceAtMost(30_000L)
+                Thread.sleep(delayMillis)
+                continue
+            }
+            if (status !in 200..299) {
+                throw IOException("Photo source returned HTTP $status for ${asset.sourceUrl}")
+            }
+            connection.inputStream.use { input ->
+                destination.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            Thread.sleep(1_500L)
+            return
+        } catch (failure: Exception) {
+            lastFailure = failure
+            if (attempt == 6) throw failure
+            val delayMillis = (2_000L * (1L shl (attempt - 1))).coerceAtMost(30_000L)
+            Thread.sleep(delayMillis)
+        } finally {
+            connection.disconnect()
+        }
+    }
+    throw lastFailure ?: IOException("Could not download meal photograph: ${asset.sourceUrl}")
+}
+
 val prepareMealSuggestionPhotoAssets by tasks.registering {
     outputs.dirs(mealPhotoDirectory, mealPhotoHashDirectory)
     doLast {
@@ -300,13 +342,7 @@ val prepareMealSuggestionPhotoAssets by tasks.registering {
             }
             output.parentFile.mkdirs()
             val original = File(output.parentFile, output.name + ".original.download")
-            URL(asset.sourceUrl).openConnection().apply {
-                connectTimeout = 30_000
-                readTimeout = 120_000
-                setRequestProperty("User-Agent", "YoCoach-Android/0.1 offline asset bundler")
-            }.getInputStream().use { input ->
-                original.outputStream().buffered().use { destination -> input.copyTo(destination) }
-            }
+            downloadMealPhotoWithRetry(asset, original)
             check(rawSha1(original) == asset.expectedSha1) {
                 "Meal photograph failed its pinned SHA-1 integrity check: ${asset.sourceUrl}"
             }
