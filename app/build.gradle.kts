@@ -377,6 +377,7 @@ tasks.named("preBuild").configure {
 
 dependencies {
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
