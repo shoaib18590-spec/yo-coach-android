@@ -14,7 +14,7 @@ object ProfilePreferences {
     fun read(context: Context, key: String, fallback: String = ""): String =
         preferences(context).getString(key, fallback) ?: fallback
 
-    fun readFlag(context: Context, key: String, fallback: Boolean = true): Boolean =
+    fun readFlag(context: Context, key: String, fallback: Boolean = false): Boolean =
         preferences(context).getBoolean(key, fallback)
 
     fun save(context: Context, values: Map<String, String>, flags: Map<String, Boolean>) {
