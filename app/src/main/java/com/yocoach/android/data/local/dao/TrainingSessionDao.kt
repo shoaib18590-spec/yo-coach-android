@@ -86,4 +86,29 @@ interface TrainingSessionDao {
         exerciseId: String,
         limit: Int = 2
     ): Flow<List<ExerciseSessionPerformanceRow>>
+
+    /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
+    @Query("""
+        SELECT wse.programmeExerciseId AS programmeExerciseId,
+               wse.exerciseId AS exerciseId,
+               ws.id AS sessionId,
+               wse.targetSets AS plannedSets,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets,
+               CASE WHEN COUNT(wset.id) = wse.targetSets
+                          AND SUM(CASE WHEN wset.isCompleted = 1 AND wset.completedReps >= wse.targetMinReps THEN 1 ELSE 0 END) = wse.targetSets
+                    THEN 1 ELSE 0 END AS repTargetsMet,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS maxLoggedLoadKilograms
+        FROM workout_session_exercises AS wse
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE wse.programmeExerciseId = :programmeExerciseId
+          AND ws.status = 'COMPLETED'
+        GROUP BY wse.id
+        ORDER BY ws.completedAtEpochMillis DESC
+        LIMIT :limit
+    """)
+    fun observeRecentProgrammeExercisePerformance(
+        programmeExerciseId: String,
+        limit: Int = 2
+    ): Flow<List<ProgrammeExercisePerformanceRow>>
 }
