@@ -138,7 +138,8 @@ fun TrainingScreen() {
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentRecovery?.energyLevel,
-        currentSorenessLevel = currentRecovery?.sorenessLevel
+        currentSorenessLevel = currentRecovery?.sorenessLevel,
+        currentSleepHours = currentRecovery?.sleepHours
     )
 
     var name by remember { mutableStateOf("") }
@@ -825,7 +826,7 @@ private fun WorkoutExerciseCard(
                 Text(
                     when {
                         currentPainReported -> "Progression paused because pain has been reported today."
-                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy, high soreness or very short sleep."
+                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours) -> "Progression held because today's check-in reports low energy, high soreness or very short sleep."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
                         item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
@@ -836,7 +837,7 @@ private fun WorkoutExerciseCard(
                 )
                 if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
                     recoveryReadiness == RecoveryReadiness.READY && !currentPainReported &&
-                    !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
+                    !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
                 ) {
                     OutlinedTextField(
                         value = proposedLoad,
@@ -864,7 +865,7 @@ private fun WorkoutExerciseCard(
                                         recoveryReadiness = recoveryReadiness,
                                         currentPainReported = currentPainReported,
                                         nowEpochMillis = System.currentTimeMillis(),
-                                        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
+                                        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
                                     )
                                 }.onSuccess {
                                     proposedLoad = ""
