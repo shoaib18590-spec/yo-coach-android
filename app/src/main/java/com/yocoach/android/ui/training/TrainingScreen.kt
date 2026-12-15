@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.schedule.WorkContextRules
+import com.yocoach.android.domain.training.WorkoutRecommendationContextBuilder
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
@@ -69,7 +70,7 @@ fun TrainingScreen() {
             endTime = ProfilePreferences.read(context, "shift_end", "")
         )
     }
-    val workGuidance = remember(workContext) { WorkContextRules.guidance(workContext) }
+    val recommendationContext = remember(workContext) { WorkoutRecommendationContextBuilder.build(workContext) }
 
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
@@ -95,8 +96,10 @@ fun TrainingScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
-                Text(workGuidance.scheduleConstraint, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (workGuidance.followUpNeeded) {
+                Text(recommendationContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
+                Text(recommendationContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (recommendationContext.askAboutAvailability) {
                     Text("Some schedule details are missing. Yo! Coach should ask only if they affect the timing of a recommendation.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
