@@ -40,11 +40,16 @@ class NutritionWorkflowUiTest {
         val description = "UI test meal " + UUID.randomUUID()
         try {
             openNutrition()
-            composeRule.onNodeWithTag("nutrition-food-description").performScrollTo().performTextInput(description)
-            composeRule.onNodeWithTag("nutrition-calories").performScrollTo().performTextInput("420")
-            composeRule.onNodeWithTag("nutrition-protein").performScrollTo().performTextInput("35")
-            composeRule.onNodeWithTag("nutrition-carbs").performScrollTo().performTextInput("40")
-            composeRule.onNodeWithTag("nutrition-fat").performScrollTo().performTextInput("12")
+            composeRule.onNodeWithTag("nutrition-food-description").performScrollTo()
+            composeRule.onNodeWithTag("nutrition-food-description").performTextInput(description)
+            composeRule.onNodeWithTag("nutrition-calories").performScrollTo()
+            composeRule.onNodeWithTag("nutrition-calories").performTextInput("420")
+            composeRule.onNodeWithTag("nutrition-protein").performScrollTo()
+            composeRule.onNodeWithTag("nutrition-protein").performTextInput("35")
+            composeRule.onNodeWithTag("nutrition-carbs").performScrollTo()
+            composeRule.onNodeWithTag("nutrition-carbs").performTextInput("40")
+            composeRule.onNodeWithTag("nutrition-fat").performScrollTo()
+            composeRule.onNodeWithTag("nutrition-fat").performTextInput("12")
             composeRule.onNodeWithTag("nutrition-save-entry").performScrollTo().performClick()
 
             composeRule.waitUntil(10_000) {
