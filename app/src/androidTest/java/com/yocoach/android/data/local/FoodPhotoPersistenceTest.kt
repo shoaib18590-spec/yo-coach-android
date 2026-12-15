@@ -55,6 +55,16 @@ class FoodPhotoPersistenceTest {
             assertEquals(photoPath, entry.photoPath)
             assertEquals(1, reopenedDatabase.foodLogDao().countByPhotoPath(photoPath))
             assertTrue(File(entry.photoPath!!).isFile)
+
+            // Two diary entries may intentionally share a previously selected photograph.
+            reopenedDatabase.foodLogDao().upsert(entry.copy(id = "photo-entry-2"))
+            reopenedDatabase.foodLogDao().delete(entry.id)
+            assertEquals(1, reopenedDatabase.foodLogDao().countByPhotoPath(photoPath))
+            assertTrue("Deleting one reference must not delete a shared photo", File(photoPath).isFile)
+
+            reopenedDatabase.foodLogDao().delete("photo-entry-2")
+            assertEquals(0, reopenedDatabase.foodLogDao().countByPhotoPath(photoPath))
+            assertTrue(FoodPhotoStorage.delete(context, photoPath))
         } finally {
             reopenedDatabase.close()
             context.deleteDatabase(databaseName)
