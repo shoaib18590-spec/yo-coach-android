@@ -391,7 +391,7 @@ fun NutritionScreen() {
                         confirmedPhotoLabel = null
                         description = food.name
                         val grams = food.defaultPortionGrams ?: 100.0
-                        foodPortionGrams = grams.toInt().toString()
+                        foodPortionGrams = if (grams % 1.0 == 0.0) grams.toInt().toString() else "%.1f".format(java.util.Locale.US, grams)
                         portionDescription = food.defaultPortionLabel ?: "${grams} g"
                         val scaled = FoodNutritionCalculator.scale(food, grams)
                         calories = "%.1f".format(java.util.Locale.US, scaled.energyKcal)
@@ -429,7 +429,7 @@ fun NutritionScreen() {
                     val grams = FoodNutritionCalculator.parsePortionGrams(foodPortionGrams)
                     if (grams != null) {
                         val scaled = FoodNutritionCalculator.scale(selected, grams)
-                        calories = scaled.energyKcal.toInt().toString()
+                        calories = "%.1f".format(java.util.Locale.US, scaled.energyKcal)
                         protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
                         carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
                         fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
