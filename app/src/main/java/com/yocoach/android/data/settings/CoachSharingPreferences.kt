@@ -1,0 +1,28 @@
+package com.yocoach.android.data.settings
+
+import android.content.Context
+import com.yocoach.android.domain.coach.CoachContextCategory
+import com.yocoach.android.domain.coach.CoachDataSharingConsent
+
+/** Persistent, opt-in-only controls for the categories the future coach backend may receive. */
+object CoachSharingPreferences {
+    private const val FILE = "yo_coach_ai_sharing"
+    private fun preferences(context: Context) =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun read(context: Context): CoachDataSharingConsent {
+        val prefs = preferences(context)
+        val enabled = CoachContextCategory.entries.filter { category ->
+            prefs.getBoolean(category.name, false)
+        }.toSet()
+        return CoachDataSharingConsent(enabled)
+    }
+
+    fun setEnabled(context: Context, category: CoachContextCategory, enabled: Boolean) {
+        preferences(context).edit().putBoolean(category.name, enabled).apply()
+    }
+
+    fun disableAll(context: Context) {
+        preferences(context).edit().clear().apply()
+    }
+}

@@ -1,23 +1,29 @@
 package com.yocoach.android.domain.coach
 
-/** Explicit allow-list policy for information that may be shared with a connected AI backend. */
+/** Explicit category allow-list for information that may be shared with a connected AI backend. */
 object CoachContextPolicy {
     fun buildShareableContext(
-        approved: Boolean,
+        consent: CoachDataSharingConsent,
         localContext: CoachUserContext
     ): CoachUserContext? {
-        if (!approved) return null
-        return localContext.copy(
-            goal = localContext.goal?.take(120),
-            trainingSummary = localContext.trainingSummary?.take(800),
-            nutritionSummary = localContext.nutritionSummary?.take(800),
-            hydrationSummary = localContext.hydrationSummary?.take(300),
-            recoverySummary = localContext.recoverySummary?.take(500),
-            scheduleSummary = localContext.scheduleSummary?.take(400),
-            routineSummary = localContext.routineSummary?.take(500)
+        if (!consent.allowsAnyContext) return null
+        return CoachUserContext(
+            goal = localContext.goal?.takeIf { consent.allows(CoachContextCategory.GOAL) }?.take(120),
+            trainingSummary = localContext.trainingSummary
+                ?.takeIf { consent.allows(CoachContextCategory.TRAINING) }?.take(800),
+            nutritionSummary = localContext.nutritionSummary
+                ?.takeIf { consent.allows(CoachContextCategory.NUTRITION) }?.take(800),
+            hydrationSummary = localContext.hydrationSummary
+                ?.takeIf { consent.allows(CoachContextCategory.HYDRATION) }?.take(300),
+            recoverySummary = localContext.recoverySummary
+                ?.takeIf { consent.allows(CoachContextCategory.RECOVERY) }?.take(500),
+            scheduleSummary = localContext.scheduleSummary
+                ?.takeIf { consent.allows(CoachContextCategory.WORK_SCHEDULE) }?.take(400),
+            routineSummary = localContext.routineSummary
+                ?.takeIf { consent.allows(CoachContextCategory.ROUTINES) }?.take(500)
         )
     }
 
-    fun canSendToProvider(approved: Boolean, providerConfigured: Boolean): Boolean =
-        approved && providerConfigured
+    fun canSendToProvider(consent: CoachDataSharingConsent, providerConfigured: Boolean): Boolean =
+        consent.allowsAnyContext && providerConfigured
 }

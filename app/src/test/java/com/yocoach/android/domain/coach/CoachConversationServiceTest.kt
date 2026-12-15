@@ -7,19 +7,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoachConversationServiceTest {
     @Test
-    fun providerIsNeverCalledWithoutExplicitContextApproval() = runBlocking {
+    fun providerIsNeverCalledWithoutSavedConsent() = runBlocking {
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())
         val result = CoachConversationService(repository, provider).send(
             "How should I train?", 1L,
-            localContext = CoachUserContext(goal = "Build muscle"),
-            contextSharingApproved = false
+            localContext = CoachUserContext(goal = "Build muscle")
         )
         assertEquals(CoachSendResult.ContextSharingNotApproved, result)
         assertEquals(0, provider.calls)
@@ -28,35 +26,60 @@ class CoachConversationServiceTest {
 
     @Test
     fun providerIsNeverCalledWhenNotConfigured() = runBlocking {
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, null).send("Hello", 2L, contextSharingApproved = true)
+        val result = CoachConversationService(repository, null, { consent })
+            .send("Hello", 2L)
         assertEquals(CoachSendResult.ProviderUnavailable, result)
         assertEquals(1, repository.recentContextMessages().size)
     }
 
     @Test
-    fun approvedRequestSendsBoundedContextAndPersistsReply() = runBlocking {
+    fun approvedRequestSendsOnlyAllowedBoundedContextAndPersistsReply() = runBlocking {
         val provider = RecordingProvider()
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.TRAINING))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider).send(
+        val result = CoachConversationService(repository, provider, { consent }).send(
             "Help me plan", 3L,
-            localContext = CoachUserContext(goal = "Build muscle", trainingSummary = "x".repeat(900)),
-            contextSharingApproved = true
+            localContext = CoachUserContext(
+                goal = "Build muscle",
+                trainingSummary = "x".repeat(900),
+                recoverySummary = "Private unless separately approved"
+            )
         )
         assertTrue(result is CoachSendResult.Replied)
         assertEquals(1, provider.calls)
         assertTrue(provider.lastRequest?.userApprovedContextSharing == true)
+        assertEquals(setOf(CoachContextCategory.TRAINING), provider.lastRequest?.sharedCategories)
         assertEquals(800, provider.lastRequest?.context?.trainingSummary?.length)
+        assertEquals(null, provider.lastRequest?.context?.goal)
+        assertEquals(null, provider.lastRequest?.context?.recoverySummary)
         val persistedRoles = repository.recentContextMessages().map { it.role }
         assertEquals(2, persistedRoles.size)
         assertEquals(setOf("USER", "ASSISTANT"), persistedRoles.toSet())
     }
 
     @Test
+    fun revokingConsentBetweenMessagesBlocksTheNextProviderCall() = runBlocking {
+        var consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL))
+        val provider = RecordingProvider()
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val service = CoachConversationService(repository, provider, { consent })
+
+        assertTrue(service.send("First", 4L, CoachUserContext(goal = "Goal")) is CoachSendResult.Replied)
+        consent = CoachDataSharingConsent()
+        assertEquals(CoachSendResult.ContextSharingNotApproved,
+            service.send("Second", 5L, CoachUserContext(goal = "Goal")))
+        assertEquals(1, provider.calls)
+    }
+
+    @Test
     fun invalidModelReplyIsNotPersisted() = runBlocking {
         val provider = RecordingProvider(reply = CoachAiReply(" "))
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider).send("Question", 4L, contextSharingApproved = true)
+        val result = CoachConversationService(repository, provider, { consent })
+            .send("Question", 6L)
         assertEquals(CoachSendResult.ReplyRejected, result)
         assertEquals(listOf("USER"), repository.recentContextMessages().map { it.role })
     }

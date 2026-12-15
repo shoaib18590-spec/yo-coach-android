@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
+import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.domain.coach.CoachContextCategory
+import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,8 +42,8 @@ fun CoachScreen() {
     val messages by repository.observeConversation().collectAsState(initial = emptyList())
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -51,8 +54,52 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("AI connection not active yet", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Your coach conversation is being prepared. Notes you save here stay on this device. Nothing is sent to an AI provider until a secure connection and your explicit data-sharing approval are in place.",
+                    "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control which summaries may be shared if a secure connection is added later.",
                     style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Card {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AI data-sharing permissions", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Every category starts off. Turn on only the information you would be comfortable sharing. You can switch any category off again at any time.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                CoachContextCategory.entries.forEach { category ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(category.title, style = MaterialTheme.typography.bodyMedium)
+                            Text(category.description, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = sharingConsent.allows(category),
+                            onCheckedChange = { enabled ->
+                                CoachSharingPreferences.setEnabled(context, category, enabled)
+                                val updated = sharingConsent.enabledCategories.toMutableSet()
+                                if (enabled) updated.add(category) else updated.remove(category)
+                                sharingConsent = CoachDataSharingConsent(updated)
+                            }
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        CoachSharingPreferences.disableAll(context)
+                        sharingConsent = CoachDataSharingConsent()
+                    },
+                    enabled = sharingConsent.allowsAnyContext
+                ) { Text("Turn all sharing off") }
+                Text(
+                    if (sharingConsent.allowsAnyContext)
+                        "Your selected permissions are saved on this device. They do not activate AI or send data by themselves."
+                    else "No personal context sharing is permitted.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -70,7 +117,6 @@ fun CoachScreen() {
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                state = listState,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages, key = { it.id }) { message ->

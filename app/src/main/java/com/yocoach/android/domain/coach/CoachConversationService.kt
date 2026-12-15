@@ -13,32 +13,34 @@ sealed interface CoachSendResult {
 
 /**
  * Coordinates local persistence and optional AI requests.
- * The user's message is always saved locally first. No provider call is possible without
- * both an installed provider and explicit context-sharing approval.
+ * Consent is read afresh for every send, so a revoked permission blocks the next provider call.
+ * The user's message is always saved locally first.
  */
 class CoachConversationService(
     private val repository: CoachConversationRepository,
-    private val provider: CoachAiProvider?
+    private val provider: CoachAiProvider?,
+    private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() }
 ) {
     suspend fun send(
         content: String,
         createdAtEpochMillis: Long,
         localContext: CoachUserContext = CoachUserContext(),
-        contextSharingApproved: Boolean,
         conversationId: String = CoachConversationRepository.DEFAULT_CONVERSATION_ID
     ): CoachSendResult {
         repository.saveUserMessage(content, createdAtEpochMillis, conversationId)
 
+        val consent = currentConsent()
+        if (!consent.allowsAnyContext) return CoachSendResult.ContextSharingNotApproved
         val activeProvider = provider ?: return CoachSendResult.ProviderUnavailable
-        if (!contextSharingApproved) return CoachSendResult.ContextSharingNotApproved
 
-        val shareableContext = CoachContextPolicy.buildShareableContext(true, localContext)
+        val shareableContext = CoachContextPolicy.buildShareableContext(consent, localContext)
             ?: return CoachSendResult.ContextSharingNotApproved
         val history = repository.recentContextMessages(conversationId)
         val request = CoachAiRequest(
             messages = history.map { CoachPromptMessage(it.role.lowercase(), it.content) },
             context = shareableContext,
-            userApprovedContextSharing = true
+            userApprovedContextSharing = true,
+            sharedCategories = consent.enabledCategories.toSet()
         )
 
         return try {
