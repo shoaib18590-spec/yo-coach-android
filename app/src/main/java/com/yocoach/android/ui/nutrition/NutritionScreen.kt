@@ -598,7 +598,31 @@ fun NutritionScreen() {
                 Text(if (foodPredictions.isEmpty()) "Analyse photo again" else "Run recognition again")
             }
         }
-        OutlinedTextField(description, { description = it; if (it != confirmedPhotoLabel) confirmedPhotoLabel = null; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(
+            value = description,
+            onValueChange = { value ->
+                if (value != description) {
+                    if (selectedCatalogFood != null || selectedMealSuggestion != null || confirmedPhotoLabel != null) {
+                        portionDescription = ""
+                        calories = ""
+                        protein = ""
+                        carbs = ""
+                        fat = ""
+                        foodNotes = ""
+                    }
+                    if (value != confirmedPhotoLabel) confirmedPhotoLabel = null
+                    selectedCatalogFood = null
+                    selectedMealSuggestion = null
+                    mealEstimateConfirmed = false
+                    if (editingFoodEntryId != null) editingFoodEntrySource = "MANUAL"
+                }
+                description = value
+                error = null
+            },
+            label = { Text("What did you have?") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
         OutlinedTextField(
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); if (selectedMealSuggestion != null) mealEstimateConfirmed = false; error = null },
