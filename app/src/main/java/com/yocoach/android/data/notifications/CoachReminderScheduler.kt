@@ -39,7 +39,7 @@ object CoachReminderScheduler {
 
     private fun schedule(context: Context, reminder: Reminder) {
         val time = ProfilePreferences.read(context, reminder.timeKey, defaultTime(reminder.kind))
-        val triggerAt = ReminderTimeParser.nextTriggerAtMillis(System.currentTimeMillis(), time)
+        val triggerAt = ReminderSchedulePlanner.nextTriggerAtMillis(true, System.currentTimeMillis(), time)
         if (triggerAt == null) {
             cancel(context, reminder)
             return
