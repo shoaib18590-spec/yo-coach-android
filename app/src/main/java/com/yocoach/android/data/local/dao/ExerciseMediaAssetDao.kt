@@ -12,6 +12,9 @@ interface ExerciseMediaAssetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(asset: ExerciseMediaAssetEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAll(assets: List<ExerciseMediaAssetEntity>)
+
     @Query("SELECT * FROM exercise_media_assets WHERE assetId = :assetId LIMIT 1")
     suspend fun getById(assetId: String): ExerciseMediaAssetEntity?
 
