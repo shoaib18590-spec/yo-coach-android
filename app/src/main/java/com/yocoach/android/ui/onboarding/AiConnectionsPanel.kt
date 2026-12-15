@@ -34,6 +34,7 @@ import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.Feature
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 
@@ -215,14 +216,22 @@ private fun OnDeviceGeminiNanoConnectionCard() {
         }
         try {
             featureStatus = model.checkStatus()
-            val available = featureStatus == FeatureStatus.AVAILABLE
-            AiConnectionPreferences.setOnDeviceAiAvailable(context, available)
-            statusText = when (featureStatus) {
+            if (featureStatus == FeatureStatus.AVAILABLE &&
+                Feature.SYSTEM_PROMPT !in model.getAvailableFeatures()
+            ) {
+                featureStatus = FeatureStatus.UNAVAILABLE
+                statusText = "This phone's on-device model does not support the system instructions required for safe coaching."
+            } else {
+                statusText = when (featureStatus) {
                 FeatureStatus.AVAILABLE -> "Ready. Prompts are processed on this phone and are not sent to a cloud AI provider."
                 FeatureStatus.DOWNLOADABLE -> "Available to download on this phone. The model download may be large; Wi-Fi is recommended."
                 FeatureStatus.DOWNLOADING -> "The on-device model is currently downloading."
-                else -> "Gemini Nano is not supported or is not currently available on this phone."
+                    else -> "Gemini Nano is not supported or is not currently available on this phone."
+                }
             }
+            AiConnectionPreferences.setOnDeviceAiAvailable(
+                context, featureStatus == FeatureStatus.AVAILABLE
+            )
         } catch (_: Exception) {
             featureStatus = FeatureStatus.UNAVAILABLE
             AiConnectionPreferences.setOnDeviceAiAvailable(context, false)
