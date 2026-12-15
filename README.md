@@ -24,7 +24,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
-- Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, and step-by-step instructions for common exercises.
+- Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
@@ -33,7 +33,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Licensed meal-suggestion photographs and exercise demonstration imagery. The current meal ideas use text and estimated recipe data; dish photographs are not yet bundled. Exercise instructions and metadata are included, but exercise images are not yet bundled because the free dataset contains illustrations rather than the requested real photographs.
+- Additional exercise-image coverage across the full catalogue, plus meal-suggestion photographs. The current 14 exercise demonstrations use reviewed CC0 illustrations; dish photographs are not yet bundled.
 - Full set-by-set workout history and richer progress reporting.
 - More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
@@ -62,6 +62,12 @@ Exercise names, instructions and related catalogue data include material from th
 Exercise data by [RepDB](https://repdb.co)
 
 The dataset's terms are available at [RepDB Free Tier License](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md). The data is used in-app and is not redistributed as a standalone dataset. No RepDB images are currently included in the app.
+
+## Exercise illustration attribution and limitations
+
+The app bundles a visually screened subset of [Open Exercise Illustrations](https://github.com/MarvinNazari/exercise-images), pinned to commit `2786aefa4b36a08faeca8114e0d1eb0af3ef6732`. The illustrations are released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). The build downloads only the selected WebP frames and verifies each file against its pinned Git blob SHA-1 before packaging. At runtime the images are local and available offline.
+
+The images are AI-generated illustrations, not photographs, and the upstream project explicitly warns that they have not been reviewed by a qualified exercise professional. The selected movements were visually screened for obvious pose/order mismatches, but images are explanatory aids only. Written exercise instructions and safety notes remain the primary guidance. The media records retain source, licence, attribution and review details so assets can be replaced without changing exercise or workout history.
 
 ## Local data and privacy
 
