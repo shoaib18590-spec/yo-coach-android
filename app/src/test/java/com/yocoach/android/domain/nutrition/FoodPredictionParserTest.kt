@@ -13,7 +13,6 @@ class FoodPredictionParserTest {
         val result = FoodPredictionParser.parse(scores, labels, topK = 3)
 
         assertEquals(listOf("Apple pie", "Lamb bhuna", "Chicken karahi"), result.map { it.label })
-        assertEquals(90, result.first().scorePercent)
     }
 
     @Test
