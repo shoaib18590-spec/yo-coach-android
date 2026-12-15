@@ -892,40 +892,40 @@ fun NutritionScreen() {
                     savingFoodEntry = true
                     scope.launch {
                         try {
-                        val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
-                        val draft = FoodLogDraft(
-                            description = description.trim(),
-                            loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
-                            localDate = existingEntry?.localDate ?: today,
-                            energyKcal = kcalValue,
-                            proteinGrams = proteinValue,
-                            carbohydrateGrams = carbsValue,
-                            fatGrams = fatValue,
-                            portionDescription = portionDescription.trim().ifBlank { null },
-                            notes = foodNotes.trim().ifBlank { null },
-                            photoPath = selectedPhotoPath,
-                            source = when {
-                                selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
-                                selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
-                                confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
-                                editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
-                                selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
-                                else -> "MANUAL"
-                            },
-                        )
-                        val oldPhotoPath = existingEntry?.photoPath
-                        val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
-                            ?: foodRepository.add(draft)
-                        result.onSuccess {
-                            if (oldPhotoPath != null && oldPhotoPath != selectedPhotoPath &&
-                                dao.countByPhotoPath(oldPhotoPath) == 0
-                            ) {
-                                FoodPhotoStorage.delete(context, oldPhotoPath)
+                            val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
+                            val draft = FoodLogDraft(
+                                description = description.trim(),
+                                loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
+                                localDate = existingEntry?.localDate ?: today,
+                                energyKcal = kcalValue,
+                                proteinGrams = proteinValue,
+                                carbohydrateGrams = carbsValue,
+                                fatGrams = fatValue,
+                                portionDescription = portionDescription.trim().ifBlank { null },
+                                notes = foodNotes.trim().ifBlank { null },
+                                photoPath = selectedPhotoPath,
+                                source = when {
+                                    selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                    selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
+                                    confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
+                                    editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
+                                    selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
+                                    else -> "MANUAL"
+                                },
+                            )
+                            val oldPhotoPath = existingEntry?.photoPath
+                            val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
+                                ?: foodRepository.add(draft)
+                            result.onSuccess {
+                                if (oldPhotoPath != null && oldPhotoPath != selectedPhotoPath &&
+                                    dao.countByPhotoPath(oldPhotoPath) == 0
+                                ) {
+                                    FoodPhotoStorage.delete(context, oldPhotoPath)
+                                }
+                                clearFoodForm()
+                            }.onFailure {
+                                error = it.message ?: "Couldn't save this entry."
                             }
-                            clearFoodForm()
-                        }.onFailure {
-                            error = it.message ?: "Couldn't save this entry."
-                        }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
