@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
 import com.yocoach.android.ui.nutrition.NutritionScreen
@@ -108,6 +109,9 @@ private fun HomeScreen() {
     val nutrition = DailyNutritionCalculator.calculate(foodEntries)
     val completedWorkouts = sessions.count { it.status == "COMPLETED" }
     val activeWorkouts = sessions.count { it.status == "IN_PROGRESS" }
+    val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
+    val targetWeight = ProfilePreferences.read(context, "target_weight")
+    val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
@@ -121,6 +125,7 @@ private fun HomeScreen() {
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${sessions.size} sessions total")
         DashboardCard("Hydration", "${waterMl} ml water logged today")
         DashboardCard("Latest body weight", latestWeight.firstOrNull()?.let { "${"%.1f".format(it.weightKilograms)} kg · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
+        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight ${targetWeight} kg"); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
