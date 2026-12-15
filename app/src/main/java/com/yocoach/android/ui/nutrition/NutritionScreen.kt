@@ -30,8 +30,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
-import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.repository.FoodLogRepository
+import com.yocoach.android.domain.nutrition.FoodLogDraft
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -41,6 +42,7 @@ fun NutritionScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
+    val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
     val today = remember { LocalDate.now().toString() }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
@@ -102,9 +104,8 @@ fun NutritionScreen() {
                     error = "Nutrition values must be zero or higher."
                 } else {
                     scope.launch {
-                        dao.upsert(
-                            FoodLogEntity(
-                                id = UUID.randomUUID().toString(),
+                        val result = foodRepository.add(
+                            FoodLogDraft(
                                 description = description.trim(),
                                 loggedAtEpochMillis = System.currentTimeMillis(),
                                 localDate = today,
@@ -114,12 +115,16 @@ fun NutritionScreen() {
                                 fatGrams = fatValue
                             )
                         )
-                        description = ""
-                        calories = ""
-                        protein = ""
-                        carbs = ""
-                        fat = ""
-                        error = null
+                        result.onSuccess {
+                            description = ""
+                            calories = ""
+                            protein = ""
+                            carbs = ""
+                            fat = ""
+                            error = null
+                        }.onFailure {
+                            error = it.message ?: "Couldn't save this entry."
+                        }
                     }
                 }
             },
