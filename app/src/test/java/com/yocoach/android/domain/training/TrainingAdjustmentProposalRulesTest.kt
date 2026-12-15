@@ -49,20 +49,12 @@ class TrainingAdjustmentProposalRulesTest {
 
     @Test
     fun rejectsNonIncreasingOrInvalidLoadsAndMissingReason() {
-        assertEquals(
-            true,
-            TrainingAdjustmentProposalRules.validate(20.0, 20.0, "Reason",
-                listOf(successful, successful), RecoveryReadiness.READY, false) != null
-        )
-        assertEquals(
-            true,
-            TrainingAdjustmentProposalRules.validate(20.0, 0.0, "Reason",
-                listOf(successful, successful), RecoveryReadiness.READY, false) != null
-        )
-        assertEquals(
-            true,
-            TrainingAdjustmentProposalRules.validate(20.0, 22.0, " ",
-                listOf(successful, successful), RecoveryReadiness.READY, false) != null
-        )
+        val evidence = listOf(successful, successful)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(20.0, 20.0, "Reason", evidence, RecoveryReadiness.READY, false) != null)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(20.0, 0.0, "Reason", evidence, RecoveryReadiness.READY, false) != null)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(20.0, 22.0, " ", evidence, RecoveryReadiness.READY, false) != null)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(null, 22.0, "Reason", evidence, RecoveryReadiness.READY, false) != null)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(Double.NaN, 22.0, "Reason", evidence, RecoveryReadiness.READY, false) != null)
+        assertEquals(true, TrainingAdjustmentProposalRules.validate(20.0, Double.POSITIVE_INFINITY, "Reason", evidence, RecoveryReadiness.READY, false) != null)
     }
 }
