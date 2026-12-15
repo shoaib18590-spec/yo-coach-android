@@ -36,8 +36,14 @@ interface ProgrammeDao {
     @Update
     suspend fun updateProgramme(programme: ProgrammeEntity)
 
+    @Update
+    suspend fun updateProgrammeExercises(exercises: List<ProgrammeExerciseEntity>)
+
     @Query("DELETE FROM programme_exercises WHERE programmeId = :programmeId")
     suspend fun deleteProgrammeExercises(programmeId: String)
+
+    @Query("DELETE FROM programme_exercises WHERE programmeId = :programmeId AND id NOT IN (:retainedIds)")
+    suspend fun deleteProgrammeExercisesNotIn(programmeId: String, retainedIds: List<String>)
 
     @Transaction
     suspend fun updateProgrammeWithExercises(
@@ -45,8 +51,16 @@ interface ProgrammeDao {
         exercises: List<ProgrammeExerciseEntity>
     ) {
         updateProgramme(programme)
-        deleteProgrammeExercises(programme.id)
-        if (exercises.isNotEmpty()) insertProgrammeExercises(exercises)
+        val existingIds = getExercises(programme.id).map { it.id }.toSet()
+        val updates = exercises.filter { it.id in existingIds }
+        val inserts = exercises.filterNot { it.id in existingIds }
+        if (updates.isNotEmpty()) updateProgrammeExercises(updates)
+        if (inserts.isNotEmpty()) insertProgrammeExercises(inserts)
+        if (exercises.isEmpty()) {
+            deleteProgrammeExercises(programme.id)
+        } else {
+            deleteProgrammeExercisesNotIn(programme.id, exercises.map { it.id })
+        }
     }
 
     @Query("SELECT * FROM programmes WHERE isActive = 1 ORDER BY createdAtEpochMillis ASC")
