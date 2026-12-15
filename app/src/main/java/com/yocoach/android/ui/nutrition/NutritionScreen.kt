@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -109,9 +108,13 @@ private object MealSuggestionPhotoCache {
 @Composable
 private fun MealSuggestionPhoto(assetName: String, mealName: String) {
     val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = assetName) {
-        value = withContext(Dispatchers.IO) { MealSuggestionPhotoCache.load(context, assetName) }
+    val bitmapState = remember(assetName) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(assetName) {
+        bitmapState.value = withContext(Dispatchers.IO) {
+            MealSuggestionPhotoCache.load(context, assetName)
+        }
     }
+    val bitmap = bitmapState.value
     bitmap?.let {
         Image(
             bitmap = it.asImageBitmap(),
@@ -129,9 +132,13 @@ private fun MealSuggestionPhoto(assetName: String, mealName: String) {
 
 @Composable
 private fun FoodLogPhotoPreview(path: String) {
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = path) {
-        value = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path, 720) }
+    val bitmapState = remember(path) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(path) {
+        bitmapState.value = withContext(Dispatchers.IO) {
+            FoodPhotoStorage.loadPreview(path, 720)
+        }
     }
+    val bitmap = bitmapState.value
     DisposableEffect(bitmap) {
         val bitmapToRelease = bitmap
         onDispose { bitmapToRelease?.recycle() }
