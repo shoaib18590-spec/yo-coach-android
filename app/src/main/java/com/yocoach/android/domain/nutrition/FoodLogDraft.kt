@@ -1,0 +1,38 @@
+package com.yocoach.android.domain.nutrition
+
+data class FoodLogDraft(
+    val description: String,
+    val loggedAtEpochMillis: Long,
+    val localDate: String,
+    val energyKcal: Double,
+    val proteinGrams: Double,
+    val carbohydrateGrams: Double,
+    val fatGrams: Double,
+    val portionDescription: String? = null,
+    val notes: String? = null,
+    val source: String = "MANUAL"
+)
+
+sealed interface FoodLogValidation {
+    data object Valid : FoodLogValidation
+    data class Invalid(val reason: String) : FoodLogValidation
+}
+
+object FoodLogValidator {
+    fun validate(draft: FoodLogDraft): FoodLogValidation {
+        if (draft.description.isBlank()) return FoodLogValidation.Invalid("Add a food or drink description.")
+        if (draft.loggedAtEpochMillis < 0L) return FoodLogValidation.Invalid("The log time is invalid.")
+        if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(draft.localDate)) {
+            return FoodLogValidation.Invalid("The log date must use yyyy-MM-dd.")
+        }
+        val values = listOf(draft.energyKcal, draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams)
+        if (values.any { !it.isFinite() || it < 0.0 }) {
+            return FoodLogValidation.Invalid("Nutrition values must be finite and cannot be negative.")
+        }
+        if (draft.energyKcal > 20000.0) return FoodLogValidation.Invalid("Check the energy value; it is unusually high for one entry.")
+        if (listOf(draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams).any { it > 1000.0 }) {
+            return FoodLogValidation.Invalid("Check the macro values; one entry is unusually large.")
+        }
+        return FoodLogValidation.Valid
+    }
+}
