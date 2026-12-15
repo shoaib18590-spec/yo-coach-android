@@ -51,6 +51,8 @@ class CoachConversationService(
             CoachSendResult.Replied(validated)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: AiProviderNotConfiguredException) {
+            CoachSendResult.ProviderUnavailable
         } catch (_: IllegalArgumentException) {
             CoachSendResult.ReplyRejected
         } catch (_: Exception) {
