@@ -38,11 +38,13 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
 import com.yocoach.android.domain.training.RecoveryReadiness
+import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
+import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -53,6 +55,8 @@ fun TrainingScreen() {
     val database = remember { DatabaseProvider.get(context) }
     val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
+    val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
+    val latestRecovery by recoveryRepository.observeLatest().collectAsState(initial = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
@@ -69,11 +73,19 @@ fun TrainingScreen() {
         startTime = ProfilePreferences.read(context, "shift_start", ""),
         endTime = ProfilePreferences.read(context, "shift_end", "")
     )
+    val currentRecovery = latestRecovery?.takeIf { it.localDate == today }
+    val recoveryReadiness = when (currentRecovery?.readiness) {
+        "READY" -> RecoveryReadiness.READY
+        "NOT_READY" -> RecoveryReadiness.NOT_READY
+        else -> RecoveryReadiness.UNKNOWN
+    }
+    val currentPainReported = currentRecovery?.painReported == true
     val coachingBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = ProfilePreferences.read(context, "goal", ""),
         workContext = workContext,
         recentSessions = emptyList(),
-        recoveryReadiness = RecoveryReadiness.UNKNOWN
+        recoveryReadiness = recoveryReadiness,
+        currentPainReported = currentPainReported
     )
 
     var name by remember { mutableStateOf("") }
@@ -97,6 +109,7 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
+        RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
@@ -143,7 +156,11 @@ fun TrainingScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             WorkoutSessionExerciseList(
                 sessionId = selectedSession.id,
-                repository = exerciseRepository
+                repository = exerciseRepository,
+                goalValue = ProfilePreferences.read(context, "goal", ""),
+                workContext = workContext,
+                recoveryReadiness = recoveryReadiness,
+                currentPainReported = currentPainReported
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -307,7 +324,11 @@ fun TrainingScreen() {
 @Composable
 private fun WorkoutSessionExerciseList(
     sessionId: String,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    goalValue: String,
+    workContext: WorkContextRules.Context,
+    recoveryReadiness: RecoveryReadiness,
+    currentPainReported: Boolean
 ) {
     val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
     if (items.isEmpty()) {
@@ -315,7 +336,11 @@ private fun WorkoutSessionExerciseList(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         items.forEach { item ->
-            WorkoutExerciseCard(item = item, repository = repository)
+            WorkoutExerciseCard(
+                item = item, repository = repository, goalValue = goalValue,
+                workContext = workContext, recoveryReadiness = recoveryReadiness,
+                currentPainReported = currentPainReported
+            )
         }
     }
 }
@@ -323,12 +348,24 @@ private fun WorkoutSessionExerciseList(
 @Composable
 private fun WorkoutExerciseCard(
     item: WorkoutSessionExerciseEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    goalValue: String,
+    workContext: WorkContextRules.Context,
+    recoveryReadiness: RecoveryReadiness,
+    currentPainReported: Boolean
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
+    val performanceRows by repository.observeRecentPerformance(item.exerciseId).collectAsState(initial = emptyList())
+    val evidence = performanceRows.map { row ->
+        SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
+    }
+    val exerciseBrief = WorkoutCoachingEngine.buildBrief(
+        goalValue, workContext, evidence, recoveryReadiness, currentPainReported
+    )
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
+            Text(exerciseBrief.recommendationGuidance, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             sets.forEach { set ->
