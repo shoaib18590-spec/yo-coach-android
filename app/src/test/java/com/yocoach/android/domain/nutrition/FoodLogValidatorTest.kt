@@ -56,8 +56,20 @@ class FoodLogValidatorTest {
     @Test fun rejectsMalformedLocalDate() {
         val malformed = draft().copy(localDate = "15/12/2026")
         assertEquals(
-            FoodLogValidation.Invalid("The log date must use yyyy-MM-dd."),
+            FoodLogValidation.Invalid("The log date must be a real calendar date in yyyy-MM-dd format."),
             FoodLogValidator.validate(malformed)
+        )
+    }
+
+    @Test fun rejectsImpossibleCalendarDatesAndAcceptsLeapDay() {
+        val impossible = draft().copy(localDate = "2026-02-30")
+        assertEquals(
+            FoodLogValidation.Invalid("The log date must be a real calendar date in yyyy-MM-dd format."),
+            FoodLogValidator.validate(impossible)
+        )
+        assertEquals(
+            FoodLogValidation.Valid,
+            FoodLogValidator.validate(draft().copy(localDate = "2024-02-29"))
         )
     }
 }
