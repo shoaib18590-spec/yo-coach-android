@@ -110,7 +110,7 @@ fun CoachScreen() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
-                        Text("Move to another selected provider after a quota limit or temporary outage.", style = MaterialTheme.typography.bodySmall)
+                        Text("Move to another selected provider after a quota or context limit, or a temporary outage.", style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(
                         checked = automaticFallback,
