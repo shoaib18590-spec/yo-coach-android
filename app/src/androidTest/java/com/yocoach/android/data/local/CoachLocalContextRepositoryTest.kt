@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.runBlocking
@@ -57,12 +58,60 @@ class CoachLocalContextRepositoryTest {
                 )
             )
 
+            database.recoveryCheckInDao().insert(
+                RecoveryCheckInEntity(
+                    id = "recovery-today",
+                    localDate = today.toString(),
+                    loggedAtEpochMillis = today.atTime(21, 0).atZone(zone).toInstant().toEpochMilli(),
+                    readiness = "NOT_READY",
+                    energyLevel = 2,
+                    sorenessLevel = 4,
+                    painReported = false,
+                    painNotes = "Private recovery note",
+                    sleepHours = 3.5
+                )
+            )
+            val yesterday = today.minusDays(1)
+            database.recoveryCheckInDao().insert(
+                RecoveryCheckInEntity(
+                    id = "recovery-yesterday",
+                    localDate = yesterday.toString(),
+                    loggedAtEpochMillis = yesterday.atTime(21, 0).atZone(zone).toInstant().toEpochMilli(),
+                    readiness = "NOT_READY",
+                    energyLevel = 2,
+                    sorenessLevel = 4,
+                    painReported = true,
+                    painNotes = "Another private note",
+                    sleepHours = 3.0
+                )
+            )
+            val staleDate = today.minusDays(8)
+            database.recoveryCheckInDao().insert(
+                RecoveryCheckInEntity(
+                    id = "recovery-stale",
+                    localDate = staleDate.toString(),
+                    loggedAtEpochMillis = staleDate.atTime(21, 0).atZone(zone).toInstant().toEpochMilli(),
+                    readiness = "NOT_READY",
+                    energyLevel = 1,
+                    sorenessLevel = 5,
+                    painReported = true,
+                    painNotes = "Old private note",
+                    sleepHours = 2.0
+                )
+            )
+
             val repository = CoachLocalContextRepository(database, context) { today }
             val first = repository.build()
             assertNull("No food logged today must be represented as missing data", first.nutritionSummary)
             assertNull("Milk must not be counted as water", first.hydrationSummary)
             assertTrue(first.routineSummary.orEmpty().contains("food logging"))
             assertTrue(first.routineSummary.orEmpty().contains("4 observations across 4 weeks"))
+            assertTrue(first.recoverySummary.orEmpty().contains("2 of the last 2 logged days"))
+            assertTrue(first.recoverySummary.orEmpty().contains("Latest check-in: 2026-12-15"))
+            assertTrue(!first.recoverySummary.orEmpty().contains("2026-12-07"))
+            assertTrue(!first.toString().contains("Private recovery note"))
+            assertTrue(!first.toString().contains("Another private note"))
+            assertTrue(!first.toString().contains("Old private note"))
             assertTrue(!first.toString().contains("Private diary note"))
             assertTrue(!first.toString().contains("/private/photo.jpg"))
             assertTrue(!first.toString().contains("Private meal description"))
