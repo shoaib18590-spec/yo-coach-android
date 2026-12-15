@@ -25,6 +25,5 @@ data class FoodLogEntity(
     val mealCategory: String? = null,
     val portionDescription: String? = null,
     val notes: String? = null,
-    val source: String = "MANUAL",
-    val photoPath: String? = null
+    val source: String = "MANUAL"
 )

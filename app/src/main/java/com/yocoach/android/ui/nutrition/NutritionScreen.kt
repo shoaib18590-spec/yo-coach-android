@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.FoodPhotoStorage
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
 import com.yocoach.android.domain.nutrition.FoodLogDraft
@@ -219,7 +220,7 @@ fun NutritionScreen() {
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
                     selectedPhotoPath = previous.photoPath
-                    selectedPhoto = previous.photoPath?.let(BitmapFactory::decodeFile)
+                    selectedPhoto = previous.photoPath?.let { BitmapFactory.decodeFile(it) }
                     error = null
                 }) {
                     Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
@@ -239,7 +240,7 @@ fun NutritionScreen() {
                 contentDescription = "Selected food photograph",
                 modifier = Modifier.fillMaxWidth().height(180.dp)
             )
-            Text("Photo saved on this device. Nutrition values still need to be checked and confirmed.")
+            Text("Photo saved privately on this device. AI calorie estimation is being added; enter or check the nutrition values before saving.")
         }
         OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(

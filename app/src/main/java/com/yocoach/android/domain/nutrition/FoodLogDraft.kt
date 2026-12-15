@@ -10,8 +10,7 @@ data class FoodLogDraft(
     val fatGrams: Double,
     val portionDescription: String? = null,
     val notes: String? = null,
-    val source: String = "MANUAL",
-    val photoPath: String? = null
+    val source: String = "MANUAL"
 )
 
 sealed interface FoodLogValidation {
