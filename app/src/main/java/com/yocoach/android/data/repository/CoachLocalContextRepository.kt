@@ -51,8 +51,19 @@ class CoachLocalContextRepository(
         val water = waterEntries.takeIf { it.isNotEmpty() }?.sumOf { it.volumeMillilitres }
         val weights = database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
-        val recovery = database.recoveryCheckInDao().latest()
-            ?.takeIf { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
+        val recentRecovery = database.recoveryCheckInDao().observeRecentDaily().first()
+            .filter { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
+        val recovery = recentRecovery.firstOrNull()
+        val recoveryConcernDays = recentRecovery.count { checkIn ->
+            checkIn.painReported ||
+                checkIn.energyLevel?.let { it <= 2 } == true ||
+                checkIn.sorenessLevel?.let { it >= 4 } == true ||
+                checkIn.sleepHours?.let { it.isFinite() && it < 4.0 } == true
+        }
+        val recoveryTrend = if (recentRecovery.size >= 2 && recoveryConcernDays >= 2) {
+            "Low energy, high soreness, very short sleep or pain was self-reported on " + recoveryConcernDays +
+                " of the last " + recentRecovery.size + " logged days. Treat this as a prompt to check context and recovery, not as a diagnosis or a judgement about effort."
+        } else null
 
         val routineObservations = buildList {
             addAll(routineWorkouts.map { RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis) })
@@ -98,6 +109,7 @@ class CoachLocalContextRepository(
             sorenessLevel = recovery?.sorenessLevel,
             sleepHours = recovery?.sleepHours,
             painReported = recovery?.painReported,
+            recoveryTrendSummary = recoveryTrend,
             workSituation = ProfilePreferences.read(appContext, "work_situation", "Not set"),
             shiftPattern = ProfilePreferences.read(appContext, "shift"),
             nextShift = ProfilePreferences.read(appContext, "next_shift"),
