@@ -38,6 +38,9 @@ interface ProgrammeDao {
     @Query("SELECT * FROM programme_exercises WHERE programmeId = :programmeId ORDER BY sortOrder ASC")
     fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>>
 
+    @Query("SELECT * FROM programme_exercises WHERE programmeId = :programmeId ORDER BY sortOrder ASC")
+    suspend fun getExercises(programmeId: String): List<ProgrammeExerciseEntity>
+
     @Query("DELETE FROM programmes WHERE id = :programmeId")
     suspend fun deleteProgramme(programmeId: String)
 }
