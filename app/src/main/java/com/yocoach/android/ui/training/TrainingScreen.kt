@@ -461,6 +461,8 @@ private fun WorkoutExerciseCard(
             plannedSets = row.plannedSets,
             completedSets = row.completedSets,
             repTargetsMet = row.repTargetsMet,
+            loggedLoadSetCount = row.loggedLoadSetCount,
+            minLoggedLoadKilograms = row.minLoggedLoadKilograms,
             maxLoggedLoadKilograms = row.maxLoggedLoadKilograms
         )
     }
