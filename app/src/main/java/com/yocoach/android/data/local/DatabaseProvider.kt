@@ -3,10 +3,16 @@ package com.yocoach.android.data.local
 import android.content.Context
 import androidx.room.Room
 
-/**
- * Single process-wide database instance. Keep construction centralised so
- * migrations and test database injection can be added without UI changes.
- */
+/** One process-wide database instance and one authoritative migration chain. */
+internal val YO_COACH_MIGRATIONS = arrayOf(
+    MIGRATION_1_2,
+    MIGRATION_2_3,
+    MIGRATION_3_4,
+    MIGRATION_4_5,
+    MIGRATION_5_6,
+    MIGRATION_6_7
+)
+
 object DatabaseProvider {
     @Volatile
     private var instance: YoCoachDatabase? = null
@@ -17,6 +23,6 @@ object DatabaseProvider {
                 context.applicationContext,
                 YoCoachDatabase::class.java,
                 "yo-coach.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build().also { instance = it }
+            ).addMigrations(*YO_COACH_MIGRATIONS).build().also { instance = it }
         }
 }
