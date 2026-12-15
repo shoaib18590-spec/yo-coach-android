@@ -42,6 +42,17 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun rejectsOverlongPortionAndNotes() {
+        assertEquals(
+            FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer."),
+            FoodLogValidator.validate(draft().copy(portionDescription = "x".repeat(121)))
+        )
+        assertEquals(
+            FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer."),
+            FoodLogValidator.validate(draft().copy(notes = "x".repeat(1001)))
+        )
+    }
+
     @Test fun rejectsMalformedLocalDate() {
         val malformed = draft().copy(localDate = "15/12/2026")
         assertEquals(
