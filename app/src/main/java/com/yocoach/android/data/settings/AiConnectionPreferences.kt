@@ -10,6 +10,7 @@ object AiConnectionPreferences {
     private const val KEY_SELECTED_PROVIDER_IDS = "selected_provider_ids"
     private const val KEY_PROVIDER_ORDER = "provider_order"
     private const val KEY_PAID_USAGE_APPROVALS = "paid_usage_approvals"
+    private const val KEY_ON_DEVICE_AI_AVAILABLE = "on_device_ai_available"
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -22,6 +23,13 @@ object AiConnectionPreferences {
 
     fun selectedProviderIds(context: Context): Set<String> =
         preferences(context).getStringSet(KEY_SELECTED_PROVIDER_IDS, emptySet())?.toSet().orEmpty()
+
+    fun onDeviceAiAvailable(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_ON_DEVICE_AI_AVAILABLE, false)
+
+    fun setOnDeviceAiAvailable(context: Context, available: Boolean) {
+        preferences(context).edit().putBoolean(KEY_ON_DEVICE_AI_AVAILABLE, available).apply()
+    }
 
     fun paidUsageApprovals(context: Context): Set<String> =
         preferences(context).getStringSet(KEY_PAID_USAGE_APPROVALS, emptySet())?.toSet().orEmpty()
