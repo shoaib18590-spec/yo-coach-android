@@ -16,8 +16,8 @@ enum class AiProviderId(
         "gemini", "Google Gemini API", "Google's Gemini models through the Gemini Developer API.",
         "Create an API key in Google AI Studio. A Google AI app subscription does not automatically include API usage.",
         "https://aistudio.google.com/app/apikey",
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        "gemini-2.5-flash", AiProviderProtocol.GEMINI,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "gemini-3.5-flash-lite", AiProviderProtocol.GEMINI,
         "Free API quotas may be available. Google AI app subscriptions and API billing are separate."
     ),
     GROQ(
