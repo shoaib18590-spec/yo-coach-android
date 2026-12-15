@@ -114,7 +114,6 @@ fun CoachScreen() {
                         }
                     )
                 }
-                Text("No external AI provider is connected in this build.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Card {
@@ -170,7 +169,7 @@ fun CoachScreen() {
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Conversation notes", style = MaterialTheme.typography.titleMedium)
+            Text("Conversation", style = MaterialTheme.typography.titleMedium)
             if (messages.isNotEmpty()) {
                 TextButton(onClick = {
                     scope.launch { repository.clearConversation() }
@@ -179,7 +178,7 @@ fun CoachScreen() {
         }
         if (messages.isEmpty()) {
             Text(
-                "Save a question or note you'd like to discuss with your coach later.",
+                "Send a message to your coach. It will be saved on this device, and shared only when you enable Coach messages permission.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
