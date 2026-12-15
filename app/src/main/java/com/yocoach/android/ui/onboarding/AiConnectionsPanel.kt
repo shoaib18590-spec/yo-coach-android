@@ -48,7 +48,7 @@ fun AiConnectionsPanel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
-        OnDeviceGeminiNanoConnectionCard()
+        OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged = { revision++ })
         Text(
             "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
             style = MaterialTheme.typography.bodySmall,
@@ -199,15 +199,14 @@ private fun AiProviderConnectionCard(
 
 @OptIn(ExperimentalGenAiApi::class)
 @Composable
-private fun OnDeviceGeminiNanoConnectionCard() {
+private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit) {
     val context = LocalContext.current
     val model = remember { runCatching { Generation.getClient() }.getOrNull() }
     val scope = rememberCoroutineScope()
     var featureStatus by remember { mutableIntStateOf(-1) }
     var downloading by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Checking whether this phone supports on-device AI...") }
-    var revision by remember { mutableIntStateOf(0) }
-    val selected = remember(revision) { ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context) }
+    val selected = ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context)
 
     LaunchedEffect(model) {
         if (model == null) {
@@ -279,7 +278,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
                                 AiConnectionPreferences.setOnDeviceAiAvailable(context, available)
                                 if (available) {
                                     AiConnectionPreferences.setProviderEnabled(context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, true)
-                                    revision++
+                                    onProviderOrderChanged()
                                     statusText = "Ready and added to your AI priority list. This AI stays on your phone."
                                 } else {
                                     statusText = "The model download finished, but the device has not made it available yet."
@@ -298,7 +297,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
                         AiConnectionPreferences.setProviderEnabled(
                             context, ON_DEVICE_GEMINI_NANO_PROVIDER_ID, !selected
                         )
-                        revision++
+                        onProviderOrderChanged()
                     }
                 ) { Text(if (selected) "Remove from AI priority list" else "Add to AI priority list") }
                 if (selected) {
