@@ -15,6 +15,7 @@ const val ON_DEVICE_GEMINI_NANO_PROVIDER_ID = "on_device_gemini_nano"
 
 /** Gemini Nano runs through Android AICore. Prompts and replies stay on the device. */
 class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
+    @OptIn(ExperimentalGenAiApi::class)
     override suspend fun reply(request: CoachAiRequest): CoachAiReply {
         val model = try {
             Generation.getClient()
