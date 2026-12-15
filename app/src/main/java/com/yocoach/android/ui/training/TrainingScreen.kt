@@ -442,7 +442,6 @@ private fun WorkoutExerciseCard(
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
-    val performanceRows by repository.observeRecentPerformance(item.exerciseId).collectAsState(initial = emptyList())
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
     val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
@@ -521,7 +520,7 @@ private fun WorkoutExerciseCard(
                 }
             }
             sets.forEach { set ->
-                WorkoutSetEditor(set = set, repository = repository)
+                WorkoutSetEditor(set = set, repository = repository, targetWeightKilograms = item.targetWeightKilograms)
             }
         }
     }
@@ -530,13 +529,14 @@ private fun WorkoutExerciseCard(
 @Composable
 private fun WorkoutSetEditor(
     set: com.yocoach.android.data.local.entity.WorkoutSetEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    targetWeightKilograms: Double?
 ) {
     var reps by remember(set.id) {
         mutableStateOf((set.completedReps ?: set.targetReps).toString())
     }
     var weight by remember(set.id) {
-        mutableStateOf(set.weightKilograms?.toString() ?: "")
+        mutableStateOf(set.weightKilograms?.toString() ?: targetWeightKilograms?.toString() ?: "")
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
