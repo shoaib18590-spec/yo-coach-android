@@ -185,3 +185,11 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_workout_session_exercises_programmeExerciseId ON workout_session_exercises(programmeExerciseId)")
     }
 }
+
+
+/** Adds an optional locally stored food photograph reference. Existing food logs remain intact. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE food_logs ADD COLUMN photoPath TEXT")
+    }
+}

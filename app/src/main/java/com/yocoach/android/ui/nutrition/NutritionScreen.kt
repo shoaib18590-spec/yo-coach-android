@@ -1,5 +1,8 @@
 package com.yocoach.android.ui.nutrition
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +45,8 @@ import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.util.UUID
 
 @Composable
@@ -77,6 +83,8 @@ fun NutritionScreen() {
     var portionDescription by remember { mutableStateOf("") }
     var foodNotes by remember { mutableStateOf("") }
     var foodSearch by remember { mutableStateOf("") }
+    var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
+    var selectedPhoto by remember { mutableStateOf<Bitmap?>(null) }
     var calories by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
     var carbs by remember { mutableStateOf("") }
@@ -85,6 +93,30 @@ fun NutritionScreen() {
     var drinkType by remember { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) {
+            runCatching { FoodPhotoStorage.save(context, bitmap) }
+                .onSuccess { path -> selectedPhotoPath = path; selectedPhoto = bitmap; error = null }
+                .onFailure { error = "Couldn't save that photo on this device." }
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val bitmap = BitmapFactory.decodeStream(input)
+                        ?: throw IllegalArgumentException("The selected image couldn't be read.")
+                    val path = FoodPhotoStorage.save(context, bitmap)
+                    path to bitmap
+                } ?: throw IllegalArgumentException("The selected image couldn't be opened.")
+            }.onSuccess { (path, bitmap) ->
+                selectedPhotoPath = path
+                selectedPhoto = bitmap
+                error = null
+            }.onFailure { error = "Couldn't import that photo. Try another image." }
+        }
+    }
 
     val totalCalories = entries.sumOf { it.energyKcal }
     val totalProtein = entries.sumOf { it.proteinGrams }
@@ -186,11 +218,28 @@ fun NutritionScreen() {
                     protein = previous.proteinGrams.toString()
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
+                    selectedPhotoPath = previous.photoPath
+                    selectedPhoto = previous.photoPath?.let(BitmapFactory::decodeFile)
                     error = null
                 }) {
                     Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
                 }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take food photo") }
+            TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
+            if (selectedPhotoPath != null) {
+                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null }) { Text("Remove") }
+            }
+        }
+        selectedPhoto?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Selected food photograph",
+                modifier = Modifier.fillMaxWidth().height(180.dp)
+            )
+            Text("Photo saved on this device. Nutrition values still need to be checked and confirmed.")
         }
         OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
@@ -239,7 +288,9 @@ fun NutritionScreen() {
                                 carbohydrateGrams = carbsValue,
                                 fatGrams = fatValue,
                                 portionDescription = portionDescription.trim().ifBlank { null },
-                                notes = foodNotes.trim().ifBlank { null }
+                                notes = foodNotes.trim().ifBlank { null },
+                                photoPath = selectedPhotoPath,
+                                source = if (selectedPhotoPath != null) "PHOTO_REVIEWED_MANUAL" else "MANUAL"
                             )
                         )
                         result.onSuccess {
@@ -247,6 +298,8 @@ fun NutritionScreen() {
                             portionDescription = ""
                             foodNotes = ""
                             foodSearch = ""
+                            selectedPhotoPath = null
+                            selectedPhoto = null
                             calories = ""
                             protein = ""
                             carbs = ""
@@ -323,6 +376,10 @@ fun NutritionScreen() {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
+                            entry.photoPath?.let { path ->
+                                val image = remember(path) { BitmapFactory.decodeFile(path) }
+                                image?.let { Image(bitmap = it.asImageBitmap(), contentDescription = "Food diary photo", modifier = Modifier.fillMaxWidth().height(120.dp)) }
+                            }
                             entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

@@ -32,7 +32,8 @@ class FoodLogRepository(private val dao: FoodLogDao) {
                 fatGrams = draft.fatGrams,
                 portionDescription = draft.portionDescription,
                 notes = draft.notes,
-                source = draft.source
+                source = draft.source,
+                photoPath = draft.photoPath
             )
         )
         return Result.success(id)
