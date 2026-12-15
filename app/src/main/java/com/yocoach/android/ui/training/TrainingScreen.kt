@@ -37,6 +37,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.routine.RoutineActivityType
+import com.yocoach.android.domain.routine.RoutineObservation
+import com.yocoach.android.domain.routine.RoutinePatternFeedback
+import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
 import com.yocoach.android.domain.training.RecoveryReadiness
@@ -74,6 +78,27 @@ fun TrainingScreen() {
     val allSessions by sessionRepository.observeAll().collectAsState(initial = emptyList())
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var routineFeedbackRevision by remember { mutableStateOf(0) }
+    val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
+    val routineObservations = completedSessionsForPatterns.map {
+        RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis)
+    }
+    val routineCandidates = remember(completedSessionsForPatterns) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
+    }
+    val routineFeedback = remember(routineCandidates, routineFeedbackRevision) {
+        routineCandidates.associate { pattern ->
+            val saved = ProfilePreferences.read(context, "routine_feedback_${pattern.id}")
+            pattern.id to when (saved) {
+                "CONFIRMED" -> RoutinePatternFeedback.CONFIRMED
+                "DISMISSED" -> RoutinePatternFeedback.DISMISSED
+                else -> RoutinePatternFeedback.UNREVIEWED
+            }
+        }
+    }
+    val routinePatterns = remember(routineCandidates, routineFeedback) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now(), feedbackByPatternId = routineFeedback)
+    }
     // Read saved preferences on recomposition so profile edits are reflected immediately.
     val workContext = WorkContextRules.buildContext(
         situationValue = ProfilePreferences.read(context, "work_situation", ""),
@@ -169,6 +194,40 @@ fun TrainingScreen() {
                                 TextButton(onClick = {
                                     scope.launch { sessionRepository.finish(session.id, System.currentTimeMillis()) }
                                 }) { Text("Finish") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (routinePatterns.isNotEmpty()) {
+            Text("Your emerging routine", style = MaterialTheme.typography.titleLarge)
+            routinePatterns.forEach { pattern ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(pattern.summary(), style = MaterialTheme.typography.titleMedium)
+                        Text("Seen ${pattern.occurrenceCount} times across ${pattern.distinctWeeks} separate weeks in the last four weeks. This is a pattern, not a rule.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        when (pattern.feedback) {
+                            RoutinePatternFeedback.CONFIRMED -> Text("You confirmed this routine.", color = MaterialTheme.colorScheme.primary)
+                            RoutinePatternFeedback.DISMISSED -> Text("You marked this as not a routine.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            RoutinePatternFeedback.UNREVIEWED -> Text("Emerging pattern. Yo! Coach will not treat it as a fixed commitment.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to "CONFIRMED"), emptyMap())
+                                routineFeedbackRevision++
+                            }) { Text("That's right") }
+                            TextButton(onClick = {
+                                ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to "DISMISSED"), emptyMap())
+                                routineFeedbackRevision++
+                            }) { Text("Not a routine") }
+                            if (pattern.feedback != RoutinePatternFeedback.UNREVIEWED) {
+                                TextButton(onClick = {
+                                    ProfilePreferences.save(context, mapOf("routine_feedback_${pattern.id}" to ""), emptyMap())
+                                    routineFeedbackRevision++
+                                }) { Text("Undo") }
                             }
                         }
                     }
