@@ -15,12 +15,13 @@ object ProgrammeProgressionEligibility {
         currentWeightKilograms: Double?,
         recentSessions: List<ProgrammeLoadEvidence>,
         recoveryReadiness: RecoveryReadiness,
-        currentPainReported: Boolean
+        currentPainReported: Boolean,
+        recoveryConcernReported: Boolean = false
     ): Boolean {
         if (currentWeightKilograms == null || !currentWeightKilograms.isFinite() || currentWeightKilograms <= 0.0) {
             return false
         }
-        if (recoveryReadiness != RecoveryReadiness.READY || currentPainReported || recentSessions.size < 2) {
+        if (recoveryReadiness != RecoveryReadiness.READY || currentPainReported || recoveryConcernReported || recentSessions.size < 2) {
             return false
         }
         return recentSessions.take(2).all { session ->
