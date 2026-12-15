@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(7, migrated.version)
+                assertEquals(8, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -134,6 +134,12 @@ class DatabaseMigrationTest {
                 migrated.query("SELECT volumeMillilitres FROM hydration_entries WHERE id = 'drink-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals(500, cursor.getInt(0))
+                }
+                migrated.query("PRAGMA table_info(exercises)").use { cursor ->
+                    val columns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) columns += cursor.getString(1)
+                    assertTrue("Exercise instructions column must exist", "instructions" in columns)
+                    assertTrue("Exercise form tips column must exist", "formTips" in columns)
                 }
                 migrated.query("SELECT COUNT(*) FROM recovery_check_ins").use { cursor ->
                     assertTrue(cursor.moveToFirst())
