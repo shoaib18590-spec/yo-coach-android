@@ -116,7 +116,9 @@ class NutritionWorkflowUiTest {
     fun hydrationLogsWaterSeparatelyAndCanBeRemoved() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dao = DatabaseProvider.get(context).hydrationEntryDao()
-        val beforeIds = dao.observeAll().first().map { it.id }.toSet()
+        val beforeEntries = dao.observeAll().first()
+        val beforeIds = beforeEntries.map { it.id }.toSet()
+        val beforeWater = beforeEntries.filter { it.localDate == LocalDate.now().toString() && it.drinkType == "WATER" }.sumOf { it.volumeMillilitres }
         try {
             openNutrition()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performScrollTo()
@@ -135,7 +137,7 @@ class NutritionWorkflowUiTest {
                 it.id !in beforeIds && it.volumeMillilitres == 500 &&
                     it.drinkType == "WATER" && it.localDate == LocalDate.now().toString()
             }
-            assertEquals(500, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
+            assertEquals(beforeWater + 500, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
             dao.delete(added.id)
         } finally {
