@@ -151,6 +151,10 @@ class TrainingPersistenceTest {
             assertEquals(2, historicalSets.size)
             assertTrue(historicalSets.first { it.setNumber == 1 }.isCompleted)
             assertTrue(!historicalSets.first { it.setNumber == 2 }.isCompleted)
+            val secondSessionSets = database.trainingSessionDao().observeSets(secondExerciseId).first()
+            assertEquals(2, secondSessionSets.size)
+            assertTrue("Completing one session must not complete another session's sets",
+                secondSessionSets.none { it.isCompleted })
         } finally {
             database.close()
         }
