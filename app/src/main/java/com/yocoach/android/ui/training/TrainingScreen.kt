@@ -323,10 +323,6 @@ fun TrainingScreen() {
                             Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(exercise.description, style = MaterialTheme.typography.bodySmall)
-                            ExerciseMediaPreview(
-                                exerciseName = exercise.name,
-                                assetId = exercise.demonstrationMediaAssetId
-                            )
                             TextButton(onClick = {
                                 expandedExerciseDetailsId =
                                     if (expandedExerciseDetailsId == exercise.id) null else exercise.id
@@ -334,6 +330,10 @@ fun TrainingScreen() {
                                 Text(if (expandedExerciseDetailsId == exercise.id) "Hide details" else "Exercise details")
                             }
                             if (expandedExerciseDetailsId == exercise.id) {
+                                ExerciseMediaPreview(
+                                    exerciseName = exercise.name,
+                                    assetId = exercise.demonstrationMediaAssetId
+                                )
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Movement: ${exercise.movementPattern.lowercase().replace('_', ' ')}",
                                         style = MaterialTheme.typography.bodySmall)
