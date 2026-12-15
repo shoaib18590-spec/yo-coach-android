@@ -105,6 +105,7 @@ fun TrainingScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
     var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
+    var expandedExerciseDetailsId by remember { mutableStateOf<String?>(null) }
     var programmeExerciseSearch by remember { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
@@ -232,6 +233,33 @@ fun TrainingScreen() {
                             Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(exercise.description, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = {
+                                expandedExerciseDetailsId =
+                                    if (expandedExerciseDetailsId == exercise.id) null else exercise.id
+                            }) {
+                                Text(if (expandedExerciseDetailsId == exercise.id) "Hide details" else "Exercise details")
+                            }
+                            if (expandedExerciseDetailsId == exercise.id) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Movement: ${exercise.movementPattern.lowercase().replace('_', ' ')}",
+                                        style = MaterialTheme.typography.bodySmall)
+                                    Text("Difficulty: ${exercise.difficulty.lowercase().replaceFirstChar { it.uppercase() }}",
+                                        style = MaterialTheme.typography.bodySmall)
+                                    exercise.safetyNotes?.let {
+                                        Text("Safety: $it", style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Text("Target muscle: ${exercise.primaryMuscleGroup.lowercase().replaceFirstChar { it.uppercase() }}",
+                                        style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        if (exercise.maleMediaAssetId != null || exercise.femaleMediaAssetId != null)
+                                            "Demonstration media is linked to a reviewed catalogue asset."
+                                        else "No licensed demonstration image is packaged for this exercise yet.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                             Button(onClick = {
                                 scope.launch {
                                     runCatching {
