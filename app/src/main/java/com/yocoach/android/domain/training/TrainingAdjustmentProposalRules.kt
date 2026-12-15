@@ -10,13 +10,11 @@ object TrainingAdjustmentProposalRules {
         recoveryReadiness: RecoveryReadiness,
         currentPainReported: Boolean
     ): String? {
-        if (currentWeightKilograms != null && currentWeightKilograms <= 0.0) {
-            return "The current load must be greater than zero."
+        if (currentWeightKilograms == null || !currentWeightKilograms.isFinite() || currentWeightKilograms <= 0.0) {
+            return "A valid current programme load is required before proposing an increase."
         }
-        if (proposedWeightKilograms <= 0.0 ||
-            (currentWeightKilograms != null && proposedWeightKilograms <= currentWeightKilograms)
-        ) {
-            return "The proposed load must be greater than the current load."
+        if (!proposedWeightKilograms.isFinite() || proposedWeightKilograms <= currentWeightKilograms) {
+            return "The proposed load must be a valid value greater than the current load."
         }
         if (reason.isBlank()) return "Explain why this change is being proposed."
         if (currentPainReported || recentSessions.any { it.painReported }) {
