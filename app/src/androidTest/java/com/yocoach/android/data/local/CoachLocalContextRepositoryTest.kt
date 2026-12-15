@@ -14,7 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
@@ -30,7 +29,7 @@ class CoachLocalContextRepositoryTest {
         try {
             val today = LocalDate.of(2026, 12, 15)
             val zone = ZoneId.systemDefault()
-            listOf(28L, 21L, 14L, 7L).forEachIndexed { index, daysAgo ->
+            listOf(27L, 20L, 13L, 6L).forEachIndexed { index, daysAgo ->
                 val date = today.minusDays(daysAgo)
                 val timestamp = date.atTime(18, 30).atZone(zone).toInstant().toEpochMilli()
                 database.foodLogDao().upsert(
