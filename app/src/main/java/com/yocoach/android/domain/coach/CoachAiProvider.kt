@@ -1,15 +1,13 @@
 package com.yocoach.android.domain.coach
 
-/**
- * Provider boundary for a future secure backend integration.
- * Implementations must call an authenticated backend, never embed a provider API key in the APK.
- */
+/** Provider boundary for a future secure backend integration. */
 interface CoachAiProvider {
     suspend fun reply(request: CoachAiRequest): CoachAiReply
 }
 
 enum class CoachContextCategory(val title: String, val description: String) {
     GOAL("Goals", "Your main fitness goal and targets."),
+    PROGRESS("Weight and progress", "Your logged body weight and progress trend."),
     TRAINING("Training", "Workout summaries, programmes and session activity."),
     NUTRITION("Nutrition", "Food diary summaries and nutrition totals."),
     HYDRATION("Hydration", "Water intake summaries."),
@@ -22,18 +20,9 @@ enum class CoachContextCategory(val title: String, val description: String) {
     )
 }
 
-/**
- * Summary categories and conversation content are separate permissions.
- * Enabling a summary never grants permission to send free-form coach messages.
- */
-data class CoachDataSharingConsent(
-    val enabledCategories: Set<CoachContextCategory> = emptySet()
-) {
+data class CoachDataSharingConsent(val enabledCategories: Set<CoachContextCategory> = emptySet()) {
     fun allows(category: CoachContextCategory): Boolean = category in enabledCategories
-
-    val allowsChatMessages: Boolean
-        get() = allows(CoachContextCategory.COACH_MESSAGES)
-
+    val allowsChatMessages: Boolean get() = allows(CoachContextCategory.COACH_MESSAGES)
     val allowsAnyContext: Boolean
         get() = enabledCategories.any { it != CoachContextCategory.COACH_MESSAGES }
 }
@@ -41,18 +30,15 @@ data class CoachDataSharingConsent(
 data class CoachAiRequest(
     val messages: List<CoachPromptMessage>,
     val context: CoachUserContext,
-    /** True only when coach-message sharing was explicitly approved. */
     val userApprovedContextSharing: Boolean,
     val sharedCategories: Set<CoachContextCategory> = emptySet()
 )
 
-data class CoachPromptMessage(
-    val role: String,
-    val content: String
-)
+data class CoachPromptMessage(val role: String, val content: String)
 
 data class CoachUserContext(
     val goal: String? = null,
+    val progressSummary: String? = null,
     val trainingSummary: String? = null,
     val nutritionSummary: String? = null,
     val hydrationSummary: String? = null,
@@ -63,12 +49,8 @@ data class CoachUserContext(
 
 data class CoachAiReply(
     val content: String,
-    /** Suggestions are proposals only. The app must require a separate user approval for every action. */
+    /** Suggestions are proposals only. The app must require separate user approval for every action. */
     val suggestions: List<CoachSuggestedAction> = emptyList()
 )
 
-data class CoachSuggestedAction(
-    val type: String,
-    val title: String,
-    val explanation: String
-)
+data class CoachSuggestedAction(val type: String, val title: String, val explanation: String)

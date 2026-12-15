@@ -1,0 +1,62 @@
+package com.yocoach.android.domain.coach
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CoachContextSummaryFormatterTest {
+    @Test
+    fun formatsLocalFactsWithoutFreeFormNotesOrPrivateFields() {
+        val context = CoachContextSummaryFormatter.format(CoachContextFacts(
+            goal = "Build strength", targetWeightKilograms = 80.0, targetSessionsPerWeek = 4,
+            completedWorkoutsLastSevenDays = 3, activeProgrammeNames = listOf("Gym programme"),
+            todayCaloriesKcal = 2100.0, todayProteinGrams = 150.0, todayWaterMillilitres = 1800,
+            latestWeightKilograms = 86.0, latestWeightDate = "2026-12-15",
+            previousWeightKilograms = 87.0, previousWeightDate = "2026-12-08",
+            recoveryDate = "2026-12-15", recoveryReadiness = "READY",
+            energyLevel = 4, sorenessLevel = 2, sleepHours = 7.5, painReported = false,
+            workSituation = "Rotating shifts", shiftPattern = "Early / late / nights", nextShift = "Late"
+        ))
+        assertTrue(context.goal!!.contains("Build strength"))
+        assertTrue(context.progressSummary!!.contains("Difference between these entries: -1.0 kg"))
+        assertTrue(context.trainingSummary!!.contains("3 completed"))
+        assertTrue(context.nutritionSummary!!.contains("150.0 g protein"))
+        assertEquals("Water logged today: 1800 ml.", context.hydrationSummary)
+        assertTrue(context.recoverySummary!!.contains("Sleep: 7.5 hours"))
+        assertTrue(context.scheduleSummary!!.contains("Rotating shifts"))
+    }
+
+    @Test
+    fun doesNotInventWorkScheduleWhenProfileIsUnsetOrNotWorking() {
+        assertNull(CoachContextSummaryFormatter.format(
+            CoachContextFacts(workSituation = "Not set", shiftPattern = "ignored")
+        ).scheduleSummary)
+        assertNull(CoachContextSummaryFormatter.format(
+            CoachContextFacts(workSituation = "Not working")
+        ).scheduleSummary)
+    }
+
+    @Test
+    fun ignoresInvalidAndOutOfRangeValues() {
+        val context = CoachContextSummaryFormatter.format(CoachContextFacts(
+            targetWeightKilograms = Double.NaN, targetSessionsPerWeek = 99,
+            todayCaloriesKcal = Double.NaN, todayWaterMillilitres = -10,
+            energyLevel = 8, sleepHours = 30.0
+        ))
+        assertNull(context.goal)
+        assertNull(context.progressSummary)
+        assertNull(context.nutritionSummary)
+        assertNull(context.hydrationSummary)
+        assertNull(context.recoverySummary)
+    }
+
+    @Test
+    fun coachContextPolicyStillControlsWhatLeavesTheDevice() {
+        val local = CoachContextSummaryFormatter.format(
+            CoachContextFacts(goal = "Build strength", latestWeightKilograms = 86.0)
+        )
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        assertEquals(CoachUserContext(), CoachContextPolicy.buildShareableContext(consent, local))
+    }
+}

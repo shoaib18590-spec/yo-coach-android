@@ -2,15 +2,13 @@ package com.yocoach.android.domain.coach
 
 /** Explicit category allow-list for information that may be shared with a connected AI backend. */
 object CoachContextPolicy {
-    /**
-     * Returns only approved summary fields. An empty context is valid when the user approved
-     * conversation messages but did not approve any personal-summary categories.
-     */
     fun buildShareableContext(
         consent: CoachDataSharingConsent,
         localContext: CoachUserContext
     ): CoachUserContext = CoachUserContext(
         goal = localContext.goal?.takeIf { consent.allows(CoachContextCategory.GOAL) }?.take(120),
+        progressSummary = localContext.progressSummary
+            ?.takeIf { consent.allows(CoachContextCategory.PROGRESS) }?.take(400),
         trainingSummary = localContext.trainingSummary
             ?.takeIf { consent.allows(CoachContextCategory.TRAINING) }?.take(800),
         nutritionSummary = localContext.nutritionSummary

@@ -1,0 +1,116 @@
+package com.yocoach.android.domain.coach
+
+import java.util.Locale
+
+/** Bounded factual summaries from local records. Never includes free-form diary notes or photo paths. */
+data class CoachContextFacts(
+    val goal: String? = null,
+    val targetWeightKilograms: Double? = null,
+    val targetSessionsPerWeek: Int? = null,
+    val completedWorkoutsLastSevenDays: Int? = null,
+    val activeProgrammeNames: List<String> = emptyList(),
+    val todayCaloriesKcal: Double? = null,
+    val todayProteinGrams: Double? = null,
+    val todayCarbohydrateGrams: Double? = null,
+    val todayFatGrams: Double? = null,
+    val todayWaterMillilitres: Int? = null,
+    val latestWeightKilograms: Double? = null,
+    val latestWeightDate: String? = null,
+    val previousWeightKilograms: Double? = null,
+    val previousWeightDate: String? = null,
+    val recoveryDate: String? = null,
+    val recoveryReadiness: String? = null,
+    val energyLevel: Int? = null,
+    val sorenessLevel: Int? = null,
+    val sleepHours: Double? = null,
+    val painReported: Boolean? = null,
+    val workSituation: String? = null,
+    val shiftPattern: String? = null,
+    val nextShift: String? = null,
+    val shiftStart: String? = null,
+    val shiftEnd: String? = null,
+    val availability: String? = null
+)
+
+object CoachContextSummaryFormatter {
+    fun format(facts: CoachContextFacts): CoachUserContext {
+        val goal = buildList {
+            facts.goal?.takeIf { it.isNotBlank() }?.let { add("Main goal: ${it.take(100)}.") }
+            facts.targetWeightKilograms?.takeIf { it.isFinite() && it in 20.0..500.0 }
+                ?.let { add("Target weight: ${number(it)} kg.") }
+            facts.targetSessionsPerWeek?.takeIf { it in 0..14 }
+                ?.let { add("Target workouts: $it per week.") }
+        }.joinToString(" ").ifBlank { null }
+
+        val progress = buildList {
+            facts.latestWeightKilograms?.takeIf { it.isFinite() && it in 20.0..500.0 }?.let {
+                add("Latest logged weight: ${number(it)} kg${facts.latestWeightDate?.let { date -> " ($date)" }.orEmpty()}.")
+            }
+            facts.previousWeightKilograms?.takeIf { it.isFinite() && it in 20.0..500.0 }?.let {
+                add("Previous logged weight: ${number(it)} kg${facts.previousWeightDate?.let { date -> " ($date)" }.orEmpty()}.")
+            }
+            val latest = facts.latestWeightKilograms?.takeIf { it.isFinite() && it in 20.0..500.0 }
+            val previous = facts.previousWeightKilograms?.takeIf { it.isFinite() && it in 20.0..500.0 }
+            if (latest != null && previous != null) add("Difference between these entries: ${number(latest - previous)} kg.")
+        }.joinToString(" ").ifBlank { null }
+
+        val training = buildList {
+            facts.completedWorkoutsLastSevenDays?.takeIf { it >= 0 }
+                ?.let { add("$it completed workout(s) in the last 7 days.") }
+            val names = facts.activeProgrammeNames.map { it.trim().take(80) }
+                .filter { it.isNotBlank() }.distinct().take(4)
+            if (names.isNotEmpty()) add("Active programmes: ${names.joinToString(", ")}.")
+            facts.targetSessionsPerWeek?.takeIf { it in 0..14 }
+                ?.let { add("Weekly target: $it session(s).") }
+        }.joinToString(" ").ifBlank { null }
+
+        val nutrition = if (listOf(facts.todayCaloriesKcal, facts.todayProteinGrams,
+                facts.todayCarbohydrateGrams, facts.todayFatGrams)
+                .any { it?.isFinite() == true && it >= 0.0 }) {
+            buildList {
+                add("Today's logged intake:")
+                facts.todayCaloriesKcal?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} kcal") }
+                facts.todayProteinGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g protein") }
+                facts.todayCarbohydrateGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g carbohydrate") }
+                facts.todayFatGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g fat") }
+            }.joinToString(", ")
+        } else null
+
+        val hydration = facts.todayWaterMillilitres?.takeIf { it >= 0 }
+            ?.let { "Water logged today: $it ml." }
+
+        val recovery = buildList {
+            facts.recoveryDate?.takeIf { it.isNotBlank() }?.let { add("Latest check-in: $it.") }
+            facts.recoveryReadiness?.takeIf { it in setOf("READY", "NOT_READY", "UNKNOWN") }
+                ?.let { add("Readiness: ${it.lowercase(Locale.ROOT)}.") }
+            facts.energyLevel?.takeIf { it in 1..5 }?.let { add("Energy: $it/5.") }
+            facts.sorenessLevel?.takeIf { it in 1..5 }?.let { add("Soreness: $it/5.") }
+            facts.sleepHours?.takeIf { it.isFinite() && it in 0.0..24.0 }
+                ?.let { add("Sleep: ${number(it)} hours.") }
+            facts.painReported?.let { add(if (it) "Pain was reported." else "No pain reported.") }
+        }.joinToString(" ").ifBlank { null }
+
+        val situation = facts.workSituation?.trim().orEmpty()
+        val schedule = if (situation.isBlank() || situation == "Not set" || situation == "Not working") null
+        else buildList {
+            add("Work situation: ${situation.take(80)}.")
+            facts.shiftPattern?.takeIf { it.isNotBlank() }?.let { add("Pattern: ${it.take(100)}.") }
+            facts.nextShift?.takeIf { it.isNotBlank() && it != "Not set" }?.let { add("Current/next shift: ${it.take(80)}.") }
+            facts.shiftStart?.takeIf { it.isNotBlank() }?.let { add("Shift starts: ${it.take(5)}.") }
+            facts.shiftEnd?.takeIf { it.isNotBlank() }?.let { add("Shift ends: ${it.take(5)}.") }
+            facts.availability?.takeIf { it.isNotBlank() }?.let { add("Availability: ${it.take(100)}.") }
+        }.joinToString(" ").ifBlank { null }
+
+        return CoachUserContext(
+            goal = goal,
+            progressSummary = progress,
+            trainingSummary = training,
+            nutritionSummary = nutrition,
+            hydrationSummary = hydration,
+            recoverySummary = recovery,
+            scheduleSummary = schedule
+        )
+    }
+
+    private fun number(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+}
