@@ -6,6 +6,19 @@ import org.junit.Test
 
 class MealSuggestionCatalogTest {
     @Test
+    fun mealEnergyEstimatesAreBroadlyConsistentWithTheirMacros() {
+        MealSuggestionCatalog.meals.forEach { meal ->
+            val macroEnergy = 4.0 * meal.proteinGrams +
+                4.0 * meal.carbohydrateGrams +
+                9.0 * meal.fatGrams
+            assertTrue(
+                "${meal.name} energy differs substantially from its macro estimate",
+                kotlin.math.abs(meal.energyKcal - macroEnergy) <= 100.0
+            )
+        }
+    }
+
+    @Test
     fun mealIdeasAvoidTheConfiguredDislikedIngredients() {
         val catalogueText = MealSuggestionCatalog.meals.joinToString(" ") { meal ->
             listOf(meal.name, meal.description).plus(meal.ingredients).joinToString(" ")
