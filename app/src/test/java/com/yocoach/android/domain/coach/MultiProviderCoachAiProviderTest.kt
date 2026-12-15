@@ -138,4 +138,46 @@ class MultiProviderCoachAiProviderTest {
         assertEquals(listOf("primary"), calls)
     }
 
+    @Test
+    fun disablingFallbackNeverSkipsUnavailablePrimaryProvider() {
+        val calls = mutableListOf<String>()
+        val provider = MultiProviderCoachAiProvider(
+            providerOrder = { listOf("on-device", "cloud-backup") },
+            credentialAvailable = { it == "cloud-backup" },
+            automaticFallbackEnabled = { false },
+            providerFactory = { id ->
+                object : CoachAiProvider {
+                    override suspend fun reply(request: CoachAiRequest): CoachAiReply {
+                        calls += id
+                        return CoachAiReply("Cloud response")
+                    }
+                }
+            }
+        )
+        assertThrows(AiProviderNotConfiguredException::class.java) {
+            runBlocking { provider.reply(request) }
+        }
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun enabledFallbackCanSkipUnavailablePrimaryAndUseNextSelectedProvider() {
+        val calls = mutableListOf<String>()
+        val provider = MultiProviderCoachAiProvider(
+            providerOrder = { listOf("on-device", "cloud-backup") },
+            credentialAvailable = { it == "cloud-backup" },
+            automaticFallbackEnabled = { true },
+            providerFactory = { id ->
+                object : CoachAiProvider {
+                    override suspend fun reply(request: CoachAiRequest): CoachAiReply {
+                        calls += id
+                        return CoachAiReply("Cloud response")
+                    }
+                }
+            }
+        )
+        assertEquals("Cloud response", runBlocking { provider.reply(request) }.content)
+        assertEquals(listOf("cloud-backup"), calls)
+    }
+
 }
