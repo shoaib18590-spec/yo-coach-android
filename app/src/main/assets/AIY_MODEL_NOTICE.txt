@@ -1,0 +1,15 @@
+Google AIY Food Classifier model and labels
+Copyright 2020 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use these files except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+The model is distributed under the Apache License, Version 2.0 as stated
+on Google's AIY Food Classifier model card:
+https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1
+
+This model identifies likely dish labels only. It is not suitable for
+predicting ingredients, allergens, nutrition values or portion sizes.

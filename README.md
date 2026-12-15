@@ -20,6 +20,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
+- Offline on-device dish suggestions using Google AIY Food Classifier (2,023 dish labels plus background); users confirm or correct the dish, and the model is never used to infer ingredients, allergens or nutrition.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
@@ -34,11 +35,17 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Further catalogue coverage and licensed demonstration imagery. The current exercise instructions and metadata are bundled; exercise images are not yet bundled because the free dataset contains illustrations rather than the real photographs requested.
 - Full set-by-set workout history and richer progress reporting.
-- Automatic food-photo recognition and calorie estimation. Photos currently attach to manually reviewed diary entries; users can search the bundled food catalogue, correct the portion and macros, and edit saved entries. The app does not claim to identify food automatically.
+- More complete photo-based nutrition estimation for mixed dishes and user-confirmed portion sizes. The on-device classifier proposes dish labels only; calorie and macro values come from the generic USDA catalogue or a clearly labelled editable meal-recipe estimate, never directly from image pixels.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Data export, backup/recovery and optional integrations.
 
+
+## Food-photo model attribution and limitations
+
+The app bundles the Google AIY Food Classifier LiteRT model (2,023 food-dish labels plus a background class). Its model card specifies Apache License 2.0. The model and label file are fetched during the build from a pinned upstream commit and checked against their Git blob hashes before packaging; the installed app performs inference locally and does not need internet access. The model is a dish-classification aid only. Google's model card says it is not suitable for identifying ingredients, allergens or nutrition, and notes that its training data is skewed toward North American dishes. Users must confirm or correct every suggested label.
+
+Model card: [Google AIY Food Classifier](https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1)
 
 ## Food data attribution
 

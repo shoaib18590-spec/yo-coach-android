@@ -46,6 +46,8 @@ import com.yocoach.android.domain.routine.RoutineActivityType
 import com.yocoach.android.domain.routine.RoutineObservation
 import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
+import com.yocoach.android.domain.nutrition.AiyFoodClassifier
+import com.yocoach.android.domain.nutrition.FoodPhotoPrediction
 import com.yocoach.android.domain.nutrition.FoodLogDraft
 import com.yocoach.android.domain.nutrition.MealSuggestion
 import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
@@ -131,6 +133,10 @@ fun NutritionScreen() {
     var foodSearch by remember { mutableStateOf("") }
     var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
     var selectedPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    var foodPredictions by remember { mutableStateOf<List<FoodPhotoPrediction>>(emptyList()) }
+    var recognizingPhoto by remember { mutableStateOf(false) }
+    var recognitionMessage by remember { mutableStateOf<String?>(null) }
+    var confirmedPhotoLabel by remember { mutableStateOf<String?>(null) }
     var selectedCatalogFood by remember { mutableStateOf<FoodCatalogEntity?>(null) }
     var foodPortionGrams by remember { mutableStateOf("100") }
     var calories by remember { mutableStateOf("") }
@@ -168,10 +174,37 @@ fun NutritionScreen() {
         }
     }
 
+
+    fun analyseFoodPhoto(path: String) {
+        foodPredictions = emptyList()
+        recognitionMessage = null
+        confirmedPhotoLabel = null
+        recognizingPhoto = true
+        scope.launch {
+            try {
+                val predictions = AiyFoodClassifier.classify(context, path)
+                if (selectedPhotoPath == path) {
+                    foodPredictions = predictions
+                    recognitionMessage = if (predictions.isEmpty()) {
+                        "No useful dish suggestions were found. You can search or enter the food manually."
+                    } else {
+                        "These are possible matches, not confirmed facts. Choose the correct dish or keep editing manually."
+                    }
+                }
+            } catch (_: Exception) {
+                if (selectedPhotoPath == path) {
+                    recognitionMessage = "Photo recognition couldn't run. Your photo is still saved, and manual food search is available."
+                }
+            } finally {
+                if (selectedPhotoPath == path) recognizingPhoto = false
+            }
+        }
+    }
+
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
             runCatching { FoodPhotoStorage.save(context, bitmap) }
-                .onSuccess { path -> selectedPhotoPath = path; selectedPhoto = bitmap; error = null }
+                .onSuccess { path -> selectedPhotoPath = path; selectedPhoto = bitmap; error = null; analyseFoodPhoto(path) }
                 .onFailure { error = "Couldn't save that photo on this device." }
         }
     }
@@ -182,6 +215,7 @@ fun NutritionScreen() {
                     selectedPhotoPath = path
                     selectedPhoto = bitmap
                     error = null
+                    analyseFoodPhoto(path)
                 }
                 .onFailure { error = "Couldn't import that photo. Try another image." }
         }
@@ -442,7 +476,7 @@ fun NutritionScreen() {
             TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take food photo") }
             TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
             if (selectedPhotoPath != null) {
-                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null }) { Text("Remove") }
+                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null; foodPredictions = emptyList(); recognitionMessage = null; confirmedPhotoLabel = null }) { Text("Remove") }
             }
         }
         selectedPhoto?.let { bitmap ->
@@ -451,9 +485,55 @@ fun NutritionScreen() {
                 contentDescription = "Selected food photograph",
                 modifier = Modifier.fillMaxWidth().height(180.dp)
             )
-            Text("Photo saved privately on this device. Choose the matching food from the database and confirm the portion and nutrition values; automatic photo recognition is not enabled yet.")
+            Text("Photo saved privately on this device. Dish suggestions run on your device; nutrition and portion are never guessed from the photograph.")
+            if (recognizingPhoto) {
+                Text("Checking possible dish matches on this device…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            recognitionMessage?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (foodPredictions.isNotEmpty()) {
+                Text("Possible dish matches", style = MaterialTheme.typography.titleMedium)
+                Text("The model score is not an accuracy guarantee. Confirm the food before logging it.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                foodPredictions.forEach { prediction ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        TextButton(onClick = {
+                            confirmedPhotoLabel = prediction.label
+                            description = prediction.label
+                            catalogSearch = prediction.label
+                            selectedCatalogFood = null
+                            selectedMealSuggestion = null
+                            foodNotes = "Dish name suggested by the on-device photo classifier and confirmed by you. Check the portion and nutrition values before saving."
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("${prediction.label} · model score ${prediction.scorePercent}%")
+                        }
+                        val mealMatch = MealSuggestionCatalog.meals.firstOrNull {
+                            it.name.equals(prediction.label, ignoreCase = true)
+                        }
+                        if (mealMatch != null) {
+                            TextButton(onClick = {
+                                confirmedPhotoLabel = prediction.label
+                                selectedMealSuggestion = mealMatch
+                                selectedCatalogFood = null
+                                description = mealMatch.name
+                                portionDescription = mealMatch.portionDescription
+                                foodPortionGrams = "100"
+                                calories = mealMatch.energyKcal.toInt().toString()
+                                protein = mealMatch.proteinGrams.toInt().toString()
+                                carbs = mealMatch.carbohydrateGrams.toInt().toString()
+                                fat = mealMatch.fatGrams.toInt().toString()
+                                foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate. Confirm the recipe and portion; all values are editable."
+                            }) { Text("Use one-serving recipe estimate") }
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = { analyseFoodPhoto(selectedPhotoPath!!) }, enabled = !recognizingPhoto) {
+                Text(if (foodPredictions.isEmpty()) "Analyse photo again" else "Run recognition again")
+            }
         }
-        OutlinedTextField(description, { description = it; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(description, { description = it; if (it != confirmedPhotoLabel) confirmedPhotoLabel = null; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); error = null },
@@ -502,6 +582,7 @@ fun NutritionScreen() {
                             notes = foodNotes.trim().ifBlank { null },
                             photoPath = selectedPhotoPath,
                             source = when {
+                                confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
                                 selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                 selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
@@ -524,6 +605,10 @@ fun NutritionScreen() {
                             foodSearch = ""
                             selectedPhotoPath = null
                             selectedPhoto = null
+                            foodPredictions = emptyList()
+                            recognitionMessage = null
+                            confirmedPhotoLabel = null
+                            recognizingPhoto = false
                             selectedCatalogFood = null
                             selectedMealSuggestion = null
                             foodPortionGrams = "100"
@@ -553,6 +638,10 @@ fun NutritionScreen() {
                 fat = ""
                 selectedPhotoPath = null
                 selectedPhoto = null
+                foodPredictions = emptyList()
+                recognitionMessage = null
+                confirmedPhotoLabel = null
+                recognizingPhoto = false
                 selectedCatalogFood = null
                 selectedMealSuggestion = null
                 error = null
