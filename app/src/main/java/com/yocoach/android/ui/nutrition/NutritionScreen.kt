@@ -224,6 +224,32 @@ fun NutritionScreen() {
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    fun clearFoodForm() {
+        editingFoodEntryId = null
+        editingFoodEntrySource = null
+        description = ""
+        portionDescription = ""
+        foodNotes = ""
+        foodSearch = ""
+        selectedPhotoPath = null
+        selectedPhoto = null
+        foodPredictions = emptyList()
+        recognizingPhoto = false
+        recognitionMessage = null
+        confirmedPhotoLabel = null
+        selectedCatalogFood = null
+        selectedMealSuggestion = null
+        mealEstimateConfirmed = false
+        mealEstimateServings = "1"
+        foodPortionGrams = "100"
+        catalogSearch = ""
+        calories = ""
+        protein = ""
+        carbs = ""
+        fat = ""
+        error = null
+    }
+
     LaunchedEffect(foodCatalogDao) {
         withContext(Dispatchers.IO) { FoodCatalogSeeder.seed(context, foodCatalogDao) }
     }
@@ -841,29 +867,7 @@ fun NutritionScreen() {
                             ) {
                                 FoodPhotoStorage.delete(context, oldPhotoPath)
                             }
-                            editingFoodEntryId = null
-                            editingFoodEntrySource = null
-                            description = ""
-                            portionDescription = ""
-                            foodNotes = ""
-                            foodSearch = ""
-                            selectedPhotoPath = null
-                            selectedPhoto = null
-                            foodPredictions = emptyList()
-                            recognitionMessage = null
-                            confirmedPhotoLabel = null
-                            recognizingPhoto = false
-                            selectedCatalogFood = null
-                            selectedMealSuggestion = null
-                            mealEstimateConfirmed = false
-                            mealEstimateServings = "1"
-                            foodPortionGrams = "100"
-                            catalogSearch = ""
-                            calories = ""
-                            protein = ""
-                            carbs = ""
-                            fat = ""
-                            error = null
+                            clearFoodForm()
                         }.onFailure {
                             error = it.message ?: "Couldn't save this entry."
                         }
@@ -873,27 +877,7 @@ fun NutritionScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (editingFoodEntryId == null) "Save entry" else "Update entry") }
         if (editingFoodEntryId != null) {
-            TextButton(onClick = {
-                editingFoodEntryId = null
-                editingFoodEntrySource = null
-                description = ""
-                portionDescription = ""
-                foodNotes = ""
-                calories = ""
-                protein = ""
-                carbs = ""
-                fat = ""
-                selectedPhotoPath = null
-                selectedPhoto = null
-                foodPredictions = emptyList()
-                recognitionMessage = null
-                confirmedPhotoLabel = null
-                recognizingPhoto = false
-                selectedCatalogFood = null
-                selectedMealSuggestion = null
-                mealEstimateConfirmed = false
-                error = null
-            }) { Text("Cancel editing") }
+            TextButton(onClick = { clearFoodForm() }) { Text("Cancel editing") }
         }
 
         Text("Hydration", style = MaterialTheme.typography.titleLarge)
@@ -1005,10 +989,13 @@ fun NutritionScreen() {
                             }) { Text("Edit") }
                             TextButton(onClick = {
                                 scope.launch {
+                                    val wasEditingThisEntry = editingFoodEntryId == entry.id
                                     dao.delete(entry.id)
-                                    if (editingFoodEntryId == entry.id) editingFoodEntryId = null
+                                    if (wasEditingThisEntry) clearFoodForm()
                                     entry.photoPath?.let { path ->
-                                        if (dao.countByPhotoPath(path) == 0) FoodPhotoStorage.delete(context, path)
+                                        if (dao.countByPhotoPath(path) == 0 && selectedPhotoPath != path) {
+                                            FoodPhotoStorage.delete(context, path)
+                                        }
                                     }
                                 }
                             }) { Text("Delete") }
