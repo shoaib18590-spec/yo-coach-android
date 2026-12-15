@@ -1,7 +1,7 @@
 # Training engine foundation
 
 ## Programmes
-A user can own several programmes at once. Each programme has its own location and goal, and active state is independent. Programme prescriptions link to canonical exercise catalogue IDs and store order, sets, rep range and rest.
+A user can own several programmes at once. Each programme has its own location and goal, and active state is independent. Programme prescriptions link to canonical exercise catalogue IDs and store order, sets, rep range, rest and an optional starting working load.
 
 ## Session history
 Every workout is a separate session with a stable ID and optional originating programme ID. A session copies the exercise name and prescription into session-level records so later catalogue edits do not rewrite historical training. Sets store target and completed reps, weight, completion time and optional perceived effort.
