@@ -32,3 +32,18 @@ object ReminderTimeParser {
         return calendar.timeInMillis
     }
 }
+
+
+/** Pure scheduling decision shared by the alarm scheduler and its unit tests. */
+object ReminderSchedulePlanner {
+    fun nextTriggerAtMillis(
+        enabled: Boolean,
+        nowMillis: Long,
+        value: String,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long? = if (enabled) {
+        ReminderTimeParser.nextTriggerAtMillis(nowMillis, value, timeZone)
+    } else {
+        null
+    }
+}
