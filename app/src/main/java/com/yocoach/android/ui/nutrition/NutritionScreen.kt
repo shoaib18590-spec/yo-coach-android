@@ -498,7 +498,7 @@ fun NutritionScreen() {
             }
             if (foodPredictions.isNotEmpty()) {
                 Text("Possible dish matches", style = MaterialTheme.typography.titleMedium)
-                Text("The model score is not an accuracy guarantee. Confirm the food before logging it.",
+                Text("These are ranked dish suggestions, not confidence percentages. Confirm the food before logging it.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 foodPredictions.forEach { prediction ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -510,7 +510,7 @@ fun NutritionScreen() {
                             selectedMealSuggestion = null
                             foodNotes = "Dish name suggested by the on-device photo classifier and confirmed by you. Check the portion and nutrition values before saving."
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Text("${prediction.label} · model score ${prediction.scorePercent}%")
+                            Text(prediction.label)
                         }
                         val mealMatch = MealSuggestionCatalog.meals.firstOrNull {
                             it.name.equals(prediction.label, ignoreCase = true)
