@@ -244,7 +244,7 @@ fun NutritionScreen() {
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
             runCatching { FoodPhotoStorage.save(context, bitmap) }
-                .onSuccess { path -> selectedPhotoPath = path; selectedPhoto = bitmap; error = null; analyseFoodPhoto(path) }
+                .onSuccess { path -> editingFoodEntrySource = null; selectedPhotoPath = path; selectedPhoto = bitmap; error = null; analyseFoodPhoto(path) }
                 .onFailure { error = "Couldn't save that photo on this device." }
         }
     }
@@ -252,6 +252,7 @@ fun NutritionScreen() {
         if (uri != null) {
             runCatching { FoodPhotoStorage.importFromUri(context, uri) }
                 .onSuccess { (path, bitmap) ->
+                    editingFoodEntrySource = null
                     selectedPhotoPath = path
                     selectedPhoto = bitmap
                     error = null
@@ -508,6 +509,7 @@ fun NutritionScreen() {
                     protein = previous.proteinGrams.toString()
                     carbs = previous.carbohydrateGrams.toString()
                     fat = previous.fatGrams.toString()
+                    if (editingFoodEntryId != null) editingFoodEntrySource = previous.source
                     selectedPhotoPath = previous.photoPath
                     selectedPhoto = null
                     previous.photoPath?.let { path ->
@@ -530,7 +532,17 @@ fun NutritionScreen() {
             TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take food photo") }
             TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
             if (selectedPhotoPath != null) {
-                TextButton(onClick = { selectedPhotoPath = null; selectedPhoto = null; foodPredictions = emptyList(); recognizingPhoto = false; recognitionMessage = null; confirmedPhotoLabel = null }) { Text("Remove") }
+                TextButton(onClick = {
+                    selectedPhotoPath = null
+                    selectedPhoto = null
+                    foodPredictions = emptyList()
+                    recognizingPhoto = false
+                    recognitionMessage = null
+                    confirmedPhotoLabel = null
+                    if (editingFoodEntrySource == "PHOTO_REVIEWED_MANUAL" || editingFoodEntrySource == "PHOTO_RECOGNITION_CONFIRMED") {
+                        editingFoodEntrySource = "MANUAL"
+                    }
+                }) { Text("Remove") }
             }
         }
         selectedPhoto?.let { bitmap ->
