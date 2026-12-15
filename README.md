@@ -1,31 +1,38 @@
 # Yo! Coach Android
 
-A new, standalone Android fitness and nutrition coaching app.
+A standalone Android fitness and nutrition coaching app.
 
-## Project baseline
+## Technology baseline
 
 - Native Android: Kotlin + Jetpack Compose
 - Minimum Android version: Android 9 (API 28)
 - Compile / target SDK: 35
-- UI: Material 3 with a dark, gold-accented starter theme
-- Local-first foundation: Room is planned for persistent app data
-- Background work: WorkManager is planned for reliable scheduled work
-- Health integration: Health Connect is planned and permission-gated
-- AI: provider-neutral gateway; no provider credentials or billing are configured
+- UI: Material 3, dark theme with gold accents
+- Local persistence: Room
+- Build automation: GitHub Actions, JDK 17 and Gradle 8.9
+- AI: provider-neutral design; no AI provider credentials or billing are configured
+
+## Current implementation
+
+- Five-section navigation shell: Home, Train, Nutrition, Progress and Profile.
+- Offline food diary with user-entered calories and macros, no required meal category, daily totals and local persistence.
+- User-created training programmes with independent active states.
+- Independent workout session records, including multiple sessions on the same date.
+- Exercise catalogue data model and searchable DAO/repository foundation.
+- Deterministic nutrition calculations and training progression guardrails with unit tests.
+
+Progress, full exercise/set logging, the complete reviewed exercise catalogue, profile/preferences, recovery, notifications, AI services, export and optional integrations remain under development. This repository is not yet a release-ready app.
 
 ## Open in Android Studio
 
-Open this repository as a Gradle project using a compatible Android Studio release and JDK 17. The project build files are the initial application scaffold. Generate or add the Gradle wrapper from Android Studio/Gradle before command-line builds if the wrapper files are not present.
+Open this repository as a Gradle project using a compatible Android Studio release and JDK 17. The Gradle wrapper is not yet committed; use Android Studio's compatible Gradle tooling until the wrapper is added.
 
-## Important project rules
+## Non-negotiable project rules
 
 1. This repository is separate from the existing Operation-80 repository.
-2. Never commit API keys, service credentials, signing keys, or personal health data.
-3. Do not add a paid service or enable billing without explicit approval.
-4. Do not send health, nutrition, injury, or other personal data to an AI provider until its terms, privacy arrangements, and the app's data-protection design have been reviewed.
-5. Treat AI outputs as suggestions. Enforce safety constraints and perform deterministic calculations in application code.
+2. Keep the total service-cost target at £0. Never enable billing, paid fallback, or surprise upgrades.
+3. Never commit API keys, service credentials, signing keys, or personal health data.
+4. Do not send health, nutrition, injury, or other personal data to an AI provider until terms, privacy arrangements and UK data-protection design have been reviewed.
+5. AI outputs are suggestions. Enforce safety constraints and perform deterministic calculations in application code.
 6. Keep core logging and history usable offline.
-
-## Current status
-
-This is the initial Android application foundation, not a completed coaching app. Training, nutrition, progress, sync, Health Connect, and AI integrations will be implemented and tested in later milestones.
+7. Do not bundle unlicensed or unverified exercise media.
