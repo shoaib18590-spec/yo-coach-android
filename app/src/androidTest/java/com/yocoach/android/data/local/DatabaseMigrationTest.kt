@@ -194,4 +194,107 @@ class DatabaseMigrationTest {
             context.deleteDatabase(databaseName)
         }
     }
+
+    @Test
+    fun freshInstallCreatesVersionElevenSchema() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java).build()
+        try {
+            val db = database.openHelper.writableDatabase
+            assertEquals(11, db.version)
+            listOf(
+                "food_logs", "food_catalog", "workout_sessions", "hydration_entries",
+                "programmes", "exercises", "exercise_media_assets", "body_weight_entries",
+                "body_measurements", "recovery_check_ins", "training_adjustment_proposals",
+                "coach_messages"
+            ).forEach { table ->
+                db.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '$table'").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("Missing fresh-install table: $table", 1, cursor.getInt(0))
+                }
+            }
+            db.query("PRAGMA foreign_key_check").use { cursor ->
+                assertTrue("Fresh database must have no foreign-key violations", !cursor.moveToFirst())
+            }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun intermediateMigrationsSevenThroughElevenAddExpectedSchema() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "intermediate-migration-${UUID.randomUUID()}.db"
+        context.deleteDatabase(databaseName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(7) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE exercises (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        primaryMuscleGroup TEXT NOT NULL,
+                        secondaryMuscleGroupsJson TEXT NOT NULL,
+                        equipment TEXT NOT NULL,
+                        movementPattern TEXT NOT NULL,
+                        difficulty TEXT NOT NULL,
+                        maleMediaAssetId TEXT,
+                        femaleMediaAssetId TEXT,
+                        safetyNotes TEXT,
+                        isPublished INTEGER NOT NULL
+                    )
+                """.trimIndent())
+            }
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(callback)
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            MIGRATION_7_8.migrate(db)
+            db.query("PRAGMA table_info(exercises)").use { cursor ->
+                val columns = mutableSetOf<String>()
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+                assertTrue("7→8 must add instructions", "instructions" in columns)
+                assertTrue("7→8 must add form tips", "formTips" in columns)
+            }
+            MIGRATION_8_9.migrate(db)
+            db.query("PRAGMA table_info(food_catalog)").use { cursor ->
+                val columns = mutableSetOf<String>()
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+                assertTrue("8→9 must add food catalogue source ID", "fdcId" in columns)
+                assertTrue("8→9 must add nutrition values", "energyKcalPer100g" in columns)
+            }
+            MIGRATION_9_10.migrate(db)
+            db.query("PRAGMA table_info(coach_messages)").use { cursor ->
+                val columns = mutableSetOf<String>()
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+                assertTrue("9→10 must add conversation history", "conversationId" in columns)
+                assertTrue("9→10 must retain message role", "role" in columns)
+            }
+            MIGRATION_10_11.migrate(db)
+            db.query("PRAGMA table_info(exercises)").use { cursor ->
+                val columns = mutableSetOf<String>()
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+                assertTrue("10→11 must link exercise media", "demonstrationMediaAssetId" in columns)
+            }
+            db.query("PRAGMA table_info(exercise_media_assets)").use { cursor ->
+                val columns = mutableSetOf<String>()
+                while (cursor.moveToNext()) columns += cursor.getString(1)
+                assertTrue("10→11 must store licence provenance", "licenseName" in columns)
+                assertTrue("10→11 must store approval state", "isApproved" in columns)
+            }
+            db.query("PRAGMA foreign_key_check").use { cursor ->
+                assertTrue("Intermediate migrations must leave foreign keys valid", !cursor.moveToFirst())
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
 }
