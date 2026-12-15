@@ -103,6 +103,7 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - USDA food portions use a shared validator that accepts finite amounts greater than 0 g and up to 5,000 g.
 - Food diary dates are validated as real ISO calendar dates, not merely strings that resemble a date.
 - Hydration volume and drink-type input share tested validation rules; only water contributes to the water total, while other drinks remain separately logged.
+- Meal recipe estimates scale calories and all macros by a user-entered 0.1–10 serving count; saving requires explicit confirmation that the recipe and portion match what was eaten.
 - Fractional gram portions recalculate all four USDA nutrition values without intermediate rounding; displayed catalogue values retain one decimal place.
 - Invalid, blank, non-finite, or out-of-range catalogue portions are blocked at save time so stale macro values cannot be logged against an invalid amount.
 - Catalogue-based calorie values retain one decimal place during portion recalculation; protein, carbohydrate, and fat values retain one decimal place.
