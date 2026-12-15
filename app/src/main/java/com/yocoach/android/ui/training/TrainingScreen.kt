@@ -179,8 +179,15 @@ fun TrainingScreen() {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
                 Text(coachingBrief.scheduleContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Training goal", style = MaterialTheme.typography.labelLarge)
+                Text(coachingBrief.goalGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
-                Text(coachingBrief.recommendationGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(coachingBrief.scheduleContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Progression is reviewed separately for each exercise using logged performance and today's recovery check-in. Any programme change needs your approval.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 if (coachingBrief.scheduleContext.askAboutAvailability) {
                     Text("Some schedule details are missing. Yo! Coach should ask only if they affect the timing of a recommendation.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
