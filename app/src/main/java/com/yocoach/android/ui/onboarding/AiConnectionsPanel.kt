@@ -41,12 +41,15 @@ fun AiConnectionsPanel() {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         AiProviderId.entries.forEach { provider ->
-            val isConnected = provider.id in providerOrder && credentialStore.read(provider.id) != null &&
+            val hasSavedKey = credentialStore.read(provider.id) != null
+            val isConnected = provider.id in providerOrder && hasSavedKey &&
                 (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, provider.id))
             AiProviderConnectionCard(
                 provider = provider,
                 connected = isConnected,
+                hasSavedKey = hasSavedKey,
                 priority = providerOrder.indexOf(provider.id),
+                lastPriority = providerOrder.lastIndex,
                 credentialStore = credentialStore,
                 onBillingApprovalChanged = { revision++ },
                 onConnected = {
@@ -86,7 +89,9 @@ fun AiConnectionsPanel() {
 private fun AiProviderConnectionCard(
     provider: AiProviderId,
     connected: Boolean,
+    hasSavedKey: Boolean,
     priority: Int,
+    lastPriority: Int,
     credentialStore: AiCredentialStore,
     onBillingApprovalChanged: () -> Unit,
     onConnected: () -> Unit,
@@ -109,7 +114,11 @@ private fun AiProviderConnectionCard(
                     Text(provider.description, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
-                    if (connected) "Key saved" else "Not connected",
+                    when {
+                        connected -> "Selected"
+                        hasSavedKey -> "Key saved, not enabled"
+                        else -> "Not connected"
+                    },
                     color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -137,7 +146,7 @@ private fun AiProviderConnectionCard(
                 value = apiKey,
                 onValueChange = { apiKey = it; status = null },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (connected) "Replace API key" else "Provider API key") },
+                label = { Text(if (hasSavedKey) "Replace API key" else "Provider API key") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation()
             )
@@ -159,10 +168,12 @@ private fun AiProviderConnectionCard(
                         }.onFailure { status = it.message ?: "Could not save this connection." }
                     },
                     enabled = apiKey.isNotBlank() && (!provider.requiresPaidApproval || billingApproval)
-                ) { Text(if (connected) "Update key" else "Connect") }
+                 ) { Text(if (hasSavedKey) "Update key" else "Connect") }
                 if (connected) {
                     TextButton(onClick = onMoveUp, enabled = priority > 0) { Text("Move up") }
-                    TextButton(onClick = onMoveDown, enabled = priority >= 0) { Text("Move down") }
+                    TextButton(onClick = onMoveDown, enabled = priority >= 0 && priority < lastPriority) { Text("Move down") }
+                }
+                if (hasSavedKey) {
                     TextButton(onClick = onDisconnected) { Text("Disconnect") }
                 }
             }
