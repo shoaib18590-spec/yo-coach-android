@@ -96,6 +96,20 @@ object FoodPhotoStorage {
         return sample
     }
 
+    /** Removes abandoned private photos while preserving every path still referenced by Room. */
+    fun cleanupOrphans(context: Context, referencedPaths: Set<String>): Int = runCatching {
+        val directory = File(context.filesDir, "food_photos").canonicalFile
+        val referenced = referencedPaths.mapNotNull { path ->
+            runCatching { File(path).canonicalPath }.getOrNull()
+        }.toSet()
+        directory.listFiles()
+            ?.filter { file ->
+                file.isFile && file.extension.equals("jpg", ignoreCase = true) &&
+                    file.canonicalPath !in referenced
+            }
+            ?.count { it.delete() } ?: 0
+    }.getOrDefault(0)
+
     /** Deletes only files created in this app's private food-photo directory. */
     fun delete(context: Context, path: String): Boolean = runCatching {
         val directory = File(context.filesDir, "food_photos").canonicalFile
