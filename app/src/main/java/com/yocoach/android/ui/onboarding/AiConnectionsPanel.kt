@@ -96,13 +96,11 @@ private fun AiProviderConnectionCard(
     onMoveDown: () -> Unit
 ) {
     var apiKey by remember(provider.id) { mutableStateOf("") }
+    val context = LocalContext.current
     var billingApproval by remember(provider.id) {
-        mutableStateOf(AiConnectionPreferences.paidUsageApproved(
-            LocalContext.current, provider.id
-        ))
+        mutableStateOf(AiConnectionPreferences.paidUsageApproved(context, provider.id))
     }
     var status by remember(provider.id) { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
