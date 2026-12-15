@@ -26,6 +26,7 @@ class AiProviderRoutingPolicyTest {
     fun automaticFallbackOnlyRetriesQuotaAndTemporaryAvailabilityFailures() {
         assertTrue(AiProviderRoutingPolicy.shouldTryNextProvider(true, AiProviderFailure.QUOTA_OR_RATE_LIMIT))
         assertTrue(AiProviderRoutingPolicy.shouldTryNextProvider(true, AiProviderFailure.TEMPORARY_UNAVAILABLE))
+        assertTrue(AiProviderRoutingPolicy.shouldTryNextProvider(true, AiProviderFailure.CONTEXT_LIMIT))
         assertFalse(AiProviderRoutingPolicy.shouldTryNextProvider(false, AiProviderFailure.QUOTA_OR_RATE_LIMIT))
         assertFalse(AiProviderRoutingPolicy.shouldTryNextProvider(true, AiProviderFailure.AUTHENTICATION_REQUIRED))
         assertFalse(AiProviderRoutingPolicy.shouldTryNextProvider(true, AiProviderFailure.PERMISSION_REVOKED))
