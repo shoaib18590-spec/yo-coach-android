@@ -67,8 +67,13 @@ fun ProgressScreen() {
     val latestWeight = weights.firstOrNull()
     val oldestWeight = weights.lastOrNull()
     val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
-    val latestMeasurement = measurements.firstOrNull { it.measurementType == measurementType }
     val measurementTypes = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
+    val measurementsForType = measurements.filter { it.measurementType == measurementType }
+    val latestMeasurement = measurementsForType.firstOrNull()
+    val previousMeasurement = measurementsForType.getOrNull(1)
+    val measurementChange = latestMeasurement?.let { latest ->
+        previousMeasurement?.let { latest.valueCentimetres - it.valueCentimetres }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -165,6 +170,13 @@ fun ProgressScreen() {
                 ?: "No ${measurementType.lowercase()} measurement recorded yet.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (measurementChange != null) {
+            Text(
+                "Change since previous: ${if (measurementChange > 0) "+" else ""}${"%.1f".format(ProfilePreferences.displayMeasurement(context, measurementChange))} ${ProfilePreferences.measurementLabel(context)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         OutlinedTextField(
             value = measurementInput,
             onValueChange = { measurementInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
@@ -223,11 +235,11 @@ fun ProgressScreen() {
         }
 
         Text("Recent measurements", style = MaterialTheme.typography.titleLarge)
-        if (measurements.isEmpty()) {
+        if (measurementsForType.isEmpty()) {
             Text("Your measurement history will appear here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            measurements.take(12).forEach { entry ->
+            measurementsForType.take(12).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}")
