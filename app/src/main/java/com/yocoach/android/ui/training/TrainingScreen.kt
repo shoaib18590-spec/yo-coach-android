@@ -59,18 +59,16 @@ fun TrainingScreen() {
     val today = remember { LocalDate.now().toString() }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    // Build training context only from details the user explicitly saved.
-    val workContext = remember(context) {
-        WorkContextRules.buildContext(
-            situationValue = ProfilePreferences.read(context, "work_situation", ""),
-            availability = ProfilePreferences.read(context, "availability", ""),
-            shiftPattern = ProfilePreferences.read(context, "shift", ""),
-            nextShift = ProfilePreferences.read(context, "next_shift", ""),
-            startTime = ProfilePreferences.read(context, "shift_start", ""),
-            endTime = ProfilePreferences.read(context, "shift_end", "")
-        )
-    }
-    val recommendationContext = remember(workContext) { WorkoutRecommendationContextBuilder.build(workContext) }
+    // Read saved preferences on recomposition so profile edits are reflected immediately.
+    val workContext = WorkContextRules.buildContext(
+        situationValue = ProfilePreferences.read(context, "work_situation", ""),
+        availability = ProfilePreferences.read(context, "availability", ""),
+        shiftPattern = ProfilePreferences.read(context, "shift", ""),
+        nextShift = ProfilePreferences.read(context, "next_shift", ""),
+        startTime = ProfilePreferences.read(context, "shift_start", ""),
+        endTime = ProfilePreferences.read(context, "shift_end", "")
+    )
+    val recommendationContext = WorkoutRecommendationContextBuilder.build(workContext)
 
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
