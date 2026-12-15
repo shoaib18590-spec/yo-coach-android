@@ -18,6 +18,9 @@ interface HydrationEntryDao {
     @Query("SELECT * FROM hydration_entries ORDER BY loggedAtEpochMillis DESC")
     fun observeAll(): Flow<List<HydrationEntryEntity>>
 
+    @Query("SELECT * FROM hydration_entries WHERE loggedAtEpochMillis >= :sinceEpochMillis ORDER BY loggedAtEpochMillis DESC")
+    fun observeSince(sinceEpochMillis: Long): Flow<List<HydrationEntryEntity>>
+
     @Query("SELECT * FROM hydration_entries WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<HydrationEntryEntity>>
 
