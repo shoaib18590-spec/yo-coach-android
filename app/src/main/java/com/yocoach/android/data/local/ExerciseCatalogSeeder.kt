@@ -85,7 +85,12 @@ object ExerciseCatalogSeeder {
         exercise("cardio_incline_walk","Incline Treadmill Walk","CARDIO","TREADMILL","CARDIO","Choose an incline and pace that allow steady, controlled breathing.")
     )
 
+    /**
+     * Idempotently adds new catalogue entries on every launch. Existing rows are
+     * never overwritten, so user-visible catalogue updates reach existing installs
+     * without changing exercise snapshots or programme prescriptions.
+     */
     suspend fun seedIfEmpty(dao: ExerciseCatalogDao) {
-        if (dao.publishedCount() == 0) dao.insertAll(starterExercises)
+        dao.insertAll(starterExercises)
     }
 }
