@@ -228,8 +228,7 @@ val mealPhotoDownloads = listOf(
         "https://upload.wikimedia.org/wikipedia/commons/3/32/Beef_curry_from_Kerala.jpg",
         "meal_photos/beef_curry.jpg",
         "3f37ef77f45284b85db3d4077fab7514340e1ce9"
-    )
-,
+    ),
     MealPhotoDownload(
         "https://upload.wikimedia.org/wikipedia/commons/6/68/Chicken_Soup.JPG",
         "meal_photos/chicken_soup.jpg",
