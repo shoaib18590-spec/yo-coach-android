@@ -2,6 +2,7 @@ package com.yocoach.android.data.local
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -30,6 +31,30 @@ class FoodPhotoStorageTest {
 
         assertTrue(FoodPhotoStorage.delete(context, path))
         assertFalse(photo.exists())
+    }
+
+    @Test
+    fun largeImagesAreDownscaledAndPreviewDecodeIsBounded() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bitmap = Bitmap.createBitmap(2400, 1200, Bitmap.Config.ARGB_8888)
+        val path = try {
+            FoodPhotoStorage.save(context, bitmap)
+        } finally {
+            bitmap.recycle()
+        }
+
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            assertTrue(maxOf(bounds.outWidth, bounds.outHeight) <= 1920)
+
+            val preview = FoodPhotoStorage.loadPreview(path, 720)
+            assertTrue(preview != null)
+            assertTrue(maxOf(preview!!.width, preview.height) <= 960)
+            preview.recycle()
+        } finally {
+            FoodPhotoStorage.delete(context, path)
+        }
     }
 
     @Test
