@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -35,12 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.theme.YoCoachTheme
 
-private data class AppDestination(
-    val label: String,
-    val icon: ImageVector
-)
+private data class AppDestination(val label: String, val icon: ImageVector)
 
 private val destinations = listOf(
     AppDestination("Home", Icons.Filled.Home),
@@ -54,9 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            YoCoachTheme {
-                YoCoachApp()
-            }
+            YoCoachTheme { YoCoachApp() }
         }
     }
 }
@@ -64,7 +60,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun YoCoachApp() {
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
-
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -72,7 +67,7 @@ private fun YoCoachApp() {
                     NavigationBarItem(
                         selected = selectedDestination == index,
                         onClick = { selectedDestination = index },
-                        icon = { androidx.compose.material3.Icon(destination.icon, contentDescription = destination.label) },
+                        icon = { Icon(destination.icon, contentDescription = destination.label) },
                         label = { Text(destination.label) }
                     )
                 }
@@ -80,14 +75,15 @@ private fun YoCoachApp() {
         }
     ) { innerPadding ->
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             color = MaterialTheme.colorScheme.background
         ) {
             when (selectedDestination) {
                 0 -> HomeScreen()
-                else -> PlaceholderScreen(destinations[selectedDestination].label)
+                1 -> PlaceholderScreen("Train", "Your training programmes and live workout experience are being built next.")
+                2 -> NutritionScreen()
+                3 -> PlaceholderScreen("Progress", "Your measurements, strength history and progress reviews will live here.")
+                else -> PlaceholderScreen("Profile", "Your goals, preferences, schedule and coaching settings will live here.")
             }
         }
     }
@@ -96,58 +92,28 @@ private fun YoCoachApp() {
 @Composable
 private fun HomeScreen() {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "YO! COACH",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Your day. Your progress.",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = "Your coaching space is taking shape.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        DashboardCard(
-            title = "Today's overview",
-            body = "Your workouts, nutrition and daily activity will come together here."
-        )
-        DashboardCard(
-            title = "Your coach",
-            body = "Personalised coaching will be connected after the AI provider and privacy checks are complete."
-        )
-        DashboardCard(
-            title = "Build in progress",
-            body = "This first version establishes the Android app shell. Your personal records and health information are not connected yet."
-        )
-        Spacer(modifier = Modifier.height(8.dp))
+        Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
+        Text("A coach that joins the dots between training, food and recovery.",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DashboardCard("Today's overview", "Your daily activity, training and nutrition are being connected.")
+        DashboardCard("Your coach", "Personalised AI coaching will be enabled after provider, privacy and safety checks are complete.")
+        DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
     }
 }
 
 @Composable
-private fun PlaceholderScreen(section: String) {
+private fun PlaceholderScreen(section: String, message: String) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(section, style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "This section is part of the app structure and will be implemented in its development milestone.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Spacer(Modifier.height(8.dp))
+        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -155,20 +121,11 @@ private fun PlaceholderScreen(section: String) {
 private fun DashboardCard(title: String, body: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
