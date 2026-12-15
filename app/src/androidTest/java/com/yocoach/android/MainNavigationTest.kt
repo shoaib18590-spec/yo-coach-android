@@ -1,5 +1,6 @@
 package com.yocoach.android
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,21 +15,21 @@ class MainNavigationTest {
 
     @Test
     fun bottomNavigationOpensEveryPrimaryScreen() {
-        composeRule.onNodeWithText("YO! COACH").assertExists()
+        composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Train").performClick()
-        composeRule.onNodeWithText("Training").assertExists()
+        composeRule.onNodeWithText("Training").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Nutrition").performClick()
-        composeRule.onNodeWithText("Your food diary").assertExists()
+        composeRule.onNodeWithText("Your food diary").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Progress").performClick()
-        composeRule.onNodeWithText("Your history, measured over time.").assertExists()
+        composeRule.onNodeWithText("Your history, measured over time.").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Profile").performClick()
-        composeRule.onNodeWithText("Your profile").assertExists()
+        composeRule.onNodeWithText("Your profile").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Home").performClick()
-        composeRule.onNodeWithText("YO! COACH").assertExists()
+        composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
     }
 }
