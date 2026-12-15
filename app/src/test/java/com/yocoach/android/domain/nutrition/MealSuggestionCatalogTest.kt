@@ -6,7 +6,7 @@ import org.junit.Test
 
 class MealSuggestionCatalogTest {
     @Test
-    fun providesTwelveUsableMealIdeasWithPlausibleNutritionAndPreparationTimes() {
+    fun providesThirtyUsableMealIdeasWithPlausibleNutritionAndPreparationTimes() {
         val meals = MealSuggestionCatalog.meals
         assertEquals(30, meals.size)
         assertEquals(30, meals.map { it.id }.distinct().size)
