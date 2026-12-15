@@ -6,6 +6,24 @@ The app already has local conversation persistence, explicit per-category sharin
 
 A live model provider is intentionally not configured yet. The Android app must not contain a provider API key, and a provider must not be described as connected until a real end-to-end request has been verified.
 
+## First-run AI connection setup
+
+The first app launch includes an AI connection setup step. It explains how provider connections will work, lets the user enable or disable automatic fallback, and allows the user to continue without connecting an AI service. The preference is stored locally and can be changed from the Coach screen.
+
+The intended finished experience is a user-controlled multi-provider connection manager:
+- Discover only integrations that Yo! Coach can actually invoke through documented, supported interfaces.
+- Let the user explicitly authorise each provider and select multiple providers.
+- Let the user set a preferred order. Never infer permission from an app merely being installed.
+- Prefer on-device inference where a compatible generative model and supported API are genuinely available.
+- Fall back only among providers the user selected. Quota/rate-limit and temporary availability failures may trigger fallback when enabled.
+- Authentication failures, revoked permissions, unsupported capabilities and invalid requests must be surfaced, not silently bypassed.
+- Never cause paid usage or charges without explicit user approval.
+- Keep provider selection separate from consent to share personal coaching categories.
+
+Android does not currently expose one universal, Health Connect-style permission that grants an app access to every installed AI assistant or the subscription quota of those assistants. Installed app detection alone is not a valid connection. Gemini, ChatGPT, Copilot and other assistants can only be offered when a provider-supported API, Android app-function contract or other authorised integration is available and verified.
+
+The current first-run screen is therefore honest about the integration status: no external AI provider is connected in this build. It saves the user's automatic-fallback preference, but does not pretend to discover or connect unsupported assistants. The provider routing policy is implemented and unit-tested as groundwork; live discovery, authorisation and provider adapters remain future implementation work.
+
 ## Required request path
 
 1. The user writes a message. The message is saved locally first.
