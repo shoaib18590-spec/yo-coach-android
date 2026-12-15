@@ -119,6 +119,8 @@ interface TrainingSessionDao {
                CASE WHEN COUNT(wset.id) = wse.targetSets
                           AND SUM(CASE WHEN wset.isCompleted = 1 AND wset.completedReps >= wse.targetMinReps THEN 1 ELSE 0 END) = wse.targetSets
                     THEN 1 ELSE 0 END AS repTargetsMet,
+               SUM(CASE WHEN wset.isCompleted = 1 AND wset.weightKilograms IS NOT NULL THEN 1 ELSE 0 END) AS loggedLoadSetCount,
+               MIN(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS minLoggedLoadKilograms,
                MAX(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS maxLoggedLoadKilograms
         FROM workout_session_exercises AS wse
         INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
