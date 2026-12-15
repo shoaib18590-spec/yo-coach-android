@@ -15,7 +15,7 @@ The intended finished experience is a user-controlled multi-provider connection 
 - Let the user explicitly authorise each provider and select multiple providers.
 - Let the user set a preferred order. Never infer permission from an app merely being installed.
 - Prefer on-device inference when the user selects it and a compatible generative model is genuinely available.
-- Fall back only among providers the user selected. Quota/rate-limit and temporary availability failures may trigger fallback when enabled.
+- Fall back only among providers the user selected. Quota/rate-limit, context-window and temporary availability failures may trigger fallback when enabled.
 - Authentication failures, revoked permissions, unsupported capabilities and invalid requests must be surfaced, not silently bypassed.
 - Never cause paid usage or charges without explicit user approval.
 - Keep provider selection separate from consent to share personal coaching categories.
