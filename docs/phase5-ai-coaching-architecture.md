@@ -78,7 +78,7 @@ Before a provider can be enabled, tests must cover:
 
 The Android client now includes an on-device model and a multi-provider API connection manager:
 - On-device Gemini Nano through ML Kit GenAI Prompt API and Android AICore, when supported by the phone.
-- Google Gemini Developer API (Gemini 2.5 Flash).
+- Google Gemini Developer API (Gemini 3.5 Flash-Lite).
 - Groq Chat Completions (GPT-OSS 120B).
 - OpenRouter using the free-only `openrouter/free` route.
 - OpenAI Chat Completions (gpt-4.1-mini), gated behind an explicit per-provider billing acknowledgement.
