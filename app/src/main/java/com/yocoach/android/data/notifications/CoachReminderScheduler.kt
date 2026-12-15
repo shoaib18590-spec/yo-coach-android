@@ -73,6 +73,15 @@ object CoachReminderScheduler {
 
     fun rescheduleAfterBoot(context: Context) = scheduleAll(context)
 
+    internal fun rescheduleAfterDelivery(context: Context, kind: String) {
+        val reminder = reminders.firstOrNull { it.kind == kind } ?: return
+        if (ProfilePreferences.readFlag(context, reminder.preference)) {
+            schedule(context, reminder)
+        } else {
+            cancel(context, reminder)
+        }
+    }
+
     internal fun showReminder(context: Context, kind: String) {
         val title: String
         val message: String
@@ -126,7 +135,7 @@ class CoachReminderReceiver : BroadcastReceiver() {
         if (ProfilePreferences.readFlag(context, preference)) {
             CoachReminderScheduler.showReminder(context, kind)
             // Schedule the next local-time occurrence after this one-shot alarm fires.
-            CoachReminderScheduler.scheduleAll(context)
+            CoachReminderScheduler.rescheduleAfterDelivery(context, kind)
         }
     }
 }

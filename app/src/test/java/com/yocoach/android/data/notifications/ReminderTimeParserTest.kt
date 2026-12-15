@@ -44,6 +44,20 @@ class ReminderTimeParserTest {
     }
 
     @Test
+    fun nextLocalReminderKeepsItsWallClockTimeAcrossDaylightSavingStart() {
+        val london = TimeZone.getTimeZone("Europe/London")
+        // The UK moves from GMT to BST overnight on 28 March 2027.
+        val beforeTransition = Instant.parse("2027-03-27T09:00:00Z").toEpochMilli()
+        val first = ReminderTimeParser.nextTriggerAtMillis(beforeTransition, "08:00", london)
+        assertEquals(Instant.parse("2027-03-28T07:00:00Z").toEpochMilli(), first)
+
+        // Once the one-shot alarm fires at 08:00 BST, the next one remains 08:00 local.
+        val afterTransitionAlarm = Instant.parse("2027-03-28T07:00:00Z").toEpochMilli()
+        val next = ReminderTimeParser.nextTriggerAtMillis(afterTransitionAlarm, "08:00", london)
+        assertEquals(Instant.parse("2027-03-29T07:00:00Z").toEpochMilli(), next)
+    }
+
+    @Test
     fun rejectsInvalidOrIncompleteTimes() {
         listOf("", "9:30", "24:00", "12:60", "-1:00", "12:3", "12:30pm", " 12:30").forEach {
             assertNull("Expected '$it' to be rejected", ReminderTimeParser.parse(it))
