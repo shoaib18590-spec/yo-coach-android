@@ -59,7 +59,7 @@ class WorkoutCoachingEngineTest {
         assertEquals(LoadDecision.HOLD, brief.progressionDecision)
         assertFalse(brief.requiresUserApproval)
         assertTrue(brief.recommendationGuidance.contains("low energy or high soreness"))
-        assertFalse(brief.recommendationGuidance.contains("diagnose"))
+        assertTrue(brief.recommendationGuidance.contains("Do not diagnose"))
     }
 
     @Test fun highSorenessHoldsLoadProgressionEvenWhenUserFeelsReady() {
