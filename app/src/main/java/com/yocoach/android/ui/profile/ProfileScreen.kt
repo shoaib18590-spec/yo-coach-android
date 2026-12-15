@@ -33,18 +33,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
 
 @Composable
 fun ProfileScreen() {
     val context = LocalContext.current.applicationContext
-    var height by remember { mutableStateOf(ProfilePreferences.read(context, "height")) }
+    var height by remember {
+        mutableStateOf(ProfilePreferences.read(context, "height").toDoubleOrNull()?.let {
+            if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
+        }.orEmpty())
+    }
     var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
     var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
-    var targetWeight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight")) }
+    var targetWeight by remember {
+        mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
+            if (ProfilePreferences.usesImperial(context)) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
+        }.orEmpty())
+    }
     var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
     var targetCalories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
     var targetProtein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
@@ -81,16 +90,30 @@ fun ProfileScreen() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(6); changed() }, label = { Text("Height (cm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Units preference", style = MaterialTheme.typography.titleMedium)
                 listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { units = option; changed() },
+                        Modifier.fillMaxWidth().clickable {
+                            if ((units == ProfilePreferences.IMPERIAL_UNITS) != (option == ProfilePreferences.IMPERIAL_UNITS)) {
+                                height = height.toDoubleOrNull()?.let { if (option == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.centimetresToInches(it).toString() else UnitConversions.inchesToCentimetres(it).toString() }.orEmpty()
+                                targetWeight = targetWeight.toDoubleOrNull()?.let { if (option == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(it).toString() else UnitConversions.poundsToKilograms(it).toString() }.orEmpty()
+                            }
+                            units = option
+                            changed()
+                        },
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        RadioButton(selected = units == option, onClick = { units = option; changed() })
+                        RadioButton(selected = units == option, onClick = {
+                            if ((units == ProfilePreferences.IMPERIAL_UNITS) != (option == ProfilePreferences.IMPERIAL_UNITS)) {
+                                height = height.toDoubleOrNull()?.let { if (option == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.centimetresToInches(it).toString() else UnitConversions.inchesToCentimetres(it).toString() }.orEmpty()
+                                targetWeight = targetWeight.toDoubleOrNull()?.let { if (option == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(it).toString() else UnitConversions.poundsToKilograms(it).toString() }.orEmpty()
+                            }
+                            units = option
+                            changed()
+                        })
                         Text(option, modifier = Modifier.padding(top = 12.dp))
                     }
                 }
@@ -103,7 +126,7 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (kg, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -206,9 +229,9 @@ fun ProfileScreen() {
             fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
             fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
             validationError = when {
-                height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in 50.0..260.0) -> "Enter a height between 50 and 260 cm."
+                height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
                 age.isNotBlank() && (ageValue == null || ageValue !in 13..120) -> "Enter an age between 13 and 120, or leave it blank."
-                targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in 20.0..500.0) -> "Enter a target weight between 20 and 500 kg."
+                targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
                 !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
                 !validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
@@ -222,8 +245,8 @@ fun ProfileScreen() {
             if (validationError == null) {
                 ProfilePreferences.save(context,
                     mapOf(
-                        "height" to height, "age" to age, "sex" to imagery, "units" to units,
-                        "goal" to goal, "target_weight" to targetWeight, "target_sessions_per_week" to targetSessions,
+                        "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
+                        "goal" to goal, "target_weight" to (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
                         "target_calories_kcal" to targetCalories, "target_protein_grams" to targetProtein,
                         "target_carbs_grams" to targetCarbs, "target_fat_grams" to targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
