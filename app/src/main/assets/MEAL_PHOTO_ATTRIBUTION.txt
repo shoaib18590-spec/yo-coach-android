@@ -20,7 +20,7 @@ Meal suggestion photographs
    Licence text: https://creativecommons.org/licenses/by-sa/4.0/
    In-app change: Resized to a maximum 960-pixel dimension.
 
-The two CC BY-SA photographs are distributed under their respective share-alike licence terms.
+CC BY-SA photographs are distributed under their respective share-alike licence terms; CC BY and CC0 photographs retain their listed terms.
 These are illustrative food photographs, not exact depictions of every suggested recipe or portion.
 
 4. Lamb Curry Pot.JPG
