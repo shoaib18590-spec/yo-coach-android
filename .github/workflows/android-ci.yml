@@ -79,8 +79,12 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          cores: 2
+          cores: 4
           ram-size: 4096
           heap-size: 512
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: gradle connectedDebugAndroidTest
+        env:
+          # GitHub-hosted virtual machines may not expose nested KVM acceleration.
+          # Android Emulator explicitly supports TCG when this opt-in is set.
+          ANDROID_I_WANT_MY_TCG: "yes"

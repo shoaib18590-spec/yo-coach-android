@@ -349,6 +349,7 @@ fun NutritionScreen() {
                     TextButton(onClick = {
                         selectedMealSuggestion = meal
                         selectedCatalogFood = null
+                        confirmedPhotoLabel = null
                         description = meal.name
                         portionDescription = meal.portionDescription
                         foodPortionGrams = "100"
@@ -385,6 +386,7 @@ fun NutritionScreen() {
                     onClick = {
                         selectedCatalogFood = food
                         selectedMealSuggestion = null
+                        confirmedPhotoLabel = null
                         description = food.name
                         val grams = food.defaultPortionGrams ?: 100.0
                         foodPortionGrams = grams.toInt().toString()
@@ -586,9 +588,9 @@ fun NutritionScreen() {
                             notes = foodNotes.trim().ifBlank { null },
                             photoPath = selectedPhotoPath,
                             source = when {
-                                confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
                                 selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                 selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
+                                confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
                                 selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
                                 else -> "MANUAL"
                             },
