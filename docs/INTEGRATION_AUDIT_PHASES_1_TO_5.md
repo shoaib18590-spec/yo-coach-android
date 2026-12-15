@@ -40,13 +40,13 @@ Status: source review in progress; not a runtime sign-off. The CI source branche
 - Dashboard reads are currently assembled directly in `MainActivity.kt`, rather than through one dashboard repository/use-case. This is not inherently incorrect, but makes aggregation logic harder to unit-test and increases the risk that screens calculate daily totals differently. A single testable dashboard summary source is recommended before Phase 6 app assembly.
 - The dashboard shows today's totals and the latest weight, but this source review does not establish that weekly progress, recovery readiness, or cross-midnight session grouping is presented consistently across all screens.
 
-These are source-review findings, not proof of runtime failure. The date-staleness issue is a concrete implementation defect to fix; the missing recovery/measurement cards and dashboard aggregation centralisation are integration gaps to resolve against the agreed product scope.
+These are source-review findings, not proof of runtime failure. **Implementation has now been made on draft PR #7** (`fix/dashboard-date-and-summary` → `feature/integration-phases-1-to-4`): the Home date refreshes once per minute, Home reads a single `DashboardRepository` summary, and latest recovery/body-measurement records are surfaced. The PR also adds a fresh-install schema test and direct migration-edge checks for 7→8→9→10→11. These changes are not merged and remain subject to CI.
 
 ## Remaining verification gates
 
-1. Complete both active CI runs, including emulator instrumentation. Review exact failed test names and logs if either run fails.
-2. Add fresh-install and intermediate-version migration coverage, including v7→v8→v9 and v9→v10→v11.
-3. Fix dashboard local-date refresh and test daily aggregation from persisted workout, nutrition, hydration, recovery and progress records.
+1. Re-run and complete the CI checks after the emulator failure is addressed. The latest Phase 1–4 and Phase 5 instrumentation logs show the emulator never registered as `emulator-5554` (`adb: device 'emulator-5554' not found`) and the runner ended with `Timeout waiting for emulator to boot`; this is an emulator provisioning/boot failure, not an app test assertion.
+2. Review and pass the new fresh-install and intermediate migration instrumentation tests in draft PR #7; the existing v1→v11 end-to-end migration test remains.
+3. Pass CI for the dashboard date refresh and unified persisted dashboard summary in draft PR #7; add explicit midnight/time-zone and dashboard aggregation tests where practical.
 4. Verify process death/background restoration for onboarding and active workout flows on emulator/device.
 5. Verify paid-provider approval is checked at the final provider invocation path, not only in setup UI.
 6. Verify Gemini Nano runtime availability, model download state, system-instruction support and unsupported-device fallback on a compatible physical device.
