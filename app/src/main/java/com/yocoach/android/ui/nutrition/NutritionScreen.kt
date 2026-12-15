@@ -35,6 +35,10 @@ import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
 import com.yocoach.android.domain.nutrition.FoodLogDraft
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
+import com.yocoach.android.domain.nutrition.NutritionTargets
+import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
+import com.yocoach.android.domain.daily.DailyNutritionCalculator
+import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -52,6 +56,17 @@ fun NutritionScreen() {
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
     val weeklySummary = remember(weeklyEntries) {
         NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
+    }
+    val nutritionTargets = remember(context) {
+        NutritionTargets(
+            energyKcal = ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull(),
+            proteinGrams = ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull(),
+            carbohydrateGrams = ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull(),
+            fatGrams = ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()
+        )
+    }
+    val dailyProgress = remember(entries, nutritionTargets) {
+        NutritionProgressCalculator.calculate(DailyNutritionCalculator.calculate(entries), nutritionTargets)
     }
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
@@ -84,6 +99,33 @@ fun NutritionScreen() {
                 Text("Protein ${totalProtein.toInt()} g  ·  Carbs ${totalCarbs.toInt()} g  ·  Fat ${totalFat.toInt()} g",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("Daily targets", style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val hasTargets = listOf(
+                    dailyProgress.energy.target, dailyProgress.protein.target,
+                    dailyProgress.carbohydrate.target, dailyProgress.fat.target
+                ).any { it != null }
+                if (!hasTargets) {
+                    Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
+                } else {
+                    dailyProgress.energy.target?.let {
+                        Text("Calories: ${dailyProgress.energy.consumed.toInt()} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
+                    }
+                    dailyProgress.protein.target?.let {
+                        Text("Protein: ${dailyProgress.protein.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
+                    }
+                    dailyProgress.carbohydrate.target?.let {
+                        Text("Carbs: ${dailyProgress.carbohydrate.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
+                    }
+                    dailyProgress.fat.target?.let {
+                        Text("Fat: ${dailyProgress.fat.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
+                    }
+                    Text("These are your own targets. Going over is shown as information, not a judgement.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
