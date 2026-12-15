@@ -174,6 +174,12 @@ fun NutritionScreen() {
         }
     }
 
+    // Release decoded previews when a new photo replaces them or the screen leaves.
+    DisposableEffect(selectedPhoto) {
+        val bitmapToRelease = selectedPhoto
+        onDispose { bitmapToRelease?.recycle() }
+    }
+
     // Unsaved selections are reclaimed when replaced, removed, or the screen leaves.
     DisposableEffect(selectedPhotoPath) {
         val pathToCheck = selectedPhotoPath
