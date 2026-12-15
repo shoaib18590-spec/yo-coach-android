@@ -43,6 +43,7 @@ import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
@@ -260,6 +261,8 @@ fun TrainingScreen() {
                 workContext = workContext,
                 recoveryReadiness = recoveryReadiness,
                 currentPainReported = currentPainReported,
+                currentEnergyLevel = currentRecovery?.energyLevel,
+                currentSorenessLevel = currentRecovery?.sorenessLevel,
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
@@ -702,6 +705,8 @@ private fun WorkoutSessionExerciseList(
     workContext: WorkContextRules.Context,
     recoveryReadiness: RecoveryReadiness,
     currentPainReported: Boolean,
+    currentEnergyLevel: Int?,
+    currentSorenessLevel: Int?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
@@ -714,6 +719,8 @@ private fun WorkoutSessionExerciseList(
                 item = item, repository = repository, goalValue = goalValue,
                 workContext = workContext, recoveryReadiness = recoveryReadiness,
                 currentPainReported = currentPainReported,
+                currentEnergyLevel = currentEnergyLevel,
+                currentSorenessLevel = currentSorenessLevel,
                 proposalRepository = proposalRepository
             )
         }
@@ -728,6 +735,8 @@ private fun WorkoutExerciseCard(
     workContext: WorkContextRules.Context,
     recoveryReadiness: RecoveryReadiness,
     currentPainReported: Boolean,
+    currentEnergyLevel: Int?,
+    currentSorenessLevel: Int?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
@@ -782,6 +791,7 @@ private fun WorkoutExerciseCard(
                 Text(
                     when {
                         currentPainReported -> "Progression paused because pain has been reported today."
+                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy or high soreness."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
                         item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
@@ -791,7 +801,8 @@ private fun WorkoutExerciseCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
-                    recoveryReadiness == RecoveryReadiness.READY && !currentPainReported
+                    recoveryReadiness == RecoveryReadiness.READY && !currentPainReported &&
+                    !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                 ) {
                     OutlinedTextField(
                         value = proposedLoad,
@@ -818,7 +829,8 @@ private fun WorkoutExerciseCard(
                                         recentSessions = evidence,
                                         recoveryReadiness = recoveryReadiness,
                                         currentPainReported = currentPainReported,
-                                        nowEpochMillis = System.currentTimeMillis()
+                                        nowEpochMillis = System.currentTimeMillis(),
+                                        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                                     )
                                 }.onSuccess {
                                     proposedLoad = ""
