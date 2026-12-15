@@ -677,6 +677,16 @@ fun NutritionScreen() {
                                 protein = formatNutritionValue(scaled.proteinGrams)
                                 carbs = formatNutritionValue(scaled.carbohydrateGrams)
                                 fat = formatNutritionValue(scaled.fatGrams)
+                                val servingLabel = if (servings % 1.0 == 0.0) {
+                                    servings.toInt().toString()
+                                } else {
+                                    formatNutritionValue(servings)
+                                }
+                                portionDescription = if (servings == 1.0) {
+                                    meal.portionDescription
+                                } else {
+                                    "${meal.portionDescription} × ${servingLabel} servings"
+                                }
                             }
                         },
                         label = { Text("Servings eaten") },
