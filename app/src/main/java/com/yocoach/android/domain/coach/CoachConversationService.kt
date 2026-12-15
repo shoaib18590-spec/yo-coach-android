@@ -43,7 +43,10 @@ class CoachConversationService(
         )
 
         return try {
-            val validated = CoachResponseRules.validate(activeProvider.reply(request))
+            // The provider receives the complete, safety-checked instruction envelope.
+            // Prompt construction re-applies the category allow-list as defence in depth.
+            val providerRequest = request.copy(messages = CoachPromptBuilder.build(request))
+            val validated = CoachResponseRules.validate(activeProvider.reply(providerRequest))
             repository.saveAssistantMessage(validated.content, createdAtEpochMillis, conversationId)
             CoachSendResult.Replied(validated)
         } catch (cancelled: CancellationException) {
