@@ -93,3 +93,11 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 5. AI outputs are suggestions. Enforce safety constraints and perform deterministic calculations in application code.
 6. Keep core logging and history usable offline.
 7. Do not bundle unlicensed or unverified exercise media.
+
+
+## Phase 3 nutrition workflow
+
+- USDA food portions use a shared validator that accepts finite amounts greater than 0 g and up to 5,000 g.
+- Invalid, blank, non-finite, or out-of-range catalogue portions are blocked at save time so stale macro values cannot be logged against an invalid amount.
+- Catalogue-based calorie values retain one decimal place during portion recalculation; protein, carbohydrate, and fat values retain one decimal place.
+- Automated unit coverage includes decimal input, whitespace, zero, negative values, malformed numbers, non-finite values, and the 5,000 g upper boundary.
