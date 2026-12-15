@@ -39,5 +39,29 @@ class FoodLogRepository(private val dao: FoodLogDao) {
         return Result.success(id)
     }
 
+    suspend fun update(id: String, draft: FoodLogDraft): Result<String> {
+        when (val validation = FoodLogValidator.validate(draft)) {
+            FoodLogValidation.Valid -> Unit
+            is FoodLogValidation.Invalid -> return Result.failure(IllegalArgumentException(validation.reason))
+        }
+        dao.update(
+            FoodLogEntity(
+                id = id,
+                description = draft.description.trim(),
+                loggedAtEpochMillis = draft.loggedAtEpochMillis,
+                localDate = draft.localDate,
+                energyKcal = draft.energyKcal,
+                proteinGrams = draft.proteinGrams,
+                carbohydrateGrams = draft.carbohydrateGrams,
+                fatGrams = draft.fatGrams,
+                portionDescription = draft.portionDescription,
+                notes = draft.notes,
+                source = draft.source,
+                photoPath = draft.photoPath
+            )
+        )
+        return Result.success(id)
+    }
+
     suspend fun delete(id: String) = dao.delete(id)
 }
