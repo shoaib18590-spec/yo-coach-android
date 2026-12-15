@@ -200,7 +200,7 @@ private fun OnDeviceGeminiNanoConnectionCard() {
     var downloading by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Checking whether this phone supports on-device AI...") }
     var revision by remember { mutableIntStateOf(0) }
-    val selected = ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context)
+    val selected = remember(revision) { ON_DEVICE_GEMINI_NANO_PROVIDER_ID in AiConnectionPreferences.providerOrder(context) }
 
     LaunchedEffect(model) {
         try {
