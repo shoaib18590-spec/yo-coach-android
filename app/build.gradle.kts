@@ -218,6 +218,16 @@ val mealPhotoDownloads = listOf(
         "https://upload.wikimedia.org/wikipedia/commons/5/57/Seekh_Kebabs.jpg",
         "meal_photos/seekh_kebabs.jpg",
         "d55d95f6384c326e5edc5948530a61b1c5017be0"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/b/bd/Lamb_Curry_Pot.JPG",
+        "meal_photos/lamb_curry.jpg",
+        "984cd538e5e792fbff42f0fb1f56ba901fd27030"
+    ),
+    MealPhotoDownload(
+        "https://upload.wikimedia.org/wikipedia/commons/3/32/Beef_curry_from_Kerala.jpg",
+        "meal_photos/beef_curry.jpg",
+        "3f37ef77f45284b85db3d4077fab7514340e1ce9"
     )
 )
 
