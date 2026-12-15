@@ -17,6 +17,6 @@ object DatabaseProvider {
                 context.applicationContext,
                 YoCoachDatabase::class.java,
                 "yo-coach.db"
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
 }
