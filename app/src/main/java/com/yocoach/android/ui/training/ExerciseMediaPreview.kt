@@ -54,7 +54,7 @@ private fun ExerciseMediaFrames(
         key2 = asset.startAssetPath,
         key3 = asset.endAssetPath
     ) {
-        value = withContext(Dispatchers.IO) {
+        val decodedFrames = withContext(Dispatchers.IO) {
             fun decode(path: String?): Bitmap? {
                 if (path == null) return null
                 return runCatching {
@@ -63,6 +63,7 @@ private fun ExerciseMediaFrames(
             }
             decode(asset.startAssetPath) to decode(asset.endAssetPath)
         }
+        value = decodedFrames
     }
 
     val start = frames.first
