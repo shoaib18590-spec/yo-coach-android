@@ -297,16 +297,16 @@ fun NutritionScreen() {
                     Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
                 } else {
                     dailyProgress.energy.target?.let {
-                        Text("Calories: ${dailyProgress.energy.consumed.toInt()} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
+                        Text("Calories: ${formatNutritionValue(dailyProgress.energy.consumed)} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
                     }
                     dailyProgress.protein.target?.let {
-                        Text("Protein: ${dailyProgress.protein.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
+                        Text("Protein: ${formatNutritionValue(dailyProgress.protein.consumed)} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
                     }
                     dailyProgress.carbohydrate.target?.let {
-                        Text("Carbs: ${dailyProgress.carbohydrate.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
+                        Text("Carbs: ${formatNutritionValue(dailyProgress.carbohydrate.consumed)} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
                     }
                     dailyProgress.fat.target?.let {
-                        Text("Fat: ${dailyProgress.fat.consumed.toInt()} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
+                        Text("Fat: ${formatNutritionValue(dailyProgress.fat.consumed)} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
                     }
                     Text("These are your own targets. Going over is shown as information, not a judgement.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
