@@ -42,6 +42,7 @@ class TrainingPersistenceTest {
                 )
             ))
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
+            ExerciseMediaCatalogSeeder.seed(catalogueDao, database.exerciseMediaAssetDao())
             val seededCount = catalogueDao.publishedCount()
             assertTrue("Starter catalogue should contain a useful range of exercises", seededCount >= 60)
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
@@ -49,6 +50,12 @@ class TrainingPersistenceTest {
             assertNotEquals("Old catalogue description", machinePress.description)
             assertTrue("Compound press should include secondary muscle targets",
                 machinePress.secondaryMuscleGroupsJson.contains("Triceps"))
+            assertEquals("media_machine_chest_press", machinePress.demonstrationMediaAssetId)
+            val pressMedia = requireNotNull(database.exerciseMediaAssetDao().getById("media_machine_chest_press"))
+            assertTrue(pressMedia.isApproved)
+            assertEquals("CC0 1.0 Universal", pressMedia.licenseName)
+            assertTrue(pressMedia.startAssetPath.endsWith("_start.webp"))
+            assertTrue(pressMedia.endAssetPath?.endsWith("_end.webp") == true)
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             assertEquals("Seeding twice must not duplicate catalogue rows", seededCount, catalogueDao.publishedCount())
             val exercise = machinePress
