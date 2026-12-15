@@ -3,6 +3,7 @@ package com.yocoach.android.domain.coach
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.ExperimentalGenAiApi
+import com.google.mlkit.genai.prompt.Feature
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
@@ -25,7 +26,14 @@ class OnDeviceGeminiNanoCoachAiProvider : CoachAiProvider {
         }
         try {
             when (model.checkStatus()) {
-                FeatureStatus.AVAILABLE -> Unit
+                FeatureStatus.AVAILABLE -> {
+                    if (Feature.SYSTEM_PROMPT !in model.getAvailableFeatures()) {
+                        throw AiProviderRequestException(
+                            AiProviderFailure.UNSUPPORTED_CAPABILITY,
+                            "This on-device model does not support the system instructions required for safe coaching."
+                        )
+                    }
+                }
                 FeatureStatus.DOWNLOADABLE, FeatureStatus.DOWNLOADING ->
                     throw AiProviderRequestException(
                         AiProviderFailure.TEMPORARY_UNAVAILABLE,
