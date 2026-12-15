@@ -30,6 +30,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ fun CoachScreen() {
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
+    var automaticFallback by remember { mutableStateOf(AiConnectionPreferences.automaticFallbackEnabled(context)) }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -57,6 +59,33 @@ fun CoachScreen() {
                     "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control what could be shared if a secure connection is added later.",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+        }
+        Card {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AI connection preferences", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Compatible AI services will appear here when official connection adapters are available. You will be able to select multiple services and set their priority.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
+                        Text("Move to another selected provider after a quota limit or temporary outage.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = automaticFallback,
+                        onCheckedChange = { enabled ->
+                            automaticFallback = enabled
+                            AiConnectionPreferences.saveSetup(
+                                context,
+                                enabled,
+                                AiConnectionPreferences.selectedProviderIds(context)
+                            )
+                        }
+                    )
+                }
+                Text("No external AI provider is connected in this build.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Card {
