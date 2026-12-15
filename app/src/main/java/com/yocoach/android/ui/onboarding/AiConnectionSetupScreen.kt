@@ -50,7 +50,7 @@ fun AiConnectionSetupScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Automatic backup between your AIs", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "When you have selected multiple compatible providers, Yo! Coach can move to the next one if the current provider reaches a usage limit or is temporarily unavailable.",
+                    "When you have selected multiple compatible providers, Yo! Coach can move to the next one if the current provider reaches a usage or context limit, or is temporarily unavailable.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(
