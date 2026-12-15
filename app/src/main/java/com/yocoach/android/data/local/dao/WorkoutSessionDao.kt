@@ -21,6 +21,23 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getById(sessionId: String): WorkoutSessionEntity?
 
+    /** Atomic state transitions prevent two rapid finish/cancel actions overwriting each other. */
+    @Query("""
+        UPDATE workout_sessions
+        SET completedAtEpochMillis = :completedAtEpochMillis, status = 'COMPLETED'
+        WHERE id = :sessionId AND status = 'IN_PROGRESS'
+          AND completedAtEpochMillis IS NULL
+    """)
+    suspend fun completeIfInProgress(sessionId: String, completedAtEpochMillis: Long): Int
+
+    @Query("""
+        UPDATE workout_sessions
+        SET status = 'CANCELLED'
+        WHERE id = :sessionId AND status = 'IN_PROGRESS'
+          AND completedAtEpochMillis IS NULL
+    """)
+    suspend fun cancelIfInProgress(sessionId: String): Int
+
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
