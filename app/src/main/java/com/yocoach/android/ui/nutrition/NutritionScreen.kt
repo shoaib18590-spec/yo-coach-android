@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.FoodPhotoStorage
+import com.yocoach.android.data.local.FoodCatalogSeeder
+import com.yocoach.android.data.local.entity.FoodCatalogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.repository.FoodLogRepository
 import com.yocoach.android.domain.nutrition.FoodLogDraft
@@ -61,6 +63,7 @@ fun NutritionScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
+    val foodCatalogDao = remember { database.foodCatalogDao() }
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
     val today = remember { LocalDate.now().toString() }
@@ -85,6 +88,9 @@ fun NutritionScreen() {
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
+    var catalogSearch by remember { mutableStateOf("") }
+    val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
+        .collectAsState(initial = emptyList())
 
     var description by remember { mutableStateOf("") }
     var portionDescription by remember { mutableStateOf("") }
@@ -92,6 +98,8 @@ fun NutritionScreen() {
     var foodSearch by remember { mutableStateOf("") }
     var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
     var selectedPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    var selectedCatalogFood by remember { mutableStateOf<FoodCatalogEntity?>(null) }
+    var foodPortionGrams by remember { mutableStateOf("100") }
     var calories by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
     var carbs by remember { mutableStateOf("") }
@@ -100,6 +108,10 @@ fun NutritionScreen() {
     var drinkType by remember { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(foodCatalogDao) {
+        withContext(Dispatchers.IO) { FoodCatalogSeeder.seed(context, foodCatalogDao) }
+    }
 
     // Recover from process death by removing old files that no diary entry references.
     LaunchedEffect(dao) {
@@ -220,6 +232,76 @@ fun NutritionScreen() {
         Text("Add food or drink", style = MaterialTheme.typography.titleLarge)
         Text("Log it whenever you like. You don't need to choose a meal category.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Text("Search food database", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = catalogSearch,
+            onValueChange = { catalogSearch = it },
+            label = { Text("Search 461 reference foods") },
+            supportingText = { Text("Search works offline after the first catalogue load.") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        if (catalogSearch.trim().length >= 2) {
+            catalogResults.take(8).forEach { food ->
+                TextButton(
+                    onClick = {
+                        selectedCatalogFood = food
+                        description = food.name
+                        val grams = food.defaultPortionGrams ?: 100.0
+                        foodPortionGrams = grams.toInt().toString()
+                        portionDescription = food.defaultPortionLabel ?: "${grams} g"
+                        val factor = grams / 100.0
+                        calories = (food.energyKcalPer100g * factor).toInt().toString()
+                        protein = "%.1f".format(java.util.Locale.US, food.proteinGramsPer100g * factor)
+                        carbs = "%.1f".format(java.util.Locale.US, food.carbohydrateGramsPer100g * factor)
+                        fat = "%.1f".format(java.util.Locale.US, food.fatGramsPer100g * factor)
+                        error = null
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(food.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "${food.energyKcalPer100g.toInt()} kcal · ${food.proteinGramsPer100g.toInt()} g protein per 100 g",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (catalogResults.isEmpty()) {
+                Text("No matching reference foods. You can still enter a food manually.")
+            }
+        }
+        Text(
+            "Reference values are generic USDA FoodData Central data. Brand labels, recipes and cooking methods can differ, so check and edit the values.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        selectedCatalogFood?.let { selected ->
+            OutlinedTextField(
+                value = foodPortionGrams,
+                onValueChange = { value ->
+                    foodPortionGrams = value.filter { it.isDigit() || it == '.' }.take(7)
+                    val grams = foodPortionGrams.toDoubleOrNull()
+                    if (grams != null && grams > 0.0 && grams <= 5000.0) {
+                        val factor = grams / 100.0
+                        calories = (selected.energyKcalPer100g * factor).toInt().toString()
+                        protein = "%.1f".format(java.util.Locale.US, selected.proteinGramsPer100g * factor)
+                        carbs = "%.1f".format(java.util.Locale.US, selected.carbohydrateGramsPer100g * factor)
+                        fat = "%.1f".format(java.util.Locale.US, selected.fatGramsPer100g * factor)
+                        portionDescription = "${grams} g"
+                    }
+                    error = null
+                },
+                label = { Text("Amount (g)") },
+                supportingText = { Text("Nutrition values recalculate from the selected food's per-100 g reference.") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        }
         if (allFoodEntries.isNotEmpty()) {
             Text("Find a food you've logged before", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -265,7 +347,7 @@ fun NutritionScreen() {
             )
             Text("Photo saved privately on this device. AI calorie estimation is being added; enter or check the nutrition values before saving.")
         }
-        OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(description, { description = it; selectedCatalogFood = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); error = null },
@@ -314,7 +396,11 @@ fun NutritionScreen() {
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
-                                source = if (selectedPhotoPath != null) "PHOTO_REVIEWED_MANUAL" else "MANUAL",
+                                source = when {
+                                    selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                    selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
+                                    else -> "MANUAL"
+                                },
                             )
                         )
                         result.onSuccess {
@@ -324,6 +410,9 @@ fun NutritionScreen() {
                             foodSearch = ""
                             selectedPhotoPath = null
                             selectedPhoto = null
+                            selectedCatalogFood = null
+                            foodPortionGrams = "100"
+                            catalogSearch = ""
                             calories = ""
                             protein = ""
                             carbs = ""
