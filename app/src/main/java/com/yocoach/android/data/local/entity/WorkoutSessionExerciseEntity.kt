@@ -11,7 +11,7 @@ import androidx.room.PrimaryKey
         ForeignKey(entity = WorkoutSessionEntity::class, parentColumns = ["id"], childColumns = ["sessionId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(entity = ExerciseEntity::class, parentColumns = ["id"], childColumns = ["exerciseId"], onDelete = ForeignKey.RESTRICT)
     ],
-    indices = [Index("sessionId"), Index("exerciseId")]
+    indices = [Index("sessionId"), Index("exerciseId"), Index("programmeExerciseId")]
 )
 data class WorkoutSessionExerciseEntity(
     @PrimaryKey val id: String,
@@ -23,5 +23,9 @@ data class WorkoutSessionExerciseEntity(
     val targetMinReps: Int,
     val targetMaxReps: Int,
     val restSeconds: Int,
-    val notes: String? = null
+    val notes: String? = null,
+    /** Stable link to the exact programme prescription, retained as a snapshot reference. */
+    val programmeExerciseId: String? = null,
+    /** Working-load target copied from the programme when this session starts. */
+    val targetWeightKilograms: Double? = null
 )
