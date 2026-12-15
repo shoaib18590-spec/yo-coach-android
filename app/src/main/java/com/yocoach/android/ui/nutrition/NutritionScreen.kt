@@ -672,22 +672,19 @@ fun NutritionScreen() {
             value = description,
             onValueChange = { value ->
                 if (value != description) {
-                    if (selectedCatalogFood != null || selectedMealSuggestion != null ||
-                        confirmedPhotoLabel != null || editingFoodEntrySource != null || selectedPhotoPath != null
-                    ) {
-                        portionDescription = ""
-                        calories = ""
-                        protein = ""
-                        carbs = ""
-                        fat = ""
-                        foodNotes = ""
-                        selectedPhotoPath = null
-                        selectedPhoto = null
-                        foodPredictions = emptyList()
-                        recognizingPhoto = false
-                        recognitionMessage = null
-                    }
-                    if (value != confirmedPhotoLabel) confirmedPhotoLabel = null
+                    // A changed food name invalidates any previous food's macros, portion and photo.
+                    portionDescription = ""
+                    calories = ""
+                    protein = ""
+                    carbs = ""
+                    fat = ""
+                    foodNotes = ""
+                    selectedPhotoPath = null
+                    selectedPhoto = null
+                    foodPredictions = emptyList()
+                    recognizingPhoto = false
+                    recognitionMessage = null
+                    confirmedPhotoLabel = null
                     selectedCatalogFood = null
                     selectedMealSuggestion = null
                     mealEstimateServings = "1"
