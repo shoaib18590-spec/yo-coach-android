@@ -195,7 +195,7 @@ fun NutritionScreen() {
         OutlinedTextField(description, { description = it; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
             value = portionDescription,
-            onValueChange = { portionDescription = it; error = null },
+            onValueChange = { portionDescription = it.take(120); error = null },
             label = { Text("Portion / serving (optional)") },
             supportingText = { Text("For example: 150 g, one bowl, or half a packet.") },
             modifier = Modifier.fillMaxWidth(),
@@ -209,7 +209,7 @@ fun NutritionScreen() {
         }
         OutlinedTextField(
             value = foodNotes,
-            onValueChange = { foodNotes = it },
+            onValueChange = { foodNotes = it.take(1000) },
             label = { Text("Notes (optional)") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2
