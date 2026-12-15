@@ -832,6 +832,11 @@ fun NutritionScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     value = drinkVolume,
                     onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
