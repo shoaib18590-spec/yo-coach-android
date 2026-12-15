@@ -9,6 +9,7 @@ object AiConnectionPreferences {
     private const val KEY_AUTOMATIC_FALLBACK = "automatic_fallback"
     private const val KEY_SELECTED_PROVIDER_IDS = "selected_provider_ids"
     private const val KEY_PROVIDER_ORDER = "provider_order"
+    private const val KEY_PAID_USAGE_APPROVALS = "paid_usage_approvals"
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -21,6 +22,18 @@ object AiConnectionPreferences {
 
     fun selectedProviderIds(context: Context): Set<String> =
         preferences(context).getStringSet(KEY_SELECTED_PROVIDER_IDS, emptySet())?.toSet().orEmpty()
+
+    fun paidUsageApprovals(context: Context): Set<String> =
+        preferences(context).getStringSet(KEY_PAID_USAGE_APPROVALS, emptySet())?.toSet().orEmpty()
+
+    fun paidUsageApproved(context: Context, providerId: String): Boolean =
+        providerId in paidUsageApprovals(context)
+
+    fun setPaidUsageApproval(context: Context, providerId: String, approved: Boolean) {
+        val values = paidUsageApprovals(context).toMutableSet()
+        if (approved) values.add(providerId) else values.remove(providerId)
+        preferences(context).edit().putStringSet(KEY_PAID_USAGE_APPROVALS, values).apply()
+    }
 
     fun providerOrder(context: Context): List<String> =
         preferences(context).getString(KEY_PROVIDER_ORDER, null)
