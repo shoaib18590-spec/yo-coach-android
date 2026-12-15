@@ -40,6 +40,9 @@ interface ExerciseCatalogDao {
     @Query("SELECT * FROM exercises WHERE id = :exerciseId AND isPublished = 1 LIMIT 1")
     suspend fun getPublishedById(exerciseId: String): ExerciseEntity?
 
+    @Query("SELECT * FROM exercises WHERE id = :exerciseId AND isPublished = 1 LIMIT 1")
+    fun observePublishedById(exerciseId: String): Flow<ExerciseEntity?>
+
     @Query("SELECT COUNT(*) FROM exercises WHERE isPublished = 1")
     suspend fun publishedCount(): Int
 }
