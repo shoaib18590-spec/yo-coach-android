@@ -144,7 +144,7 @@ private fun HomeScreen() {
 
     val measurementSummary = latestMeasurement.firstOrNull()?.let {
         val label = it.measurementType.replace('_', ' ').lowercase().replaceFirstChar { char -> char.uppercase() }
-        "$$label · ${"%.1f".format(it.valueCentimetres)} cm · ${it.localDate}"
+        "$label · ${"%.1f".format(it.valueCentimetres)} cm · ${it.localDate}"
     } ?: "No body measurements recorded yet."
 
     Column(
