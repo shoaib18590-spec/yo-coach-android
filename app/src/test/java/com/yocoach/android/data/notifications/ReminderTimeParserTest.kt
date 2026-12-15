@@ -27,8 +27,20 @@ class ReminderTimeParserTest {
     }
 
     @Test
-    fun invalidReminderTimeHasNoNextTrigger() {
-        assertEquals(null, ReminderTimeParser.nextTriggerAtMillis(0L, "25:00", TimeZone.getTimeZone("UTC")))
+    fun reminderPlannerHonoursEnabledStateAndUpdatedTimes() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val now = Instant.parse("2026-12-15T10:15:30Z").toEpochMilli()
+
+        assertEquals(null, ReminderSchedulePlanner.nextTriggerAtMillis(false, now, "11:20", utc))
+        assertEquals(
+            Instant.parse("2026-12-15T11:20:00Z").toEpochMilli(),
+            ReminderSchedulePlanner.nextTriggerAtMillis(true, now, "11:20", utc)
+        )
+        assertEquals(
+            Instant.parse("2026-12-15T12:45:00Z").toEpochMilli(),
+            ReminderSchedulePlanner.nextTriggerAtMillis(true, now, "12:45", utc)
+        )
+        assertEquals(null, ReminderSchedulePlanner.nextTriggerAtMillis(true, now, "25:00", utc))
     }
 
     @Test
