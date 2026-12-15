@@ -238,6 +238,7 @@ val prepareMealSuggestionPhotoAssets by tasks.registering {
             URL(asset.sourceUrl).openConnection().apply {
                 connectTimeout = 30_000
                 readTimeout = 120_000
+                setRequestProperty("User-Agent", "YoCoach-Android/0.1 offline asset bundler")
             }.getInputStream().use { input ->
                 original.outputStream().buffered().use { destination -> input.copyTo(destination) }
             }
