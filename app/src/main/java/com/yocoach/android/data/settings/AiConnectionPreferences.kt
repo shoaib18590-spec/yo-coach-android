@@ -69,11 +69,14 @@ object AiConnectionPreferences {
         automaticFallback: Boolean,
         selectedProviderIds: Set<String> = selectedProviderIds(context)
     ) {
+        val currentOrder = providerOrder(context)
+        val ordered = currentOrder.filter { it in selectedProviderIds } +
+            selectedProviderIds.filterNot { it in currentOrder }
         preferences(context).edit()
             .putBoolean(KEY_SETUP_COMPLETED, true)
             .putBoolean(KEY_AUTOMATIC_FALLBACK, automaticFallback)
             .putStringSet(KEY_SELECTED_PROVIDER_IDS, selectedProviderIds.toSet())
-            .putString(KEY_PROVIDER_ORDER, selectedProviderIds.distinct().joinToString(","))
+            .putString(KEY_PROVIDER_ORDER, ordered.distinct().joinToString(","))
             .apply()
     }
 }
