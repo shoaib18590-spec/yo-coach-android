@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -124,6 +125,7 @@ fun NutritionScreen() {
     }
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
+    var mealEstimateConfirmed by remember { mutableStateOf(false) }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
@@ -350,6 +352,7 @@ fun NutritionScreen() {
                     Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
                         selectedMealSuggestion = meal
+                        mealEstimateConfirmed = false
                         selectedCatalogFood = null
                         confirmedPhotoLabel = null
                         description = meal.name
@@ -388,6 +391,7 @@ fun NutritionScreen() {
                     onClick = {
                         selectedCatalogFood = food
                         selectedMealSuggestion = null
+                        mealEstimateConfirmed = false
                         confirmedPhotoLabel = null
                         description = food.name
                         val grams = food.defaultPortionGrams ?: 100.0
@@ -527,6 +531,7 @@ fun NutritionScreen() {
                             TextButton(onClick = {
                                 confirmedPhotoLabel = prediction.label
                                 selectedMealSuggestion = mealMatch
+                                mealEstimateConfirmed = false
                                 selectedCatalogFood = null
                                 description = mealMatch.name
                                 portionDescription = mealMatch.portionDescription
@@ -554,12 +559,24 @@ fun NutritionScreen() {
         OutlinedTextField(description, { description = it; if (it != confirmedPhotoLabel) confirmedPhotoLabel = null; selectedCatalogFood = null; selectedMealSuggestion = null; error = null }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(
             value = portionDescription,
-            onValueChange = { portionDescription = it.take(120); error = null },
+            onValueChange = { portionDescription = it.take(120); if (selectedMealSuggestion != null) mealEstimateConfirmed = false; error = null },
             label = { Text("Portion / serving (optional)") },
             supportingText = { Text("For example: 150 g, one bowl, or half a packet.") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+        if (selectedMealSuggestion != null) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Estimated one-serving recipe", style = MaterialTheme.typography.titleSmall)
+                    Text("These are generic recipe estimates, not verified food-database values. Check that the dish and serving match what you ate, then adjust the portion and nutrition values if needed.", style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = mealEstimateConfirmed, onCheckedChange = { mealEstimateConfirmed = it })
+                        Text("I've checked the recipe and portion against what I ate.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
         OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
@@ -584,6 +601,8 @@ fun NutritionScreen() {
                     error = "Add a food or drink description."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
+                } else if (selectedMealSuggestion != null && !mealEstimateConfirmed) {
+                    error = "Confirm that the recipe and serving match what you ate before saving this estimate."
                 } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
                     error = "Enter a valid number for each nutrition value."
                 } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
@@ -631,6 +650,7 @@ fun NutritionScreen() {
                             recognizingPhoto = false
                             selectedCatalogFood = null
                             selectedMealSuggestion = null
+                            mealEstimateConfirmed = false
                             foodPortionGrams = "100"
                             catalogSearch = ""
                             calories = ""
@@ -664,6 +684,7 @@ fun NutritionScreen() {
                 recognizingPhoto = false
                 selectedCatalogFood = null
                 selectedMealSuggestion = null
+                mealEstimateConfirmed = false
                 error = null
             }) { Text("Cancel editing") }
         }
@@ -749,6 +770,7 @@ fun NutritionScreen() {
                                 editingFoodEntryId = entry.id
                                 selectedCatalogFood = null
                                 selectedMealSuggestion = null
+                                mealEstimateConfirmed = false
                                 description = entry.description
                                 portionDescription = entry.portionDescription.orEmpty()
                                 foodNotes = entry.notes.orEmpty()
