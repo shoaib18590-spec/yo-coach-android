@@ -35,6 +35,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,6 +84,35 @@ private fun foodLogSourceLabel(source: String): String = when (source) {
     "PHOTO_RECOGNITION_CONFIRMED" -> "Dish name confirmed from photo; nutrition entered separately"
     "PHOTO_REVIEWED_MANUAL" -> "Photo reviewed; nutrition entered manually"
     else -> "Manually entered nutrition values"
+}
+
+@Composable
+private fun MealSuggestionPhoto(assetName: String, mealName: String) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = assetName) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.assets.open(assetName).use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+    }
+    DisposableEffect(bitmap) {
+        val bitmapToRelease = bitmap
+        onDispose { bitmapToRelease?.recycle() }
+    }
+    bitmap?.let {
+        Image(
+            bitmap = it.asImageBitmap(),
+            contentDescription = "Illustrative food photograph for $mealName",
+            modifier = Modifier.fillMaxWidth().height(150.dp),
+            contentScale = ContentScale.Crop
+        )
+        Text(
+            "Illustrative photo. Your recipe and portion may look different.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable
@@ -384,6 +415,7 @@ fun NutritionScreen() {
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    meal.photoAssetName?.let { MealSuggestionPhoto(it, meal.name) }
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Text(meal.description, style = MaterialTheme.typography.bodySmall)
                     Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
