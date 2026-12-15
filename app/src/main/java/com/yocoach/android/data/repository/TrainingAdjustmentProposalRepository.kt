@@ -2,6 +2,10 @@ package com.yocoach.android.data.repository
 
 import com.yocoach.android.data.local.dao.TrainingAdjustmentProposalDao
 import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
+import com.yocoach.android.domain.training.RecoveryReadiness
+import com.yocoach.android.domain.training.SessionPerformanceEvidence
+import com.yocoach.android.domain.training.LoadDecision
+import com.yocoach.android.domain.training.TrainingDecisionRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -17,6 +21,9 @@ class TrainingAdjustmentProposalRepository(
         currentWeightKilograms: Double?,
         proposedWeightKilograms: Double,
         reason: String,
+        recentSessions: List<SessionPerformanceEvidence>,
+        recoveryReadiness: RecoveryReadiness,
+        currentPainReported: Boolean,
         nowEpochMillis: Long
     ): String {
         require(programmeExerciseId.isNotBlank()) { "A programme exercise is required." }
@@ -29,6 +36,12 @@ class TrainingAdjustmentProposalRepository(
             "The proposed load must be greater than the current load."
         }
         require(reason.isNotBlank()) { "Explain why this change is being proposed." }
+        require(!currentPainReported && recentSessions.none { it.painReported }) {
+            "A load increase cannot be proposed while pain is reported."
+        }
+        require(TrainingDecisionRules.evaluateLoadProgression(recentSessions, recoveryReadiness) == LoadDecision.CONSIDER_INCREASE) {
+            "Two successful recent sessions and confirmed readiness are required before proposing an increase."
+        }
         require(nowEpochMillis >= 0L) { "The proposal time is invalid." }
 
         val id = UUID.randomUUID().toString()
