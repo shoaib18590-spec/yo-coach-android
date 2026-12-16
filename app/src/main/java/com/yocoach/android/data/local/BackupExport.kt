@@ -166,7 +166,7 @@ object BackupExport {
     private fun profilePreferencesJson(context: Context): String {
         val values = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE).all
         val json = JSONObject()
-        values.toSortedMap().filterKeys { it in PROFILE_KEYS }.forEach { (key, value) ->
+        values.toSortedMap().filterKeys { it in PROFILE_KEYS || it.startsWith("routine_feedback_") }.forEach { (key, value) ->
             when (value) {
                 is String, is Boolean, is Int, is Long, is Float -> json.put(key, value)
             }
