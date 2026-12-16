@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
+import com.yocoach.android.domain.training.WorkoutInputRules
 import kotlinx.coroutines.flow.Flow
 
 /** Aggregated, completed exercise performance for the progress timeline. */
@@ -104,9 +105,27 @@ interface TrainingSessionDao {
         check(getSessionStatusForExercise(set.sessionExerciseId) == "IN_PROGRESS") {
             "Sets can only be changed while the workout is in progress."
         }
+        val existingSet = getSetById(set.id)
+            ?: error("This workout set could not be found.")
+        check(existingSet.sessionExerciseId == set.sessionExerciseId &&
+            existingSet.setNumber == set.setNumber) {
+            "A workout set cannot be moved to a different exercise or set position."
+        }
+        check(set.isCompleted) { "A saved workout result must be marked as completed." }
+        val completedReps = set.completedReps
+            ?: error("Completed repetitions are required.")
+        val completedAt = set.completedAtEpochMillis
+            ?: error("A completion time is required.")
+        WorkoutInputRules.validateCompletedSet(
+            completedReps,
+            set.weightKilograms,
+            set.perceivedEffort,
+            completedAt
+        )?.let { throw IllegalArgumentException(it) }
+
         val sessionStartedAt = getSessionStartTimeForExercise(set.sessionExerciseId)
             ?: error("This workout exercise could not be found.")
-        check(set.completedAtEpochMillis >= sessionStartedAt) {
+        check(completedAt >= sessionStartedAt) {
             "A set cannot be recorded before its workout started."
         }
         saveSet(set)
