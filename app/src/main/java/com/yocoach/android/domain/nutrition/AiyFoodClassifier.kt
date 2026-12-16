@@ -46,7 +46,7 @@ object FoodPredictionParser {
  * treated as an ingredient, allergen, portion, calorie or macro estimator.
  */
 object AiyFoodClassifier {
-    private const val INPUT_SIZE = 224
+    private const val INPUT_SIZE = 192
     private const val OUTPUT_COUNT = 2024
     private const val MODEL_ASSET = "food_model.tflite"
     private const val LABELS_ASSET = "food_labels.txt"

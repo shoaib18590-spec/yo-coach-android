@@ -18,7 +18,11 @@ class AiyFoodClassifierInstrumentationTest {
     fun landscapePhotoIsCenterCroppedWithoutStretching() {
         val bitmap = Bitmap.createBitmap(320, 160, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.BLACK)
-            setPixel(160, 80, Color.WHITE)
+            // Use a visible centre patch so bilinear upscaling does not dilute a
+            // single white source pixel below the assertion threshold.
+            for (y in 72..88) {
+                for (x in 152..168) setPixel(x, y, Color.WHITE)
+            }
         }
         val prepared = FoodPhotoImagePreprocessor.centerCropAndResize(bitmap, 224)
         try {

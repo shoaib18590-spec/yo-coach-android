@@ -3,7 +3,6 @@ package com.yocoach.android
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,7 +28,7 @@ class NutritionWorkflowUiTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun openNutrition() {
-        composeRule.onNodeWithContentDescription("Nutrition").performClick()
+        composeRule.onNodeWithText("Nutrition").performClick()
         composeRule.onNodeWithText("Your food diary").assertIsDisplayed()
     }
 
