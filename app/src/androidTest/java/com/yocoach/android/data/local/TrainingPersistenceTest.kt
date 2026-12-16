@@ -200,6 +200,10 @@ class TrainingPersistenceTest {
                 completedAtEpochMillis = start + 2_750L
             )
 
+            assertEquals(
+                0,
+                database.workoutSessionDao().completeIfInProgress(firstSessionId, start - 1L)
+            )
             assertTrue(sessionRepository.finish(firstSessionId, start + 3_000L))
             assertTrue(sessionRepository.finish(secondSessionId, start + 4_000L))
             assertTrue(sessionRepository.finish(homeSessionId, start + 4_500L))
