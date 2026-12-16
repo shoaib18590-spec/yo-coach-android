@@ -83,10 +83,23 @@ class FoodPhotoStorageTest {
         val referenced = savePhoto()
         val abandoned = savePhoto()
 
-        assertEquals(1, FoodPhotoStorage.cleanupOrphans(context, setOf(referenced)))
+        assertEquals(1, FoodPhotoStorage.cleanupOrphans(context, setOf(referenced), olderThanEpochMillis = Long.MAX_VALUE))
         assertTrue(File(referenced).exists())
         assertFalse(File(abandoned).exists())
         FoodPhotoStorage.delete(context, referenced)
+    }
+
+    @Test
+    fun freshUnreferencedPhotosAreProtectedByCleanupGracePeriod() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        val freshPath = try { FoodPhotoStorage.save(context, bitmap) } finally { bitmap.recycle() }
+        try {
+            assertEquals(0, FoodPhotoStorage.cleanupOrphans(context, emptySet()))
+            assertTrue(File(freshPath).exists())
+        } finally {
+            FoodPhotoStorage.delete(context, freshPath)
+        }
     }
 
     @Test
