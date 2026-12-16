@@ -36,74 +36,82 @@ object BackupExport {
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
         databaseFile.delete()
         try {
-            database.openHelper.writableDatabase.execSQL(
-                "VACUUM INTO ?",
-                arrayOf(databaseFile.absolutePath)
-            )
+            try {
+                database.openHelper.writableDatabase.execSQL(
+                    "VACUUM INTO ?",
+                    arrayOf(databaseFile.absolutePath)
+                )
+            } catch (failure: Exception) {
+                throw IllegalStateException(
+                    "A consistent backup snapshot could not be created on this device. No backup was written. Android 9's built-in SQLite may not support this snapshot method.",
+                    failure
+                )
+            }
             check(databaseFile.isFile && databaseFile.length() > 0L) {
                 "A consistent database snapshot could not be created."
             }
 
-        val photoDirectory = File(appContext.filesDir, PHOTO_DIRECTORY).canonicalFile
-        val photos = photoDirectory.listFiles()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension.equals("jpg", ignoreCase = true) &&
-                    file.canonicalFile.parentFile == photoDirectory
-            }
-            ?.sortedBy { it.name }
-            .orEmpty()
-
-        val databaseBytes = databaseFile.length()
-        val photoBytes = photos.sumOf { it.length() }
-        check(databaseBytes + photoBytes <= MAX_ARCHIVE_BYTES) {
-            "The backup is larger than the supported 500 MB limit."
-        }
-
-        val databaseHash = sha256(databaseFile)
-        val photoHashes = photos.associate { it.name to sha256(it) }
-        val profileJson = profilePreferencesJson(appContext)
-        val manifest = JSONObject()
-            .put("format", "yo-coach-backup")
-            .put("version", 1)
-            .put("createdAtUtc", java.time.Instant.now().toString())
-            .put("databaseEntry", DATABASE_ENTRY)
-            .put("databaseSha256", databaseHash)
-            .put("databaseBytes", databaseBytes)
-            .put("photoDirectory", PHOTO_DIRECTORY)
-            .put("photoCount", photos.size)
-            .put("photoBytes", photoBytes)
-            .put("photoSha256", JSONObject(photoHashes))
-            .put("profileSettingsEntry", PROFILE_ENTRY)
-            .put("restoreSupported", false)
-
-        val output = appContext.contentResolver.openOutputStream(destination, "wt")
-            ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
-
-        output.use { raw ->
-            ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
-                zip.putNextEntry(ZipEntry("manifest.json"))
-                zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
-
-                zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
-                BufferedInputStream(databaseFile.inputStream()).use { it.copyTo(zip) }
-                zip.closeEntry()
-
-                zip.putNextEntry(ZipEntry(PROFILE_ENTRY))
-                zip.write(profileJson.toByteArray(Charsets.UTF_8))
-                zip.closeEntry()
-
-                photos.forEach { photo ->
-                    zip.putNextEntry(ZipEntry("$PHOTO_DIRECTORY/${photo.name}"))
-                    BufferedInputStream(photo.inputStream()).use { it.copyTo(zip) }
-                    zip.closeEntry()
+            val photoDirectory = File(appContext.filesDir, PHOTO_DIRECTORY).canonicalFile
+            val photos = photoDirectory.listFiles()
+                ?.filter { file ->
+                    file.isFile &&
+                        file.extension.equals("jpg", ignoreCase = true) &&
+                        file.canonicalFile.parentFile == photoDirectory
                 }
-                zip.finish()
-            }
-        }
+                ?.sortedBy { it.name }
+                .orEmpty()
 
-        return Result(databaseBytes, photos.size, photoBytes)
+            val databaseBytes = databaseFile.length()
+            val photoBytes = photos.sumOf { it.length() }
+            check(databaseBytes + photoBytes <= MAX_ARCHIVE_BYTES) {
+                "The backup is larger than the supported 500 MB limit."
+            }
+
+            val databaseHash = sha256(databaseFile)
+            val photoHashes = photos.associate { it.name to sha256(it) }
+            val profileJson = profilePreferencesJson(appContext)
+            val manifest = JSONObject()
+                .put("format", "yo-coach-backup")
+                .put("version", 1)
+                .put("createdAtUtc", java.time.Instant.now().toString())
+                .put("databaseEntry", DATABASE_ENTRY)
+                .put("databaseSha256", databaseHash)
+                .put("databaseBytes", databaseBytes)
+                .put("photoDirectory", PHOTO_DIRECTORY)
+                .put("photoCount", photos.size)
+                .put("photoBytes", photoBytes)
+                .put("photoSha256", JSONObject(photoHashes))
+                .put("profileSettingsEntry", PROFILE_ENTRY)
+                .put("restoreSupported", false)
+
+            val output = appContext.contentResolver.openOutputStream(destination, "wt")
+                ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
+
+            output.use { raw ->
+                ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
+                    zip.putNextEntry(ZipEntry("manifest.json"))
+                    zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+
+                    zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
+                    BufferedInputStream(databaseFile.inputStream()).use { it.copyTo(zip) }
+                    zip.closeEntry()
+
+                    zip.putNextEntry(ZipEntry(PROFILE_ENTRY))
+                    zip.write(profileJson.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+
+                    photos.forEach { photo ->
+                        zip.putNextEntry(ZipEntry("$PHOTO_DIRECTORY/${photo.name}"))
+                        BufferedInputStream(photo.inputStream()).use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    }
+                    zip.finish()
+                }
+            }
+
+            return Result(databaseBytes, photos.size, photoBytes)
+
         } finally {
             databaseFile.delete()
         }
