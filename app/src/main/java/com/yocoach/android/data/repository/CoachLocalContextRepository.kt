@@ -55,7 +55,8 @@ class CoachLocalContextRepository(
             .filter { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
         val recovery = recentRecovery.firstOrNull()
         val recoveryConcernDays = recentRecovery.count { checkIn ->
-            checkIn.painReported ||
+            checkIn.readiness == "NOT_READY" ||
+                checkIn.painReported ||
                 checkIn.energyLevel?.let { it <= 2 } == true ||
                 checkIn.sorenessLevel?.let { it >= 4 } == true ||
                 checkIn.sleepHours?.let { it.isFinite() && it < 4.0 } == true
