@@ -63,12 +63,12 @@ class WorkoutExerciseRepository(
         val exercise = catalogDao.getPublishedById(exerciseId)
             ?: throw IllegalArgumentException("This exercise is not available in the reviewed catalogue.")
         val exerciseSessionId = UUID.randomUUID().toString()
-        val order = sessionDao.exerciseCount(sessionId)
         val sessionExercise = WorkoutSessionExerciseEntity(
             id = exerciseSessionId,
             sessionId = sessionId,
             exerciseId = exercise.id,
-            sortOrder = order,
+            // The DAO assigns the next order atomically inside its insert transaction.
+            sortOrder = 0,
             exerciseNameSnapshot = exercise.name,
             targetSets = targetSets,
             targetMinReps = minReps,
