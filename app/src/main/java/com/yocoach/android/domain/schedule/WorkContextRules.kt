@@ -1,5 +1,7 @@
 package com.yocoach.android.domain.schedule
 
+import java.util.Locale
+
 /**
  * Converts optional profile work details into coaching context.
  * An empty or unrecognised work situation never creates an assumed shift.
@@ -36,7 +38,7 @@ object WorkContextRules {
         startTime: String?,
         endTime: String?
     ): Context {
-        val situation = when (situationValue?.trim()?.lowercase()) {
+        val situation = when (situationValue?.trim()?.lowercase(Locale.ROOT)) {
             "not working" -> Situation.NOT_WORKING
             "self-employed" -> Situation.SELF_EMPLOYED
             "fixed working hours" -> Situation.FIXED_HOURS
