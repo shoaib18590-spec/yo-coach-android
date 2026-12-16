@@ -85,6 +85,35 @@ class CoachLocalContextRepositoryTest {
     }
 
     @Test
+    fun dailyWaterTotalDoesNotOverflowThirtyTwoBitInteger() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val date = LocalDate.of(2026, 12, 16)
+            listOf(1_500_000_000, 1_500_000_000).forEachIndexed { index, volume ->
+                database.hydrationEntryDao().upsert(
+                    HydrationEntryEntity(
+                        id = "large-water-$index",
+                        loggedAtEpochMillis = date.atTime(12, index).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                        localDate = date.toString(),
+                        volumeMillilitres = volume,
+                        drinkType = "WATER"
+                    )
+                )
+            }
+
+            assertTrue(
+                database.hydrationEntryDao().observeWaterMillilitres(date.toString()).first() ==
+                    3_000_000_000L
+            )
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun emptyDiaryIsNotReportedAsZeroAndRoutineFeedbackIsRespected() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
