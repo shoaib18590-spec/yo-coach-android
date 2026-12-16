@@ -81,7 +81,7 @@ fun RecoveryCheckInCard(
                 Switch(checked = pain, onCheckedChange = { pain = it; saved = false })
             }
             if (pain) {
-                OutlinedTextField(value = painNotes, onValueChange = { painNotes = it; saved = false },
+                OutlinedTextField(value = painNotes, onValueChange = { painNotes = it.take(500); saved = false },
                     label = { Text("Where or what hurts? (optional)") }, modifier = Modifier.fillMaxWidth())
             }
             OutlinedTextField(value = sleep, onValueChange = { sleep = it.filter { c -> c.isDigit() || c == '.' }.take(4); saved = false },
