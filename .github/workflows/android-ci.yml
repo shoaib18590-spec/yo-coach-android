@@ -30,6 +30,7 @@ jobs:
 
       - name: Verify and record Android SDK
         run: |
+          set -o pipefail
           mkdir -p "$RUNNER_TEMP/ci-diagnostics"
           {
             echo "ANDROID_HOME=$ANDROID_HOME"
@@ -38,7 +39,14 @@ jobs:
             "$ANDROID_HOME/platform-tools/adb" version
             ls -la "$ANDROID_HOME/platforms"
             ls -la "$ANDROID_HOME/build-tools"
-            sdkmanager --list_installed
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+            if [ -n "$SDKMANAGER" ]; then
+              "$SDKMANAGER" --list_installed
+            elif command -v sdkmanager >/dev/null 2>&1; then
+              sdkmanager --list_installed
+            else
+              echo "sdkmanager executable not found in the Android SDK command-line tools; SDK paths and ADB were still checked."
+            fi
           } 2>&1 | tee "$RUNNER_TEMP/ci-diagnostics/environment.txt"
           test -d "$ANDROID_HOME/platforms"
           test -x "$ANDROID_HOME/platform-tools/adb"
