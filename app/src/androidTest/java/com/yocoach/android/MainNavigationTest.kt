@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -12,6 +13,11 @@ class MainNavigationTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun completeSetup() {
+        composeRule.completeFirstRunSetupIfNeeded()
+    }
 
     @Test
     fun bottomNavigationOpensEveryPrimaryScreen() {
@@ -31,7 +37,7 @@ class MainNavigationTest {
 
         composeRule.onNodeWithText("Coach").performClick()
         composeRule.onNodeWithText("Your coach").assertIsDisplayed()
-        composeRule.onNodeWithText("AI connection not active yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Your AI connections").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Home").performClick()
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
