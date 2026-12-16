@@ -83,6 +83,21 @@ class TrainingPersistenceTest {
             val date = LocalDate.now().toString()
             val start = System.currentTimeMillis()
 
+            // Reject impossible and non-canonical dates before any session reaches Room.
+            listOf("2026-02-30", "2026-2-05", "not-a-date").forEach { invalidDate ->
+                val rejected = runCatching {
+                    sessionRepository.start(
+                        programmeId = null,
+                        programmeName = null,
+                        sessionName = "Invalid date test",
+                        startedAtEpochMillis = start,
+                        localDate = invalidDate
+                    )
+                }
+                assertTrue("Invalid session date must be rejected: $invalidDate", rejected.isFailure)
+            }
+            assertTrue("Rejected session dates must not create records", sessionRepository.observeAll().first().isEmpty())
+
             val programmeId = programmeRepository.create(
                 name = "Gym strength",
                 description = null,
