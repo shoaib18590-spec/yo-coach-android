@@ -72,6 +72,13 @@ interface TrainingSessionDao {
     """)
     suspend fun getSessionStatusForExercise(sessionExerciseId: String): String?
 
+    @Query("""
+        SELECT workout_sessions.startedAtEpochMillis FROM workout_sessions
+        INNER JOIN workout_session_exercises ON workout_session_exercises.sessionId = workout_sessions.id
+        WHERE workout_session_exercises.id = :sessionExerciseId LIMIT 1
+    """)
+    suspend fun getSessionStartTimeForExercise(sessionExerciseId: String): Long?
+
     @Transaction
     suspend fun addExerciseWithSets(
         sessionId: String,
@@ -96,6 +103,11 @@ interface TrainingSessionDao {
     suspend fun saveSetForActiveSession(set: WorkoutSetEntity) {
         check(getSessionStatusForExercise(set.sessionExerciseId) == "IN_PROGRESS") {
             "Sets can only be changed while the workout is in progress."
+        }
+        val sessionStartedAt = getSessionStartTimeForExercise(set.sessionExerciseId)
+            ?: error("This workout exercise could not be found.")
+        check(set.completedAtEpochMillis >= sessionStartedAt) {
+            "A set cannot be recorded before its workout started."
         }
         saveSet(set)
     }
