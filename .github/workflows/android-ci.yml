@@ -17,6 +17,9 @@ jobs:
   verify:
     name: Android verification with failure diagnostics
     runs-on: ubuntu-latest
+    env:
+      # Android Emulator 37.3+ requires explicit opt-in for software CPU emulation when KVM is unavailable.
+      ANDROID_I_WANT_MY_TCG: "yes"
     timeout-minutes: 60
     steps:
       - name: Check out source
