@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class WorkContextRulesTest {
     @Test fun unspecifiedSituationDoesNotInventAWorkSchedule() {
@@ -39,5 +40,15 @@ class WorkContextRulesTest {
         val context = WorkContextRules.buildContext("Flexible / variable hours", "Varies day to day", null, null, "08:00", "16:00")
         assertEquals(null, context.startTime)
         assertTrue(WorkContextRules.guidance(context).scheduleConstraint.contains("Varies day to day"))
+    }
+    @Test fun situationMatchingIsStableUnderTurkishDefaultLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val context = WorkContextRules.buildContext("ROTATING SHIFTS", null, null, "Late", null, null)
+            assertEquals(WorkContextRules.Situation.ROTATING_SHIFTS, context.situation)
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }
