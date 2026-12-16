@@ -104,3 +104,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Exercise illustrations cover only 14 catalogue exercises and are explicitly explanatory aids, not professionally validated coaching instructions.
 - The Android emulator boot and instrumentation stage remains unverified. The current workflow diagnostics should be used to establish the root cause before changing emulator configuration.
 - Physical-device testing, Android 9 compatibility and release signing/APK inspection remain outstanding.
+
+### Product requirements cross-check
+- The app currently opens directly to Home. The agreed onboarding flow (adult-age confirmation, profile setup, optional nutrition setup and basic health screening) is not implemented.
+- The current Home screen is a set of summary cards. The agreed weekly completion checklist and traffic-light workout status are not present yet.
+- The requested AI-app discovery and user-selected provider permissions are not implemented. No provider is connected; the app must not claim it can automatically use arbitrary AI apps installed on the phone.
+- Health Connect / Samsung Health step integration is not implemented. No sleep tracking is currently included.
+- The agreed premium dark visual treatment and differentiated bottom-tab presentation require a separate visual review on a real device; source review alone cannot confirm the finished appearance.
+- Multiple independent programmes and sessions are represented in the data model, but complete user-facing home/gym programme creation and independent tracking flows still require instrumentation and device testing.
+- The current training screen includes session and set logging plus progression proposals, but the one-set-at-a-time workflow, rest-timer popup behavior and all navigation/resume cases still require runtime confirmation.
