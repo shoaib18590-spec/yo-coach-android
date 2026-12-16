@@ -38,12 +38,8 @@ class TrainingAdjustmentProposalRepository(
             recoveryConcernReported = recoveryConcernReported
         )?.let { throw IllegalArgumentException(it) }
         require(nowEpochMillis >= 0L) { "The proposal time is invalid." }
-        require(dao.getPendingForExercise(programmeExerciseId) == null) {
-            "There is already a load proposal waiting for this exercise."
-        }
-
         val id = UUID.randomUUID().toString()
-        dao.insert(
+        dao.insertIfNoPending(
             TrainingAdjustmentProposalEntity(
                 id = id,
                 programmeExerciseId = programmeExerciseId,
