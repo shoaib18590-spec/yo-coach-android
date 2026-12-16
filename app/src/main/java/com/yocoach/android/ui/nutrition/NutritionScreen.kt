@@ -1058,7 +1058,7 @@ fun NutritionScreen() {
                                 selectedPhoto = null
                                 entry.photoPath?.let { path ->
                                     scope.launch {
-                                        val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path) }
+                                        val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(context, path) }
                                         if (selectedPhotoPath == path) selectedPhoto = preview else preview?.recycle()
                                     }
                                 }
