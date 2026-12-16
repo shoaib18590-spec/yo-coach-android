@@ -72,7 +72,7 @@ fun ProgressScreen() {
     }
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
     val ageYears = ProfilePreferences.read(context, "age").toIntOrNull()
-    val adultBmiReferenceApplies = ageYears != null && ageYears >= 18
+    val adultBmiReferenceApplies = ageYears != null && ageYears in 18..120
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
