@@ -132,6 +132,7 @@ private fun MealSuggestionPhoto(assetName: String, mealName: String) {
 
 @Composable
 private fun FoodLogPhotoPreview(path: String) {
+    val context = LocalContext.current
     val bitmapState = remember(path) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(path) {
         bitmapState.value = withContext(Dispatchers.IO) {
