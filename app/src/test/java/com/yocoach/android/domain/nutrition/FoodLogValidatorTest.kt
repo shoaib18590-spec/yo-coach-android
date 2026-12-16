@@ -53,6 +53,20 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun rejectsOverlongFoodDescription() {
+        assertEquals(
+            FoodLogValidation.Invalid("Keep the food or drink description to 160 characters or fewer."),
+            FoodLogValidator.validate(draft(description = "x".repeat(161)))
+        )
+    }
+
+    @Test fun rejectsNonCanonicalIsoDate() {
+        assertEquals(
+            FoodLogValidation.Invalid("The log date must be a real calendar date in yyyy-MM-dd format."),
+            FoodLogValidator.validate(draft().copy(localDate = "2026-2-05"))
+        )
+    }
+
     @Test fun rejectsMalformedLocalDate() {
         val malformed = draft().copy(localDate = "15/12/2026")
         assertEquals(
