@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.local.DatabaseProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -27,6 +28,9 @@ import java.util.UUID
 class NutritionWorkflowUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun completeSetup() { composeRule.completeFirstRunSetupIfNeeded() }
 
     private fun openNutrition() {
         composeRule.onNodeWithText("Nutrition").performClick()

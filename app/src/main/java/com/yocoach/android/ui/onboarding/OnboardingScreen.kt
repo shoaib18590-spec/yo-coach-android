@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,7 +70,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     supportingText = { Text("You must be 18 or over.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("onboarding-age")
                 )
                 when (ageEligibility) {
                     AgeEligibility.UNDER_18 -> Text("Yo! Coach is only available to adults aged 18 and over.", color = MaterialTheme.colorScheme.error)
@@ -149,6 +150,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
             if (step > 0) TextButton(onClick = { step-- }) { Text("Back") } else Text(" ")
             if (step < 2) {
                 Button(
+                    modifier = Modifier.testTag("onboarding-continue"),
                     onClick = { step++ },
                     enabled = when (step) {
                         0 -> ageEligibility == AgeEligibility.ELIGIBLE && heightValid
@@ -157,6 +159,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 ) { Text("Continue") }
             } else {
                 Button(
+                    modifier = Modifier.testTag("onboarding-complete"),
                     onClick = {
                         val heightCm = OnboardingRules.heightCentimetres(height, units)
                         ProfilePreferences.save(
