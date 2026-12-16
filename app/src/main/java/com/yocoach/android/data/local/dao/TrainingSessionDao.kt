@@ -48,8 +48,8 @@ interface TrainingSessionDao {
     @Query("SELECT status FROM workout_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getSessionStatus(sessionId: String): String?
 
-    @Query("SELECT COUNT(*) FROM workout_session_exercises WHERE sessionId = :sessionId")
-    suspend fun exerciseCount(sessionId: String): Int
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM workout_session_exercises WHERE sessionId = :sessionId")
+    suspend fun nextExerciseSortOrder(sessionId: String): Int
 
     @Query("""
         SELECT COUNT(*) FROM programme_exercises AS pe
@@ -96,7 +96,8 @@ interface TrainingSessionDao {
                 "This exercise does not match the programme prescription for this workout."
             }
         }
-        insertSessionExercise(exercise)
+        val nextSortOrder = nextExerciseSortOrder(sessionId)
+        insertSessionExercise(exercise.copy(sortOrder = nextSortOrder))
         if (sets.isNotEmpty()) saveSets(sets)
     }
 
