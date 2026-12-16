@@ -561,7 +561,7 @@ fun TrainingScreen() {
         }
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it; error = null },
+            onValueChange = { name = it.take(80); error = null },
             label = { Text("Programme name") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
