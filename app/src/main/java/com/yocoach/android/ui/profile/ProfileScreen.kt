@@ -96,7 +96,7 @@ fun ProfileScreen() {
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
             backupInProgress = true
-            backupStatus = "Creating your backup…"
+            backupStatus = "Creating your data archive…"
             coroutineScope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) { BackupExport.export(context, uri) }
@@ -104,7 +104,7 @@ fun ProfileScreen() {
                 backupInProgress = false
                 backupStatus = result.fold(
                     onSuccess = { archive -> "Data archive exported: ${archive.photoCount} food photos included. This file cannot be restored by the app yet." },
-                    onFailure = { failure -> "Backup failed: ${failure.message ?: "unknown error"}" }
+                    onFailure = { failure -> "Archive export failed: ${failure.message ?: "unknown error"}" }
                 )
             }
         }
@@ -305,7 +305,7 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Backup failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Archive export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
             }
         }
 
