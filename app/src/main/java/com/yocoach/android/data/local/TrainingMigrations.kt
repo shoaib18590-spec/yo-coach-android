@@ -268,3 +268,21 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_coach_messages_conversationId_createdAtEpochMillis ON coach_messages(conversationId, createdAtEpochMillis)")
     }
 }
+
+
+/** Adds optional private body-progress photographs. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS progress_photos (
+                id TEXT NOT NULL PRIMARY KEY,
+                localDate TEXT NOT NULL,
+                takenAtEpochMillis INTEGER NOT NULL,
+                photoPath TEXT NOT NULL,
+                note TEXT
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_progress_photos_localDate ON progress_photos(localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_progress_photos_takenAtEpochMillis ON progress_photos(takenAtEpochMillis)")
+    }
+}

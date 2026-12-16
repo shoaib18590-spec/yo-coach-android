@@ -1,5 +1,19 @@
 package com.yocoach.android.ui.progress
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.yocoach.android.data.local.ProgressPhotoStorage
+import com.yocoach.android.data.local.entity.ProgressPhotoEntity
+import com.yocoach.android.domain.progress.ProgressPeriod
+import com.yocoach.android.domain.progress.TrainingConsistencyCalculator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,13 +66,20 @@ fun ProgressScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val progressDao = remember { database.progressDao() }
+    val progressPhotoDao = remember { database.progressPhotoDao() }
+    val progressPhotos by progressPhotoDao.observeAll().collectAsState(initial = emptyList())
     val sessionDao = remember { database.workoutSessionDao() }
     val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
     val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
-    val strengthHistory by database.trainingSessionDao().observeRecentStrengthHistory()
+    val strengthHistory by database.trainingSessionDao().observeRecentStrengthHistory(limit = 200)
         .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var showAllStrength by remember { mutableStateOf(false) }
+    var showAllWeights by remember { mutableStateOf(false) }
+    var showAllMeasurements by remember { mutableStateOf(false) }
+    var selectedPeriod by remember { mutableStateOf(ProgressPeriod.WEEK) }
+    var photoStatus by remember { mutableStateOf<String?>(null) }
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -82,6 +103,7 @@ fun ProgressScreen() {
     var error by remember { mutableStateOf<String?>(null) }
 
     val completedSessions = sessions.count { it.status == "COMPLETED" }
+    val consistency = TrainingConsistencyCalculator.calculate(sessions, selectedPeriod, LocalDate.parse(today))
     val latestWeight = weights.firstOrNull()
     val oldestWeight = weights.lastOrNull()
     val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
@@ -91,6 +113,61 @@ fun ProgressScreen() {
     val previousMeasurement = measurementsForType.getOrNull(1)
     val measurementChange = latestMeasurement?.let { latest ->
         previousMeasurement?.let { latest.valueCentimetres - it.valueCentimetres }
+    }
+
+    LaunchedEffect(database) {
+        val referenced = withContext(Dispatchers.IO) {
+            progressPhotoDao.observeAll().first().map { it.photoPath }.toSet()
+        }
+        withContext(Dispatchers.IO) { ProgressPhotoStorage.cleanupOrphans(context, referenced) }
+    }
+
+    fun saveProgressPhoto(bitmap: Bitmap) {
+        scope.launch {
+            var savedPath: String? = null
+            try {
+                savedPath = withContext(Dispatchers.IO) { ProgressPhotoStorage.save(context, bitmap) }
+                progressPhotoDao.insert(
+                    ProgressPhotoEntity(
+                        id = UUID.randomUUID().toString(),
+                        localDate = LocalDate.now().toString(),
+                        takenAtEpochMillis = System.currentTimeMillis(),
+                        photoPath = savedPath
+                    )
+                )
+                photoStatus = "Progress photo saved privately on this device."
+            } catch (failure: Exception) {
+                savedPath?.let { path -> withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, path) } }
+                photoStatus = failure.message ?: "Couldn't save this progress photo."
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) saveProgressPhoto(bitmap) else photoStatus = "The camera didn't return a photo."
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) { ProgressPhotoStorage.importFromUri(context, uri) }
+                }.onSuccess { path ->
+                    progressPhotoDao.insert(
+                        ProgressPhotoEntity(
+                            id = UUID.randomUUID().toString(),
+                            localDate = LocalDate.now().toString(),
+                            takenAtEpochMillis = System.currentTimeMillis(),
+                            photoPath = path
+                        )
+                    )
+                    photoStatus = "Progress photo imported privately on this device."
+                }.onFailure { failure ->
+                    photoStatus = failure.message ?: "Couldn't import this progress photo."
+                }
+            }
+        }
     }
 
     Column(
@@ -103,6 +180,28 @@ fun ProgressScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)}" } ?: "Not logged", Modifier.weight(1f))
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
+        }
+        Text("Training consistency", style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                ProgressPeriod.WEEK to "Week",
+                ProgressPeriod.MONTH to "Month",
+                ProgressPeriod.YEAR to "Year"
+            ).forEach { (period, label) ->
+                FilterChip(
+                    selected = selectedPeriod == period,
+                    onClick = { selectedPeriod = period },
+                    label = { Text(label) }
+                )
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${consistency.completedWorkouts} completed workouts", style = MaterialTheme.typography.titleMedium)
+                Text("${consistency.activeTrainingDays} training days · ${consistency.activeWeeks} active weeks")
+                Text("${consistency.periodStart} to ${consistency.periodEnd}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Only completed sessions count. Multiple workouts on one day count separately as workouts, but once as a training day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (weightChange != null) {
             Text(
@@ -154,7 +253,7 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            strengthHistory.take(10).forEach { entry ->
+            (if (showAllStrength) strengthHistory else strengthHistory.take(10)).forEach { entry ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(
                         Modifier.fillMaxWidth().padding(12.dp),
@@ -190,6 +289,11 @@ fun ProgressScreen() {
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+                }
+            }
+            if (strengthHistory.size > 10) {
+                TextButton(onClick = { showAllStrength = !showAllStrength }) {
+                    Text(if (showAllStrength) "Show recent strength entries" else "Show all ${strengthHistory.size} strength entries")
                 }
             }
         }
@@ -319,7 +423,7 @@ fun ProgressScreen() {
             Text("Your weight history will appear here once you log your first entry.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            weights.take(10).forEach { entry ->
+            (if (showAllWeights) weights else weights.take(10)).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("${"%.1f".format(ProfilePreferences.displayWeight(context, entry.weightKilograms))} ${ProfilePreferences.weightLabel(context)}")
@@ -327,6 +431,11 @@ fun ProgressScreen() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { scope.launch { progressDao.deleteWeight(entry.id) } }) { Text("Delete") }
+                }
+                if (weights.size > 10) {
+                    TextButton(onClick = { showAllWeights = !showAllWeights }) {
+                        Text(if (showAllWeights) "Show recent weigh-ins" else "Show all ${weights.size} weigh-ins")
+                    }
                 }
             }
         }
@@ -336,7 +445,7 @@ fun ProgressScreen() {
             Text("Your measurement history will appear here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            measurementsForType.take(12).forEach { entry ->
+            (if (showAllMeasurements) measurementsForType else measurementsForType.take(12)).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}")
@@ -345,8 +454,37 @@ fun ProgressScreen() {
                     }
                     TextButton(onClick = { scope.launch { progressDao.deleteMeasurement(entry.id) } }) { Text("Delete") }
                 }
+                if (measurementsForType.size > 12) {
+                    TextButton(onClick = { showAllMeasurements = !showAllMeasurements }) {
+                        Text(if (showAllMeasurements) "Show recent measurements" else "Show all ${measurementsForType.size} measurements")
+                    }
+                }
             }
         }
+
+        Text("Progress photos", style = MaterialTheme.typography.titleLarge)
+        Text("Optional photos stay in this app's private storage on this device. They are not sent to the AI coach.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take photo") }
+            TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
+        }
+        photoStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (progressPhotos.isEmpty()) {
+            Text("No progress photos saved. Add one whenever you want a private visual record.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            progressPhotos.forEach { photo ->
+                ProgressPhotoCard(
+                    photo = photo,
+                    onDelete = {
+                        scope.launch {
+                            progressPhotoDao.delete(photo.id)
+                            withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, photo.photoPath) }
+                        }
+                    }
+                )
+            }
+        }
+
         Text("Adult BMI guidance is shown only when your age and height are available in Profile. It is a screening measure, not a measure of body composition.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -360,6 +498,37 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+
+@Composable
+private fun ProgressPhotoCard(
+    photo: ProgressPhotoEntity,
+    onDelete: () -> Unit
+) {
+    val context = LocalContext.current.applicationContext
+    var bitmap by remember(photo.id) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(photo.photoPath) {
+        bitmap = withContext(Dispatchers.IO) { ProgressPhotoStorage.loadPreview(context, photo.photoPath) }
+    }
+    DisposableEffect(bitmap) {
+        val bitmapToRelease = bitmap
+        onDispose { bitmapToRelease?.takeIf { !it.isRecycled }?.recycle() }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            bitmap?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = "Progress photo from ${photo.localDate}",
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    contentScale = ContentScale.Crop
+                )
+            } ?: Text("Photo preview unavailable")
+            Text(photo.localDate, style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = onDelete) { Text("Delete photo") }
         }
     }
 }

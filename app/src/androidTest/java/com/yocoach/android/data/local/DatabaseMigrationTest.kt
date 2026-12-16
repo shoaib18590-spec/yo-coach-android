@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(11, migrated.version)
+                assertEquals(12, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -180,6 +180,17 @@ class DatabaseMigrationTest {
                     assertTrue("Exercise media must require explicit review", "isApproved" in columns)
                 }
                 migrated.query("SELECT COUNT(*) FROM exercise_media_assets").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(0, cursor.getInt(0))
+                }
+                migrated.query("PRAGMA table_info(progress_photos)").use { cursor ->
+                    val columns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) columns += cursor.getString(1)
+                    assertTrue("Progress photos must store a private file path", "photoPath" in columns)
+                    assertTrue("Progress photos must retain their capture date", "localDate" in columns)
+                    assertTrue("Progress photos must retain their capture timestamp", "takenAtEpochMillis" in columns)
+                }
+                migrated.query("SELECT COUNT(*) FROM progress_photos").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals(0, cursor.getInt(0))
                 }
