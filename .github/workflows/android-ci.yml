@@ -110,20 +110,25 @@ jobs:
           echo "=== Disk after cleanup ==="
           df -h /
 
-      - name: Check and enable Linux KVM
+      - name: Enable GitHub-hosted runner KVM permissions
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
         run: |
-          echo "=== KVM device availability ==="
+          # GitHub documents this udev rule for hardware-accelerated Android emulators
+          # on hosted Ubuntu runners, including 2-vCPU runners.
           if [[ -e /dev/kvm ]]; then
-            ls -l /dev/kvm
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
             sudo chmod 666 /dev/kvm
-            if [[ -r /dev/kvm && -w /dev/kvm ]]; then
-              echo "KVM is accessible to the runner user."
-            else
-              echo "KVM exists but remains inaccessible; software fallback will be used."
-            fi
           else
-            echo "/dev/kvm is not present; software fallback will be used."
+            echo "::warning::/dev/kvm is not present on this runner; Android Emulator will use the explicit TCG software fallback."
+          fi
+          echo "=== KVM device permissions ==="
+          ls -l /dev/kvm 2>&1 || true
+          if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is readable and writable by the runner."
+          else
+            echo "KVM is unavailable to the runner; TCG fallback remains enabled."
           fi
           echo "=== Emulator acceleration check ==="
           "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
