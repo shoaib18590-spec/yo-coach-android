@@ -19,10 +19,19 @@ data class NutritionWeeklySummary(
  */
 object NutritionWeeklySummaryCalculator {
     fun calculate(entries: List<FoodLogEntity>): NutritionWeeklySummary {
+        require(entries.all { entry ->
+            listOf(
+                entry.energyKcal, entry.proteinGrams,
+                entry.carbohydrateGrams, entry.fatGrams
+            ).all { it.isFinite() && it >= 0.0 }
+        }) { "Food diary entries must contain finite, non-negative nutrition values." }
         val energy = entries.sumOf { it.energyKcal }
         val protein = entries.sumOf { it.proteinGrams }
         val carbs = entries.sumOf { it.carbohydrateGrams }
         val fat = entries.sumOf { it.fatGrams }
+        require(listOf(energy, protein, carbs, fat).all { it.isFinite() }) {
+            "Weekly nutrition totals exceeded the supported numeric range."
+        }
         return NutritionWeeklySummary(
             entryCount = entries.size,
             daysWithEntries = entries.map { it.localDate }.distinct().size,
