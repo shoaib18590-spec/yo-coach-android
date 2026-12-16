@@ -83,4 +83,32 @@ class CoachContextPolicyTest {
         assertNull(shareable.recoverySummary)
         assertNull(shareable.routineSummary)
     }
+
+    @Test
+    fun promptBuilderRechecksCategoryAllowListBeforeIncludingContext() {
+        val request = CoachAiRequest(
+            messages = listOf(
+                CoachPromptMessage("user", "Help me plan"),
+                CoachPromptMessage("assistant", "Let's review your training.")
+            ),
+            context = CoachUserContext(
+                goal = "Private goal",
+                trainingSummary = "Approved training",
+                recoverySummary = "Private recovery"
+            ),
+            userApprovedContextSharing = true,
+            sharedCategories = setOf(
+                CoachContextCategory.TRAINING,
+                CoachContextCategory.COACH_MESSAGES
+            )
+        )
+
+        val prompt = CoachPromptBuilder.build(request)
+        assertEquals("system", prompt.first().role)
+        assertTrue(prompt.first().content.contains("Training: Approved training"))
+        assertFalse(prompt.first().content.contains("Private goal"))
+        assertFalse(prompt.first().content.contains("Private recovery"))
+        assertEquals("Help me plan", prompt[1].content)
+        assertEquals("Let's review your training.", prompt[2].content)
+    }
 }
