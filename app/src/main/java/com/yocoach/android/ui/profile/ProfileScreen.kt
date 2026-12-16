@@ -319,7 +319,7 @@ fun ProfileScreen() {
                     Text("Exercise data by RepDB (repdb.co)")
                 }
                 Text(
-                    "The exercise demonstration illustrations are from Open Exercise Illustrations and are released under CC0 1.0. They are AI-generated visual aids, not professional form validation.",
+                    "The exercise demonstration illustrations are from Open Exercise Illustrations and are released under CC0 1.0. They are visual aids only, not professional form validation or a substitute for safe technique.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
