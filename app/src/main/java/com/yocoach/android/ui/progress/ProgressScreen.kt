@@ -207,7 +207,7 @@ fun ProgressScreen() {
                 )
                 OutlinedTextField(
                     value = weightNote,
-                    onValueChange = { weightNote = it },
+                    onValueChange = { weightNote = it.take(500) },
                     label = { Text("Note (optional)") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -284,7 +284,7 @@ fun ProgressScreen() {
         )
         OutlinedTextField(
             value = measurementNote,
-            onValueChange = { measurementNote = it },
+            onValueChange = { measurementNote = it.take(500) },
             label = { Text("Note (optional)") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
