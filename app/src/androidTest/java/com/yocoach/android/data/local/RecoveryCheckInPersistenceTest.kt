@@ -95,6 +95,10 @@ class RecoveryCheckInPersistenceTest {
                 repository.save("2026-02-30", 2_000L, "READY", null, null, false, null, null)
             }
             assertTrue(impossibleDate.isFailure)
+            val oversizedNotes = runCatching {
+                repository.save("2026-12-16", 2_000L, "READY", null, null, true, "x".repeat(501), null)
+            }
+            assertTrue(oversizedNotes.isFailure)
             assertEquals(null, database.recoveryCheckInDao().forDate("2026-12-16"))
         } finally {
             database.close()
