@@ -88,7 +88,9 @@ fun TrainingScreen() {
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
-    val routineWindowStartEpochMillis = remember {
+    // Recalculate the rolling observation window when the local day changes.
+    // Otherwise a long-running screen would keep an increasingly stale cutoff.
+    val routineWindowStartEpochMillis = remember(today) {
         System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
     }
     val recentFoodLogs by database.foodLogDao()
