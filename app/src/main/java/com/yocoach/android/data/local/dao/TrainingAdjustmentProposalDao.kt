@@ -13,6 +13,15 @@ interface TrainingAdjustmentProposalDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(proposal: TrainingAdjustmentProposalEntity)
 
+    /** Enforces one outstanding proposal per programme exercise in a single transaction. */
+    @Transaction
+    suspend fun insertIfNoPending(proposal: TrainingAdjustmentProposalEntity) {
+        check(getPendingForExercise(proposal.programmeExerciseId) == null) {
+            "There is already a load proposal waiting for this exercise."
+        }
+        insert(proposal)
+    }
+
     @Query("SELECT * FROM training_adjustment_proposals WHERE status = 'PROPOSED' ORDER BY createdAtEpochMillis DESC")
     fun observePending(): Flow<List<TrainingAdjustmentProposalEntity>>
 
