@@ -22,9 +22,10 @@ sealed interface FoodLogValidation {
 object FoodLogValidator {
     fun validate(draft: FoodLogDraft): FoodLogValidation {
         if (draft.description.isBlank()) return FoodLogValidation.Invalid("Add a food or drink description.")
+        if (draft.description.trim().length > 160) return FoodLogValidation.Invalid("Keep the food or drink description to 160 characters or fewer.")
         if (draft.loggedAtEpochMillis < 0L) return FoodLogValidation.Invalid("The log time is invalid.")
         val parsedDate = runCatching { java.time.LocalDate.parse(draft.localDate) }.getOrNull()
-        if (parsedDate == null) {
+        if (parsedDate == null || parsedDate.toString() != draft.localDate) {
             return FoodLogValidation.Invalid("The log date must be a real calendar date in yyyy-MM-dd format.")
         }
         val values = listOf(draft.energyKcal, draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams)
