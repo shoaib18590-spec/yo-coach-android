@@ -42,7 +42,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Data export and restore tools, plus optional integrations.
+- Safe data restore, plus optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
 
 
 ## Food-photo model attribution and limitations
@@ -75,11 +75,11 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. Export and restore tools are planned but are not yet available. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
+Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. A manual ZIP export is available in Profile, but it is export-only and cannot currently be restored by the app. Do not uninstall or clear app storage expecting this archive to restore your records. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
 
 ## Build and test
 
-Open the repository in Android Studio with JDK 17. The CI workflow generates and commits the Gradle 8.9 wrapper on the development branch if it is missing. Once present, build with:
+Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
