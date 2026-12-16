@@ -20,6 +20,40 @@ import java.time.ZoneId
 @RunWith(AndroidJUnit4::class)
 class CoachLocalContextRepositoryTest {
     @Test
+    fun notReadyCheckInsContributeToRecoveryTrendEvenWithoutOtherFlags() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val today = LocalDate.of(2026, 12, 16)
+            listOf(today, today.minusDays(1)).forEachIndexed { index, date ->
+                database.recoveryCheckInDao().insert(
+                    RecoveryCheckInEntity(
+                        id = "not-ready-$index",
+                        localDate = date.toString(),
+                        loggedAtEpochMillis = date.atTime(20, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                        readiness = "NOT_READY",
+                        energyLevel = 3,
+                        sorenessLevel = 2,
+                        painReported = false,
+                        painNotes = null,
+                        sleepHours = 7.0
+                    )
+                )
+            }
+            val summary = CoachLocalContextRepository(database, context) { today }.build().recoverySummary
+            assertTrue(summary.orEmpty().contains("2 of the last 2 logged days"))
+        } finally {
+            database.close()
+            context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+    }
+
+    @Test
     fun emptyDiaryIsNotReportedAsZeroAndRoutineFeedbackIsRespected() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
