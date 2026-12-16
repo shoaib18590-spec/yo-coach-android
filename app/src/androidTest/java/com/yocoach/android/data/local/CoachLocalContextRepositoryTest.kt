@@ -9,6 +9,7 @@ import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.ProfilePreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -19,6 +20,36 @@ import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class CoachLocalContextRepositoryTest {
+    @Test
+    fun recentRecoveryReturnsOneDeterministicLatestCheckInPerDayWhenTimestampsTie() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val date = LocalDate.of(2026, 12, 16)
+            val timestamp = date.atTime(20, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            listOf("earlier-id", "later-id").forEach { id ->
+                database.recoveryCheckInDao().insert(
+                    RecoveryCheckInEntity(
+                        id = id,
+                        localDate = date.toString(),
+                        loggedAtEpochMillis = timestamp,
+                        readiness = "READY",
+                        energyLevel = 4,
+                        sorenessLevel = 2,
+                        painReported = false
+                    )
+                )
+            }
+            val recent = database.recoveryCheckInDao().observeRecentDaily().first()
+            assertTrue("Only one check-in should represent a calendar day", recent.size == 1)
+            assertTrue("Equal timestamps must resolve deterministically", recent.single().id == "later-id")
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun notReadyCheckInsContributeToRecoveryTrendEvenWithoutOtherFlags() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
