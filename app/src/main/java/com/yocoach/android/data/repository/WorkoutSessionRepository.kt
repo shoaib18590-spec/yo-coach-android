@@ -25,6 +25,8 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
         localDate: String
     ): String {
         require(sessionName.isNotBlank()) { "A workout needs a name." }
+        require(sessionName.trim().length <= 100) { "Keep workout names to 100 characters or fewer." }
+        require((programmeName?.length ?: 0) <= 80) { "Keep programme names to 80 characters or fewer." }
         require(startedAtEpochMillis >= 0L) { "The start time is invalid." }
         require(runCatching { LocalDate.parse(localDate).toString() == localDate }.getOrDefault(false)) {
             "The session date must be a valid calendar date in yyyy-MM-dd format."
