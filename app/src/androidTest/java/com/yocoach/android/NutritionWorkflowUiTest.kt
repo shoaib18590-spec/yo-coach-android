@@ -29,7 +29,7 @@ class NutritionWorkflowUiTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     private fun openNutrition() {
-        composeRule.onNodeWithContentDescription("Nutrition").performClick()
+        composeRule.onNodeWithContentDescription("Nutrition", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Your food diary").assertIsDisplayed()
     }
 
