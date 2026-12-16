@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -35,8 +36,21 @@ object BackupExport {
         // VACUUM INTO creates a transactionally consistent standalone snapshot without
         // copying a live database/WAL pair while the app remains open.
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
+        val archiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
         databaseFile.delete()
         try {
+            val sqliteVersion = database.openHelper.writableDatabase
+                .query("SELECT sqlite_version()")
+                .use { cursor ->
+                    check(cursor.moveToFirst()) { "The SQLite version could not be read." }
+                    cursor.getString(0)
+                }
+            val versionParts = sqliteVersion.split(".").mapNotNull { it.toIntOrNull() }
+            val supportsVacuumInto = versionParts.size >= 2 &&
+                (versionParts[0] > 3 || (versionParts[0] == 3 && versionParts[1] >= 27))
+            check(supportsVacuumInto) {
+                "This device's SQLite version ($sqliteVersion) cannot create a safe live database snapshot. Export is unavailable on this Android version; your existing app data has not been changed."
+            }
             try {
                 database.openHelper.writableDatabase.execSQL(
                     "VACUUM INTO ?",
@@ -44,7 +58,7 @@ object BackupExport {
                 )
             } catch (failure: Exception) {
                 throw IllegalStateException(
-                    "A consistent backup snapshot could not be created on this device. No backup was written. Android 9's built-in SQLite may not support this snapshot method.",
+                    "A consistent backup snapshot could not be created. No backup archive was written.",
                     failure
                 )
             }
@@ -87,10 +101,10 @@ object BackupExport {
                 .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
                 .put("restoreSupported", false)
 
-            val output = appContext.contentResolver.openOutputStream(destination, "wt")
-                ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
-
-            output.use { raw ->
+            // Finish and close the complete ZIP in private cache before opening the
+            // user-selected destination. Snapshot/encoding failures therefore cannot
+            // leave a half-written file that looks like a completed backup.
+            FileOutputStream(archiveFile).use { raw ->
                 ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
                     zip.putNextEntry(ZipEntry("manifest.json"))
                     zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
@@ -116,11 +130,24 @@ object BackupExport {
                     zip.finish()
                 }
             }
+            check(archiveFile.isFile && archiveFile.length() > 0L) {
+                "The backup archive could not be completed."
+            }
+            check(archiveFile.length() <= MAX_ARCHIVE_BYTES) {
+                "The completed backup archive is larger than the supported 500 MB limit."
+            }
+            val output = appContext.contentResolver.openOutputStream(destination, "wt")
+                ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
+            output.use { raw ->
+                archiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
+                raw.flush()
+            }
 
             return Result(databaseBytes, photos.size, photoBytes)
 
         } finally {
             databaseFile.delete()
+            archiveFile.delete()
         }
     }
 
