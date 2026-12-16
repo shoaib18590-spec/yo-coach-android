@@ -116,3 +116,5 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Food-photo orphan cleanup now uses a 24-hour grace period so a newly imported photo cannot be deleted during the short interval before its diary row is saved; instrumentation coverage protects fresh unreferenced photos.
 - The profile export warning now explicitly states that the ZIP is unencrypted and contains personal diary and coach-note data. Users are told to store it privately.
+
+- The verification workflow now packages the debug APK, instrumentation APK and generated Room schema snapshots alongside its diagnostic logs. This will make the installable test build and missing v11 schema available from the next deliberate verification run.
