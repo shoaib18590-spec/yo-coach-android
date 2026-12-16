@@ -46,7 +46,8 @@ class CoachConversationServiceTest {
 
         assertTrue(result is CoachSendResult.Replied)
         assertEquals(1, provider.calls)
-        assertEquals(listOf("Help me plan"), provider.lastRequest?.messages?.map { it.content })
+        assertEquals("system", provider.lastRequest?.messages?.first()?.role)
+        assertEquals("Help me plan", provider.lastRequest?.messages?.last()?.content)
         assertEquals(CoachUserContext(), provider.lastRequest?.context)
         assertEquals(setOf(CoachContextCategory.COACH_MESSAGES), provider.lastRequest?.sharedCategories)
         assertTrue(provider.lastRequest?.userApprovedContextSharing == true)
@@ -76,7 +77,8 @@ class CoachConversationServiceTest {
         assertEquals(null, provider.lastRequest?.context?.recoverySummary)
         assertEquals(setOf(CoachContextCategory.TRAINING, CoachContextCategory.COACH_MESSAGES),
             provider.lastRequest?.sharedCategories)
-        assertEquals(listOf("Help me plan"), provider.lastRequest?.messages?.map { it.content })
+        assertEquals(true, provider.lastRequest?.messages?.first()?.content?.contains("Training: " + "x".repeat(800)))
+        assertEquals("Help me plan", provider.lastRequest?.messages?.last()?.content)
     }
 
     @Test
@@ -93,6 +95,27 @@ class CoachConversationServiceTest {
             service.send("Second", 5L, CoachUserContext(goal = "Goal"))
         )
         assertEquals(1, provider.calls)
+    }
+
+    @Test
+    fun revokingConsentWhileLocalHistoryLoadsBlocksProviderRequest() = runBlocking {
+        var consent = CoachDataSharingConsent(setOf(
+            CoachContextCategory.GOAL,
+            CoachContextCategory.COACH_MESSAGES
+        ))
+        val dao = FakeCoachMessageDao {
+            consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL))
+        }
+        val provider = RecordingProvider()
+        val repository = CoachConversationRepository(dao)
+        val result = CoachConversationService(repository, provider, { consent }).send(
+            "Please review my training.", 7L,
+            localContext = CoachUserContext(goal = "Private goal")
+        )
+
+        assertEquals(CoachSendResult.ContextSharingNotApproved, result)
+        assertEquals("The provider must not receive a request after consent is revoked.", 0, provider.calls)
+        assertEquals(1, repository.recentContextMessages().size)
     }
 
     @Test
@@ -117,7 +140,9 @@ class CoachConversationServiceTest {
         }
     }
 
-    private class FakeCoachMessageDao : CoachMessageDao {
+    private class FakeCoachMessageDao(
+        private val onRecentMessages: (() -> Unit)? = null
+    ) : CoachMessageDao {
         private val messages = MutableStateFlow<List<CoachMessageEntity>>(emptyList())
 
         override suspend fun insert(message: CoachMessageEntity) {
@@ -127,9 +152,11 @@ class CoachConversationServiceTest {
         override fun observeConversation(conversationId: String): Flow<List<CoachMessageEntity>> =
             MutableStateFlow(messages.value.filter { it.conversationId == conversationId })
 
-        override suspend fun recentMessages(conversationId: String, limit: Int): List<CoachMessageEntity> =
-            messages.value.filter { it.conversationId == conversationId }
+        override suspend fun recentMessages(conversationId: String, limit: Int): List<CoachMessageEntity> {
+            onRecentMessages?.invoke()
+            return messages.value.filter { it.conversationId == conversationId }
                 .sortedByDescending { it.createdAtEpochMillis }.take(limit)
+        }
 
         override suspend fun clearConversation(conversationId: String) {
             messages.value = messages.value.filterNot { it.conversationId == conversationId }
