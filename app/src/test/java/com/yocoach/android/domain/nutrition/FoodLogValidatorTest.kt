@@ -67,6 +67,20 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun rejectsUnknownFoodLogSources() {
+        assertEquals(
+            FoodLogValidation.Invalid("The food log source is not recognised."),
+            FoodLogValidator.validate(draft().copy(source = "UNTRUSTED_SOURCE"))
+        )
+    }
+
+    @Test fun rejectsOverlongPhotoPathMetadata() {
+        assertEquals(
+            FoodLogValidation.Invalid("The food photo path is too long."),
+            FoodLogValidator.validate(draft().copy(photoPath = "p".repeat(2049)))
+        )
+    }
+
     @Test fun rejectsMalformedLocalDate() {
         val malformed = draft().copy(localDate = "15/12/2026")
         assertEquals(
