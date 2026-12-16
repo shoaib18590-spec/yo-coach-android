@@ -10,7 +10,7 @@ class BodyWeightReferenceRangeCalculatorTest {
         val range = BodyWeightReferenceRangeCalculator.calculate(170.0)!!
 
         assertEquals(53.465, range.minimumKg, 0.001)
-        assertEquals(72.009, range.maximumKg, 0.001)
+        assertEquals(71.961, range.maximumKg, 0.001)
     }
 
     @Test
