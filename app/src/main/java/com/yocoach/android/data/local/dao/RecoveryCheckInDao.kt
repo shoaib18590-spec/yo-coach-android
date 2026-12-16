@@ -17,10 +17,16 @@ interface RecoveryCheckInDao {
 
     @Query("""
         SELECT current.* FROM recovery_check_ins AS current
-        WHERE current.loggedAtEpochMillis = (
-            SELECT MAX(previous.loggedAtEpochMillis)
-            FROM recovery_check_ins AS previous
-            WHERE previous.localDate = current.localDate
+        WHERE NOT EXISTS (
+            SELECT 1 FROM recovery_check_ins AS newer
+            WHERE newer.localDate = current.localDate
+              AND (
+                  newer.loggedAtEpochMillis > current.loggedAtEpochMillis
+                  OR (
+                      newer.loggedAtEpochMillis = current.loggedAtEpochMillis
+                      AND newer.id > current.id
+                  )
+              )
         )
         ORDER BY current.localDate DESC
         LIMIT 7
