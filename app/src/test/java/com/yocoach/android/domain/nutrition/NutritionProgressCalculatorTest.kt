@@ -3,6 +3,7 @@ package com.yocoach.android.domain.nutrition
 import com.yocoach.android.domain.daily.DailyNutritionTotals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class NutritionProgressCalculatorTest {
@@ -23,6 +24,21 @@ class NutritionProgressCalculatorTest {
         assertNull(result.energy.target)
         assertNull(result.energy.percentage)
         assertNull(result.energy.remaining)
+    }
+
+    @Test fun rejectsNonFiniteTotalsAndOverflowingPercentages() {
+        assertThrows(IllegalArgumentException::class.java) {
+            NutritionProgressCalculator.calculate(
+                DailyNutritionTotals(Double.NaN, 0.0, 0.0, 0.0),
+                NutritionTargets(null, null, null, null)
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NutritionProgressCalculator.calculate(
+                DailyNutritionTotals(Double.MAX_VALUE, 0.0, 0.0, 0.0),
+                NutritionTargets(Double.MIN_VALUE, null, null, null)
+            )
+        }
     }
 
     @Test fun progressCanShowTargetExceededWithoutClamping() {
