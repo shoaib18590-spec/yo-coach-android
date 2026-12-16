@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.combine
 data class DashboardSummary(
     val foodEntries: List<FoodLogEntity>,
     val workoutSessions: List<WorkoutSessionEntity>,
-    val waterMillilitres: Int,
+    val waterMillilitres: Long,
     val latestWeight: BodyWeightEntryEntity?,
     val latestMeasurement: BodyMeasurementEntity?,
     val latestRecovery: RecoveryCheckInEntity?
@@ -25,7 +25,7 @@ data class DashboardSummary(
         fun empty() = DashboardSummary(
             foodEntries = emptyList(),
             workoutSessions = emptyList(),
-            waterMillilitres = 0,
+            waterMillilitres = 0L,
             latestWeight = null,
             latestMeasurement = null,
             latestRecovery = null
