@@ -3,6 +3,7 @@ package com.yocoach.android.domain.nutrition
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class NutritionWeeklySummaryCalculatorTest {
@@ -29,6 +30,22 @@ class NutritionWeeklySummaryCalculatorTest {
         assertEquals(30.0, result.totalFatGrams, 0.001)
         assertEquals(1_200.0 / 7.0, result.averageEnergyPerDayKcal, 0.001)
         assertEquals(100.0 / 7.0, result.averageProteinPerDayGrams, 0.001)
+    }
+
+    @Test
+    fun rejectsInvalidStoredValuesAndAggregateOverflow() {
+        assertThrows(IllegalArgumentException::class.java) {
+            NutritionWeeklySummaryCalculator.calculate(listOf(entry("2026-12-15", -1.0, 0.0, 0.0, 0.0)))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NutritionWeeklySummaryCalculator.calculate(listOf(entry("2026-12-15", Double.POSITIVE_INFINITY, 0.0, 0.0, 0.0)))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            NutritionWeeklySummaryCalculator.calculate(listOf(
+                entry("2026-12-15", Double.MAX_VALUE, 0.0, 0.0, 0.0),
+                entry("2026-12-16", Double.MAX_VALUE, 0.0, 0.0, 0.0)
+            ))
+        }
     }
 
     @Test
