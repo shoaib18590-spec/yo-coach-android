@@ -17,23 +17,23 @@ class MainNavigationTest {
     fun bottomNavigationOpensEveryPrimaryScreen() {
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Train").performClick()
+        composeRule.onNodeWithContentDescription("Train", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Nutrition").performClick()
+        composeRule.onNodeWithContentDescription("Nutrition", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Your food diary").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Progress").performClick()
+        composeRule.onNodeWithContentDescription("Progress", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Your history, measured over time.").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Profile").performClick()
+        composeRule.onNodeWithContentDescription("Profile", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Your profile").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Coach").performClick()
+        composeRule.onNodeWithContentDescription("Coach", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Your coach").assertIsDisplayed()
         composeRule.onNodeWithText("AI connection not active yet").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Home").performClick()
+        composeRule.onNodeWithContentDescription("Home", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
     }
 }
