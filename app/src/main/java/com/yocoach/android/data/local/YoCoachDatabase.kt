@@ -39,7 +39,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         RecoveryCheckInEntity::class,
         TrainingAdjustmentProposalEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
