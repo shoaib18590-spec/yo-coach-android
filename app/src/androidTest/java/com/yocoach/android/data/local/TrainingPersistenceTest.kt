@@ -98,6 +98,31 @@ class TrainingPersistenceTest {
             }
             assertTrue("Rejected session dates must not create records", sessionRepository.observeAll().first().isEmpty())
 
+            val invalidPrescription = ProgrammeExerciseEntity(
+                id = "",
+                programmeId = "",
+                exerciseId = "chest_machine_press",
+                sortOrder = 0,
+                dayLabel = "Day 1",
+                targetSets = 21,
+                minReps = 8,
+                maxReps = 12,
+                restSeconds = 90
+            )
+            val invalidProgramme = runCatching {
+                programmeRepository.create(
+                    name = "Invalid prescription",
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "GYM",
+                    goal = "MUSCLE_BUILDING",
+                    prescriptions = listOf(invalidPrescription),
+                    nowEpochMillis = start
+                )
+            }
+            assertTrue("Programme must reject prescriptions beyond workout set limits", invalidProgramme.isFailure)
+            assertTrue("Invalid programme must not be persisted", programmeRepository.observeAll().first().isEmpty())
+
             val programmeId = programmeRepository.create(
                 name = "Gym strength",
                 description = null,
