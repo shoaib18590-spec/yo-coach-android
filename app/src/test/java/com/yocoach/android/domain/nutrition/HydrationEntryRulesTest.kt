@@ -3,6 +3,7 @@ package com.yocoach.android.domain.nutrition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class HydrationEntryRulesTest {
     @Test
