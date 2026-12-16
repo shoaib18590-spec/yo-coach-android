@@ -107,8 +107,8 @@ fun TrainingScreen() {
             RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)
         })
     }
-    val routineCandidates = remember(routineObservations) {
-        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now())
+    val routineCandidates = remember(routineObservations, today) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today))
     }
     val routineFeedback = remember(routineCandidates, routineFeedbackRevision) {
         routineCandidates.associate { pattern ->
@@ -120,8 +120,8 @@ fun TrainingScreen() {
             }
         }
     }
-    val routinePatterns = remember(routineCandidates, routineFeedback) {
-        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now(), feedbackByPatternId = routineFeedback)
+    val routinePatterns = remember(routineObservations, routineCandidates, routineFeedback, today) {
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today), feedbackByPatternId = routineFeedback)
     }
     // Read saved preferences on recomposition so profile edits are reflected immediately.
     val workContext = WorkContextRules.buildContext(
