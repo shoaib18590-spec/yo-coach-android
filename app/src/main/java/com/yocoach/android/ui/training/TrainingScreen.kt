@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -87,6 +89,7 @@ fun TrainingScreen() {
     val allSessions by sessionRepository.observeAll().collectAsState(initial = emptyList())
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var showFullHistory by rememberSaveable { mutableStateOf(false) }
     var routineFeedbackRevision by remember { mutableStateOf(0) }
     // Recalculate the rolling observation window when the local day changes.
     // Otherwise a long-running screen would keep an increasingly stale cutoff.
@@ -272,14 +275,22 @@ fun TrainingScreen() {
             }
         }
 
-        val completedHistory = allSessions.filter { it.status == "COMPLETED" }.take(10)
+        val completedHistory = allSessions
+            .filter { it.status == "COMPLETED" }
+            .sortedByDescending { it.startedAtEpochMillis }
+        val visibleHistory = if (showFullHistory) completedHistory else completedHistory.take(10)
         Text("Workout history", style = MaterialTheme.typography.titleLarge)
         if (completedHistory.isEmpty()) {
             Text("Completed workouts will appear here, with their exercises and recorded sets.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            completedHistory.forEach { completedSession ->
+            visibleHistory.forEach { completedSession ->
                 WorkoutHistoryCard(session = completedSession, repository = exerciseRepository)
+            }
+            if (completedHistory.size > 10) {
+                TextButton(onClick = { showFullHistory = !showFullHistory }) {
+                    Text(if (showFullHistory) "Show recent workouts" else "Show all ${completedHistory.size} workouts")
+                }
             }
         }
 
@@ -904,15 +915,35 @@ private fun WorkoutExerciseCard(
                     }, modifier = Modifier.fillMaxWidth()) { Text("Send for approval") }
                 }
             }
-            sets.forEach { set ->
-                WorkoutSetEditor(set = set, repository = repository, targetWeightKilograms = item.targetWeightKilograms)
-            }
-            val latestCompletedSet = sets.filter { it.isCompleted && it.completedAtEpochMillis != null }
+            val orderedSets = sets.sortedBy { it.setNumber }
+            val nextSet = orderedSets.firstOrNull { !it.isCompleted }
+            val latestCompletedSet = orderedSets
+                .filter { it.isCompleted && it.completedAtEpochMillis != null }
                 .maxByOrNull { it.completedAtEpochMillis ?: 0L }
-            if (latestCompletedSet != null && sets.any { !it.isCompleted }) {
-                RestTimerCard(
-                    completedAtEpochMillis = latestCompletedSet.completedAtEpochMillis!!,
-                    restSeconds = item.restSeconds
+            var dismissedRestCompletion by remember(item.id) { mutableStateOf<Long?>(null) }
+
+            if (nextSet != null) {
+                Text(
+                    "Next set: ${nextSet.setNumber} of ${orderedSets.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                WorkoutSetEditor(
+                    set = nextSet,
+                    repository = repository,
+                    targetWeightKilograms = item.targetWeightKilograms
+                )
+            } else {
+                Text("All sets completed for this exercise.", color = MaterialTheme.colorScheme.primary)
+            }
+
+            if (nextSet != null && latestCompletedSet?.completedAtEpochMillis != null &&
+                latestCompletedSet.completedAtEpochMillis != dismissedRestCompletion
+            ) {
+                RestTimerDialog(
+                    completedAtEpochMillis = latestCompletedSet.completedAtEpochMillis,
+                    restSeconds = item.restSeconds,
+                    onDismiss = { dismissedRestCompletion = latestCompletedSet.completedAtEpochMillis }
                 )
             }
         }
@@ -920,59 +951,58 @@ private fun WorkoutExerciseCard(
 }
 
 @Composable
-private fun RestTimerCard(
+private fun RestTimerDialog(
     completedAtEpochMillis: Long,
-    restSeconds: Int
+    restSeconds: Int,
+    onDismiss: () -> Unit
 ) {
     var nowEpochMillis by remember(completedAtEpochMillis) {
         mutableStateOf(System.currentTimeMillis())
     }
-    var skippedCompletion by remember { mutableStateOf<Long?>(null) }
 
-    LaunchedEffect(completedAtEpochMillis, skippedCompletion) {
-        if (skippedCompletion != completedAtEpochMillis) {
-            while (true) {
-                nowEpochMillis = System.currentTimeMillis()
-                val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-                    completedAtEpochMillis, restSeconds, nowEpochMillis
-                )
-                if (remaining <= 0) break
-                delay(1_000L)
-            }
+    LaunchedEffect(completedAtEpochMillis) {
+        while (true) {
+            nowEpochMillis = System.currentTimeMillis()
+            val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+                completedAtEpochMillis, restSeconds, nowEpochMillis
+            )
+            if (remaining <= 0) break
+            delay(1_000L)
         }
     }
 
-    val remainingSeconds = if (skippedCompletion == completedAtEpochMillis) 0 else
-        com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-            completedAtEpochMillis, restSeconds, nowEpochMillis
-        )
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("Rest timer", style = MaterialTheme.typography.labelLarge)
-            if (remainingSeconds > 0) {
-                val minutes = remainingSeconds / 60
-                val seconds = remainingSeconds % 60
-                Text(
-                    "%d:%02d remaining".format(minutes, seconds),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    "The timer is based on the saved set completion time, so it stays accurate if you lock your phone or leave the app.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(onClick = { skippedCompletion = completedAtEpochMillis }) {
-                    Text("Skip rest")
+    val remainingSeconds = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+        completedAtEpochMillis, restSeconds, nowEpochMillis
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rest timer") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (remainingSeconds > 0) {
+                    val minutes = remainingSeconds / 60
+                    val seconds = remainingSeconds % 60
+                    Text(
+                        "%d:%02d remaining".format(minutes, seconds),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "Your next set will be ready when the timer finishes. The timer uses the saved set completion time, so it stays accurate if you lock your phone or leave the app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text("Rest complete. You're ready for your next set.")
                 }
-            } else {
-                Text("Rest complete. Ready for your next set.")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (remainingSeconds > 0) "Skip rest" else "Continue")
             }
         }
-    }
+    )
 }
 
 @Composable
