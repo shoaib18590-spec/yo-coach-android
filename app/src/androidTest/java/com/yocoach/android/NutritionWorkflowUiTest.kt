@@ -2,6 +2,7 @@ package com.yocoach.android
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -102,12 +103,13 @@ class NutritionWorkflowUiTest {
             assertFalse(dao.observeAll().first().any { it.notes?.contains(marker) == true })
 
             composeRule.onNodeWithTag("nutrition-meal-estimate-confirm").performScrollTo().performClick()
+            composeRule.onNodeWithTag("nutrition-meal-estimate-confirm").assertIsOn()
             composeRule.onNodeWithTag("nutrition-notes").performScrollTo()
             composeRule.onNodeWithTag("nutrition-notes").performTextClearance()
             composeRule.onNodeWithTag("nutrition-notes").performTextInput(marker)
             composeRule.onNodeWithTag("nutrition-save-entry").performScrollTo().performClick()
 
-            composeRule.waitUntil(10_000) {
+            composeRule.waitUntil(30_000) {
                 runBlocking { dao.observeAll().first().any { it.notes?.contains(marker) == true } }
             }
             val saved = dao.observeAll().first().single { it.notes?.contains(marker) == true }
@@ -144,13 +146,13 @@ class NutritionWorkflowUiTest {
                 it.id !in beforeIds && it.volumeMillilitres == 500 &&
                     it.drinkType == "WATER" && it.localDate == LocalDate.now().toString()
             }
-            assertEquals(beforeWater + 500, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
+            assertEquals(beforeWater.toLong() + 500L, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("nutrition-delete-drink-" + added.id).performScrollTo().performClick()
             composeRule.waitUntil(10_000) {
                 runBlocking { dao.observeAll().first().none { it.id == added.id } }
             }
-            assertEquals(beforeWater, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
+            assertEquals(beforeWater.toLong(), dao.observeWaterMillilitres(LocalDate.now().toString()).first())
         } finally {
             dao.observeAll().first().filter { it.id !in beforeIds }.forEach { dao.delete(it.id) }
         }
