@@ -226,6 +226,21 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (measurementsForType.size >= 2) {
+            Text("Measurement trend", style = MaterialTheme.typography.titleMedium)
+            MeasurementTrendChart(measurements = measurementsForType.reversed())
+            Text(
+                "Showing ${measurementsForType.size} ${measurementType.lowercase()} measurements, oldest to newest.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                "Log at least two ${measurementType.lowercase()} measurements to see a trend line.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         OutlinedTextField(
             value = measurementInput,
             onValueChange = { measurementInput = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
@@ -325,6 +340,34 @@ private fun WeightTrendChart(weights: List<BodyWeightEntryEntity>) {
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
     Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        val left = 12.dp.toPx()
+        val right = size.width - 12.dp.toPx()
+        val top = 12.dp.toPx()
+        val bottom = size.height - 12.dp.toPx()
+        val points = values.mapIndexed { index, value ->
+            val x = if (values.size == 1) (left + right) / 2f
+                else left + (right - left) * index / (values.size - 1).toFloat()
+            val y = bottom - ((value - minValue) / range).toFloat() * (bottom - top)
+            Offset(x, y)
+        }
+        for (index in 0 until points.lastIndex) {
+            drawLine(lineColor, points[index], points[index + 1], strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+        }
+        points.forEach { point ->
+            drawCircle(pointColor, radius = 5.dp.toPx(), center = point)
+        }
+    }
+}
+
+@Composable
+private fun MeasurementTrendChart(measurements: List<BodyMeasurementEntity>) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val pointColor = MaterialTheme.colorScheme.tertiary
+    val values = measurements.map { it.valueCentimetres }
+    val minValue = values.minOrNull() ?: 0.0
+    val maxValue = values.maxOrNull() ?: minValue
+    val range = max(0.5, maxValue - minValue)
+    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 12.dp.toPx()
