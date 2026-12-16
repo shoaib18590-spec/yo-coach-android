@@ -2,6 +2,7 @@ package com.yocoach.android.domain.daily
 
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class DailyNutritionCalculatorTest {
@@ -18,6 +19,28 @@ class DailyNutritionCalculatorTest {
         assertEquals(47.0, totals.proteinGrams, 0.001)
         assertEquals(64.0, totals.carbohydrateGrams, 0.001)
         assertEquals(22.0, totals.fatGrams, 0.001)
+    }
+
+    @Test
+    fun rejectsNegativeAndNonFiniteStoredNutritionValues() {
+        val invalidEntries = listOf(
+            FoodLogEntity("nan", "Meal", 1L, "2026-12-14", Double.NaN, 1.0, 1.0, 1.0),
+            FoodLogEntity("negative", "Meal", 1L, "2026-12-14", 1.0, -1.0, 1.0, 1.0),
+            FoodLogEntity("infinite", "Meal", 1L, "2026-12-14", 1.0, 1.0, Double.POSITIVE_INFINITY, 1.0)
+        )
+        invalidEntries.forEach { entry ->
+            assertThrows(IllegalArgumentException::class.java) {
+                DailyNutritionCalculator.calculate(listOf(entry))
+            }
+        }
+    }
+
+    @Test
+    fun rejectsAggregateOverflow() {
+        val entry = FoodLogEntity("huge", "Meal", 1L, "2026-12-14", Double.MAX_VALUE, 0.0, 0.0, 0.0)
+        assertThrows(IllegalArgumentException::class.java) {
+            DailyNutritionCalculator.calculate(listOf(entry, entry.copy(id = "huge-2")))
+        }
     }
 
     @Test
