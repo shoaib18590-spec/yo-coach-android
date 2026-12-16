@@ -1,6 +1,7 @@
 package com.yocoach.android.domain.training
 
 import com.yocoach.android.domain.schedule.WorkContextRules
+import java.util.Locale
 
 enum class CoachingGoal {
     MUSCLE_BUILDING, FAT_LOSS, STRENGTH, CARDIO_FITNESS, GENERAL_FITNESS, UNSPECIFIED
@@ -31,7 +32,7 @@ object WorkoutCoachingEngine {
         currentSorenessLevel: Int? = null,
         currentSleepHours: Double? = null
     ): WorkoutCoachingBrief {
-        val goal = when (goalValue?.trim()?.uppercase()?.replace(' ', '_')) {
+        val goal = when (goalValue?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
             "FAT_LOSS", "WEIGHT_LOSS" -> CoachingGoal.FAT_LOSS
             "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
