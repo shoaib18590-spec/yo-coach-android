@@ -35,6 +35,21 @@ class MealEstimateNutritionCalculatorTest {
     }
 
     @Test
+    fun rejectsInvalidMealReferenceNutritionAndOverflow() {
+        listOf(
+            meal.copy(energyKcal = Double.NaN),
+            meal.copy(proteinGrams = -1.0),
+            meal.copy(carbohydrateGrams = Double.POSITIVE_INFINITY),
+            meal.copy(fatGrams = Double.NEGATIVE_INFINITY),
+            meal.copy(energyKcal = Double.MAX_VALUE)
+        ).forEach { invalidMeal ->
+            assertThrows(IllegalArgumentException::class.java) {
+                MealEstimateNutritionCalculator.scale(invalidMeal, 10.0)
+            }
+        }
+    }
+
+    @Test
     fun rejectsNonFiniteAndOutOfRangeServingAmounts() {
         listOf(0.0, -1.0, 10.1, Double.NaN, Double.POSITIVE_INFINITY).forEach { servings ->
             assertThrows(IllegalArgumentException::class.java) {
