@@ -289,6 +289,12 @@ class TrainingPersistenceTest {
                 database.workoutSessionDao().completeIfInProgress(firstSessionId, start - 1L)
             )
             assertTrue(sessionRepository.finish(firstSessionId, start + 3_000L))
+            val secondSessionSetsAfterFirstCompletion =
+                database.trainingSessionDao().observeSets(secondExerciseId).first()
+            assertTrue(
+                "Finishing the first workout must not auto-complete the second workout's remaining set",
+                !secondSessionSetsAfterFirstCompletion.single { it.setNumber == 2 }.isCompleted
+            )
             assertTrue(sessionRepository.finish(secondSessionId, start + 4_000L))
             assertTrue(sessionRepository.finish(homeSessionId, start + 4_500L))
             assertTrue(!sessionRepository.finish(firstSessionId, start + 5_000L))
@@ -367,8 +373,14 @@ class TrainingPersistenceTest {
             assertTrue(!historicalSets.first { it.setNumber == 2 }.isCompleted)
             val secondSessionSets = database.trainingSessionDao().observeSets(secondExerciseId).first()
             assertEquals(2, secondSessionSets.size)
-            assertTrue("Completing one session must not complete another session's sets",
-                secondSessionSets.none { it.isCompleted })
+            assertTrue(
+                "The second session's manually recorded first set must remain completed",
+                secondSessionSets.single { it.setNumber == 1 }.isCompleted
+            )
+            assertTrue(
+                "Completing one session must not auto-complete another session's remaining sets",
+                !secondSessionSets.single { it.setNumber == 2 }.isCompleted
+            )
         } finally {
             database.close()
         }
