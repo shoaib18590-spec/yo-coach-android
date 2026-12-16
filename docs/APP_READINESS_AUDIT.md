@@ -74,3 +74,33 @@ The following are required before calling the app ready. A checked item means im
 ## Current status
 
 This register is an initial, evidence-based map derived from the repository README, Gradle configuration and Android manifest. It is not proof that every source file or user flow has been audited. The remaining checkboxes must be resolved by inspecting the corresponding implementation and making necessary changes before the final verification phase.
+
+
+## Source-review update (16 December 2026)
+
+The first broad source review has inspected the main navigation and screens, Room entities/DAOs and migration chain, training and nutrition repositories/rules, photo lifecycle, backup export, coach consent boundary, reminder scheduling, build configuration and Android CI workflow.
+
+### Source corrections made during review
+- Dashboard hydration summary now uses the Long returned by the Room aggregate query.
+- Restored the missing coach prompt builder and provider-not-configured exception. Prompt construction re-applies the explicit category allow-list before personal context or conversation messages are included.
+- Added a unit test proving that the coach prompt builder excludes unapproved context categories.
+- Corrected the adult BMI reference test expectation to match the documented BMI 24.9 upper bound at 170 cm.
+- Added the missing java.io.FileOutputStream import in the food-photo instrumentation test.
+- Made work-situation and meal-label normalization independent of the device default locale, with Turkish-locale regression tests.
+- Corrected README wording so it accurately describes the manual export-only ZIP and the fact that CI wrapper generation occurs only in the runner workspace.
+
+### Verification evidence and unresolved items
+- Run #671 completed with 136 unit tests, one failure, Android lint success, and a failure compiling the instrumentation test APK. The two reported source/test defects have since been corrected on this branch. The emulator stage was skipped because the earlier gates failed; this run provides no emulator result.
+- The failed unit assertion expected 72.009 kg for the upper adult BMI reference at 170 cm. The calculator correctly returns 71.961 kg for BMI 24.9.
+- The instrumentation compile error was a missing java.io.FileOutputStream import in FoodPhotoStorageTest.
+- The next full verification is deliberately paused until the source review and review fixes are complete.
+- No PR has been merged and no changes have been made to the Operation-80 repository.
+
+### Still requiring dedicated review or runtime verification
+- A complete age-18+ onboarding gate is not present. The age field is optional and currently accepts 13–120; adult BMI guidance is correctly withheld unless age is 18–120. Confirm whether the intended 18+ audience requires a hard entry gate before release.
+- Backup export has no restore implementation or dedicated backup-export instrumentation coverage. The current archive omits routine-feedback preference keys, so user corrections to inferred routines are not part of the export.
+- The repository currently tracks schema snapshots through Room version 10 while the current database is version 11. The migration instrumentation test opens a real v1 database through the v11 chain, but a committed v11 schema snapshot should be generated and checked in.
+- The Coach screen currently stores local notes and consent preferences only. The provider interface and service boundary are not connected to a live AI provider; no conversational AI functionality should be advertised as active.
+- Exercise illustrations cover only 14 catalogue exercises and are explicitly explanatory aids, not professionally validated coaching instructions.
+- The Android emulator boot and instrumentation stage remains unverified. The current workflow diagnostics should be used to establish the root cause before changing emulator configuration.
+- Physical-device testing, Android 9 compatibility and release signing/APK inspection remain outstanding.
