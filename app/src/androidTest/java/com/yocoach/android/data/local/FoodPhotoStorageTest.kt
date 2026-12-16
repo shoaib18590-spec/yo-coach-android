@@ -63,7 +63,7 @@ class FoodPhotoStorageTest {
             BitmapFactory.decodeFile(path, bounds)
             assertTrue(maxOf(bounds.outWidth, bounds.outHeight) <= 1920)
 
-            val preview = FoodPhotoStorage.loadPreview(path, 720)
+            val preview = FoodPhotoStorage.loadPreview(context, path, 720)
             assertTrue(preview != null)
             assertTrue(maxOf(preview!!.width, preview.height) <= 960)
             preview.recycle()
@@ -86,6 +86,27 @@ class FoodPhotoStorageTest {
         assertTrue(File(referenced).exists())
         assertFalse(File(abandoned).exists())
         FoodPhotoStorage.delete(context, referenced)
+    }
+
+    @Test
+    fun refusesToPreviewFilesOutsideFoodPhotoDirectory() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val unrelated = File(context.filesDir, "keep-me.jpg")
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        try {
+            FileOutputStream(unrelated).use { output ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+            }
+        } finally {
+            bitmap.recycle()
+        }
+
+        try {
+            assertEquals(null, FoodPhotoStorage.loadPreview(context, unrelated.absolutePath))
+            assertTrue(unrelated.exists())
+        } finally {
+            unrelated.delete()
+        }
     }
 
     @Test
