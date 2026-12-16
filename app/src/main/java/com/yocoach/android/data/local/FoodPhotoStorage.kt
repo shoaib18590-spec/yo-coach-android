@@ -104,16 +104,30 @@ object FoodPhotoStorage {
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
-    /** Loads a small preview rather than decoding the full stored image in the UI. */
-    fun loadPreview(path: String, maxDimension: Int = MAX_PREVIEW_DIMENSION): Bitmap? {
+    /**
+     * Loads a small preview only from this app's private food-photo directory.
+     * Database paths are persisted data, so never trust them as arbitrary filesystem paths.
+     */
+    fun loadPreview(
+        context: Context,
+        path: String,
+        maxDimension: Int = MAX_PREVIEW_DIMENSION
+    ): Bitmap? = runCatching {
+        val directory = File(context.applicationContext.filesDir, "food_photos").canonicalFile
+        val photo = File(path).canonicalFile
+        if (photo.parentFile != directory || !photo.isFile ||
+            !photo.extension.equals("jpg", ignoreCase = true) ||
+            maxDimension <= 0
+        ) return@runCatching null
+
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        BitmapFactory.decodeFile(photo.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, maxDimension)
         }
-        return BitmapFactory.decodeFile(path, options)
-    }
+        BitmapFactory.decodeFile(photo.path, options)
+    }.getOrNull()
 
     private fun scaleDown(bitmap: Bitmap, maxDimension: Int): Bitmap {
         val largest = maxOf(bitmap.width, bitmap.height)
