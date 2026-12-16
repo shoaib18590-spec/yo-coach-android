@@ -45,6 +45,7 @@ import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.ui.onboarding.AiConnectionSetupScreen
+import com.yocoach.android.ui.onboarding.OnboardingScreen
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -76,6 +77,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun YoCoachApp() {
     val appContext = LocalContext.current.applicationContext
+    var onboardingCompleted by rememberSaveable {
+        mutableStateOf(ProfilePreferences.readFlag(appContext, "onboarding_completed"))
+    }
+    if (!onboardingCompleted) {
+        OnboardingScreen(
+            onComplete = {
+                ProfilePreferences.save(appContext, emptyMap(), mapOf("onboarding_completed" to true))
+                onboardingCompleted = true
+            }
+        )
+        return
+    }
+
     var aiSetupCompleted by rememberSaveable {
         mutableStateOf(AiConnectionPreferences.isSetupCompleted(appContext))
     }
