@@ -3,6 +3,7 @@ package com.yocoach.android.data.repository
 import com.yocoach.android.data.local.dao.ProgrammeDao
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
+import com.yocoach.android.domain.training.WorkoutInputRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -29,8 +30,10 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         require(goal.isNotBlank()) { "Choose a training goal." }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
         require(prescriptions.all {
-            it.targetSets > 0 && it.minReps > 0 && it.maxReps >= it.minReps &&
-                it.restSeconds >= 0 && it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+            WorkoutInputRules.validatePrescription(
+                it.targetSets, it.minReps, it.maxReps, it.restSeconds
+            ) == null &&
+                it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
@@ -66,8 +69,10 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         require(goal.isNotBlank()) { "Choose a training goal." }
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         require(prescriptions.all {
-            it.targetSets > 0 && it.minReps > 0 && it.maxReps >= it.minReps &&
-                it.restSeconds >= 0 && it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+            WorkoutInputRules.validatePrescription(
+                it.targetSets, it.minReps, it.maxReps, it.restSeconds
+            ) == null &&
+                it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
