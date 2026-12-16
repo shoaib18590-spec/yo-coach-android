@@ -123,6 +123,36 @@ class TrainingPersistenceTest {
             assertTrue("Programme must reject prescriptions beyond workout set limits", invalidProgramme.isFailure)
             assertTrue("Invalid programme must not be persisted", programmeRepository.observeAll().first().isEmpty())
 
+            val oversizedProgrammeName = runCatching {
+                programmeRepository.create(
+                    name = "P".repeat(81),
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "GYM",
+                    goal = "MUSCLE_BUILDING",
+                    prescriptions = emptyList(),
+                    nowEpochMillis = start
+                )
+            }
+            assertTrue("Programme names beyond 80 characters must be rejected", oversizedProgrammeName.isFailure)
+
+            val oversizedPrescriptionNotes = runCatching {
+                programmeRepository.create(
+                    name = "Oversized notes",
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "GYM",
+                    goal = "MUSCLE_BUILDING",
+                    prescriptions = listOf(invalidPrescription.copy(
+                        targetSets = 2,
+                        notes = "N".repeat(501)
+                    )),
+                    nowEpochMillis = start
+                )
+            }
+            assertTrue("Prescription notes beyond 500 characters must be rejected", oversizedPrescriptionNotes.isFailure)
+            assertTrue("Rejected programme text must not create records", programmeRepository.observeAll().first().isEmpty())
+
             val programmeId = programmeRepository.create(
                 name = "Gym strength",
                 description = null,
