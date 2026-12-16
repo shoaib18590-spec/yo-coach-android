@@ -122,6 +122,10 @@ jobs:
         id: instrumentation
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
         continue-on-error: true
+        env:
+          # GitHub-hosted Linux runners may lack KVM; explicitly permit the
+          # emulator's supported TCG software CPU emulation fallback.
+          ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
