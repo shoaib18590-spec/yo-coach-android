@@ -48,7 +48,12 @@ class CoachLocalContextRepository(
         val food = database.foodLogDao().observeForDate(todayString).first()
         val waterEntries = database.hydrationEntryDao().observeForDate(todayString).first()
             .filter { it.drinkType == "WATER" }
-        val water = waterEntries.takeIf { it.isNotEmpty() }?.sumOf { it.volumeMillilitres }
+        // Sum in Long so a large local history cannot wrap an Int and report
+        // a negative or otherwise misleading hydration total to the Coach.
+        val water = waterEntries.takeIf { it.isNotEmpty() }
+            ?.sumOf { it.volumeMillilitres.toLong() }
+            ?.takeIf { it in 0L..Int.MAX_VALUE.toLong() }
+            ?.toInt()
         val weights = database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
         val recentRecovery = database.recoveryCheckInDao().observeRecentDaily().first()
