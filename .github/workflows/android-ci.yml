@@ -96,6 +96,17 @@ jobs:
             echo "Branch: ${{ github.ref_name }}"
           } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
 
+      - name: Reclaim unused hosted-runner disk space
+        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        run: |
+          echo "=== Disk before cleanup ==="
+          df -h /
+          # These preinstalled toolchains are not used by this Android/Kotlin build.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/chromium /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/miniconda /opt/microsoft /opt/az
+          sudo apt-get clean
+          echo "=== Disk after cleanup ==="
+          df -h /
+
       - name: Record disk capacity before emulator setup
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
         run: |
@@ -125,6 +136,20 @@ jobs:
           heap-size: 512
           disk-size: 4G
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
+          pre-emulator-launch-script: |
+            set -eu
+            mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+            {
+              echo "=== Disk at AVD launch ==="
+              df -h "$ANDROID_AVD_HOME"
+              echo "=== AVD config ==="
+              cat "$ANDROID_AVD_HOME/test.avd/config.ini"
+              echo "=== Base userdata image ==="
+              ls -lh "$ANDROID_HOME/system-images/android-34/google_apis/x86_64/userdata.img"
+              stat "$ANDROID_HOME/system-images/android-34/google_apis/x86_64/userdata.img"
+              echo "=== AVD directory size ==="
+              du -sh "$ANDROID_AVD_HOME/test.avd"
+            } 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/pre-launch-capacity.txt"
           script: |
             set +e
             mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
