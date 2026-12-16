@@ -30,6 +30,18 @@ class TrainingDecisionRulesTest {
     }
 
     @Test
+    fun moreCompletedSetsThanPlannedCannotQualifyAsSuccessfulEvidence() {
+        val inconsistent = successful.copy(completedSets = 4)
+        assertEquals(
+            LoadDecision.HOLD,
+            TrainingDecisionRules.evaluateLoadProgression(
+                listOf(successful, inconsistent),
+                RecoveryReadiness.READY
+            )
+        )
+    }
+
+    @Test
     fun painOrPoorRecoveryBlocksProgression() {
         val pain = successful.copy(painReported = true)
         assertEquals(
