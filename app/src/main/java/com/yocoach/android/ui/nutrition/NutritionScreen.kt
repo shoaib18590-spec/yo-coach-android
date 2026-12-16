@@ -135,7 +135,7 @@ private fun FoodLogPhotoPreview(path: String) {
     val bitmapState = remember(path) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(path) {
         bitmapState.value = withContext(Dispatchers.IO) {
-            FoodPhotoStorage.loadPreview(path, 720)
+            FoodPhotoStorage.loadPreview(context, path, 720)
         }
     }
     val bitmap = bitmapState.value
@@ -660,7 +660,7 @@ fun NutritionScreen() {
                     selectedPhoto = null
                     previous.photoPath?.let { path ->
                         scope.launch {
-                            val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(path) }
+                            val preview = withContext(Dispatchers.IO) { FoodPhotoStorage.loadPreview(context, path) }
                             if (selectedPhotoPath == path) selectedPhoto = preview else preview?.recycle()
                         }
                     }
