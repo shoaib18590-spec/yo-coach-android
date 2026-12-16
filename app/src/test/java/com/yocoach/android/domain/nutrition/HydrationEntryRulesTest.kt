@@ -21,4 +21,16 @@ class HydrationEntryRulesTest {
         assertEquals("MILK", HydrationEntryRules.normalizeDrinkType("Milk"))
         assertNull(HydrationEntryRules.normalizeDrinkType("energy drink"))
     }
+
+    @Test
+    fun drinkTypeNormalizationDoesNotDependOnDeviceLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertEquals("MILK", HydrationEntryRules.normalizeDrinkType("milk"))
+            assertEquals("WATER", HydrationEntryRules.normalizeDrinkType("water"))
+        } finally {
+            Locale.setDefault(previous)
+        }
+    }
 }
