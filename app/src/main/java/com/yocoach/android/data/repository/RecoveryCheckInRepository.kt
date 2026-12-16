@@ -28,6 +28,7 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
         require(energyLevel == null || energyLevel in 1..5)
         require(sorenessLevel == null || sorenessLevel in 1..5)
         require(sleepHours == null || (sleepHours.isFinite() && sleepHours in 0.0..24.0))
+        require((painNotes?.length ?: 0) <= 500) { "Keep recovery notes to 500 characters or fewer." }
         dao.insert(
             RecoveryCheckInEntity(
                 id = UUID.randomUUID().toString(),
