@@ -19,6 +19,7 @@ import java.util.zip.ZipOutputStream
 object BackupExport {
     private const val DATABASE_ENTRY = "database/yo-coach.db"
     private const val PROFILE_ENTRY = "settings/profile.json"
+    private const val COACH_SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_DIRECTORY = "food_photos"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
 
@@ -70,6 +71,7 @@ object BackupExport {
             val databaseHash = sha256(databaseFile)
             val photoHashes = photos.associate { it.name to sha256(it) }
             val profileJson = profilePreferencesJson(appContext)
+            val coachSharingJson = coachSharingPreferencesJson(appContext)
             val manifest = JSONObject()
                 .put("format", "yo-coach-backup")
                 .put("version", 1)
@@ -82,6 +84,7 @@ object BackupExport {
                 .put("photoBytes", photoBytes)
                 .put("photoSha256", JSONObject(photoHashes))
                 .put("profileSettingsEntry", PROFILE_ENTRY)
+                .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
                 .put("restoreSupported", false)
 
             val output = appContext.contentResolver.openOutputStream(destination, "wt")
@@ -99,6 +102,10 @@ object BackupExport {
 
                     zip.putNextEntry(ZipEntry(PROFILE_ENTRY))
                     zip.write(profileJson.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+
+                    zip.putNextEntry(ZipEntry(COACH_SHARING_ENTRY))
+                    zip.write(coachSharingJson.toByteArray(Charsets.UTF_8))
                     zip.closeEntry()
 
                     photos.forEach { photo ->
@@ -124,6 +131,19 @@ object BackupExport {
             when (value) {
                 is String, is Boolean, is Int, is Long, is Float -> json.put(key, value)
             }
+        }
+        return json.toString(2)
+    }
+
+    /**
+     * Exports only the user's explicit category-sharing choices. No provider credentials,
+     * tokens, or message content are stored in this preferences file.
+     */
+    private fun coachSharingPreferencesJson(context: Context): String {
+        val values = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE).all
+        val json = JSONObject()
+        values.toSortedMap().forEach { (key, value) ->
+            if (value is Boolean) json.put(key, value)
         }
         return json.toString(2)
     }
