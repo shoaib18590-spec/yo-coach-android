@@ -38,6 +38,7 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
+import com.yocoach.android.domain.progress.BodyWeightReferenceRange
 
 @Composable
 fun ProfileScreen() {
@@ -52,6 +53,7 @@ fun ProfileScreen() {
     var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
+    var bodyGoal by remember { mutableStateOf(ProfilePreferences.read(context, "body_goal", "Not set")) }
     var targetWeight by remember {
         mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
@@ -96,6 +98,18 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                val heightCm = height.toDoubleOrNull()?.let {
+                    if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
+                }
+                BodyWeightReferenceRange.adultRange(heightCm)?.let { range ->
+                    val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
+                    val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
+                    val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
+                    Text("Adult BMI reference range: ${"%.1f".format(minimum)}–${"%.1f".format(maximum)} $unit",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Units preference", style = MaterialTheme.typography.titleMedium)
@@ -131,6 +145,16 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
+                Text("Body goal", style = MaterialTheme.typography.titleMedium)
+                listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { bodyGoal = option; changed() },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(selected = bodyGoal == option, onClick = { bodyGoal = option; changed() })
+                        Text(option, modifier = Modifier.padding(top = 12.dp))
+                    }
+                }
                 OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
@@ -374,7 +398,7 @@ fun ProfileScreen() {
                 ProfilePreferences.save(context,
                     mapOf(
                         "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
-                        "goal" to goal, "target_weight" to (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
+                        "goal" to goal, "body_goal" to bodyGoal, "target_weight" to (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
                         "target_calories_kcal" to targetCalories, "target_protein_grams" to targetProtein,
                         "target_carbs_grams" to targetCarbs, "target_fat_grams" to targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
