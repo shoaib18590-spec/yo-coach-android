@@ -98,7 +98,7 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 ### Still requiring dedicated review or runtime verification
 - A complete age-18+ onboarding gate is not present. The age field is optional and currently accepts 13–120; adult BMI guidance is correctly withheld unless age is 18–120. Confirm whether the intended 18+ audience requires a hard entry gate before release.
-- Backup export has no restore implementation or dedicated backup-export instrumentation coverage. The current archive omits routine-feedback preference keys, so user corrections to inferred routines are not part of the export.
+- Backup export has no restore implementation or dedicated backup-export instrumentation coverage. Routine-feedback preference keys are now included in the export, but the archive still needs end-to-end coverage.
 - The repository currently tracks schema snapshots through Room version 10 while the current database is version 11. The migration instrumentation test opens a real v1 database through the v11 chain, but a committed v11 schema snapshot should be generated and checked in.
 - The Coach screen currently stores local notes and consent preferences only. The provider interface and service boundary are not connected to a live AI provider; no conversational AI functionality should be advertised as active.
 - Exercise illustrations cover only 14 catalogue exercises and are explicitly explanatory aids, not professionally validated coaching instructions.
@@ -113,3 +113,6 @@ The first broad source review has inspected the main navigation and screens, Roo
 - The agreed premium dark visual treatment and differentiated bottom-tab presentation require a separate visual review on a real device; source review alone cannot confirm the finished appearance.
 - Multiple independent programmes and sessions are represented in the data model, but complete user-facing home/gym programme creation and independent tracking flows still require instrumentation and device testing.
 - The current training screen includes session and set logging plus progression proposals, but the one-set-at-a-time workflow, rest-timer popup behavior and all navigation/resume cases still require runtime confirmation.
+
+- Food-photo orphan cleanup now uses a 24-hour grace period so a newly imported photo cannot be deleted during the short interval before its diary row is saved; instrumentation coverage protects fresh unreferenced photos.
+- The profile export warning now explicitly states that the ZIP is unencrypted and contains personal diary and coach-note data. Users are told to store it privately.
