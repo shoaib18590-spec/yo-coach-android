@@ -41,11 +41,19 @@ object NutritionProgressCalculator {
 
     private fun progress(consumed: Double, target: Double?): NutrientProgress {
         require(consumed.isFinite() && consumed >= 0.0)
+        val remaining = target?.let { it - consumed }
+        val percentage = target?.let { consumed / it * 100.0 }
+        require(remaining == null || remaining.isFinite()) {
+            "Remaining nutrition exceeded the supported numeric range."
+        }
+        require(percentage == null || percentage.isFinite()) {
+            "Nutrition progress exceeded the supported numeric range."
+        }
         return NutrientProgress(
             consumed = consumed,
             target = target,
-            remaining = target?.let { it - consumed },
-            percentage = target?.let { consumed / it * 100.0 }
+            remaining = remaining,
+            percentage = percentage
         )
     }
 }
