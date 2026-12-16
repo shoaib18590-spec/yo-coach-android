@@ -103,7 +103,7 @@ fun ProfileScreen() {
                 }
                 backupInProgress = false
                 backupStatus = result.fold(
-                    onSuccess = { backup -> "Backup created: ${backup.photoCount} food photos included. Keep this ZIP somewhere safe." },
+                    onSuccess = { archive -> "Data archive exported: ${archive.photoCount} food photos included. This file cannot be restored by the app yet." },
                     onFailure = { failure -> "Backup failed: ${failure.message ?: "unknown error"}" }
                 )
             }
@@ -282,7 +282,7 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. Create a backup before changing phones or reinstalling.",
+                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. The current export is an archive for safekeeping only and cannot restore data to this or another installation yet. Do not uninstall or clear app storage if you need to keep your records.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -290,9 +290,9 @@ fun ProfileScreen() {
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
                     enabled = !backupInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress) "Creating backup…" else "Export backup to ZIP") }
+                ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
                 Text(
-                    "The backup contains your local database, food photos and profile settings. AI credentials and secrets are excluded. Restore is not available yet, so keep the original app data until a restore tool is released.",
+                    "The archive contains your local database, food photos and profile settings. AI credentials and secrets are excluded. Restore is not available yet, so this export is not a substitute for a working device-to-device backup. Keep the original app data until a restore tool is released.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
