@@ -54,6 +54,7 @@ import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.profile.ProfileScreen
 import com.yocoach.android.ui.training.TrainingScreen
+import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.ui.theme.YoCoachTheme
 
 private data class AppDestination(val label: String, val icon: ImageVector)
@@ -186,6 +187,7 @@ private fun HomeScreen() {
 
         DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
+        HealthConnectStepsCard(compact = true)
         DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
         DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
         DashboardCard("Latest body measurement", measurementSummary)
