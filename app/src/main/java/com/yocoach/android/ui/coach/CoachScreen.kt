@@ -144,7 +144,7 @@ fun CoachScreen() {
         }
         OutlinedTextField(
             value = draft,
-            onValueChange = { draft = it; error = null },
+            onValueChange = { draft = it.take(CoachConversationRepository.MAX_MESSAGE_LENGTH); error = null },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Write a note for your coach") },
             supportingText = { Text("${draft.length}/4,000 characters · saved locally only") }
