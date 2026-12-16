@@ -1,0 +1,72 @@
+package com.yocoach.android.data.repository
+
+import com.yocoach.android.data.local.YoCoachDatabase
+import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+
+/**
+ * Single read model for the Home dashboard. All values are observed from persisted
+ * Room records so the dashboard cannot silently drift into maintaining its own totals.
+ */
+data class DashboardSummary(
+    val foodEntries: List<FoodLogEntity>,
+    val workoutSessions: List<WorkoutSessionEntity>,
+    val waterMillilitres: Int,
+    val latestWeight: BodyWeightEntryEntity?,
+    val latestMeasurement: BodyMeasurementEntity?,
+    val latestRecovery: RecoveryCheckInEntity?
+) {
+    companion object {
+        fun empty() = DashboardSummary(
+            foodEntries = emptyList(),
+            workoutSessions = emptyList(),
+            waterMillilitres = 0,
+            latestWeight = null,
+            latestMeasurement = null,
+            latestRecovery = null
+        )
+    }
+}
+
+private data class PersonalMetrics(
+    val latestWeight: BodyWeightEntryEntity?,
+    val latestMeasurement: BodyMeasurementEntity?,
+    val latestRecovery: RecoveryCheckInEntity?
+)
+
+class DashboardRepository(private val database: YoCoachDatabase) {
+    fun observe(date: String): Flow<DashboardSummary> {
+        val personalMetrics = combine(
+            database.progressDao().observeWeights(),
+            database.progressDao().observeMeasurements(),
+            database.recoveryCheckInDao().observeLatest()
+        ) { weights, measurements, recovery ->
+            PersonalMetrics(
+                latestWeight = weights.firstOrNull(),
+                latestMeasurement = measurements.firstOrNull(),
+                latestRecovery = recovery
+            )
+        }
+
+        return combine(
+            database.foodLogDao().observeForDate(date),
+            database.workoutSessionDao().observeForDate(date),
+            database.hydrationEntryDao().observeWaterMillilitres(date),
+            personalMetrics
+        ) { foodEntries, sessions, waterMillilitres, personal ->
+            DashboardSummary(
+                foodEntries = foodEntries,
+                workoutSessions = sessions,
+                waterMillilitres = waterMillilitres,
+                latestWeight = personal.latestWeight,
+                latestMeasurement = personal.latestMeasurement,
+                latestRecovery = personal.latestRecovery
+            )
+        }
+    }
+}
