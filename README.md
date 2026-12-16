@@ -9,7 +9,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Compile / target SDK: 35
 - JDK 17 and Gradle 8.9
 - Room database and local SharedPreferences
-- GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline
+- GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - No AI provider credentials, paid services or billing are configured
 
 ## Implemented foundations
