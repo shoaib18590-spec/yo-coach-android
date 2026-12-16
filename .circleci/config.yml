@@ -1,0 +1,108 @@
+version: 2.1
+
+jobs:
+  android-verify:
+    machine:
+      image: android:default
+    resource_class: large
+    working_directory: ~/project
+    environment:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2"
+      JAVA_TOOL_OPTIONS: "-Xmx3g"
+    steps:
+      - checkout
+      - run:
+          name: Record cloud Android environment
+          command: |
+            mkdir -p ci-results
+            {
+              echo "=== Java ==="
+              java -version
+              echo "=== Android SDK ==="
+              echo "ANDROID_HOME=$ANDROID_HOME"
+              adb version
+              sdkmanager --list_installed
+              echo "=== Hardware acceleration ==="
+              ls -l /dev/kvm || true
+              emulator -accel-check || true
+              echo "=== Disk ==="
+              df -h
+              echo "=== Memory ==="
+              free -h
+            } 2>&1 | tee ci-results/environment.txt
+      - restore_cache:
+          keys:
+            - gradle-v1-{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}-{{ checksum "app/build.gradle.kts" }}
+            - gradle-v1-
+      - run:
+          name: Verify Gradle wrapper
+          command: |
+            chmod +x ./gradlew
+            test -f gradle/wrapper/gradle-wrapper.jar
+            ./gradlew --version
+      - run:
+          name: Unit tests
+          command: ./gradlew testDebugUnitTest --stacktrace
+      - run:
+          name: Android lint
+          command: ./gradlew lintDebug --stacktrace
+      - run:
+          name: Compile app and instrumentation APK
+          command: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
+      - save_cache:
+          key: gradle-v1-{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}-{{ checksum "app/build.gradle.kts" }}
+          paths:
+            - ~/.gradle/caches
+            - ~/.gradle/wrapper
+      - run:
+          name: Install Android 34 Google APIs emulator image
+          command: |
+            yes | sdkmanager --licenses >/dev/null
+            sdkmanager "platform-tools" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+      - run:
+          name: Create Android virtual device
+          command: |
+            echo "no" | avdmanager create avd --force --name yocoach-ci --package "system-images;android-34;google_apis;x86_64" --device "pixel_6"
+      - run:
+          name: Boot Android emulator
+          command: |
+            nohup emulator -avd yocoach-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none > /tmp/yocoach-emulator.log 2>&1 &
+            echo $! > /tmp/yocoach-emulator.pid
+            adb wait-for-device
+            timeout 900 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            adb devices -l
+      - run:
+          name: Run instrumentation tests
+          command: ./gradlew connectedDebugAndroidTest --stacktrace
+      - run:
+          name: Capture emulator logs
+          when: always
+          command: |
+            mkdir -p ci-results
+            adb logcat -d -t 10000 > ci-results/logcat.txt 2>&1 || true
+            adb devices -l > ci-results/adb-devices.txt 2>&1 || true
+            cp /tmp/yocoach-emulator.log ci-results/ 2>/dev/null || true
+            ps auxww | grep -E '[e]mulator|[q]emu' > ci-results/emulator-processes.txt || true
+      - store_test_results:
+          path: app/build/test-results
+      - store_artifacts:
+          path: ci-results
+          destination: ci-diagnostics
+      - store_artifacts:
+          path: app/build/outputs/apk
+          destination: apk
+      - store_artifacts:
+          path: app/build/reports
+          destination: reports
+
+workflows:
+  android-ci:
+    jobs:
+      - android-verify:
+          filters:
+            branches:
+              only:
+                - ci/circleci-android-runner
