@@ -33,13 +33,18 @@ class CoachConversationService(
         if (!consent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
         val activeProvider = provider ?: return CoachSendResult.ProviderUnavailable
 
-        val shareableContext = CoachContextPolicy.buildShareableContext(consent, localContext)
         val history = repository.recentContextMessages(conversationId)
+
+        // Re-read immediately before constructing the provider request. Consent may have
+        // been revoked while local conversation history was being loaded.
+        val finalConsent = currentConsent()
+        if (!finalConsent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
+
         val request = CoachAiRequest(
             messages = history.map { CoachPromptMessage(it.role.lowercase(), it.content) },
-            context = shareableContext,
-            userApprovedContextSharing = consent.allowsChatMessages,
-            sharedCategories = consent.enabledCategories.toSet()
+            context = CoachContextPolicy.buildShareableContext(finalConsent, localContext),
+            userApprovedContextSharing = finalConsent.allowsChatMessages,
+            sharedCategories = finalConsent.enabledCategories.toSet()
         )
 
         return try {
