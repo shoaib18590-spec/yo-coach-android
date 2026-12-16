@@ -50,6 +50,7 @@ import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
 import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
+import com.yocoach.android.domain.training.TrainingLocationRules
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
@@ -157,7 +158,9 @@ fun TrainingScreen() {
 
     var name by remember { mutableStateOf("") }
     var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
-    var location by remember { mutableStateOf("GYM") }
+    var location by remember {
+        mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM").uppercase().let { if (it in setOf("GYM", "HOME", "OTHER")) it else "GYM" })
+    }
     var editingProgrammeId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
@@ -167,17 +170,27 @@ fun TrainingScreen() {
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseEquipment = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsState(initial = emptyList())
-    val visibleExercises = exercises.filter {
-        exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter
-    }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
+    val activeTrainingLocation = programmes.firstOrNull { it.id == selectedSession?.programmeId }
+        ?.trainingLocation ?: ProfilePreferences.read(context, "training_location", "GYM").uppercase()
+    val visibleExercises = exercises.filter {
+        (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
+            TrainingLocationRules.allowsEquipment(activeTrainingLocation, it.equipment)
+    }
+    val visibleProgrammeExerciseOptions = programmeExerciseOptions.filter {
+        TrainingLocationRules.allowsEquipment(location, it.equipment)
+    }
+    val homeEquipmentConflict = location == "HOME" && selectedProgrammeExercises.any {
+        selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT"
+    }
 
     LaunchedEffect(database) {
         ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
@@ -312,6 +325,9 @@ fun TrainingScreen() {
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
+            if (activeTrainingLocation == "HOME") {
+                Text("Home workout library: only bodyweight movements are shown. No equipment is assumed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedTextField(
                 value = exerciseSearch,
                 onValueChange = { exerciseSearch = it },
@@ -441,12 +457,16 @@ fun TrainingScreen() {
                                     selectedProgrammeExercises.clear()
                                     selectedProgrammeExerciseNames.clear()
                                     selectedProgrammeExerciseLoads.clear()
+                                    selectedProgrammeExerciseEquipment.clear()
                                     prescriptions.forEach { prescription ->
                                         selectedProgrammeExercises.add(prescription)
                                         selectedProgrammeExerciseLoads[prescription.exerciseId] =
                                             prescription.targetWeightKilograms?.toString() ?: ""
                                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
-                                            ?.let { selectedProgrammeExerciseNames[prescription.exerciseId] = it.name }
+                                            ?.let {
+                                                selectedProgrammeExerciseNames[prescription.exerciseId] = it.name
+                                                selectedProgrammeExerciseEquipment[prescription.exerciseId] = it.equipment
+                                            }
                                     }
                                     name = programme.name
                                     goal = programme.goal
@@ -511,7 +531,10 @@ fun TrainingScreen() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        programmeExerciseOptions.take(6).forEach { exercise ->
+        if (location == "HOME") {
+            Text("Home programmes use bodyweight exercises only. No equipment is assumed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        visibleProgrammeExerciseOptions.take(6).forEach { exercise ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
@@ -536,6 +559,7 @@ fun TrainingScreen() {
                     )
                     selectedProgrammeExerciseNames[exercise.id] = exercise.name
                     selectedProgrammeExerciseLoads[exercise.id] = ""
+                    selectedProgrammeExerciseEquipment[exercise.id] = exercise.equipment
                 }) { Text("Add") }
             }
         }
@@ -565,6 +589,7 @@ fun TrainingScreen() {
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
                         selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseEquipment.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
                     }) { Text("Remove") }
                 }
@@ -577,6 +602,9 @@ fun TrainingScreen() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+        if (homeEquipmentConflict) {
+            Text("Home programmes must use bodyweight exercises. Remove equipment-based selections before saving.", color = MaterialTheme.colorScheme.error)
+        }
         Text("Training location", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("GYM", "HOME", "OTHER").forEach { option ->
@@ -600,6 +628,8 @@ fun TrainingScreen() {
                 error = "Give your programme a name."
             } else if (goal.isBlank()) {
                 error = "Add a training goal."
+            } else if (homeEquipmentConflict) {
+                error = "Remove equipment-based exercises before saving a home programme."
             } else {
                 scope.launch {
                     runCatching {
