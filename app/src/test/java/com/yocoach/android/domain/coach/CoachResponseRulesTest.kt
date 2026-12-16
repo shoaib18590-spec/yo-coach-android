@@ -3,6 +3,7 @@ package com.yocoach.android.domain.coach
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.Modifier
 
 class CoachResponseRulesTest {
     @Test
@@ -15,9 +16,11 @@ class CoachResponseRulesTest {
         )
         assertEquals(reply, CoachResponseRules.validate(reply))
         // The action model intentionally has no provider-controlled approval flag.
-        assertEquals(3, CoachSuggestedAction::class.java.declaredFields.count {
-            !it.isSynthetic && it.name != "Companion"
-        })
+        val actionProperties = CoachSuggestedAction::class.java.declaredFields
+            .filter { !it.isSynthetic && !Modifier.isStatic(it.modifiers) }
+            .map { it.name }
+            .toSet()
+        assertEquals(setOf("type", "title", "explanation"), actionProperties)
     }
 
     @Test
