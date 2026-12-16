@@ -75,7 +75,14 @@ fun TrainingScreen() {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
     val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
-    val today = remember { LocalDate.now().toString() }
+    var today by remember { mutableStateOf(LocalDate.now().toString()) }
+    // Keep date-scoped workout and recovery data current if the app remains open overnight.
+    LaunchedEffect(Unit) {
+        while (true) {
+            today = LocalDate.now().toString()
+            delay(60_000L)
+        }
+    }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
     val allSessions by sessionRepository.observeAll().collectAsState(initial = emptyList())
     val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
