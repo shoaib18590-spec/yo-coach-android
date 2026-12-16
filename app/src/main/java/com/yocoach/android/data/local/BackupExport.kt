@@ -23,6 +23,18 @@ object BackupExport {
     private const val COACH_SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_DIRECTORY = "food_photos"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
+    private val PROFILE_KEYS = setOf(
+        "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
+        "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
+        "target_carbs_grams", "target_fat_grams", "work_situation", "shift",
+        "next_shift", "shift_start", "shift_end", "availability", "workout_time",
+        "nutrition_time", "recovery_time", "workout_notifications",
+        "nutrition_notifications", "recovery_notifications"
+    )
+    private val COACH_SHARING_KEYS = setOf(
+        "GOAL", "PROGRESS", "TRAINING", "NUTRITION", "HYDRATION",
+        "RECOVERY", "WORK_SCHEDULE", "ROUTINES", "COACH_MESSAGES"
+    )
 
     data class Result(
         val databaseBytes: Long,
@@ -154,7 +166,7 @@ object BackupExport {
     private fun profilePreferencesJson(context: Context): String {
         val values = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE).all
         val json = JSONObject()
-        values.toSortedMap().forEach { (key, value) ->
+        values.toSortedMap().filterKeys { it in PROFILE_KEYS }.forEach { (key, value) ->
             when (value) {
                 is String, is Boolean, is Int, is Long, is Float -> json.put(key, value)
             }
@@ -169,7 +181,7 @@ object BackupExport {
     private fun coachSharingPreferencesJson(context: Context): String {
         val values = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE).all
         val json = JSONObject()
-        values.toSortedMap().forEach { (key, value) ->
+        values.toSortedMap().filterKeys { it in COACH_SHARING_KEYS }.forEach { (key, value) ->
             if (value is Boolean) json.put(key, value)
         }
         return json.toString(2)
