@@ -110,6 +110,24 @@ jobs:
           echo "=== Disk after cleanup ==="
           df -h /
 
+      - name: Check and enable Linux KVM
+        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        run: |
+          echo "=== KVM device availability ==="
+          if [[ -e /dev/kvm ]]; then
+            ls -l /dev/kvm
+            sudo chmod 666 /dev/kvm
+            if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+              echo "KVM is accessible to the runner user."
+            else
+              echo "KVM exists but remains inaccessible; software fallback will be used."
+            fi
+          else
+            echo "/dev/kvm is not present; software fallback will be used."
+          fi
+          echo "=== Emulator acceleration check ==="
+          "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
+
       - name: Record disk capacity before emulator setup
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
         run: |
@@ -138,13 +156,17 @@ jobs:
           ram-size: 3072
           heap-size: 512
           disk-size: 4G
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
           pre-emulator-launch-script: |
             set -eu
             mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
             {
               echo "=== Disk at AVD launch ==="
               df -h "$ANDROID_AVD_HOME"
+              echo "=== KVM at AVD launch ==="
+              ls -l /dev/kvm 2>&1 || true
+              test ! -e /dev/kvm || { test -r /dev/kvm && test -w /dev/kvm; }
+              "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
               echo "=== AVD config ==="
               cat "$ANDROID_AVD_HOME/test.avd/config.ini"
               echo "=== Base userdata image ==="
