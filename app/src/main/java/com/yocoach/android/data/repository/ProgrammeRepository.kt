@@ -25,6 +25,8 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         nowEpochMillis: Long
     ): String {
         require(name.isNotBlank()) { "A programme needs a name." }
+        require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
+        require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(origin in setOf("USER_CREATED", "AI_GENERATED")) { "Unknown programme origin." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
         require(goal.isNotBlank()) { "Choose a training goal." }
@@ -33,7 +35,8 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
             ) == null &&
-                it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+                it.sortOrder >= 0 && it.dayLabel.isNotBlank() && it.dayLabel.length <= 40 &&
+                (it.notes?.length ?: 0) <= 500 &&
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
@@ -65,6 +68,8 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
     ) {
         require(programmeId.isNotBlank()) { "Choose a programme to edit." }
         require(name.isNotBlank()) { "A programme needs a name." }
+        require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
+        require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
         require(goal.isNotBlank()) { "Choose a training goal." }
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
@@ -72,7 +77,8 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
             ) == null &&
-                it.sortOrder >= 0 && it.dayLabel.isNotBlank() &&
+                it.sortOrder >= 0 && it.dayLabel.isNotBlank() && it.dayLabel.length <= 40 &&
+                (it.notes?.length ?: 0) <= 500 &&
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
