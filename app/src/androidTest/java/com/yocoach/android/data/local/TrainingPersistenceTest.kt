@@ -224,6 +224,31 @@ class TrainingPersistenceTest {
             assertNotEquals(secondExerciseId, homeExerciseId)
 
             val firstSet = database.trainingSessionDao().observeSets(firstExerciseId).first().first()
+            val invalidDirectSetSave = runCatching {
+                database.trainingSessionDao().saveSetForActiveSession(
+                    firstSet.copy(
+                        completedReps = 10,
+                        weightKilograms = Double.NaN,
+                        isCompleted = true,
+                        completedAtEpochMillis = start + 2_000L
+                    )
+                )
+            }
+            assertTrue("The persistence boundary must reject non-finite workout loads", invalidDirectSetSave.isFailure)
+            val movedSetSave = runCatching {
+                database.trainingSessionDao().saveSetForActiveSession(
+                    firstSet.copy(
+                        sessionExerciseId = secondExerciseId,
+                        completedReps = 10,
+                        weightKilograms = 25.0,
+                        isCompleted = true,
+                        completedAtEpochMillis = start + 2_000L
+                    )
+                )
+            }
+            assertTrue("A saved set cannot be reassigned to another exercise", movedSetSave.isFailure)
+            assertEquals(false, database.trainingSessionDao().getSetById(firstSet.id)?.isCompleted)
+
             val prematureSetResult = runCatching {
                 exerciseRepository.recordSet(
                     setId = firstSet.id,
