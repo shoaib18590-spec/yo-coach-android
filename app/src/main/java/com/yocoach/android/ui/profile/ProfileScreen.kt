@@ -38,7 +38,7 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
-import com.yocoach.android.domain.progress.BodyWeightReferenceRange
+import com.yocoach.android.domain.progress.BodyWeightReferenceRangeCalculator
 
 @Composable
 fun ProfileScreen() {
@@ -101,7 +101,7 @@ fun ProfileScreen() {
                 val heightCm = height.toDoubleOrNull()?.let {
                     if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
                 }
-                BodyWeightReferenceRange.adultRange(heightCm)?.let { range ->
+                BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
                     val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
                     val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
                     val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
