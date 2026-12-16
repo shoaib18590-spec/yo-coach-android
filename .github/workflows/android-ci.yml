@@ -129,7 +129,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # Android Test Orchestrator image is leaner and designed for CI instrumentation.
+          target: google_atd
           arch: x86_64
           profile: pixel_6
           emulator-boot-timeout: 900
