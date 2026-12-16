@@ -10,7 +10,7 @@ data class SessionPerformanceEvidence(
 ) {
     val completedSuccessfully: Boolean
         get() = plannedSets > 0 &&
-            completedSets >= plannedSets &&
+            completedSets == plannedSets &&
             repTargetsMet &&
             !painReported
 }
