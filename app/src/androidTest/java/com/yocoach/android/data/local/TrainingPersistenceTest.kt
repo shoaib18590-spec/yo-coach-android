@@ -206,6 +206,22 @@ class TrainingPersistenceTest {
                     createdAtEpochMillis = start + 5_500L
                 )
             )
+
+            val duplicateProposal = runCatching {
+                database.trainingAdjustmentProposalDao().insertIfNoPending(
+                    com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity(
+                        id = "duplicate-pending-load-change",
+                        programmeExerciseId = originalPrescription.id,
+                        exerciseNameSnapshot = "Machine Chest Press",
+                        currentWeightKilograms = null,
+                        proposedWeightKilograms = 30.0,
+                        reason = "A second proposal should be blocked.",
+                        status = "PROPOSED",
+                        createdAtEpochMillis = start + 5_750L
+                    )
+                )
+            }
+            assertTrue("Only one pending load proposal may exist per exercise", duplicateProposal.isFailure)
             val updatedPrescription = originalPrescription.copy(targetSets = 3, maxReps = 10)
             programmeRepository.update(
                 programmeId = programmeId,
