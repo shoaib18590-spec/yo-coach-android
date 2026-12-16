@@ -28,5 +28,5 @@ interface HydrationEntryDao {
         SELECT COALESCE(SUM(volumeMillilitres), 0) FROM hydration_entries
         WHERE localDate = :date AND drinkType = 'WATER'
     """)
-    fun observeWaterMillilitres(date: String): Flow<Int>
+    fun observeWaterMillilitres(date: String): Flow<Long>
 }
