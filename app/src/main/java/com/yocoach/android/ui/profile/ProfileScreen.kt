@@ -125,14 +125,23 @@ fun ProfileScreen() {
                 val heightCm = height.toDoubleOrNull()?.let {
                     if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
                 }
-                BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
-                    val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
-                    val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
-                    val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
-                    Text("Adult BMI reference range: ${"%.1f".format(minimum)}–${"%.1f".format(maximum)} $unit",
-                        style = MaterialTheme.typography.bodyMedium)
-                    Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val ageForReference = age.toIntOrNull()
+                if (ageForReference != null && ageForReference >= 18) {
+                    BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
+                        val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
+                        val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
+                        val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
+                        Text("Adult BMI reference range: ${"%.1f".format(minimum)}–${"%.1f".format(maximum)} $unit",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    Text(
+                        "Adult BMI references are shown only when an age of 18 or over is entered. BMI for children and teenagers needs age- and sex-specific assessment.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
