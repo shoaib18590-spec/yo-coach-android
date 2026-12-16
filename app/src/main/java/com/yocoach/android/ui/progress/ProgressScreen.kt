@@ -151,19 +151,20 @@ fun ProgressScreen() {
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             scope.launch {
-                runCatching {
-                    withContext(Dispatchers.IO) { ProgressPhotoStorage.importFromUri(context, uri) }
-                }.onSuccess { path ->
+                var savedPath: String? = null
+                try {
+                    savedPath = withContext(Dispatchers.IO) { ProgressPhotoStorage.importFromUri(context, uri) }
                     progressPhotoDao.insert(
                         ProgressPhotoEntity(
                             id = UUID.randomUUID().toString(),
                             localDate = LocalDate.now().toString(),
                             takenAtEpochMillis = System.currentTimeMillis(),
-                            photoPath = path
+                            photoPath = savedPath
                         )
                     )
                     photoStatus = "Progress photo imported privately on this device."
-                }.onFailure { failure ->
+                } catch (failure: Exception) {
+                    savedPath?.let { path -> withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, path) } }
                     photoStatus = failure.message ?: "Couldn't import this progress photo."
                 }
             }
@@ -432,10 +433,10 @@ fun ProgressScreen() {
                     }
                     TextButton(onClick = { scope.launch { progressDao.deleteWeight(entry.id) } }) { Text("Delete") }
                 }
-                if (weights.size > 10) {
-                    TextButton(onClick = { showAllWeights = !showAllWeights }) {
-                        Text(if (showAllWeights) "Show recent weigh-ins" else "Show all ${weights.size} weigh-ins")
-                    }
+            }
+            if (weights.size > 10) {
+                TextButton(onClick = { showAllWeights = !showAllWeights }) {
+                    Text(if (showAllWeights) "Show recent weigh-ins" else "Show all ${weights.size} weigh-ins")
                 }
             }
         }
@@ -454,10 +455,10 @@ fun ProgressScreen() {
                     }
                     TextButton(onClick = { scope.launch { progressDao.deleteMeasurement(entry.id) } }) { Text("Delete") }
                 }
-                if (measurementsForType.size > 12) {
-                    TextButton(onClick = { showAllMeasurements = !showAllMeasurements }) {
-                        Text(if (showAllMeasurements) "Show recent measurements" else "Show all ${measurementsForType.size} measurements")
-                    }
+            }
+            if (measurementsForType.size > 12) {
+                TextButton(onClick = { showAllMeasurements = !showAllMeasurements }) {
+                    Text(if (showAllMeasurements) "Show recent measurements" else "Show all ${measurementsForType.size} measurements")
                 }
             }
         }
