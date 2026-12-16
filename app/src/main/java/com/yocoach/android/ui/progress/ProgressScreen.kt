@@ -347,7 +347,7 @@ fun ProgressScreen() {
                 }
             }
         }
-        Text("BMI will appear once you add your height in Profile. It won't be guessed.",
+        Text("Adult BMI guidance is shown only when your age and height are available in Profile. It is a screening measure, not a measure of body composition.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
