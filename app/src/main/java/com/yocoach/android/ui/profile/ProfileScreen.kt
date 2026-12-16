@@ -126,7 +126,7 @@ fun ProfileScreen() {
                     if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
                 }
                 val ageForReference = age.toIntOrNull()
-                if (ageForReference != null && ageForReference >= 18) {
+                if (ageForReference != null && ageForReference in 18..120) {
                     BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
                         val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
                         val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
