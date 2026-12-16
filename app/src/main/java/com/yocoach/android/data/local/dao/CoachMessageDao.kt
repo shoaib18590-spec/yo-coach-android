@@ -12,10 +12,10 @@ interface CoachMessageDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(message: CoachMessageEntity)
 
-    @Query("SELECT * FROM coach_messages WHERE conversationId = :conversationId ORDER BY createdAtEpochMillis ASC")
+    @Query("SELECT * FROM coach_messages WHERE conversationId = :conversationId ORDER BY createdAtEpochMillis ASC, id ASC")
     fun observeConversation(conversationId: String): Flow<List<CoachMessageEntity>>
 
-    @Query("SELECT * FROM coach_messages WHERE conversationId = :conversationId ORDER BY createdAtEpochMillis DESC LIMIT :limit")
+    @Query("SELECT * FROM coach_messages WHERE conversationId = :conversationId ORDER BY createdAtEpochMillis DESC, id DESC LIMIT :limit")
     suspend fun recentMessages(conversationId: String, limit: Int): List<CoachMessageEntity>
 
     @Query("DELETE FROM coach_messages WHERE conversationId = :conversationId")
