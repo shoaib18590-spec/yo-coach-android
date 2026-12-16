@@ -3,6 +3,7 @@ package com.yocoach.android.domain.nutrition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class MealPhotoMatchResolverTest {
     private val meals = listOf(
@@ -52,5 +53,15 @@ class MealPhotoMatchResolverTest {
         assertNull(MealPhotoMatchResolver.resolve("  ", meals))
         val duplicateNames = meals + meals.first().copy(id = "duplicate-id")
         assertNull(MealPhotoMatchResolver.resolve("Chicken karahi", duplicateNames))
+    }
+    @Test
+    fun matchingIsStableUnderTurkishDefaultLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertEquals("chicken-karahi", MealPhotoMatchResolver.resolve("CHICKEN KARAHI", meals)?.id)
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }
