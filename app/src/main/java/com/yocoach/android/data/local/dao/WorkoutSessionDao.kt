@@ -27,6 +27,7 @@ interface WorkoutSessionDao {
         SET completedAtEpochMillis = :completedAtEpochMillis, status = 'COMPLETED'
         WHERE id = :sessionId AND status = 'IN_PROGRESS'
           AND completedAtEpochMillis IS NULL
+          AND :completedAtEpochMillis >= startedAtEpochMillis
     """)
     suspend fun completeIfInProgress(sessionId: String, completedAtEpochMillis: Long): Int
 
