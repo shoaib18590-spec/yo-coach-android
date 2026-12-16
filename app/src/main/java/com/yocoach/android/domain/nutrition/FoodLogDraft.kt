@@ -20,6 +20,14 @@ sealed interface FoodLogValidation {
 }
 
 object FoodLogValidator {
+    private val validSources = setOf(
+        "MANUAL",
+        "USDA_FOOD_DATABASE",
+        "MEAL_SUGGESTION_ESTIMATE",
+        "PHOTO_RECOGNITION_CONFIRMED",
+        "PHOTO_REVIEWED_MANUAL"
+    )
+
     fun validate(draft: FoodLogDraft): FoodLogValidation {
         if (draft.description.isBlank()) return FoodLogValidation.Invalid("Add a food or drink description.")
         if (draft.description.trim().length > 160) return FoodLogValidation.Invalid("Keep the food or drink description to 160 characters or fewer.")
@@ -34,6 +42,8 @@ object FoodLogValidator {
         }
         if ((draft.portionDescription?.length ?: 0) > 120) return FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer.")
         if ((draft.notes?.length ?: 0) > 1000) return FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer.")
+        if (draft.source !in validSources) return FoodLogValidation.Invalid("The food log source is not recognised.")
+        if ((draft.photoPath?.length ?: 0) > 2048) return FoodLogValidation.Invalid("The food photo path is too long.")
         if (draft.energyKcal > 20000.0) return FoodLogValidation.Invalid("Check the energy value; it is unusually high for one entry.")
         if (listOf(draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams).any { it > 1000.0 }) {
             return FoodLogValidation.Invalid("Check the macro values; one entry is unusually large.")
