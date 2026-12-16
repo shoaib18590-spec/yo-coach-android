@@ -22,13 +22,13 @@ interface TrainingAdjustmentProposalDao {
         insert(proposal)
     }
 
-    @Query("SELECT * FROM training_adjustment_proposals WHERE status = 'PROPOSED' ORDER BY createdAtEpochMillis DESC")
+    @Query("SELECT * FROM training_adjustment_proposals WHERE status = 'PROPOSED' ORDER BY createdAtEpochMillis DESC, id DESC")
     fun observePending(): Flow<List<TrainingAdjustmentProposalEntity>>
 
     @Query("SELECT * FROM training_adjustment_proposals ORDER BY createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<TrainingAdjustmentProposalEntity>>
 
-    @Query("SELECT * FROM training_adjustment_proposals WHERE id = :id LIMIT 1")
+    @Query("SELECT * FROM training_adjustment_proposals WHERE id = :id ORDER BY createdAtEpochMillis DESC, id DESC LIMIT 1")
     suspend fun getById(id: String): TrainingAdjustmentProposalEntity?
 
     @Query("SELECT * FROM training_adjustment_proposals WHERE programmeExerciseId = :programmeExerciseId AND status = 'PROPOSED' LIMIT 1")
