@@ -17,6 +17,7 @@ import java.util.UUID
 object FoodPhotoStorage {
     private const val MAX_STORED_DIMENSION = 1920
     private const val MAX_PREVIEW_DIMENSION = 900
+    private const val ORPHAN_CLEANUP_GRACE_MILLIS = 24L * 60L * 60L * 1000L
 
     fun save(context: Context, bitmap: Bitmap): String {
         val directory = File(context.filesDir, "food_photos")
@@ -150,7 +151,11 @@ object FoodPhotoStorage {
     }
 
     /** Removes abandoned private photos while preserving every path still referenced by Room. */
-    fun cleanupOrphans(context: Context, referencedPaths: Set<String>): Int = runCatching {
+    fun cleanupOrphans(
+        context: Context,
+        referencedPaths: Set<String>,
+        olderThanEpochMillis: Long = System.currentTimeMillis() - ORPHAN_CLEANUP_GRACE_MILLIS
+    ): Int = runCatching {
         val directory = File(context.filesDir, "food_photos").canonicalFile
         val referenced = referencedPaths.mapNotNull { path ->
             runCatching { File(path).canonicalPath }.getOrNull()
@@ -158,6 +163,7 @@ object FoodPhotoStorage {
         directory.listFiles()
             ?.filter { file ->
                 file.isFile && file.extension.equals("jpg", ignoreCase = true) &&
+                    file.lastModified() <= olderThanEpochMillis &&
                     file.canonicalPath !in referenced
             }
             ?.count { it.delete() } ?: 0
