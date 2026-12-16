@@ -5,43 +5,47 @@ import com.yocoach.android.data.local.dao.ExerciseMediaAssetDao
 import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 
 /**
- * Reserves stable IDs for future exercise illustrations.
- *
- * No illustration files are currently bundled in app/src/main/assets/exercise_media.
- * These records therefore remain inactive and unapproved. They must not be presented
- * as licensed or reviewed media until the actual files and their provenance are checked in.
+ * Small, reviewed subset of CC0 exercise illustrations.
+ * Exercise IDs remain stable; asset paths and sources can be replaced independently.
  */
 object ExerciseMediaCatalogSeeder {
-    private fun pendingAsset(id: String, hasEndFrame: Boolean = true) = ExerciseMediaAssetEntity(
+    private const val SOURCE = "Open Exercise Illustrations"
+    private const val SOURCE_URL =
+        "https://github.com/MarvinNazari/exercise-images/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732"
+    private const val LICENSE = "CC0 1.0 Universal"
+    private const val LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
+    private const val REVIEWED_AT = 1797292800000L
+
+    private fun asset(id: String, hasEndFrame: Boolean = true) = ExerciseMediaAssetEntity(
         assetId = id,
         startAssetPath = "exercise_media/${id}_start.webp",
         endAssetPath = if (hasEndFrame) "exercise_media/${id}_end.webp" else null,
         mimeType = "image/webp",
-        sourceName = "Pending asset",
-        sourceUrl = null,
-        attributionText = "Illustration file not yet bundled or reviewed.",
-        licenseName = "Not yet verified",
-        licenseUrl = null,
-        reviewedAtEpochMillis = 0L,
-        isApproved = false,
-        isActive = false
+        sourceName = SOURCE,
+        sourceUrl = SOURCE_URL,
+        attributionText = "CC0 illustration. Visually screened for the depicted movement; not professionally validated coaching guidance.",
+        licenseName = LICENSE,
+        licenseUrl = LICENSE_URL,
+        reviewedAtEpochMillis = REVIEWED_AT,
+        isApproved = true,
+        isActive = true
     )
 
-    private val pendingAssets = listOf(
-        pendingAsset("media_machine_chest_press"),
-        pendingAsset("media_dumbbell_bench_press"),
-        pendingAsset("media_lat_pulldown"),
-        pendingAsset("media_seated_cable_row"),
-        pendingAsset("media_machine_shoulder_press"),
-        pendingAsset("media_cable_lateral_raise"),
-        pendingAsset("media_reverse_pec_deck"),
-        pendingAsset("media_leg_press"),
-        pendingAsset("media_hip_thrust"),
-        pendingAsset("media_pallof_press"),
-        pendingAsset("media_dead_bug"),
-        pendingAsset("media_forearm_plank", hasEndFrame = false),
-        pendingAsset("media_stationary_bike", hasEndFrame = false),
-        pendingAsset("media_standing_calf_raise")
+    private val assets = listOf(
+        asset("media_machine_chest_press"),
+        asset("media_dumbbell_bench_press"),
+        asset("media_lat_pulldown"),
+        asset("media_seated_cable_row"),
+        asset("media_machine_shoulder_press"),
+        asset("media_cable_lateral_raise"),
+        asset("media_reverse_pec_deck"),
+        asset("media_leg_press"),
+        asset("media_hip_thrust"),
+        asset("media_pallof_press"),
+        asset("media_dead_bug"),
+        asset("media_forearm_plank", hasEndFrame = false),
+        asset("media_stationary_bike", hasEndFrame = false),
+        asset("media_standing_calf_raise")
     )
 
     private val exerciseLinks = mapOf(
@@ -65,9 +69,7 @@ object ExerciseMediaCatalogSeeder {
         exerciseDao: ExerciseCatalogDao,
         mediaDao: ExerciseMediaAssetDao
     ) {
-        // Replace any earlier placeholder rows so stale "approved" metadata cannot
-        // expose missing files or an unverified licence in an existing installation.
-        mediaDao.saveAll(pendingAssets)
+        mediaDao.saveAll(assets)
         exerciseLinks.forEach { (exerciseId, assetId) ->
             exerciseDao.setDemonstrationMediaAsset(exerciseId, assetId)
         }
