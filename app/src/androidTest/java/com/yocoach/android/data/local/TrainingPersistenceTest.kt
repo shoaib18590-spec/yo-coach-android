@@ -165,6 +165,17 @@ class TrainingPersistenceTest {
             assertNotEquals(secondExerciseId, homeExerciseId)
 
             val firstSet = database.trainingSessionDao().observeSets(firstExerciseId).first().first()
+            val prematureSetResult = runCatching {
+                exerciseRepository.recordSet(
+                    setId = firstSet.id,
+                    completedReps = 10,
+                    weightKilograms = 25.0,
+                    perceivedEffort = 7,
+                    completedAtEpochMillis = start - 1L
+                )
+            }
+            assertTrue("A set cannot predate its workout session", prematureSetResult.isFailure)
+            assertEquals(false, database.trainingSessionDao().getSetById(firstSet.id)?.isCompleted)
             exerciseRepository.recordSet(
                 setId = firstSet.id,
                 completedReps = 10,
