@@ -57,6 +57,8 @@ fun ProgressScreen() {
     val scope = rememberCoroutineScope()
     val today = LocalDate.now().toString()
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
+    val ageYears = ProfilePreferences.read(context, "age").toIntOrNull()
+    val adultBmiReferenceApplies = ageYears != null && ageYears >= 18
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
@@ -96,12 +98,29 @@ fun ProgressScreen() {
             )
         }
 
-        val currentBmi = latestWeight?.let { weight ->
-            heightCentimetres?.let { height -> BodyMetricsCalculator.bmi(weight.weightKilograms, height) }
-        }
-        SummaryCard("BMI", currentBmi?.let { "%.1f".format(it) } ?: "Add height in Profile", Modifier.fillMaxWidth())
-        Text("BMI is a screening measure, not a diagnosis or a measure of body composition.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val currentBmi = if (adultBmiReferenceApplies) {
+            latestWeight?.let { weight ->
+                heightCentimetres?.let { height -> BodyMetricsCalculator.bmi(weight.weightKilograms, height) }
+            }
+        } else null
+        SummaryCard(
+            "BMI",
+            when {
+                !adultBmiReferenceApplies -> "Adult reference unavailable"
+                currentBmi != null -> "%.1f".format(currentBmi)
+                else -> "Add height in Profile"
+            },
+            Modifier.fillMaxWidth()
+        )
+        Text(
+            if (adultBmiReferenceApplies) {
+                "BMI is a screening measure, not a diagnosis or a measure of body composition. It does not distinguish muscle from fat."
+            } else {
+                "Adult BMI interpretation is not shown unless an age of 18 or over is entered. Children and teenagers need age- and sex-specific assessment."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         Text("Weight trend", style = MaterialTheme.typography.titleLarge)
         if (weights.size >= 2) {
