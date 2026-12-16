@@ -157,7 +157,6 @@ class CoachConversationServiceTest {
             return messages.value.filter { it.conversationId == conversationId }
                 .sortedByDescending { it.createdAtEpochMillis }.take(limit)
         }
-                .sortedByDescending { it.createdAtEpochMillis }.take(limit)
 
         override suspend fun clearConversation(conversationId: String) {
             messages.value = messages.value.filterNot { it.conversationId == conversationId }
