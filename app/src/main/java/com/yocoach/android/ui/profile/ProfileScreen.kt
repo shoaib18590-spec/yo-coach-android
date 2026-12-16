@@ -30,15 +30,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
 import com.yocoach.android.domain.progress.BodyWeightReferenceRangeCalculator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ProfileScreen() {
@@ -79,11 +84,30 @@ fun ProfileScreen() {
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var notificationPermissionDenied by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var backupInProgress by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationPermissionDenied = !granted
         if (granted) CoachReminderScheduler.scheduleAll(context)
+    }
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            backupInProgress = true
+            backupStatus = "Creating your backup…"
+            coroutineScope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) { BackupExport.export(context, uri) }
+                }
+                backupInProgress = false
+                backupStatus = result.fold(
+                    onSuccess = { backup -> "Backup created: ${backup.photoCount} food photos included. Keep this ZIP somewhere safe." },
+                    onFailure = { failure -> "Backup failed: ${failure.message ?: "unknown error"}" }
+                )
+            }
+        }
     }
 
     Column(
@@ -258,10 +282,21 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. Keep the app installed if you want to retain them. Export and restore tools are planned but are not available yet.",
+                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. Create a backup before changing phones or reinstalling.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
+                Button(
+                    onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
+                    enabled = !backupInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (backupInProgress) "Creating backup…" else "Export backup to ZIP") }
+                Text(
+                    "The backup contains your local database, food photos and profile settings. AI credentials and secrets are excluded. Restore is not available yet, so keep the original app data until a restore tool is released.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Backup failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
             }
         }
 
