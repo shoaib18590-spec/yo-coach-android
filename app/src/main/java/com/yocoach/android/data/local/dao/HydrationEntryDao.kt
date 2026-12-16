@@ -15,13 +15,13 @@ interface HydrationEntryDao {
     @Query("DELETE FROM hydration_entries WHERE id = :id")
     suspend fun delete(id: String)
 
-    @Query("SELECT * FROM hydration_entries ORDER BY loggedAtEpochMillis DESC")
+    @Query("SELECT * FROM hydration_entries ORDER BY loggedAtEpochMillis DESC, id DESC")
     fun observeAll(): Flow<List<HydrationEntryEntity>>
 
     @Query("SELECT * FROM hydration_entries WHERE loggedAtEpochMillis >= :sinceEpochMillis ORDER BY loggedAtEpochMillis DESC")
     fun observeSince(sinceEpochMillis: Long): Flow<List<HydrationEntryEntity>>
 
-    @Query("SELECT * FROM hydration_entries WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC")
+    @Query("SELECT * FROM hydration_entries WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC, id ASC")
     fun observeForDate(date: String): Flow<List<HydrationEntryEntity>>
 
     @Query("""
