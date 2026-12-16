@@ -2,7 +2,6 @@ package com.yocoach.android.data.local
 
 import android.content.Context
 import android.net.Uri
-import com.yocoach.android.data.settings.ProfilePreferences
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -32,20 +31,18 @@ object BackupExport {
     fun export(context: Context, destination: Uri): Result {
         val appContext = context.applicationContext
         val database = DatabaseProvider.get(appContext)
-        val checkpoint = database.openHelper.writableDatabase
-            .query("PRAGMA wal_checkpoint(TRUNCATE)")
-        val busy = checkpoint.use {
-            check(it.moveToFirst()) { "Database checkpoint did not return a result." }
-            it.getInt(0)
-        }
-        check(busy == 0) {
-            "The database is busy. Close active editing screens and try the backup again."
-        }
-
-        val databaseFile = appContext.getDatabasePath("yo-coach.db")
-        check(databaseFile.isFile && databaseFile.length() > 0L) {
-            "The app database could not be found."
-        }
+        // VACUUM INTO creates a transactionally consistent standalone snapshot without
+        // copying a live database/WAL pair while the app remains open.
+        val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
+        databaseFile.delete()
+        try {
+            database.openHelper.writableDatabase.execSQL(
+                "VACUUM INTO ?",
+                arrayOf(databaseFile.absolutePath)
+            )
+            check(databaseFile.isFile && databaseFile.length() > 0L) {
+                "A consistent database snapshot could not be created."
+            }
 
         val photoDirectory = File(appContext.filesDir, PHOTO_DIRECTORY).canonicalFile
         val photos = photoDirectory.listFiles()
@@ -107,6 +104,9 @@ object BackupExport {
         }
 
         return Result(databaseBytes, photos.size, photoBytes)
+        } finally {
+            databaseFile.delete()
+        }
     }
 
     private fun profilePreferencesJson(context: Context): String {
