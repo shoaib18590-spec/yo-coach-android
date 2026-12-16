@@ -301,7 +301,7 @@ fun ProfileScreen() {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
                 Text(
-                    "The archive contains your local database, food photos and profile settings. AI credentials and secrets are excluded. Restore is not available yet, so this export is not a substitute for a working device-to-device backup. Keep the original app data until a restore tool is released.",
+                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so save it somewhere private and do not share it casually. Restore is not available yet, so this export is not a substitute for a working device-to-device backup. Keep the original app data until a restore tool is released.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
