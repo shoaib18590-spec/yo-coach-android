@@ -216,7 +216,7 @@ fun NutritionScreen() {
         }
     }
     val routinePatterns = remember(routineObservations, routineFeedback, today) {
-        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.now(), feedbackByPatternId = routineFeedback)
+        RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today), feedbackByPatternId = routineFeedback)
     }
     var catalogSearch by remember { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
