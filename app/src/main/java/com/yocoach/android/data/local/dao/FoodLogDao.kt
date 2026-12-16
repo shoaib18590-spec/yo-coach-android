@@ -22,14 +22,14 @@ interface FoodLogDao {
     @Query("SELECT COUNT(*) FROM food_logs WHERE photoPath = :photoPath")
     suspend fun countByPhotoPath(photoPath: String): Int
 
-    @Query("SELECT * FROM food_logs WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC")
+    @Query("SELECT * FROM food_logs WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC, id ASC")
     fun observeForDate(date: String): Flow<List<FoodLogEntity>>
 
     /** ISO-8601 dates sort lexicographically, so this safely retrieves a local-date range. */
     @Query("SELECT * FROM food_logs WHERE localDate BETWEEN :startDate AND :endDate ORDER BY loggedAtEpochMillis ASC")
     fun observeBetweenDates(startDate: String, endDate: String): Flow<List<FoodLogEntity>>
 
-    @Query("SELECT * FROM food_logs ORDER BY loggedAtEpochMillis DESC")
+    @Query("SELECT * FROM food_logs ORDER BY loggedAtEpochMillis DESC, id DESC")
     fun observeAll(): Flow<List<FoodLogEntity>>
 
     @Query("SELECT * FROM food_logs WHERE loggedAtEpochMillis >= :sinceEpochMillis ORDER BY loggedAtEpochMillis DESC")
