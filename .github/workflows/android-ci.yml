@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "integration/**"]
+    branches: [main, "feature/**", "fix/**", "integration/**", "work/**"]
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -195,7 +195,7 @@ jobs:
             echo ""
             echo "Commit: $GITHUB_SHA"
             echo ""
-            echo "Diagnostic artifact: android-ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}"
+            echo "Diagnostic artifact: yo-coach-android-verification-${{ github.run_id }}-${{ github.run_attempt }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce verification gates
