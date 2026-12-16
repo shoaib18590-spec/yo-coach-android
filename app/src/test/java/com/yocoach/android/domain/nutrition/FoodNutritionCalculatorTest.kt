@@ -48,6 +48,28 @@ class FoodNutritionCalculatorTest {
     }
 
     @Test
+    fun rejectsInvalidReferenceNutritionValues() {
+        listOf(
+            banana.copy(energyKcalPer100g = Double.NaN),
+            banana.copy(proteinGramsPer100g = -0.1),
+            banana.copy(carbohydrateGramsPer100g = Double.POSITIVE_INFINITY),
+            banana.copy(fatGramsPer100g = Double.NEGATIVE_INFINITY)
+        ).forEach { invalidFood ->
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                FoodNutritionCalculator.scale(invalidFood, 100.0)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsScaledNutritionThatOverflows() {
+        val extreme = banana.copy(energyKcalPer100g = Double.MAX_VALUE)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            FoodNutritionCalculator.scale(extreme, 5000.0)
+        }
+    }
+
+    @Test
     fun rejectsInvalidPortions() {
         assertThrows(IllegalArgumentException::class.java) {
             FoodNutritionCalculator.scale(banana, 0.0)
