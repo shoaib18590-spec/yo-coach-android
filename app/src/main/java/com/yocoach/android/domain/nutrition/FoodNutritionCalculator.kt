@@ -19,12 +19,28 @@ object FoodNutritionCalculator {
         require(portionGrams.isFinite() && portionGrams > 0.0 && portionGrams <= 5000.0) {
             "Portion must be greater than zero and no more than 5,000 g."
         }
+        val referenceValues = listOf(
+            food.energyKcalPer100g,
+            food.proteinGramsPer100g,
+            food.carbohydrateGramsPer100g,
+            food.fatGramsPer100g
+        )
+        require(referenceValues.all { it.isFinite() && it >= 0.0 }) {
+            "Food reference nutrition must contain finite, non-negative values."
+        }
         val factor = portionGrams / 100.0
-        return ScaledFoodNutrition(
+        val result = ScaledFoodNutrition(
             energyKcal = food.energyKcalPer100g * factor,
             proteinGrams = food.proteinGramsPer100g * factor,
             carbohydrateGrams = food.carbohydrateGramsPer100g * factor,
             fatGrams = food.fatGramsPer100g * factor
         )
+        require(listOf(
+            result.energyKcal, result.proteinGrams,
+            result.carbohydrateGrams, result.fatGrams
+        ).all { it.isFinite() }) {
+            "Scaled food nutrition exceeded the supported numeric range."
+        }
+        return result
     }
 }
