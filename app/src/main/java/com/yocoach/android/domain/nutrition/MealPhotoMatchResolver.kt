@@ -1,5 +1,7 @@
 package com.yocoach.android.domain.nutrition
 
+import java.util.Locale
+
 /**
  * Conservative bridge between classifier labels and the app's own recipe estimates.
  *
@@ -20,7 +22,7 @@ object MealPhotoMatchResolver {
 
     private fun normalize(value: String): String = value
         .trim()
-        .lowercase()
+        .lowercase(Locale.ROOT)
         .replace(Regex("[^a-z0-9]+"), " ")
         .trim()
         .replace(Regex("\\s+"), " ")
