@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class WorkoutCoachingEngineTest {
     private val ready = WorkContextRules.buildContext("Rotating shifts", null, "days/nights", "Night", "22:00", "06:00")
@@ -79,6 +80,19 @@ class WorkoutCoachingEngineTest {
         assertEquals(LoadDecision.HOLD, brief.progressionDecision)
         assertFalse(brief.requiresUserApproval)
         assertTrue(brief.recommendationGuidance.contains("very short sleep"))
+    }
+
+    @Test fun goalRecognitionIsIndependentOfDefaultLocale() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val brief = WorkoutCoachingEngine.buildBrief(
+                "Muscle building", notWorking, emptyList(), RecoveryReadiness.UNKNOWN
+            )
+            assertEquals(CoachingGoal.MUSCLE_BUILDING, brief.goal)
+        } finally {
+            Locale.setDefault(original)
+        }
     }
 
     @Test fun unknownGoalIsNotInvented() {
