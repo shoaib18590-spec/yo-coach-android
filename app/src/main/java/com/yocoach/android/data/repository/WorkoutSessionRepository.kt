@@ -3,6 +3,7 @@ package com.yocoach.android.data.repository
 import com.yocoach.android.data.local.dao.WorkoutSessionDao
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 import java.util.UUID
 
 class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
@@ -25,8 +26,8 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
     ): String {
         require(sessionName.isNotBlank()) { "A workout needs a name." }
         require(startedAtEpochMillis >= 0L) { "The start time is invalid." }
-        require(Regex("\\d{4}-\\d{2}-\\d{2}").matches(localDate)) {
-            "The session date must use yyyy-MM-dd."
+        require(runCatching { LocalDate.parse(localDate).toString() == localDate }.getOrDefault(false)) {
+            "The session date must be a valid calendar date in yyyy-MM-dd format."
         }
         val id = UUID.randomUUID().toString()
         dao.insert(
