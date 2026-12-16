@@ -97,6 +97,10 @@ class TrainingPersistenceTest {
                 assertTrue("Invalid session date must be rejected: $invalidDate", rejected.isFailure)
             }
             assertTrue("Rejected session dates must not create records", sessionRepository.observeAll().first().isEmpty())
+            val oversizedSessionName = runCatching {
+                sessionRepository.start(null, null, "S".repeat(101), start, date)
+            }
+            assertTrue("Workout names beyond 100 characters must be rejected", oversizedSessionName.isFailure)
 
             val invalidPrescription = ProgrammeExerciseEntity(
                 id = "",
