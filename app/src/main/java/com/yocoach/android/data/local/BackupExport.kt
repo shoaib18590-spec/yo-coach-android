@@ -1,6 +1,7 @@
 package com.yocoach.android.data.local
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -44,36 +45,11 @@ object BackupExport {
 
     fun export(context: Context, destination: Uri): Result {
         val appContext = context.applicationContext
-        val database = DatabaseProvider.get(appContext)
-        // VACUUM INTO creates a transactionally consistent standalone snapshot without
-        // copying a live database/WAL pair while the app remains open.
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
         val archiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
         databaseFile.delete()
         try {
-            val sqliteVersion = database.openHelper.writableDatabase
-                .query("SELECT sqlite_version()")
-                .use { cursor ->
-                    check(cursor.moveToFirst()) { "The SQLite version could not be read." }
-                    cursor.getString(0)
-                }
-            val versionParts = sqliteVersion.split(".").mapNotNull { it.toIntOrNull() }
-            val supportsVacuumInto = versionParts.size >= 2 &&
-                (versionParts[0] > 3 || (versionParts[0] == 3 && versionParts[1] >= 27))
-            check(supportsVacuumInto) {
-                "This device's SQLite version ($sqliteVersion) cannot create a safe live database snapshot. Export is unavailable on this Android version; your existing app data has not been changed."
-            }
-            try {
-                database.openHelper.writableDatabase.execSQL(
-                    "VACUUM INTO ?",
-                    arrayOf(databaseFile.absolutePath)
-                )
-            } catch (failure: Exception) {
-                throw IllegalStateException(
-                    "A consistent backup snapshot could not be created. No backup archive was written.",
-                    failure
-                )
-            }
+            createConsistentSnapshot(appContext, databaseFile)
             check(databaseFile.isFile && databaseFile.length() > 0L) {
                 "A consistent database snapshot could not be created."
             }
@@ -160,6 +136,56 @@ object BackupExport {
         } finally {
             databaseFile.delete()
             archiveFile.delete()
+        }
+    }
+
+
+    /**
+     * Android 9 devices may ship SQLite versions without VACUUM INTO. Close Room,
+     * checkpoint the WAL, copy the closed database file, validate the copy, then
+     * reopen Room even if snapshot creation fails.
+     */
+    private fun createConsistentSnapshot(context: Context, snapshotFile: File) {
+        val source = context.getDatabasePath("yo-coach.db")
+        DatabaseProvider.closeForRestore()
+        try {
+            check(source.isFile) { "The local database file is unavailable." }
+            val sqlite = SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE)
+            try {
+                sqlite.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+                    check(cursor.moveToFirst() && cursor.getInt(0) == 0) {
+                        "The database is busy and cannot be safely backed up yet."
+                    }
+                }
+                sqlite.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    check(cursor.moveToFirst() && cursor.getString(0) == "ok") {
+                        "The local database failed its integrity check. No backup was created."
+                    }
+                }
+            } finally {
+                sqlite.close()
+            }
+
+            val walFile = File(source.path + "-wal")
+            check(!walFile.exists() || walFile.length() == 0L) {
+                "The database write-ahead log could not be fully checkpointed. No backup was created."
+            }
+            walFile.delete()
+            File(source.path + "-shm").delete()
+            source.copyTo(snapshotFile, overwrite = true)
+
+            val snapshot = SQLiteDatabase.openDatabase(snapshotFile.path, null, SQLiteDatabase.OPEN_READONLY)
+            try {
+                snapshot.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    check(cursor.moveToFirst() && cursor.getString(0) == "ok") {
+                        "The copied database snapshot failed its integrity check."
+                    }
+                }
+            } finally {
+                snapshot.close()
+            }
+        } finally {
+            DatabaseProvider.get(context).openHelper.writableDatabase
         }
     }
 
