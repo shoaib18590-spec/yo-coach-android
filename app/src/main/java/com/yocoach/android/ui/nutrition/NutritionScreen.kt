@@ -229,11 +229,11 @@ fun NutritionScreen() {
     }
     var catalogSearch by rememberSaveable { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
-    var mealEstimateConfirmed by remember { mutableStateOf(false) }
+    var mealEstimateConfirmed by rememberSaveable { mutableStateOf(false) }
     var mealEstimateServings by rememberSaveable { mutableStateOf("1") }
-    var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
-    var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
-    var showAllMealSuggestions by remember { mutableStateOf(false) }
+    var editingFoodEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingFoodEntrySource by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAllMealSuggestions by rememberSaveable { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
     val halalCompatibleCatalogResults = catalogResults.filter {
