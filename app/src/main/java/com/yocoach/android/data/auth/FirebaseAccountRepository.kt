@@ -1,10 +1,12 @@
 package com.yocoach.android.data.auth
 
 import android.content.Context
+import android.annotation.SuppressLint
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -33,6 +35,7 @@ class FirebaseAccountRepository(
         auth.removeAuthStateListener(listener)
     }
 
+    @SuppressLint("CredentialManagerSignInWithGoogle")
     suspend fun signInWithGoogle(activityContext: Context): FirebaseUser {
         val webClientId = readWebClientId(activityContext)
         val credentialManager = CredentialManager.create(activityContext)
@@ -45,7 +48,14 @@ class FirebaseAccountRepository(
             .addCredentialOption(googleIdOption)
             .build()
 
-        val result = credentialManager.getCredential(activityContext, request)
+        val result = try {
+            credentialManager.getCredential(activityContext, request)
+        } catch (noCredential: NoCredentialException) {
+            throw IllegalStateException(
+                "No Google account is available. Add a Google account to this device and try again.",
+                noCredential
+            )
+        }
         val credential = result.credential
         if (credential !is CustomCredential ||
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -67,6 +77,7 @@ class FirebaseAccountRepository(
         }
     }
 
+    @SuppressLint("DiscouragedApi")
     private fun readWebClientId(context: Context): String {
         val resourceId = context.resources.getIdentifier(
             "default_web_client_id",
