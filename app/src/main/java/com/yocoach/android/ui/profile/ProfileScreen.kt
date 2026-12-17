@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
+import com.yocoach.android.data.local.LocalDataWiper
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
@@ -96,6 +97,9 @@ fun ProfileScreen() {
     var restoreInProgress by remember { mutableStateOf(false) }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var deleteInProgress by remember { mutableStateOf(false) }
+    var deleteStatus by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
@@ -338,6 +342,15 @@ fun ProfileScreen() {
                 backupStatus?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.contains("failed", ignoreCase = true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                 }
+                TextButton(
+                    onClick = { showDeleteConfirmation = true },
+                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress
+                ) {
+                    Text("Delete all local data", color = MaterialTheme.colorScheme.error)
+                }
+                deleteStatus?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
 
@@ -502,6 +515,50 @@ fun ProfileScreen() {
         Text("Your profile is stored locally. If you enable sharing categories in Coach, selected context may be sent to your connected AI provider when you send a message. Provider credentials remain encrypted on this device.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
+        if (showDeleteConfirmation) {
+            AlertDialog(
+                onDismissRequest = { if (!deleteInProgress) showDeleteConfirmation = false },
+                title = { Text("Permanently delete all local data?") },
+                text = {
+                    Text(
+                        "This permanently deletes workouts, nutrition logs, progress, coach conversations, profile preferences, saved AI provider keys and private food/progress photographs from this installation. The app will return to first-run onboarding. Exported ZIP backups saved outside the app are not deleted and must be removed separately. This cannot be undone."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !deleteInProgress,
+                        onClick = {
+                            showDeleteConfirmation = false
+                            deleteInProgress = true
+                            deleteStatus = null
+                            coroutineScope.launch {
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) { LocalDataWiper.erase(context) }
+                                }
+                                deleteInProgress = false
+                                result.onSuccess {
+                                    val launchIntent = activityContext.packageManager
+                                        .getLaunchIntentForPackage(activityContext.packageName)
+                                    if (launchIntent != null) {
+                                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                        activityContext.startActivity(launchIntent)
+                                    }
+                                }.onFailure { failure ->
+                                    deleteStatus = "Local data deletion could not be completed: ${failure.message ?: "unknown error"}"
+                                }
+                            }
+                        }
+                    ) { Text(if (deleteInProgress) "Deleting…" else "Delete permanently", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !deleteInProgress,
+                        onClick = { showDeleteConfirmation = false }
+                    ) { Text("Cancel") }
+                }
+            )
+        }
+
         if (showRestoreConfirmation && restoreUri != null) {
             AlertDialog(
                 onDismissRequest = {
