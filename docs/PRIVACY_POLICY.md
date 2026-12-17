@@ -23,7 +23,7 @@ These records are stored in the app's private local storage. Core app records ar
 
 If you choose to connect Health Connect, Yo! Coach requests **read-only access to step records**.
 
-The current integration filters step totals to records whose Health Connect data origin is Samsung Health (com.sec.android.app.shealth). It does not request permission to write health records or read sleep, heart rate, location or other Health Connect data.
+The current integration filters step totals to records whose Health Connect data origin is Samsung Health (com.sec.android.app.shealth). It does not request permission to write health records or read sleep, heart rate, location or other Health Connect data. Yo! Coach does not collect sleep hours in its recovery check-ins.
 
 Step totals are used for the app's dashboard. Health Connect step data is not included in Coach prompts or sent to AI providers by this integration. You can revoke access in Health Connect settings at any time. Samsung Health must be configured to share steps with Health Connect for data to appear.
 

@@ -21,5 +21,6 @@ data class RecoveryCheckInEntity(
     val sorenessLevel: Int?,
     val painReported: Boolean,
     val painNotes: String? = null,
+    /** Legacy column retained for schema compatibility; no new sleep data is collected. */
     val sleepHours: Double? = null
 )

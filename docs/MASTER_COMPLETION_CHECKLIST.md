@@ -43,6 +43,7 @@ Status key:
 - [x] Integrate Health Connect client 1.1.0 and compile SDK 36.
 - [x] Request read-only step access.
 - [x] Filter step totals to Samsung Health data origin.
+- [x] Do not collect sleep hours or read sleep data.
 - [x] Refresh permission state when the app resumes.
 - [x] Show step status on Home and Profile.
 - [x] Add a Health Connect rationale and privacy-policy link.
@@ -111,7 +112,7 @@ Status key:
 - [ ] Review performance, battery use and photo memory handling.
 - [ ] Remove any remaining placeholder or misleading copy.
 
-- [ ] Generate and commit the Room version 12 schema snapshot from the final build tooling; do not hand-author generated schema JSON.
+- [ ] Generate and commit the Room version 13 schema snapshot from the final build tooling; do not hand-author generated schema JSON.
 
 ## Phase 9: Full integration and verification
 

@@ -60,7 +60,19 @@ private fun ExerciseMediaFrames(
             fun decode(path: String?): Bitmap? {
                 if (path == null) return null
                 return runCatching {
-                    context.assets.open(path).use { stream -> BitmapFactory.decodeStream(stream) }
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.assets.open(path).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                    var sampleSize = 1
+                    while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 480) {
+                        sampleSize *= 2
+                    }
+                    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    context.assets.open(path).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, options)
+                    }
                 }.getOrNull()
             }
             decode(asset.startAssetPath) to decode(asset.endAssetPath)

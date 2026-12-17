@@ -155,7 +155,7 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 
 ### Still outstanding before the final verification phase
 
-- Generate and commit the current Room schema snapshot for database version 12. Existing checked-in snapshots do not include the current schema; this must be generated from the actual build tooling, so it is deliberately not fabricated during this no-runs phase.
+- Generate and commit the current Room schema snapshot for database version 13. Existing checked-in snapshots do not include the current schema; this must be generated from the actual build tooling, so it is deliberately not fabricated during this no-runs phase.
 - Review and polish every screen's layout, empty/loading/error states, accessibility semantics, text scaling, contrast, locale and RTL behavior.
 - Add deeper strength trend and volume summaries.
 - Verify notification runtime permission and scheduling behavior across Android 9 through current Android versions.
@@ -190,3 +190,6 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 - Changed meal idea photos into interactive details toggles: tapping a photo reveals the dish ingredients and keeps the dish name visible without opening an image-only popup; added an instrumentation test.
 - Moved available exercise demonstrations onto the exercise-library cards so the visual reference is visible before expanding written details, and added bitmap disposal to reduce retained image memory.
 - Added completed-workout milestone achievements (1, 5, 10, 25, 50 and 100 sessions) with unit coverage. Achievements appear only after the milestone is reached.
+
+
+- Removed sleep-hours collection from recovery check-ins, dashboard summaries, training progression rules and Coach context. Existing legacy values are cleared by the version 12→13 database migration, and a regression test confirms they are not shared with Coach.

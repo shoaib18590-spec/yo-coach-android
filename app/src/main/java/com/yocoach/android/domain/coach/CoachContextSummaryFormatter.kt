@@ -23,7 +23,6 @@ data class CoachContextFacts(
     val recoveryReadiness: String? = null,
     val energyLevel: Int? = null,
     val sorenessLevel: Int? = null,
-    val sleepHours: Double? = null,
     val painReported: Boolean? = null,
     val recoveryTrendSummary: String? = null,
     val workSituation: String? = null,
@@ -92,8 +91,6 @@ object CoachContextSummaryFormatter {
                 ?.let { add("Readiness: ${it.lowercase(Locale.ROOT)}.") }
             facts.energyLevel?.takeIf { it in 1..5 }?.let { add("Energy: $it/5.") }
             facts.sorenessLevel?.takeIf { it in 1..5 }?.let { add("Soreness: $it/5.") }
-            facts.sleepHours?.takeIf { it.isFinite() && it in 0.0..24.0 }
-                ?.let { add("Sleep: ${number(it)} hours.") }
             facts.painReported?.let { add(if (it) "Pain was reported." else "No pain reported.") }
             facts.recoveryTrendSummary?.takeIf { it.isNotBlank() }?.let { add(it.take(240)) }
         }.joinToString(" ").ifBlank { null }

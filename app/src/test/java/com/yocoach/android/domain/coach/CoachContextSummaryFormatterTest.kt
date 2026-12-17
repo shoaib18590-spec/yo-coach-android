@@ -15,7 +15,7 @@ class CoachContextSummaryFormatterTest {
             latestWeightKilograms = 86.0, latestWeightDate = "2026-12-15",
             previousWeightKilograms = 87.0, previousWeightDate = "2026-12-08",
             recoveryDate = "2026-12-15", recoveryReadiness = "READY",
-            energyLevel = 4, sorenessLevel = 2, sleepHours = 7.5, painReported = false,
+            energyLevel = 4, sorenessLevel = 2, painReported = false,
             workSituation = "Rotating shifts", shiftPattern = "Early / late / nights", nextShift = "Late"
         ))
         assertTrue(context.goal!!.contains("Build strength"))
@@ -54,7 +54,7 @@ class CoachContextSummaryFormatterTest {
         val context = CoachContextSummaryFormatter.format(CoachContextFacts(
             targetWeightKilograms = Double.NaN, targetSessionsPerWeek = 99,
             todayCaloriesKcal = Double.NaN, todayWaterMillilitres = -10,
-            energyLevel = 8, sleepHours = 30.0
+            energyLevel = 8
         ))
         assertNull(context.goal)
         assertNull(context.progressSummary)

@@ -36,7 +36,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - First-run adult onboarding with required 18+ age eligibility, profile goals, home/gym preference, weekly training target, basic health screening and optional nutrition targets.
 - Profile preferences for metric/imperial units, work situation and schedule, goals, AI sharing controls and notification preferences.
-- Health Connect read-only step integration, filtered to Samsung Health records. No sleep data is requested.
+- Health Connect read-only step integration, filtered to Samsung Health records. Yo! Coach does not collect sleep hours or request sleep data.
 - Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
 - Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
 - A conversational Coach workflow with local message history, a safety-focused prompt, response validation and a learning-your-routine explanation.
@@ -92,7 +92,7 @@ Core tracking records, food photographs, progress photographs and workout histor
 
 A manual versioned ZIP export and restore flow is implemented. The archive contains the local database, selected profile settings, explicit Coach-sharing preferences, food photographs and progress photographs. It excludes AI provider credentials. **The ZIP is not encrypted**, so anyone who obtains it may be able to read its contents. Store it privately. Restore replaces the current local app data and should be treated as a destructive operation. This feature remains subject to final end-to-end verification.
 
-Health Connect access is optional and read-only for steps. The app filters totals to Samsung Health's Health Connect data origin. It does not request sleep, heart-rate or location records.
+Health Connect access is optional and read-only for steps. The app filters totals to Samsung Health's Health Connect data origin. Yo! Coach does not collect sleep hours or request sleep, heart-rate or location records.
 
 AI connections are optional. When enabled, the message you send and only the context categories you have authorised may be sent directly to the selected provider. Provider API use may incur charges under your own provider account; paid-use approval is required in the app for providers marked as paid. Provider privacy, retention and billing terms apply. API keys are stored encrypted with Android Keystore and are excluded from backup archives.
 

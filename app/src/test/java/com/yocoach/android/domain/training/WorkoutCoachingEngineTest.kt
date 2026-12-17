@@ -59,7 +59,7 @@ class WorkoutCoachingEngineTest {
         )
         assertEquals(LoadDecision.HOLD, brief.progressionDecision)
         assertFalse(brief.requiresUserApproval)
-        assertTrue(brief.recommendationGuidance.contains("low energy, high soreness or very short sleep"))
+        assertTrue(brief.recommendationGuidance.contains("low energy or high soreness"))
         assertTrue(brief.recommendationGuidance.contains("Do not diagnose"))
     }
 
@@ -70,16 +70,6 @@ class WorkoutCoachingEngineTest {
         )
         assertEquals(LoadDecision.HOLD, brief.progressionDecision)
         assertFalse(brief.requiresUserApproval)
-    }
-
-    @Test fun veryShortSleepHoldsLoadProgressionEvenWhenUserFeelsReady() {
-        val brief = WorkoutCoachingEngine.buildBrief(
-            "Strength", notWorking, listOf(successful, successful), RecoveryReadiness.READY,
-            currentSleepHours = 3.5
-        )
-        assertEquals(LoadDecision.HOLD, brief.progressionDecision)
-        assertFalse(brief.requiresUserApproval)
-        assertTrue(brief.recommendationGuidance.contains("very short sleep"))
     }
 
     @Test fun goalRecognitionIsIndependentOfDefaultLocale() {

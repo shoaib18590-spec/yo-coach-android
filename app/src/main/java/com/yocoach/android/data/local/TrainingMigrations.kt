@@ -286,3 +286,11 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_progress_photos_takenAtEpochMillis ON progress_photos(takenAtEpochMillis)")
     }
 }
+
+
+/** Clears legacy self-reported sleep values; the app no longer collects sleep data. */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE recovery_check_ins SET sleepHours = NULL")
+    }
+}

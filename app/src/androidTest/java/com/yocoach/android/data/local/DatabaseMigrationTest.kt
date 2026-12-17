@@ -20,6 +20,37 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class DatabaseMigrationTest {
     @Test
+    fun migrationThirteenClearsLegacySleepHours() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "sleep-cleanup-test-${UUID.randomUUID()}.db"
+        context.deleteDatabase(databaseName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(12) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE recovery_check_ins (id TEXT NOT NULL PRIMARY KEY, sleepHours REAL)")
+                db.execSQL("INSERT INTO recovery_check_ins (id, sleepHours) VALUES ('legacy', 6.5)")
+            }
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(callback)
+                .build()
+        )
+        try {
+            val database = helper.writableDatabase
+            MIGRATION_12_13.migrate(database)
+            database.query("SELECT sleepHours FROM recovery_check_ins WHERE id = 'legacy'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun roomOpensMigratedVersionOneDatabaseAndPreservesExistingRecords() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "migration-test-${UUID.randomUUID()}.db"
@@ -119,7 +150,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(12, migrated.version)
+                assertEquals(13, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -142,6 +173,10 @@ class DatabaseMigrationTest {
                     assertTrue("Exercise form tips column must exist", "formTips" in columns)
                 }
                 migrated.query("SELECT COUNT(*) FROM recovery_check_ins").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(0, cursor.getInt(0))
+                }
+                migrated.query("SELECT COUNT(*) FROM recovery_check_ins WHERE sleepHours IS NOT NULL").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals(0, cursor.getInt(0))
                 }
