@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -21,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
@@ -39,7 +37,6 @@ fun RecoveryCheckInCard(
     var sorenessLevel by remember(latest?.id) { mutableStateOf(latest?.sorenessLevel) }
     var pain by remember(latest?.id) { mutableStateOf(latest?.painReported ?: false) }
     var painNotes by remember(latest?.id) { mutableStateOf(latest?.painNotes ?: "") }
-    var sleep by remember(latest?.id) { mutableStateOf(latest?.sleepHours?.toString() ?: "") }
     var saved by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -84,21 +81,13 @@ fun RecoveryCheckInCard(
                 OutlinedTextField(value = painNotes, onValueChange = { painNotes = it.take(500); saved = false },
                     label = { Text("Where or what hurts? (optional)") }, modifier = Modifier.fillMaxWidth())
             }
-            OutlinedTextField(value = sleep, onValueChange = { sleep = it.filter { c -> c.isDigit() || c == '.' }.take(4); saved = false },
-                label = { Text("Sleep last night (hours, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(onClick = {
-                val hours = if (sleep.isBlank()) null else sleep.toDoubleOrNull()
-                if (sleep.isNotBlank() && (hours == null || !hours.isFinite() || hours !in 0.0..24.0)) {
-                    error = "Enter sleep between 0 and 24 hours, or leave it blank."
-                } else {
-                    scope.launch {
-                        runCatching {
-                            repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes, hours)
-                        }.onSuccess { saved = true; error = null }
-                            .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
-                    }
+                scope.launch {
+                    runCatching {
+                        repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes)
+                    }.onSuccess { saved = true; error = null }
+                        .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Save today's check-in") }
             if (saved || latest?.localDate == localDate) {
@@ -116,7 +105,6 @@ fun RecoveryCheckInCard(
                     val details = buildList {
                         entry.energyLevel?.let { add("Energy " + it + "/5") }
                         entry.sorenessLevel?.let { add("Soreness " + it + "/5") }
-                        entry.sleepHours?.let { add("Sleep " + it + "h") }
                         if (entry.painReported) add("Pain reported")
                     }.joinToString(" · ")
                     val line = entry.localDate + " · " + readinessLabel +
