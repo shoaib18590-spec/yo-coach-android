@@ -43,7 +43,7 @@ object BackupRestore {
             "Backup restore is disabled until rollback and device-migration verification is complete."
         }
         val app = context.applicationContext
-        val stage = File.createTempFile("yo-coach-restore-", ".dir", app.cacheDir).apply {
+        val stage = File.createTempFile("yo-coach-restore-", ".dir", app.noBackupFilesDir).apply {
             delete()
             check(mkdirs()) { "Couldn't create a private restore staging folder." }
         }
@@ -52,6 +52,7 @@ object BackupRestore {
         val extracted = mutableMapOf<String, File>()
         var totalBytes = 0L
         var entryCount = 0
+        var preserveStageForRecovery = false
         try {
             app.contentResolver.openInputStream(source)?.use { raw ->
                 ZipInputStream(raw.buffered()).use { zip ->
@@ -200,21 +201,49 @@ object BackupRestore {
                 photosBackup.deleteRecursively()
             } catch (failure: Exception) {
                 DatabaseProvider.closeForRestore()
-                if (dbInstalled) database.delete()
-                // Do not pair SQLite sidecars from the failed replacement with the old database.
-                File(database.path + "-wal").delete()
-                File(database.path + "-shm").delete()
-                if (photosInstalled) photoDirectory.deleteRecursively()
-                if (hadDb && dbBackup.exists()) dbBackup.renameTo(database)
-                if (hadPhotos && photosBackup.exists()) photosBackup.renameTo(photoDirectory)
-                writePreferences(app, "yo_coach_profile", oldProfile)
-                writePreferences(app, "yo_coach_ai_sharing", oldSharing)
-                throw IllegalStateException("Restore failed. Yo! Coach has attempted to put your previous data back. Reopen the app and check your records.", failure)
+                var rollbackFailure: Throwable? = null
+                fun attemptRollback(action: () -> Unit) {
+                    try {
+                        action()
+                    } catch (rollbackError: Throwable) {
+                        if (rollbackFailure == null) rollbackFailure = rollbackError
+                        else rollbackFailure?.addSuppressed(rollbackError)
+                    }
                 }
+
+                if (dbInstalled) attemptRollback { check(database.delete()) { "Could not remove the incomplete restored database." } }
+                // Do not pair SQLite sidecars from the failed replacement with the old database.
+                attemptRollback { File(database.path + "-wal").delete() }
+                attemptRollback { File(database.path + "-shm").delete() }
+                if (photosInstalled) attemptRollback {
+                    check(photoDirectory.deleteRecursively()) { "Could not remove the incomplete restored photo folder." }
+                }
+                if (hadDb && dbBackup.exists()) attemptRollback {
+                    check(dbBackup.renameTo(database)) { "Could not put the previous database back." }
+                }
+                if (hadPhotos && photosBackup.exists()) attemptRollback {
+                    check(photosBackup.renameTo(photoDirectory)) { "Could not put the previous food photos back." }
+                }
+                attemptRollback { writePreferences(app, "yo_coach_profile", oldProfile) }
+                attemptRollback { writePreferences(app, "yo_coach_ai_sharing", oldSharing) }
+
+                if (rollbackFailure != null) {
+                    preserveStageForRecovery = true
+                    failure.addSuppressed(rollbackFailure!!)
+                    throw IllegalStateException(
+                        "Restore failed and automatic rollback was incomplete. Recovery copies have been preserved in the app's private recovery area. Do not clear app data; contact support before trying again.",
+                        failure
+                    )
+                }
+                throw IllegalStateException(
+                    "Restore failed. The previous local data was restored. Reopen the app and check your records.",
+                    failure
+                )
+            }
             }
             return Result(declaredNames.size, db.length())
         } finally {
-            stage.deleteRecursively()
+            if (!preserveStageForRecovery) stage.deleteRecursively()
         }
     }
 
