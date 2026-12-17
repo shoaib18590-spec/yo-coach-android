@@ -5,8 +5,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodes
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertTrue
@@ -30,7 +28,7 @@ class FirstRunOnboardingYouthTest {
 
         composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
         composeRule.onNodeWithText("Finish setup").assertIsNotEnabled()
-        composeRule.onAllNodes(isToggleable()).onFirst().performClick()
+        composeRule.onNode(isToggleable()).performClick()
         composeRule.onNodeWithText("Finish setup").assertIsEnabled()
     }
 }
@@ -50,7 +48,7 @@ class FirstRunOnboardingAdultSafetyTest {
         composeRule.onNodeWithText("Skip preferences").performClick()
         composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
         composeRule.onNodeWithText("Finish setup").assertIsNotEnabled()
-        composeRule.onAllNodes(isToggleable()).onFirst().performClick()
+        composeRule.onNode(isToggleable()).performClick()
         composeRule.onNodeWithText("Finish setup").assertIsEnabled()
         composeRule.onNodeWithText("Finish setup").performClick()
         assertTrue(finished)
