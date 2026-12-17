@@ -315,3 +315,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Connected CoachConversationService's injectable aiEnabled predicate to CoachAiReleasePolicy.ENABLED by default. The service now has an explicit, default-off gate before it loads shareable context or calls a provider; tests can inject the gate state for deterministic coverage.
 - Corrected a source-level constructor mismatch that left the service referring to aiEnabled without declaring the parameter. Existing service tests already exercise the false gate and the explicit enabled test path, but none have been run.
 - The production Coach screen remains local-notes-only and no provider is wired into the UI. The Gemini adapter and fallback abstraction are prepared but not active. A working live AI feature still needs an adult-only configuration/consent experience, provider-specific terms and data-retention review, a verified free-tier/no-billing policy, and a final safeguarding decision. No AI key is configured and no request has been sent.
+
+### Additional defence-in-depth follow-up (17 December 2026)
+
+- Added a second AI release-gate check inside GeminiCoachAiProvider so a direct adapter call cannot bypass the default-off CoachConversationService gate. Added a unit test proving the adapter refuses before network access; test not run.
+- Under-18 Progress now returns before calculating adult weight/measurement trends. Nutrition now avoids aggregating any legacy macro totals in youth mode and does not offer generic recipe nutrition estimates from photo matches to under-18 users.
+- These are source-only changes. The AI feature remains local-notes-only, with no internet permission and no provider configured.
