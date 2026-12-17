@@ -42,6 +42,8 @@ import com.yocoach.android.domain.coach.OnDeviceGeminiNanoCoachAiProvider
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.ui.onboarding.AiConnectionsPanel
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
@@ -63,13 +65,21 @@ fun CoachScreen() {
     val localContextRepository = remember { CoachLocalContextRepository(database, context) }
     val aiProvider = remember {
         MultiProviderCoachAiProvider(
-            providerOrder = { AiConnectionPreferences.providerOrder(context) },
+            providerOrder = {
+                val configuredOrder = AiConnectionPreferences.providerOrder(context)
+                if (AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))) {
+                    configuredOrder
+                } else {
+                    configuredOrder.filter { it == ON_DEVICE_GEMINI_NANO_PROVIDER_ID }
+                }
+            },
             credentialAvailable = { id ->
                 val provider = AiProviderId.fromId(id)
                 if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
                     AiConnectionPreferences.onDeviceAiAvailable(context)
                 } else {
-                    provider != null && credentialStore.read(id) != null &&
+                    AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
+                        provider != null && credentialStore.read(id) != null &&
                         (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
                 }
             },
@@ -77,10 +87,12 @@ fun CoachScreen() {
             providerFactory = { id ->
                 if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
                     OnDeviceGeminiNanoCoachAiProvider()
-                } else {
+                } else if (AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))) {
                     val provider = AiProviderId.fromId(id)
                     val key = credentialStore.read(id)
                     if (provider != null && !key.isNullOrBlank()) HttpCoachAiProvider(provider, key) else null
+                } else {
+                    null
                 }
             }
         )

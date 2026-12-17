@@ -29,8 +29,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.AiCredentialStore
+import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.coach.AiProviderId
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
@@ -45,16 +47,25 @@ fun AiConnectionsPanel() {
     val credentialStore = remember { AiCredentialStore(context) }
     var revision by remember { mutableIntStateOf(0) }
     val providerOrder = remember(revision) { AiConnectionPreferences.providerOrder(context) }
+    val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
         OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged = { revision++ })
-        Text(
-            "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        AiProviderId.entries.forEach { provider ->
+        if (adultEligible) {
+            Text(
+                "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                "External AI providers are disabled for profiles under 18. Only supported on-device Gemini Nano can be selected, so coaching data is not sent to an external AI service. Any API keys already saved remain encrypted on this device and are not used.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (adultEligible) AiProviderId.entries.forEach { provider ->
             val hasSavedKey = credentialStore.read(provider.id) != null
             val isConnected = provider.id in providerOrder && hasSavedKey &&
                 (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, provider.id))

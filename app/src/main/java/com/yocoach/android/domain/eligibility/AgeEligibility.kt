@@ -1,0 +1,19 @@
+package com.yocoach.android.domain.eligibility
+
+/** Shared age boundaries for access and age-specific feature safeguards. */
+object AgeEligibility {
+    const val MINIMUM_AGE = 14
+    const val ADULT_AGE = 18
+    const val MAXIMUM_AGE = 120
+
+    fun parse(rawAge: String?): Int? =
+        rawAge?.trim()?.toIntOrNull()?.takeIf { it in MINIMUM_AGE..MAXIMUM_AGE }
+
+    fun isEligible(rawAge: String?): Boolean = parse(rawAge) != null
+
+    fun isUnder18(rawAge: String?): Boolean =
+        parse(rawAge)?.let { it < ADULT_AGE } == true
+
+    fun isAdult(rawAge: String?): Boolean =
+        parse(rawAge)?.let { it >= ADULT_AGE } == true
+}
