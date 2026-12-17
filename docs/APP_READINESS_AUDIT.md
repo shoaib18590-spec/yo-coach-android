@@ -205,3 +205,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - The Home dashboard now shows food-entry counts rather than calorie/macronutrient totals for under-18 accounts, and hides latest body weight and body measurement cards.
 - Existing historical body-weight, body-measurement and nutrition values are retained locally and are not displayed in under-18 mode. They are not automatically deleted when an account is identified as under 18; a transparent retention/deletion decision is still needed.
 - Source review only. No build, test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
+
+
+### Weekly dashboard integration update (17 December 2026)
+
+- Added optional planned workout days to onboarding and an editable seven-day selection in Profile. The preference is included in local backup export and restore.
+- Home now observes the full workout-session history and renders a Monday–Sunday tracker. Completed days are green, in-progress days orange, missed past planned days red, and rest/upcoming days neutral.
+- The completion percentage is calculated from planned workout days that are due up to the current date. When no days are selected, the tracker explains how to enable missed-day tracking rather than inventing a schedule.
+- The tracker uses saved workout session status and local dates, so it updates as sessions are completed or cancelled. It does not infer that an unplanned rest day was missed.
+- Source implementation only. No build, tests, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
