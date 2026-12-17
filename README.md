@@ -119,3 +119,12 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - Catalogue-based calorie values retain one decimal place during portion recalculation; protein, carbohydrate, and fat values retain one decimal place.
 - Automated unit coverage includes decimal input, whitespace, zero, negative values, malformed numbers, non-finite values, and the 5,000 g upper boundary.
 - Android UI instrumentation covers manual diary creation, editing and deletion, the recipe-estimate confirmation gate, and hydration logging and deletion.
+
+### Backup and restore safety update (17 December 2026)
+
+- Restore archive input now has per-entry size limits for the database, photographs and JSON metadata, a total expanded-size limit, a maximum ZIP entry count, a maximum photo count and a maximum entry-name length.
+- ZIP entry names reject absolute paths, directory entries, empty path segments, dot segments and backslash separators. The allowlist still restricts extracted content to the expected backup files and JPEG photo names.
+- Restore rollback now removes SQLite WAL/SHM sidecars created by a failed replacement before attempting to put the previous database back. If rollback itself fails, private recovery copies are retained rather than automatically deleted.
+- The restore staging area uses the app's private no-backup files area. Room is left closed after an incomplete rollback so the app does not immediately reopen a potentially damaged replacement database.
+- Added unit tests for path validation and archive resource limits. These tests have been written but not run.
+- Restore remains disabled in both the Profile UI and data layer. These changes are source preparation, not proof of safe restore. Process death, low-storage, rollback failure, Android-version and cross-device recovery still require deliberate verification before enabling restore.
