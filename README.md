@@ -13,6 +13,20 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - No AI provider credentials, paid services or billing are configured
 
+## Implementation phases and readiness
+
+The seven implementation phases have reached the source-preparation checkpoint. They are awaiting one consolidated verification stage; none is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
+
+1. [Phase 1: Android foundations](docs/PHASE1_FOUNDATIONS_CHECKLIST.md)
+2. [Phase 2: Training and progress](docs/PHASE2_TRAINING_PROGRESS_CHECKLIST.md)
+3. [Phase 3: Nutrition](docs/PHASE3_NUTRITION_CHECKLIST.md)
+4. [Phase 4: Recovery, readiness and habits](docs/PHASE4_RECOVERY_READINESS_HABITS.md)
+5. [Phase 5: Onboarding, safety and privacy](docs/PHASE5_ONBOARDING_SAFETY_PRIVACY.md)
+6. [Phase 6: Privacy and data export](docs/PHASE6_PRIVACY_DATA_EXPORT.md)
+7. [Phase 7: App-wide integration and release readiness](docs/PHASE7_INTEGRATION_READINESS.md)
+
+Phase 7 closes the remaining cross-feature source integration work. The final verification stage is still separate and must include builds, unit tests, lint, Room migration/schema checks, instrumentation, emulator/device compatibility and APK inspection. Existing GitHub Actions runs have been left untouched.
+
 ## Implemented foundations
 
 - First-run onboarding after the 14+ age gate: fitness focus, gym/home preference, training experience, optional workout days and a safety-guidance acknowledgement. Profile remains editable later; nutrition is optional.
@@ -47,7 +61,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Still being developed
 
 - Additional exercise-image coverage across the full catalogue. The current 60 illustrated exercise entries use 58 unique reviewed CC0 illustrations; related variations may share an image. They are not photographs or professionally validated coaching demonstrations.
-- Per-exercise strength trends (up to 12 recent sessions), a 12-week weighted-volume chart and 28-day primary muscle-group workload breakdowns are available; monthly/yearly reports remain in development.
+- Per-exercise strength trends (up to 12 recent sessions), a 12-week weighted-volume chart and 28-day primary muscle-group workload breakdowns are available; monthly/yearly reports remain future work.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - More advanced recovery guidance and provider-connected adaptive coaching remain in development; current recovery context is self-reported and non-diagnostic. See [Phase 4 recovery, readiness and habits](docs/PHASE4_RECOVERY_READINESS_HABITS.md) for implementation scope, safeguards and deferred verification.
 - Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and provider-connected coaching remain in development. Local routine-pattern recognition is implemented and remains user-correctable.
