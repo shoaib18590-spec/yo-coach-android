@@ -15,6 +15,8 @@ class MainNavigationTest {
     @Test
     fun bottomNavigationOpensEveryPrimaryScreen() {
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
+        composeRule.onNodeWithText("Weekly workout checklist").assertIsDisplayed()
+        composeRule.onNodeWithText("0 of 4 workouts completed").assertIsDisplayed()
 
         composeRule.onNodeWithText("Train").performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
