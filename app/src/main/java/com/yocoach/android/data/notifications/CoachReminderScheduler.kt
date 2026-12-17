@@ -26,8 +26,9 @@ object CoachReminderScheduler {
     )
 
     fun scheduleAll(context: Context) {
+        val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         reminders.forEach { reminder ->
-            if (ProfilePreferences.readFlag(context, reminder.preference)) {
+            if (notificationsEnabled && ProfilePreferences.readFlag(context, reminder.preference)) {
                 schedule(context, reminder)
             } else {
                 cancel(context, reminder)
@@ -81,7 +82,9 @@ object CoachReminderScheduler {
 
     internal fun rescheduleAfterDelivery(context: Context, kind: String) {
         val reminder = reminders.firstOrNull { it.kind == kind } ?: return
-        if (ProfilePreferences.readFlag(context, reminder.preference)) {
+        if (NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            ProfilePreferences.readFlag(context, reminder.preference)
+        ) {
             schedule(context, reminder)
         } else {
             cancel(context, reminder)
@@ -138,10 +141,16 @@ class CoachReminderReceiver : BroadcastReceiver() {
             "recovery" -> "recovery_notifications"
             else -> return
         }
-        if (ProfilePreferences.readFlag(context, preference)) {
+        if (ProfilePreferences.readFlag(context, preference) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        ) {
             CoachReminderScheduler.showReminder(context, kind)
             // Schedule the next local-time occurrence after this one-shot alarm fires.
             CoachReminderScheduler.rescheduleAfterDelivery(context, kind)
+        } else {
+            // Permission or app-level notification access may have been revoked since
+            // the alarm was created. Do not keep a silent daily alarm loop running.
+            CoachReminderScheduler.cancelAll(context)
         }
     }
 }
