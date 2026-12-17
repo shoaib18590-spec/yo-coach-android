@@ -23,7 +23,6 @@ object BackupExport {
     private const val PROFILE_ENTRY = "settings/profile.json"
     private const val COACH_SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_DIRECTORY = "food_photos"
-    private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
     private val PROFILE_KEYS = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
@@ -65,12 +64,20 @@ object BackupExport {
                 ?.sortedBy { it.name }
                 .orEmpty()
 
+            check(databaseFile.length() <= BackupArchivePolicy.MAX_DATABASE_BYTES) {
+                "The database snapshot exceeds the supported backup size."
+            }
+            check(photos.size <= BackupArchivePolicy.MAX_PHOTOS) {
+                "The backup contains more photographs than restore supports."
+            }
+            photos.forEach { photo ->
+                check(photo.length() in 1..BackupArchivePolicy.MAX_PHOTO_BYTES &&
+                    BackupArchivePolicy.isSafeEntryName("$PHOTO_DIRECTORY/${photo.name}", false)) {
+                    "A food photograph is empty, too large or has an unsafe archive name."
+                }
+            }
             val databaseBytes = databaseFile.length()
             val photoBytes = photos.sumOf { it.length() }
-            check(databaseBytes + photoBytes <= MAX_ARCHIVE_BYTES) {
-                "The backup is larger than the supported 500 MB limit."
-            }
-
             val databaseHash = sha256(databaseFile)
             val photoHashes = photos.associate { it.name to sha256(it) }
             val profileJson = profilePreferencesJson(appContext)
@@ -89,6 +96,19 @@ object BackupExport {
                 .put("profileSettingsEntry", PROFILE_ENTRY)
                 .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
                 .put("restoreSupported", true)
+            val manifestBytes = manifest.toString(2).toByteArray(Charsets.UTF_8)
+            val profileBytes = profileJson.toByteArray(Charsets.UTF_8)
+            val sharingBytes = coachSharingJson.toByteArray(Charsets.UTF_8)
+            check(manifestBytes.size.toLong() <= BackupArchivePolicy.MAX_MANIFEST_BYTES &&
+                profileBytes.size.toLong() <= BackupArchivePolicy.MAX_METADATA_BYTES &&
+                sharingBytes.size.toLong() <= BackupArchivePolicy.MAX_METADATA_BYTES) {
+                "Backup settings or manifest exceed the supported size."
+            }
+            val expandedBytes = databaseBytes + photoBytes +
+                manifestBytes.size + profileBytes.size + sharingBytes.size
+            check(expandedBytes <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
+                "The backup is larger than the supported 500 MB expanded-size limit."
+            }
 
             // Finish and close the complete ZIP in private cache before opening the
             // user-selected destination. Snapshot/encoding failures therefore cannot
@@ -96,7 +116,7 @@ object BackupExport {
             FileOutputStream(archiveFile).use { raw ->
                 ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
                     zip.putNextEntry(ZipEntry("manifest.json"))
-                    zip.write(manifest.toString(2).toByteArray(Charsets.UTF_8))
+                    zip.write(manifestBytes)
                     zip.closeEntry()
 
                     zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
@@ -104,11 +124,11 @@ object BackupExport {
                     zip.closeEntry()
 
                     zip.putNextEntry(ZipEntry(PROFILE_ENTRY))
-                    zip.write(profileJson.toByteArray(Charsets.UTF_8))
+                    zip.write(profileBytes)
                     zip.closeEntry()
 
                     zip.putNextEntry(ZipEntry(COACH_SHARING_ENTRY))
-                    zip.write(coachSharingJson.toByteArray(Charsets.UTF_8))
+                    zip.write(sharingBytes)
                     zip.closeEntry()
 
                     photos.forEach { photo ->
@@ -122,7 +142,7 @@ object BackupExport {
             check(archiveFile.isFile && archiveFile.length() > 0L) {
                 "The backup archive could not be completed."
             }
-            check(archiveFile.length() <= MAX_ARCHIVE_BYTES) {
+            check(archiveFile.length() <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
                 "The completed backup archive is larger than the supported 500 MB limit."
             }
             val output = appContext.contentResolver.openOutputStream(destination, "wt")
