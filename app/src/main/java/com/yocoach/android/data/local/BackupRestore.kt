@@ -174,7 +174,7 @@ object BackupRestore {
             val oldSharing = app.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE).all
             var dbInstalled = false
             var photosInstalled = false
-            DatabaseProvider.withDatabaseClosed(app) {
+            DatabaseProvider.withDatabaseClosed(app, reopenOnFailure = false) {
                 try {
                 if (hadDb) checkpointExistingDatabase(database)
                 File(database.path + "-wal").delete()
@@ -211,7 +211,9 @@ object BackupRestore {
                     }
                 }
 
-                if (dbInstalled) attemptRollback { check(database.delete()) { "Could not remove the incomplete restored database." } }
+                if (dbInstalled && database.exists()) attemptRollback {
+                    check(database.delete()) { "Could not remove the incomplete restored database." }
+                }
                 // Do not pair SQLite sidecars from the failed replacement with the old database.
                 attemptRollback { File(database.path + "-wal").delete() }
                 attemptRollback { File(database.path + "-shm").delete() }
