@@ -53,7 +53,13 @@ object PersonalDataResetRepository {
 
         val failures = mutableListOf<String>()
         fun attempt(label: String, action: () -> Unit) {
-            runCatching(action).onFailure { failures += "$label: ${it.message ?: "operation failed"}" }
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                failures += "$label: ${failure.message ?: "operation failed"}"
+            }
         }
 
         attempt("Food photographs") {
@@ -82,7 +88,10 @@ object PersonalDataResetRepository {
         val ownedNames = setOf("yo-coach-backup-", "yo-coach-restore-")
         var success = true
         roots.forEach { root ->
-            if (!root.exists() || !root.isDirectory) {
+            // A missing cache/no-backup directory contains nothing to clean. An existing
+            // path that is not a directory, or cannot be listed, is a genuine cleanup error.
+            if (!root.exists()) return@forEach
+            if (!root.isDirectory) {
                 success = false
                 return@forEach
             }
