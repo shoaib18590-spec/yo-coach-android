@@ -31,6 +31,8 @@ import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
 
+const val YO_COACH_DATABASE_VERSION = 11
+
 @Database(
     entities = [
         FoodLogEntity::class,
@@ -49,7 +51,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         TrainingAdjustmentProposalEntity::class,
         CoachMessageEntity::class
     ],
-    version = 11,
+    version = YO_COACH_DATABASE_VERSION,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
