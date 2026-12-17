@@ -83,7 +83,7 @@ Review how the completed feature areas behave together across first launch, retu
 
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
 - The saved under-18 privacy guard runs before the main Compose UI is created, and the entry age gate and Profile save path also invoke it. Profile age is still self-declared and editable; this does not establish age assurance.
-- The Home dashboard independently subscribes to all workout sessions for weekly status while the dashboard repository receives an adult-metrics inclusion flag. Verify that this remains appropriate and that no hidden adult-only values leak through derived summaries.
+- Home now subscribes only to a minimal current-week date/status projection. The daily dashboard repository also uses minimal workout status rows and switches youth food data to a count-only query; adult personal-metric streams are omitted in youth mode.
 - The notification permission callback reschedules reminders after a grant. The scheduler checks app-level notification availability and cancels alarms when notifications are unavailable. A receiver edge case was corrected: an individually disabled reminder no longer cancels other enabled reminder schedules; global notification denial still cancels all.
 - Room contains both user data and seeded catalogue tables. A destructive full-table reset would remove built-in catalogues; photo files and preferences are separate stores.
 - Restore is explicitly disabled. Adult ZIP exports remain unencrypted; youth exports are blocked in both UI and data layer.
