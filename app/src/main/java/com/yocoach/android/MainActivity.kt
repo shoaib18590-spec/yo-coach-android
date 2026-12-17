@@ -173,7 +173,7 @@ private fun HomeScreen() {
     }
     val weekEnd = weekStart.plusDays(6)
     val weeklySessionsFlow = remember(database, weekStart) {
-        database.workoutSessionDao().observeBetweenDates(weekStart.toString(), weekEnd.toString())
+        database.workoutSessionDao().observeDayStatuses(weekStart.toString(), weekEnd.toString())
     }
     val weeklySessions by weeklySessionsFlow.collectAsState(initial = emptyList())
     var plannedWorkoutDates by remember(context) {
