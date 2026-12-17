@@ -525,7 +525,7 @@ private fun ProgressPhotoCard(
                     bitmap = it.asImageBitmap(),
                     contentDescription = "Progress photo from ${photo.localDate}",
                     modifier = Modifier.fillMaxWidth().height(220.dp),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Fit
                 )
             } ?: Text("Photo preview unavailable")
             Text(photo.localDate, style = MaterialTheme.typography.labelLarge)

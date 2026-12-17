@@ -164,6 +164,7 @@ fun TrainingScreen() {
     }
     var editingProgrammeId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var programmeStartError by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
     var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
     var expandedExerciseDetailsId by remember { mutableStateOf<String?>(null) }
@@ -488,21 +489,33 @@ fun TrainingScreen() {
                                 Text("Delete")
                             }
                         }
+                        programmeStartError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         if (programme.isActive) {
                             Button(onClick = {
+                                programmeStartError = null
                                 scope.launch {
-                                    val sessionId = sessionRepository.start(
-                                        programmeId = programme.id,
-                                        programmeName = programme.name,
-                                        sessionName = programme.name,
-                                        startedAtEpochMillis = System.currentTimeMillis(),
-                                        localDate = today
-                                    )
                                     val prescriptions = programmeRepository.getExercises(programme.id)
-                                    prescriptions.forEach { prescription ->
-                                        exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                    val hasEquipmentConflict = programme.trainingLocation == "HOME" &&
+                                        prescriptions.any { prescription ->
+                                            val equipment = database.exerciseCatalogDao()
+                                                .getPublishedById(prescription.exerciseId)?.equipment.orEmpty()
+                                            !TrainingLocationRules.allowsEquipment(programme.trainingLocation, equipment)
+                                        }
+                                    if (hasEquipmentConflict) {
+                                        programmeStartError = "This home programme contains equipment-based exercises. Edit it and use bodyweight movements only."
+                                    } else {
+                                        val sessionId = sessionRepository.start(
+                                            programmeId = programme.id,
+                                            programmeName = programme.name,
+                                            sessionName = programme.name,
+                                            startedAtEpochMillis = System.currentTimeMillis(),
+                                            localDate = today
+                                        )
+                                        prescriptions.forEach { prescription ->
+                                            exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                        }
+                                        selectedSessionId = sessionId
                                     }
-                                    selectedSessionId = sessionId
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
                         }

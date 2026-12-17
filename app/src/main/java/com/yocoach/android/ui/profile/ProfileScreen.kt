@@ -70,7 +70,7 @@ fun ProfileScreen() {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
         }.orEmpty())
     }
-    var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
+    var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7)?.toString() ?: "4") }
     var targetCalories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
     var targetProtein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
     var targetCarbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
@@ -169,7 +169,7 @@ fun ProfileScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (18+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Units preference", style = MaterialTheme.typography.titleMedium)
                 listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
@@ -215,7 +215,7 @@ fun ProfileScreen() {
                     }
                 }
                 OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workout days per week") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -466,9 +466,9 @@ fun ProfileScreen() {
                     shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250 ->
                     "Some profile text is too long. Shorten the relevant field and try again."
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
-                age.isNotBlank() && (ageValue == null || ageValue !in 18..120) -> "Enter an age between 18 and 120, or leave it blank."
+                ageValue == null || ageValue !in 18..120 -> "Enter an age between 18 and 120."
                 targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
-                targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
+                targetSessionsValue == null || targetSessionsValue !in 1..7 -> "Enter a weekly workout target from 1 to 7 days."
                 !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
                 !validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
                     !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||

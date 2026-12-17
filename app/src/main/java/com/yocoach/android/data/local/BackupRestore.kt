@@ -143,6 +143,10 @@ object BackupRestore {
                     zip.getEntry(PROFILE_ENTRY) ?: throw IllegalArgumentException("Profile settings are missing."),
                     MAX_SETTINGS_BYTES
                 ))
+                val backupAge = profileJson.optString("age").toIntOrNull()
+                require(backupAge != null && backupAge in 18..120 && profileJson.optBoolean("onboarding_completed")) {
+                    "This backup doesn't contain a completed adult profile and can't be restored into Yo! Coach."
+                }
                 val coachSharingJson = JSONObject(readText(
                     zip,
                     zip.getEntry(COACH_SHARING_ENTRY) ?: throw IllegalArgumentException("Coach privacy settings are missing."),
@@ -434,7 +438,7 @@ object BackupRestore {
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            if (key !in allowedKeys && !key.startsWith("routine_feedback_")) continue
+            if (key !in allowedKeys && !key.startsWith("routine_feedback_") && !key.startsWith("weekly_workout_status_")) continue
             when (val value = json.get(key)) {
                 is String -> editor.putString(key, value)
                 is Boolean -> editor.putBoolean(key, value)

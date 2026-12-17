@@ -1,6 +1,26 @@
 package com.yocoach.android
 
 import android.os.Bundle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.domain.progress.WeeklyWorkoutDayStatus
+import com.yocoach.android.domain.progress.WeeklyWorkoutStatusRules
+java.time.DayOfWeek
+java.time.format.TextStyle
+java.time.temporal.TemporalAdjusters
+java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +99,10 @@ class MainActivity : ComponentActivity() {
 private fun YoCoachApp() {
     val appContext = LocalContext.current.applicationContext
     var onboardingCompleted by rememberSaveable {
-        mutableStateOf(ProfilePreferences.readFlag(appContext, "onboarding_completed"))
+        mutableStateOf(
+            ProfilePreferences.readFlag(appContext, "onboarding_completed") &&
+                ProfilePreferences.read(appContext, "age").toIntOrNull()?.let { it in 18..120 } == true
+        )
     }
     if (!onboardingCompleted) {
         OnboardingScreen(
@@ -154,12 +177,13 @@ private fun HomeScreen() {
 
     val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
+    val allWorkoutSessions by database.workoutSessionDao().observeAll().collectAsState(initial = emptyList())
     val nutrition = DailyNutritionCalculator.calculate(dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
     val targetWeight = ProfilePreferences.read(context, "target_weight")
-    val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
+    val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4
 
     val recoverySummary = dashboard.latestRecovery?.let { checkIn ->
         buildString {
@@ -184,6 +208,7 @@ private fun HomeScreen() {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        WeeklyWorkoutChecklist(allWorkoutSessions, targetSessions, LocalDate.parse(today), context)
 
         DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
@@ -192,12 +217,112 @@ private fun HomeScreen() {
         DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
         DashboardCard("Latest body measurement", measurementSummary)
         DashboardCard("Latest recovery check-in", recoverySummary)
-        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
+        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
-        Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
+        Text("Your daily logs stay on this device. The Coach only receives message context from categories you choose to share with your connected AI provider.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WeeklyWorkoutChecklist(
+    sessions: List<WorkoutSessionEntity>,
+    targetSessions: Int,
+    today: LocalDate,
+    context: android.content.Context
+) {
+    val preferences = remember(context) {
+        context.getSharedPreferences("yo_coach_profile", android.content.Context.MODE_PRIVATE)
+    }
+    var revision by remember { mutableIntStateOf(0) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val days = remember(weekStart) { (0..6).map { weekStart.plusDays(it.toLong()) } }
+    val statuses = remember(weekStart, revision, sessions) {
+        days.associateWith { date ->
+            WeeklyWorkoutStatusRules.resolve(
+                sessions.filter { it.localDate == date.toString() },
+                preferences.getString("weekly_workout_status_" + date.toString(), null)
+            )
+        }
+    }
+    val completedDays = statuses.values.count { it == WeeklyWorkoutDayStatus.COMPLETED }
+    val percentage = WeeklyWorkoutStatusRules.completionPercent(completedDays, targetSessions)
+
+    fun saveStatus(date: LocalDate, status: String?) {
+        val key = "weekly_workout_status_" + date.toString()
+        val editor = preferences.edit()
+        if (status == null) editor.remove(key) else editor.putString(key, status)
+        editor.apply()
+        revision++
+        selectedDate = null
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Weekly workout checklist", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                days.forEach { date ->
+                    val status = statuses[date] ?: WeeklyWorkoutDayStatus.NONE
+                    val statusColor = when (status) {
+                        WeeklyWorkoutDayStatus.COMPLETED -> Color(0xFF43A047)
+                        WeeklyWorkoutDayStatus.IN_PROGRESS, WeeklyWorkoutDayStatus.INCOMPLETE -> Color(0xFFFFA726)
+                        WeeklyWorkoutDayStatus.MISSED -> Color(0xFFE53935)
+                        WeeklyWorkoutDayStatus.NONE -> MaterialTheme.colorScheme.outline
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f)
+                            .clickable { selectedDate = date }
+                            .semantics {
+                                contentDescription = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + date.dayOfMonth + ", " + status.name.lowercase().replace('_', ' ') + ". Tap to change workout status."
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(1),
+                                style = MaterialTheme.typography.labelSmall)
+                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium)
+                            Box(Modifier.size(8.dp).background(statusColor, CircleShape))
+                        }
+                    }
+                }
+            }
+            LinearProgressIndicator(progress = { percentage / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("$completedDays of $targetSessions target workout days completed · $percentage%",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Green: completed · Orange: in progress or incomplete · Red: missed · Grey: no status",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    selectedDate?.let { date ->
+        AlertDialog(
+            onDismissRequest = { selectedDate = null },
+            title = { Text("Workout status · " + date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + date.dayOfMonth) },
+            text = { Text("Logged workouts update this day automatically. You can also mark a workout completed outside the app, incomplete or missed.") },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { saveStatus(date, "COMPLETED") }) { Text("Mark completed") }
+                    TextButton(onClick = { saveStatus(date, "INCOMPLETE") }) { Text("Mark incomplete") }
+                    TextButton(onClick = { saveStatus(date, "MISSED") }) { Text("Mark missed") }
+                    TextButton(onClick = { saveStatus(date, null) }) { Text("Clear manual status") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { selectedDate = null }) { Text("Cancel") } }
+        )
     }
 }
 

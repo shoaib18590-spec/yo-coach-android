@@ -27,6 +27,7 @@ Status key:
 - [x] Enforce the 18+ age gate.
 - [x] Collect height, goals and training preferences.
 - [x] Ask whether the user trains at home or in a gym.
+- [x] Set a weekly training target during onboarding.
 - [x] Add basic health screening.
 - [x] Make nutrition setup optional.
 - [x] Follow onboarding with AI provider setup.
@@ -56,6 +57,8 @@ Status key:
 - [x] Show completed-set summaries without reopening all set editors.
 - [x] Open a rest-timer dialog after each completed set.
 - [x] Expand workout history beyond the initial recent list.
+- [x] Add a Monday-to-Sunday dashboard checklist with green, orange and red statuses.
+- [x] Add a weekly completion bar based on the user's target days.
 - [ ] Verify interrupted sessions, rest-timer resume and programme edits.
 
 ## Phase 5: Nutrition and food tracking
