@@ -5,7 +5,7 @@ import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import com.yocoach.android.domain.eligibility.AgeEligibility
 
-/** Persistent, opt-in-only controls for the categories the future coach backend may receive. */
+/** Persistent, opt-in-only controls for the categories a configured AI provider may receive. */
 object CoachSharingPreferences {
     private const val FILE = "yo_coach_ai_sharing"
     private fun preferences(context: Context) =
