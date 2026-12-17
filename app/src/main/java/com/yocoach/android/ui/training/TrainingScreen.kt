@@ -480,7 +480,9 @@ fun TrainingScreen() {
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(onClick = {
+                            TextButton(
+                                enabled = activeSessions.none { it.programmeId == programme.id },
+                                onClick = {
                                 scope.launch {
                                     val prescriptions = programmeRepository.getExercises(programme.id)
                                     selectedProgrammeExercises.clear()
@@ -512,7 +514,10 @@ fun TrainingScreen() {
                                     }
                                 })
                             }
-                            TextButton(onClick = { scope.launch { programmeRepository.delete(programme.id) } }) {
+                            TextButton(
+                                enabled = activeSessions.none { it.programmeId == programme.id },
+                                onClick = { scope.launch { programmeRepository.delete(programme.id) } }
+                            ) {
                                 Text("Delete")
                             }
                         }
