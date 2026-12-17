@@ -54,15 +54,19 @@ fun CoachScreen() {
     val under18 = AgeEligibility.isUnder18(savedAge)
     val adultEligible = AgeEligibility.isAdult(savedAge)
     var draft by rememberSaveable { mutableStateOf("") }
-    var keyDraft by rememberSaveable { mutableStateOf("") }
-    var hasGeminiKey by remember { mutableStateOf(GeminiApiKeyStore.read(context) != null) }
-    var consent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
+    var keyDraft by rememberSaveable(adultEligible) { mutableStateOf("") }
+    var hasGeminiKey by remember(adultEligible) { mutableStateOf(adultEligible && GeminiApiKeyStore.read(context) != null) }
+    var consent by remember(adultEligible) { mutableStateOf(if (adultEligible) CoachSharingPreferences.read(context) else CoachDataSharingConsent()) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
 
-    val provider = remember(hasGeminiKey) {
-        GeminiApiKeyStore.read(context)?.let { key ->
-            FallbackCoachAiProvider(listOf(GeminiCoachAiProvider(key)))
+    val provider = remember(hasGeminiKey, adultEligible) {
+        if (adultEligible) {
+            GeminiApiKeyStore.read(context)?.let { key ->
+                FallbackCoachAiProvider(listOf(GeminiCoachAiProvider(key)))
+            }
+        } else {
+            null
         }
     }
     val conversationService = remember(repository, provider) {
