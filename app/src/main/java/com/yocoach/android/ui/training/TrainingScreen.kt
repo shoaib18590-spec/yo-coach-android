@@ -293,6 +293,7 @@ fun TrainingScreen() {
                 val previousCount = trainingDao.completedWorkoutCountWithSets()
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
                 if (finished) {
+                    sessionActionMessage = null
                     val currentCount = trainingDao.completedWorkoutCountWithSets()
                     unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
                 }
@@ -350,6 +351,7 @@ fun TrainingScreen() {
                     if (sessionId != null) {
                         scope.launch {
                             runCatching { sessionRepository.cancel(sessionId) }
+                                .onSuccess { sessionActionMessage = null }
                                 .onFailure { sessionActionMessage = it.message ?: "Couldn't cancel this workout." }
                         }
                     }
