@@ -5,7 +5,7 @@ import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
-import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.data.local.dao.WorkoutDayStatusRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.flowOf
  */
 data class DashboardSummary(
     val foodEntries: List<FoodLogEntity>,
-    val workoutSessions: List<WorkoutSessionEntity>,
+    val workoutSessions: List<WorkoutDayStatusRow>,
     val waterMillilitres: Long,
     val latestWeight: BodyWeightEntryEntity?,
     val latestMeasurement: BodyMeasurementEntity?,
@@ -58,7 +58,7 @@ class DashboardRepository(private val database: YoCoachDatabase) {
 
         return combine(
             database.foodLogDao().observeForDate(date),
-            database.workoutSessionDao().observeForDate(date),
+            database.workoutSessionDao().observeDayStatuses(date, date),
             database.hydrationEntryDao().observeWaterMillilitres(date),
             personalMetrics
         ) { foodEntries, sessions, waterMillilitres, personal ->
