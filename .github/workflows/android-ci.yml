@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.config/.android/debug.keystore
-          key: yocoach-ci-debug-keystore-v1
+          key: yocoach-ci-debug-keystore-v2
 
       - name: Prepare stable CI debug signing certificate
         run: |
