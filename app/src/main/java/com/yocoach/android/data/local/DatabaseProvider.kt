@@ -22,6 +22,14 @@ object DatabaseProvider {
     @Volatile
     private var instance: YoCoachDatabase? = null
 
+    /** Close the active Room instance before replacing the database during restore. */
+    fun closeForRestore() {
+        synchronized(this) {
+            instance?.close()
+            instance = null
+        }
+    }
+
     fun get(context: Context): YoCoachDatabase =
         instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(

@@ -14,14 +14,15 @@ import java.util.zip.ZipOutputStream
 /**
  * Creates a user-directed, local archive of the app's non-secret data.
  *
- * Credentials and AI provider secrets are deliberately excluded. This is export-only:
- * restore must be implemented separately with database validation and path remapping.
+ * Credentials and AI provider secrets are deliberately excluded. Versioned restore validates
+ * the database, photo hashes and private file paths before replacing local app data.
  */
 object BackupExport {
     private const val DATABASE_ENTRY = "database/yo-coach.db"
     private const val PROFILE_ENTRY = "settings/profile.json"
     private const val COACH_SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_DIRECTORY = "food_photos"
+    private const val PROGRESS_PHOTO_DIRECTORY = "progress_photos"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
     private val PROFILE_KEYS = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
@@ -29,7 +30,8 @@ object BackupExport {
         "target_carbs_grams", "target_fat_grams", "work_situation", "shift",
         "next_shift", "shift_start", "shift_end", "availability", "workout_time",
         "nutrition_time", "recovery_time", "workout_notifications",
-        "nutrition_notifications", "recovery_notifications"
+        "nutrition_notifications", "recovery_notifications", "training_location",
+        "home_equipment", "health_screening", "nutrition_enabled", "onboarding_completed"
     )
     private val COACH_SHARING_KEYS = setOf(
         "GOAL", "PROGRESS", "TRAINING", "NUTRITION", "HYDRATION",
@@ -39,7 +41,9 @@ object BackupExport {
     data class Result(
         val databaseBytes: Long,
         val photoCount: Int,
-        val photoBytes: Long
+        val photoBytes: Long,
+        val progressPhotoCount: Int,
+        val progressPhotoBytes: Long
     )
 
     fun export(context: Context, destination: Uri): Result {
@@ -87,20 +91,31 @@ object BackupExport {
                 }
                 ?.sortedBy { it.name }
                 .orEmpty()
+            val progressPhotoDirectory = File(appContext.filesDir, PROGRESS_PHOTO_DIRECTORY).canonicalFile
+            val progressPhotos = progressPhotoDirectory.listFiles()
+                ?.filter { file ->
+                    file.isFile &&
+                        file.extension.equals("jpg", ignoreCase = true) &&
+                        file.canonicalFile.parentFile == progressPhotoDirectory
+                }
+                ?.sortedBy { it.name }
+                .orEmpty()
 
             val databaseBytes = databaseFile.length()
             val photoBytes = photos.sumOf { it.length() }
-            check(databaseBytes + photoBytes <= MAX_ARCHIVE_BYTES) {
+            val progressPhotoBytes = progressPhotos.sumOf { it.length() }
+            check(databaseBytes + photoBytes + progressPhotoBytes <= MAX_ARCHIVE_BYTES) {
                 "The backup is larger than the supported 500 MB limit."
             }
 
             val databaseHash = sha256(databaseFile)
             val photoHashes = photos.associate { it.name to sha256(it) }
+            val progressPhotoHashes = progressPhotos.associate { it.name to sha256(it) }
             val profileJson = profilePreferencesJson(appContext)
             val coachSharingJson = coachSharingPreferencesJson(appContext)
             val manifest = JSONObject()
                 .put("format", "yo-coach-backup")
-                .put("version", 1)
+                .put("version", 2)
                 .put("createdAtUtc", java.time.Instant.now().toString())
                 .put("databaseEntry", DATABASE_ENTRY)
                 .put("databaseSha256", databaseHash)
@@ -109,9 +124,13 @@ object BackupExport {
                 .put("photoCount", photos.size)
                 .put("photoBytes", photoBytes)
                 .put("photoSha256", JSONObject(photoHashes))
+                .put("progressPhotoDirectory", PROGRESS_PHOTO_DIRECTORY)
+                .put("progressPhotoCount", progressPhotos.size)
+                .put("progressPhotoBytes", progressPhotoBytes)
+                .put("progressPhotoSha256", JSONObject(progressPhotoHashes))
                 .put("profileSettingsEntry", PROFILE_ENTRY)
                 .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
-                .put("restoreSupported", false)
+                .put("restoreSupported", true)
 
             // Finish and close the complete ZIP in private cache before opening the
             // user-selected destination. Snapshot/encoding failures therefore cannot
@@ -139,6 +158,11 @@ object BackupExport {
                         BufferedInputStream(photo.inputStream()).use { it.copyTo(zip) }
                         zip.closeEntry()
                     }
+                    progressPhotos.forEach { photo ->
+                        zip.putNextEntry(ZipEntry("$PROGRESS_PHOTO_DIRECTORY/${photo.name}"))
+                        BufferedInputStream(photo.inputStream()).use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    }
                     zip.finish()
                 }
             }
@@ -155,7 +179,7 @@ object BackupExport {
                 raw.flush()
             }
 
-            return Result(databaseBytes, photos.size, photoBytes)
+            return Result(databaseBytes, photos.size, photoBytes, progressPhotos.size, progressPhotoBytes)
 
         } finally {
             databaseFile.delete()

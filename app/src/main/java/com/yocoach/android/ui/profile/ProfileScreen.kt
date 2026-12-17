@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
+import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
@@ -48,7 +52,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun ProfileScreen() {
-    val context = LocalContext.current.applicationContext
+    val activityContext = LocalContext.current
+    val context = activityContext.applicationContext
     val uriHandler = LocalUriHandler.current
     var height by remember {
         mutableStateOf(ProfilePreferences.read(context, "height").toDoubleOrNull()?.let {
@@ -87,6 +92,9 @@ fun ProfileScreen() {
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
+    var restoreInProgress by remember { mutableStateOf(false) }
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    var showRestoreConfirmation by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
@@ -104,10 +112,22 @@ fun ProfileScreen() {
                 }
                 backupInProgress = false
                 backupStatus = result.fold(
-                    onSuccess = { archive -> "Data archive exported: ${archive.photoCount} food photos included. This file cannot be restored by the app yet." },
-                    onFailure = { failure -> "Archive export failed: ${failure.message ?: "unknown error"}" }
+                    onSuccess = { archive -> "Backup exported: ${archive.photoCount} food photos and ${archive.progressPhotoCount} progress photos included. AI credentials are excluded." },
+                    onFailure = { failure -> "Backup export failed: ${failure.message ?: "unknown error"}" }
                 )
             }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                activityContext.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            restoreUri = uri
+            showRestoreConfirmation = true
         }
     }
 
@@ -290,25 +310,36 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Your data and privacy", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Your training, nutrition, progress and food photographs are stored locally on this device. The app does not currently use cloud sync or automatic backups.",
+                    "Your training, nutrition, progress records and photographs are stored locally on this device. The app does not use cloud sync or automatic backups.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. The current export is an archive for safekeeping only and cannot restore data to this or another installation yet. Do not uninstall or clear app storage if you need to keep your records.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-                Button(
-                    onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
-                Text(
-                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so save it somewhere private and do not share it casually. Restore is not available yet, so this export is not a substitute for a working device-to-device backup. Keep the original app data until a restore tool is released.",
+                    "Uninstalling Yo! Coach or clearing its app storage permanently removes local records and photographs unless you have exported a backup. You can restore a version-2 backup to this or another installation.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Archive export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                Button(
+                    onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
+                    enabled = !backupInProgress && !restoreInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
+                Button(
+                    onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                    enabled = !backupInProgress && !restoreInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (restoreInProgress) "Restoring backup…" else "Restore from ZIP backup") }
+                Text(
+                    "The archive includes your local database, food photos, progress photos and profile settings. AI provider credentials and secrets are excluded and must be reconnected on a new device. ZIP backups are not encrypted: store them somewhere private. Restoring replaces the current app data, so export a fresh backup first.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                backupStatus?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it.startsWith("Backup export failed") || it.startsWith("Backup restore failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 
@@ -473,6 +504,63 @@ fun ProfileScreen() {
         Text("Your profile stays on this device. No personal profile information is sent to an AI service.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
+        if (showRestoreConfirmation && restoreUri != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!restoreInProgress) {
+                        showRestoreConfirmation = false
+                        restoreUri = null
+                    }
+                },
+                title = { Text("Replace this device's data?") },
+                text = {
+                    Text(
+                        "This restores workouts, nutrition, progress records, progress photos, food photos and profile settings from the selected backup. It replaces the current local database and cannot be undone. AI provider credentials are not included. Export a fresh backup before continuing."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !restoreInProgress,
+                        onClick = {
+                            val selectedUri = restoreUri ?: return@TextButton
+                            showRestoreConfirmation = false
+                            restoreInProgress = true
+                            backupStatus = "Validating and restoring backup…"
+                            coroutineScope.launch {
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) { BackupRestore.restore(context, selectedUri) }
+                                }
+                                restoreInProgress = false
+                                restoreUri = null
+                                result.fold(
+                                    onSuccess = { restored ->
+                                        backupStatus = "Restored ${restored.foodPhotoCount} food photos and ${restored.progressPhotoCount} progress photos. Restarting Yo! Coach…"
+                                        val launchIntent = activityContext.packageManager
+                                            .getLaunchIntentForPackage(activityContext.packageName)
+                                        if (launchIntent != null) {
+                                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                            activityContext.startActivity(launchIntent)
+                                        }
+                                    },
+                                    onFailure = { failure ->
+                                        backupStatus = "Backup restore failed: ${failure.message ?: "unknown error"}"
+                                    }
+                                )
+                            }
+                        }
+                    ) { Text("Replace current data") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !restoreInProgress,
+                        onClick = {
+                            showRestoreConfirmation = false
+                            restoreUri = null
+                        }
+                    ) { Text("Cancel") }
+                }
+            )
+        }
     }
 }
 
