@@ -71,6 +71,8 @@ The repository branch search returned 34 branches:
 - `work/yo-coach-full-integration` is an ancestor of the autonomous-completion branch (72 commits behind it at comparison time).
 - The gold/category-colour branch diverges from autonomous-completion (95 commits ahead and 72 behind), so its work must be reviewed as a distinct implementation stream.
 - The backup/restore branch contains a substantial validated staged restore implementation and associated tests; it must be reconciled against the integration candidate's restore code, not blindly copied.
+- The combined-validation retry branch contains additional alternate AI usage-limiting/provider-registry and backup-archive policy code. Its backup restore policy deliberately disables destructive restore pending verification, which conflicts with the candidate's enabled restore flow. Review these as competing safety approaches before selection.
+- The implementation-continuation branch contains youth privacy guard and onboarding safety instrumentation tests that are not present in the current integration candidate's tree. Their intended data-clearing and account/provider restrictions need careful product and migration review before adoption.
 - Initial full tree inspection was completed for `draft/backup-restore-2026-12-17`, `draft/yo-coach-full-integration`, `feature/integration-phases-1-to-4` and `feature/local-data-foundation`. The remaining branch trees still require inspection. This is not yet a completed all-branch audit.
 
 ## Initial feature ownership map
@@ -121,16 +123,16 @@ On the integration candidate:
 - Corrected the Coach prompt test fixture so the last message is the user's turn, matching the provider request contract.
 - Updated the Coach summary test to verify no sleep data is included, consistent with the product privacy requirement.
 - Corrected age-based provider routing to fail closed when age is missing or invalid. Ages 14–17 may use only the on-device provider; adults may use configured providers.
-- Added the `major/**` push pattern to Android CI. A fresh workflow run is still required to validate the fixes.
+- Added the `major/**` push pattern to Android CI. Fresh major-branch run #901-equivalent is now running as workflow run 50163859798.
 - Confirmed the integration tree contains the two original uploaded artwork files and a launcher icon resource. Splash resource installation is still unresolved.
 
 ## Completion status
 
-- Stage 1: 34 branch names inventoried; full source-tree inspection remains in progress. Four additional source trees have been inspected in detail; this is not yet an exhaustive audit.
-- Stage 2: feature ownership matrix started and expanded; not complete.
+- Stage 1: all 34 branch names and recursive source-tree manifests have been inventoried. Detailed source, test, workflow and migration review remains in progress; tree inventory alone is not proof that every implementation is understood.
+- Stage 2: feature ownership matrix started and expanded across training, nutrition, recovery, Coach/AI, Health Connect, Firebase, backup, branding and CI; not complete.
 - Stage 3: initial candidates identified, but implementation selection is not complete.
 - Stage 4: major branch created and first targeted test/safety fixes applied; feature consolidation is not complete.
-- Stage 5: CI run #901 failed on three unit tests; lint and debug compilation passed; emulator instrumentation was skipped. Re-run required on the major branch.
+- Stage 5: source fixes for the three CI #901 unit failures have been committed on the major branch. New major-branch workflow run 50163859798 is in progress; results must be checked before proceeding.
 - Stage 6: not started. No release approval and no merge to `main`.
 
 **Current rule:** keep this branch as the only consolidation workspace. Do not merge into `main` or close source PRs while the audit is incomplete.
