@@ -11,6 +11,7 @@ import com.yocoach.android.domain.routine.RoutineObservation
 import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.training.RecoveryCheckInFreshness
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId
@@ -32,8 +33,9 @@ class CoachLocalContextRepository(
         val todayString = date.toString()
         val zone = ZoneId.systemDefault()
         val routineStart = date.minusDays(27).atStartOfDay(zone).toInstant().toEpochMilli()
+        val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(appContext, "age"))
         val profileGoal = ProfilePreferences.read(appContext, "goal").takeIf { it.isNotBlank() }
-        val targetWeight = ProfilePreferences.read(appContext, "target_weight").toDoubleOrNull()
+        val targetWeight = if (under18) null else ProfilePreferences.read(appContext, "target_weight").toDoubleOrNull()
             ?.takeIf { it.isFinite() && it in 20.0..500.0 }
         val targetSessions = ProfilePreferences.read(appContext, "target_sessions_per_week").toIntOrNull()
             ?.takeIf { it in 0..14 }
@@ -54,7 +56,7 @@ class CoachLocalContextRepository(
             ?.sumOf { it.volumeMillilitres.toLong() }
             ?.takeIf { it in 0L..Int.MAX_VALUE.toLong() }
             ?.toInt()
-        val weights = database.progressDao().observeWeights().first()
+        val weights = if (under18) emptyList() else database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
         val recentRecovery = database.recoveryCheckInDao().observeRecentDaily().first()
             .filter { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
@@ -63,11 +65,10 @@ class CoachLocalContextRepository(
             checkIn.readiness == "NOT_READY" ||
                 checkIn.painReported ||
                 checkIn.energyLevel?.let { it <= 2 } == true ||
-                checkIn.sorenessLevel?.let { it >= 4 } == true ||
-                checkIn.sleepHours?.let { it.isFinite() && it < 4.0 } == true
+                checkIn.sorenessLevel?.let { it >= 4 } == true
         }
         val recoveryTrend = if (recentRecovery.size >= 2 && recoveryConcernDays >= 2) {
-            "Low energy, high soreness, very short sleep or pain was self-reported on " + recoveryConcernDays +
+            "Low energy, high soreness or pain was self-reported on " + recoveryConcernDays +
                 " of the last " + recentRecovery.size + " logged days. Treat this as a prompt to check context and recovery, not as a diagnosis or a judgement about effort."
         } else null
 
@@ -100,10 +101,10 @@ class CoachLocalContextRepository(
             targetSessionsPerWeek = targetSessions,
             completedWorkoutsLastSevenDays = workouts.size,
             activeProgrammeNames = activeProgrammes,
-            todayCaloriesKcal = food.takeIf { it.isNotEmpty() }?.sumOf { it.energyKcal },
-            todayProteinGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.proteinGrams },
-            todayCarbohydrateGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.carbohydrateGrams },
-            todayFatGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.fatGrams },
+            todayCaloriesKcal = food.takeIf { it.isNotEmpty() && !under18 }?.sumOf { it.energyKcal },
+            todayProteinGrams = food.takeIf { it.isNotEmpty() && !under18 }?.sumOf { it.proteinGrams },
+            todayCarbohydrateGrams = food.takeIf { it.isNotEmpty() && !under18 }?.sumOf { it.carbohydrateGrams },
+            todayFatGrams = food.takeIf { it.isNotEmpty() && !under18 }?.sumOf { it.fatGrams },
             todayWaterMillilitres = water,
             latestWeightKilograms = weights.getOrNull(0)?.weightKilograms,
             latestWeightDate = weights.getOrNull(0)?.localDate,
@@ -113,7 +114,7 @@ class CoachLocalContextRepository(
             recoveryReadiness = recovery?.readiness,
             energyLevel = recovery?.energyLevel,
             sorenessLevel = recovery?.sorenessLevel,
-            sleepHours = recovery?.sleepHours,
+            sleepHours = null,
             painReported = recovery?.painReported,
             recoveryTrendSummary = recoveryTrend,
             workSituation = ProfilePreferences.read(appContext, "work_situation", "Not set"),
