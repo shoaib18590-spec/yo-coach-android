@@ -73,6 +73,7 @@ fun ProgressScreen() {
     }
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
     val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
@@ -91,6 +92,20 @@ fun ProgressScreen() {
     val previousMeasurement = measurementsForType.getOrNull(1)
     val measurementChange = latestMeasurement?.let { latest ->
         previousMeasurement?.let { latest.valueCentimetres - it.valueCentimetres }
+    }
+
+    if (under18) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Progress", style = MaterialTheme.typography.headlineMedium)
+            Text("Build confidence through consistency, skills and enjoyable activity.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SummaryCard("Workouts completed", completedSessions.toString(), Modifier.fillMaxWidth())
+            Text("Body-weight, BMI and body-measurement tracking are unavailable in under-18 mode. For individual health or growth questions, speak with a parent or guardian and a qualified health professional.")
+        }
+        return
     }
 
     Column(
