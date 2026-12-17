@@ -389,10 +389,10 @@ fun NutritionScreen() {
         }
     }
 
-    val totalCalories = entries.sumOf { it.energyKcal }
-    val totalProtein = entries.sumOf { it.proteinGrams }
-    val totalCarbs = entries.sumOf { it.carbohydrateGrams }
-    val totalFat = entries.sumOf { it.fatGrams }
+    val totalCalories = if (under18) 0.0 else entries.sumOf { it.energyKcal }
+    val totalProtein = if (under18) 0.0 else entries.sumOf { it.proteinGrams }
+    val totalCarbs = if (under18) 0.0 else entries.sumOf { it.carbohydrateGrams }
+    val totalFat = if (under18) 0.0 else entries.sumOf { it.fatGrams }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
