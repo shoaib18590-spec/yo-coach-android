@@ -75,3 +75,32 @@ The preparation branch name used the `prep/**` prefix, which was not included in
 ## Current status
 
 The additional compiler defects above are corrected on `work/combined-validation`. A fresh CI run has been triggered from the latest commit. Unit tests, lint, APK compilation, and emulator instrumentation remain unverified until that run reports their actual outcomes. No green result is claimed.
+
+
+## Android test-source and lint follow-up
+
+Run #750 on `work/combined-validation` reached the test/lint gates and failed. Its captured Gradle outcomes are authoritative:
+
+- Unit tests: **passed**.
+- Android lint: **failed** on one `SuspiciousIndentation` error in `TrainingScreen.kt` near the load-adjustment approval card.
+- App plus instrumentation APK compilation: **failed** in Android instrumentation test sources. The main app compilation proceeded, but the test APK did not compile.
+- Emulator instrumentation: **skipped**, because the test APK compilation gate failed.
+
+Workflow: https://github.com/shoaib18590-spec/yo-coach-android/actions/runs/50069917841
+
+Confirmed test-source defects and corrections on the validation branch:
+
+1. Compose test imports used unresolved `onNode` and `assertDoesNotExist` symbols. Reworked those tests to use `onAllNodes(...).onFirst()` and a semantics-node emptiness assertion.
+2. `TrainingPersistenceTest` called `ExerciseMediaCatalogSeeder.seed` with the exercise catalogue DAO and media DAO, but the current seeder accepts only the media DAO. Corrected the call.
+3. Added the missing `onAllNodesWithText` import in the youth onboarding test.
+4. Fixed the lint indentation by placing the adult-only load-adjustment card in an explicit conditional block.
+
+Corrective commits:
+- `62a92854a9cbe856bd334d00143bea84aa842bb4` - navigation Compose test matcher.
+- `7382a5f9d4812a84a1816c3614c9d46fa626a3e7` - exercise-media seeder call.
+- `0f6a22c826b08472098b4be0fa0e13dac918e306` - age-gate Compose test matcher.
+- `aa51dc264d3955d723543bc14cfc3f825e4a4dc2` - youth onboarding test matcher.
+- `a80cf58f391f703d4b5f94211c42a25506730059` - missing semantics import.
+- `699bf8c9c3378d0f1078aa6c05904d8413633a01` - lint indentation correction.
+
+The earlier attempts on the original validation branch experienced a stuck GitHub Actions job before the latest changes could be verified. This retry branch isolates the next verification run. No Android instrumentation or emulator pass is claimed.
