@@ -322,7 +322,6 @@ fun TrainingScreen() {
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentRecovery?.energyLevel,
                 currentSorenessLevel = currentRecovery?.sorenessLevel,
-                currentSleepHours = null,
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
@@ -774,7 +773,6 @@ private fun WorkoutSessionExerciseList(
     currentPainReported: Boolean,
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
-    currentSleepHours: Double?,
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
@@ -789,7 +787,6 @@ private fun WorkoutSessionExerciseList(
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentEnergyLevel,
                 currentSorenessLevel = currentSorenessLevel,
-                currentSleepHours = currentSleepHours,
                 proposalRepository = proposalRepository
             )
         }
@@ -835,7 +832,7 @@ private fun WorkoutExerciseCard(
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
-        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
+        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
     )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = goalValue,
@@ -844,8 +841,7 @@ private fun WorkoutExerciseCard(
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentEnergyLevel,
-        currentSorenessLevel = currentSorenessLevel,
-        currentSleepHours = currentSleepHours
+        currentSorenessLevel = currentSorenessLevel
     )
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
