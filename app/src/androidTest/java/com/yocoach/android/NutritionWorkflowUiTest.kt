@@ -3,6 +3,10 @@ package com.yocoach.android
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,7 +33,29 @@ class NutritionWorkflowUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private fun ensureFirstRunComplete() {
+        val ageGateVisible = composeRule.onAllNodesWithText("Welcome to Yo! Coach")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (ageGateVisible) {
+            composeRule.onNodeWithText("Welcome to Yo! Coach").assertIsDisplayed()
+            composeRule.onNode(hasSetTextAction()).performTextInput("25")
+            composeRule.onNodeWithText("Continue").performClick()
+        }
+        val onboardingVisible = composeRule.onAllNodesWithText("Let's set up Yo! Coach")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (onboardingVisible) {
+            composeRule.onNodeWithText("Let's set up Yo! Coach").assertIsDisplayed()
+            composeRule.onNodeWithText("Continue").performClick()
+            composeRule.onNodeWithText("Where will you train?").assertIsDisplayed()
+            composeRule.onNodeWithText("Continue").performClick()
+            composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
+            composeRule.onNode(isToggleable()).performClick()
+            composeRule.onNodeWithText("Finish setup").performClick()
+        }
+    }
+
     private fun openNutrition() {
+        ensureFirstRunComplete()
         composeRule.onNodeWithText("Nutrition").performClick()
         composeRule.onNodeWithText("Your food diary").assertIsDisplayed()
     }
