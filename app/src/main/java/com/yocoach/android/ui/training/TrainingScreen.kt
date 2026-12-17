@@ -1160,7 +1160,7 @@ private fun WorkoutHistoryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
-            TextButton(onClick = { expanded = !expanded }) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("workout-history-details-${session.id}")) {
                 Text(if (expanded) "Hide workout details" else "View workout details")
             }
             if (expanded) {
