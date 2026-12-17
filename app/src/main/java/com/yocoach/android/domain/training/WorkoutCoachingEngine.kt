@@ -24,6 +24,7 @@ data class WorkoutCoachingBrief(
 object WorkoutCoachingEngine {
     fun buildBrief(
         goalValue: String?,
+        bodyGoalValue: String? = null,
         workContext: WorkContextRules.Context,
         recentSessions: List<SessionPerformanceEvidence>,
         recoveryReadiness: RecoveryReadiness,
@@ -31,7 +32,8 @@ object WorkoutCoachingEngine {
         currentEnergyLevel: Int? = null,
         currentSorenessLevel: Int? = null
     ): WorkoutCoachingBrief {
-        val goal = when (goalValue?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
+        val selectedGoal = bodyGoalValue?.trim()?.takeIf { it.isNotEmpty() && !it.equals("Not set", ignoreCase = true) } ?: goalValue
+        val goal = when (selectedGoal?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
             "FAT_LOSS", "WEIGHT_LOSS" -> CoachingGoal.FAT_LOSS
             "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
