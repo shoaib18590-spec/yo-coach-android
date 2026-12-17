@@ -1032,7 +1032,7 @@ private fun WorkoutHistoryCard(
     repository: WorkoutExerciseRepository,
     under18: Boolean
 ) {
-    val exercises by repository.observeExercises(session.id).collectAsState(initial = emptyList())
+    var expanded by remember(session.id) { mutableStateOf(false) }
     val durationMinutes = session.completedAtEpochMillis
         ?.let { ((it - session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -1047,15 +1047,34 @@ private fun WorkoutHistoryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
-            if (exercises.isEmpty()) {
-                Text("No exercise details were recorded for this session.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            } else {
-                exercises.forEach { exercise ->
-                    WorkoutHistoryExercise(exercise = exercise, repository = repository, under18 = under18)
-                }
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Hide workout details" else "View workout details")
             }
+            if (expanded) {
+                WorkoutHistoryDetails(
+                    sessionId = session.id,
+                    repository = repository,
+                    under18 = under18
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutHistoryDetails(
+    sessionId: String,
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
+) {
+    val exercises by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
+    if (exercises.isEmpty()) {
+        Text("No exercise details were recorded for this session.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall)
+    } else {
+        exercises.forEach { exercise ->
+            WorkoutHistoryExercise(exercise = exercise, repository = repository, under18 = under18)
         }
     }
 }
