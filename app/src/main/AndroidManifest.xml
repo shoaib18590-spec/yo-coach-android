@@ -9,6 +9,7 @@
     </queries>
     <application
         android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Yo! Coach"
         android:supportsRtl="true"
