@@ -112,7 +112,7 @@ Repeat."""),
 Squat down keeping the weight close to your chest.
 Drive back up.
 Repeat."""),
-        exercise("legs_box_squat","Box Squat","LEGS","BODYWEIGHT","SQUAT","Sit back to a stable box and stand with control."),
+        exercise("legs_box_squat","Box Squat","LEGS","BOX","SQUAT","Sit back to a stable box and stand with control."),
         exercise("legs_leg_extension","Leg Extension","LEGS","MACHINE","KNEE_EXTENSION","Extend the knees smoothly without snapping them straight.", instructions = """Sit in the leg extension machine with ankles behind the pad.
 Extend your legs until they are straight.
 Squeeze your quads at the top.
@@ -197,7 +197,7 @@ Set the resistance and ramp so you can hold a smooth stride, and continue for th
         exercise("legs_reverse_lunge","Reverse Lunge","LEGS","BODYWEIGHT","SINGLE_LEG_SQUAT","Step back and lower under control, using a comfortable stride.","INTERMEDIATE"),
         exercise("legs_tibialis_raise","Tibialis Raise","LEGS","BODYWEIGHT","ANKLE_DORSIFLEXION","Lift the toes toward the shins while keeping the heels grounded."),
         exercise("legs_trap_bar_deadlift","Trap-Bar Deadlift","LEGS","BARBELL","HIP_HINGE","Brace, push through the floor and stand tall without leaning back.","INTERMEDIATE"),
-        exercise("core_hanging_knee_raise","Hanging Knee Raise","CORE","BODYWEIGHT","TRUNK_FLEXION","Raise the knees without swinging and lower them with control.","INTERMEDIATE"),
+        exercise("core_hanging_knee_raise","Hanging Knee Raise","CORE","PULL_UP_BAR","TRUNK_FLEXION","Raise the knees without swinging and lower them with control.","INTERMEDIATE"),
         exercise("core_cable_woodchop","Cable Wood Chop","CORE","CABLE","ROTATION","Rotate through the upper torso in a controlled range while keeping hips stable."),
         exercise("core_suitcase_carry","Suitcase Carry","CORE","DUMBBELL","LATERAL_STABILITY","Walk tall with one weight at your side, resisting leaning."),
         exercise("cardio_incline_walk","Incline Treadmill Walk","CARDIO","TREADMILL","CARDIO","Choose an incline and pace that allow steady, controlled breathing.")
