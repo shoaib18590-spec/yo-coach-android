@@ -219,6 +219,7 @@ fun TrainingScreen() {
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
     var pendingCancelSessionId by remember { mutableStateOf<String?>(null) }
+    var sessionActionMessage by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -295,7 +296,7 @@ fun TrainingScreen() {
                     val currentCount = trainingDao.completedWorkoutCountWithSets()
                     unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
                 }
-            }.onFailure { error = it.message ?: "Couldn't finish this workout." }
+            }.onFailure { sessionActionMessage = it.message ?: "Couldn't finish this workout." }
         }
     }
 
@@ -349,7 +350,7 @@ fun TrainingScreen() {
                     if (sessionId != null) {
                         scope.launch {
                             runCatching { sessionRepository.cancel(sessionId) }
-                                .onFailure { error = it.message ?: "Couldn't cancel this workout." }
+                                .onFailure { sessionActionMessage = it.message ?: "Couldn't cancel this workout." }
                         }
                     }
                 }) { Text("Cancel workout") }
@@ -439,6 +440,9 @@ fun TrainingScreen() {
         }
         if (!under18) LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
                 Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
+        sessionActionMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
         if (sessions.isEmpty() && activeSessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
