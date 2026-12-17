@@ -20,6 +20,12 @@ This source checkpoint takes the next concrete items from the release-preparatio
 - The visual traffic-light legend remains visible, so the status is communicated through text as well as colour.
 - This is a focused accessibility improvement, not a completed accessibility audit. Touch-target sizing, large-font reflow, contrast measurements, other screen semantics, keyboard/switch access and RTL still need review.
 
+## Notification permission disclosure
+
+- Profile now explains that reminders are optional and that Android 13+ requests notification permission when an enabled reminder is saved.
+- The disclosure tells users that permission may be denied or revoked in system settings and that core training and food logging continue to work.
+- Added a navigation instrumentation assertion for the disclosure. The test has not been run.
+
 ## Safeguards and limitations
 
 - The acknowledgement is a user confirmation, not a medical screening, verified identity, guardian consent or safeguarding assessment.
@@ -39,4 +45,4 @@ This source checkpoint takes the next concrete items from the release-preparatio
 
 ## Verification status
 
-Source and test files were updated. The weekly tracker accessibility change is also source-only and has not been checked with TalkBack or a screen reader. The added instrumentation test has **not** been run. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. This is not a verification pass.
+Source and test files were updated. The weekly tracker accessibility change is also source-only and has not been checked with TalkBack or a screen reader. Notification permission disclosure and its navigation assertion were added but not runtime-verified. The added instrumentation test has **not** been run. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. This is not a verification pass.
