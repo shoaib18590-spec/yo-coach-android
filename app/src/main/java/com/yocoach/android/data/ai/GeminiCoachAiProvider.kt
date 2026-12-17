@@ -12,6 +12,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 
 /**
  * First-party Gemini REST adapter. The key is supplied at runtime and never embedded
@@ -68,10 +70,8 @@ class GeminiCoachAiProvider(
             }
 
             val status = connection.responseCode
-            val responseText = (if (status in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
+            val responseStream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = responseStream?.use { readBoundedResponse(it) }.orEmpty()
             classifyHttpStatus(status)?.let { throw it }
 
             val response = JSONObject(responseText)
@@ -105,6 +105,21 @@ class GeminiCoachAiProvider(
     }
 
     companion object {
+        internal fun readBoundedResponse(input: InputStream, maxBytes: Int = MAX_RESPONSE_BYTES): String {
+            require(maxBytes > 0)
+            val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
+            val buffer = ByteArray(8_192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= maxBytes) { "Gemini response exceeded the supported size limit." }
+                output.write(buffer, 0, count)
+            }
+            return output.toString(Charsets.UTF_8.name())
+        }
+
         internal fun classifyHttpStatus(status: Int): Exception? = when {
             status in 200..299 -> null
             status == 429 -> AiProviderRateLimitException()
@@ -122,5 +137,6 @@ class GeminiCoachAiProvider(
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 45_000
+        private const val MAX_RESPONSE_BYTES = 256 * 1024
     }
 }
