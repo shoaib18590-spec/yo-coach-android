@@ -35,6 +35,7 @@ android {
         buildConfigField("String", "FIREBASE_APP_ID", buildConfigString("YOCOACH_FIREBASE_APP_ID"))
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString("YOCOACH_FIREBASE_PROJECT_ID"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", buildConfigString("YOCOACH_GOOGLE_WEB_CLIENT_ID"))
+        buildConfigField("String", "PRIVACY_POLICY_URL", buildConfigString("YOCOACH_PRIVACY_POLICY_URL"))
     }
 
     signingConfigs {
