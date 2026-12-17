@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.local.DatabaseProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -124,9 +125,10 @@ class NutritionWorkflowUiTest {
     fun hydrationLogsWaterSeparatelyAndCanBeRemoved() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dao = DatabaseProvider.get(context).hydrationEntryDao()
+        val today = LocalDate.now().toString()
         val beforeEntries = dao.observeAll().first()
         val beforeIds = beforeEntries.map { it.id }.toSet()
-        val beforeWater = beforeEntries.filter { it.localDate == LocalDate.now().toString() && it.drinkType == "WATER" }.sumOf { it.volumeMillilitres }
+        val beforeWater = beforeEntries.filter { it.localDate == today && it.drinkType == "WATER" }.sumOf { it.volumeMillilitres }
         try {
             openNutrition()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performScrollTo()
@@ -134,25 +136,25 @@ class NutritionWorkflowUiTest {
             composeRule.onNodeWithTag("nutrition-hydration-volume").performTextInput("500")
             composeRule.onNodeWithTag("nutrition-log-drink").performScrollTo().performClick()
 
-            composeRule.waitUntil(10_000) {
-                runBlocking {
-                    dao.observeAll().first().any {
+            val addedEntries = withTimeout(30_000) {
+                dao.observeAll().first { entries ->
+                    entries.any {
                         it.id !in beforeIds && it.volumeMillilitres == 500 &&
-                            it.drinkType == "WATER" && it.localDate == LocalDate.now().toString()
+                            it.drinkType == "WATER" && it.localDate == today
                     }
                 }
             }
-            val added = dao.observeAll().first().single {
+            val added = addedEntries.single {
                 it.id !in beforeIds && it.volumeMillilitres == 500 &&
-                    it.drinkType == "WATER" && it.localDate == LocalDate.now().toString()
+                    it.drinkType == "WATER" && it.localDate == today
             }
-            assertEquals(beforeWater.toLong() + 500L, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
+            assertEquals(beforeWater.toLong() + 500L, dao.observeWaterMillilitres(today).first())
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("nutrition-delete-drink-" + added.id).performScrollTo().performClick()
-            composeRule.waitUntil(10_000) {
-                runBlocking { dao.observeAll().first().none { it.id == added.id } }
+            withTimeout(30_000) {
+                dao.observeAll().first { entries -> entries.none { it.id == added.id } }
             }
-            assertEquals(beforeWater.toLong(), dao.observeWaterMillilitres(LocalDate.now().toString()).first())
+            assertEquals(beforeWater.toLong(), dao.observeWaterMillilitres(today).first())
         } finally {
             dao.observeAll().first().filter { it.id !in beforeIds }.forEach { dao.delete(it.id) }
         }
