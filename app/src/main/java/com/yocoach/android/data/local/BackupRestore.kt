@@ -13,6 +13,7 @@ import java.util.Collections
 import java.util.UUID
 import java.util.zip.ZipFile
 import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.domain.eligibility.AgeEligibility
 
 /**
  * Restores a versioned Yo! Coach archive only after validating every entry, hash and
@@ -143,9 +144,12 @@ object BackupRestore {
                     zip.getEntry(PROFILE_ENTRY) ?: throw IllegalArgumentException("Profile settings are missing."),
                     MAX_SETTINGS_BYTES
                 ))
-                val backupAge = profileJson.optString("age").toIntOrNull()
-                require(backupAge != null && backupAge in 18..120 && profileJson.optBoolean("onboarding_completed")) {
-                    "This backup doesn't contain a completed adult profile and can't be restored into Yo! Coach."
+                val backupAge = profileJson.optString("age")
+                require(
+                    AgeEligibility.isEligible(backupAge) &&
+                        profileJson.optBoolean("onboarding_completed")
+                ) {
+                    "This backup doesn't contain a completed eligible profile aged 14 or over and can't be restored into Yo! Coach."
                 }
                 val coachSharingJson = JSONObject(readText(
                     zip,
@@ -197,6 +201,9 @@ object BackupRestore {
         val profileSettings: JSONObject,
         val coachSharingSettings: JSONObject
     )
+
+    internal fun isEligibleBackupProfile(age: String?, onboardingCompleted: Boolean): Boolean =
+        AgeEligibility.isEligible(age) && onboardingCompleted
 
     internal fun isSafePhotoName(name: String): Boolean =
         name.matches(Regex("[0-9a-fA-F-]{36}\\.jpg"))
