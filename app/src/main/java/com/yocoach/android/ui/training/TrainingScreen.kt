@@ -152,10 +152,14 @@ fun TrainingScreen() {
         currentEnergyLevel = currentRecovery?.energyLevel,
         currentSorenessLevel = currentRecovery?.sorenessLevel
     )
-    val experienceGuidance = when (ProfilePreferences.read(context, "training_experience", "NEW")) {
-        "SOME" -> "Build consistency with controlled repetitions. Increase difficulty gradually only when technique remains sound."
-        "EXPERIENCED" -> "Use established working loads and progress deliberately from repeatable performance and recovery."
-        else -> "Prioritise learning each movement and controlled technique. Start with manageable loads and stop if an exercise causes pain."
+    val experienceGuidance = if (under18) {
+        "Involve a parent or guardian and use age-appropriate exercises and loads with qualified supervision. Focus on technique, avoid max-effort lifting and stop if anything causes pain."
+    } else {
+        when (ProfilePreferences.read(context, "training_experience", "NEW")) {
+            "SOME" -> "Build consistency with controlled repetitions. Increase difficulty gradually only when technique remains sound."
+            "EXPERIENCED" -> "Use established working loads and progress deliberately from repeatable performance and recovery."
+            else -> "Prioritise learning each movement and controlled technique. Start with manageable loads and stop if an exercise causes pain."
+        }
     }
 
     var name by remember { mutableStateOf("") }
