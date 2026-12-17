@@ -813,8 +813,9 @@ private fun WorkoutSessionExerciseList(
             .flatMap { (item, sets) -> sets.filter { it.isCompleted && it.completedAtEpochMillis != null }.map { item to it } }
             .maxByOrNull { it.second.completedAtEpochMillis ?: 0L }
         var restCompletedForSetId by remember(sessionId) { mutableStateOf<String?>(null) }
-        val restPending = activePair != null && latestCompletedPair != null &&
-            restCompletedForSetId != latestCompletedPair.second.id
+        var editingCompletedSetId by remember(sessionId) { mutableStateOf<String?>(null) }
+        val restPending = editingCompletedSetId == null && activePair != null &&
+            latestCompletedPair != null && restCompletedForSetId != latestCompletedPair.second.id
 
         if (restPending && latestCompletedPair != null) {
             RestTimerDialog(
@@ -828,12 +829,19 @@ private fun WorkoutSessionExerciseList(
         for ((item, sets) in setSnapshots) {
             key(item.id) {
                 val activeSetId = activePair
-                    ?.takeIf { !restPending && it.first.id == item.id }
+                    ?.takeIf { !restPending && editingCompletedSetId == null && it.first.id == item.id }
                     ?.second?.id
                 WorkoutExerciseCard(
                     item = item,
                     sets = sets,
                     activeSetId = activeSetId,
+                    editingSetId = editingCompletedSetId,
+                    allowEditCompleted = !restPending && editingCompletedSetId == null,
+                    onEditSet = { editingCompletedSetId = it },
+                    onEditSaved = { editedId ->
+                        restCompletedForSetId = editedId
+                        editingCompletedSetId = null
+                    },
                     repository = repository,
                     goalValue = goalValue,
                     workContext = workContext,
@@ -853,6 +861,10 @@ private fun WorkoutExerciseCard(
     item: WorkoutSessionExerciseEntity,
     sets: List<WorkoutSetEntity>,
     activeSetId: String?,
+    editingSetId: String?,
+    allowEditCompleted: Boolean,
+    onEditSet: (String) -> Unit,
+    onEditSaved: (String) -> Unit,
     repository: WorkoutExerciseRepository,
     goalValue: String,
     workContext: WorkContextRules.Context,
@@ -984,29 +996,45 @@ private fun WorkoutExerciseCard(
             }
             val completedSets = sets.filter { it.isCompleted }
             completedSets.forEach { completed ->
-                val loadLabel = completed.weightKilograms?.let {
-                    "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
-                } ?: "No load logged"
-                Text(
-                    "Set ${completed.setNumber} completed · ${completed.completedReps ?: "—"} reps · $loadLabel",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (editingSetId == completed.id) {
+                    WorkoutSetEditor(
+                        set = completed,
+                        repository = repository,
+                        targetWeightKilograms = item.targetWeightKilograms,
+                        onSaved = { onEditSaved(completed.id) }
+                    )
+                } else {
+                    val loadLabel = completed.weightKilograms?.let {
+                        "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                    } ?: "No load logged"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Set ${completed.setNumber} completed · ${completed.completedReps ?: "—"} reps · $loadLabel",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (allowEditCompleted) {
+                            TextButton(onClick = { onEditSet(completed.id) }) { Text("Edit") }
+                        }
+                    }
+                }
             }
             val nextIncompleteSet = sets.firstOrNull { !it.isCompleted }
-            if (activeSetId != null && nextIncompleteSet?.id == activeSetId) {
+            if (editingSetId == null && activeSetId != null && nextIncompleteSet?.id == activeSetId) {
                 WorkoutSetEditor(
                     set = nextIncompleteSet,
                     repository = repository,
                     targetWeightKilograms = item.targetWeightKilograms
                 )
             } else if (nextIncompleteSet != null) {
-                Text(
-                    if (activeSetId == null) "Rest in progress. Your next set will unlock when the timer finishes."
-                    else "Complete the current set in the previous exercise to continue.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                val waitingMessage = when {
+                    editingSetId != null -> "Finish editing the completed set to resume this workout."
+                    activeSetId == null -> "Rest in progress. Your next set will unlock when the timer finishes."
+                    else -> "Complete the current set in the previous exercise to continue."
+                }
+                Text(waitingMessage, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (sets.isNotEmpty()) {
                 Text("All sets complete. Exercise finished.", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary)
@@ -1070,7 +1098,8 @@ private fun RestTimerDialog(
 private fun WorkoutSetEditor(
     set: com.yocoach.android.data.local.entity.WorkoutSetEntity,
     repository: WorkoutExerciseRepository,
-    targetWeightKilograms: Double?
+    targetWeightKilograms: Double?,
+    onSaved: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val imperialUnits = ProfilePreferences.usesImperial(context)
@@ -1131,6 +1160,7 @@ private fun WorkoutSetEditor(
                         )
                     }.onSuccess {
                         error = null
+                        onSaved()
                     }.onFailure {
                         error = it.message ?: "Couldn't save this set."
                     }
