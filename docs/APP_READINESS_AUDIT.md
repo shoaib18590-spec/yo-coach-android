@@ -148,3 +148,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added unit tests for the minimum and maximum accepted ages, malformed/missing/out-of-range input, and the distinction between under-18 and adult safeguards. Tests have been written but deliberately not executed during this preparation phase.
 - Updated the README to describe 14+ eligibility and the current under-18 restrictions.
 - Source review confirms adult BMI remains unavailable for ages 14–17; adult body-weight goals and calorie/macro targets are hidden for those users and are cleared when their profile is saved; the dashboard suppresses adult target weight.
+
+### Health Connect integration technical review (17 December 2026)
+
+- The current app build uses compileSdk 35, AGP 8.7.3 and Gradle 8.9. The current stable Health Connect client line (1.1.0) requires compileSdk 36 and AGP 8.9.1 or newer. A compatible Gradle wrapper/toolchain update must be planned as one coordinated change before adding the SDK; do not add the dependency to the current toolchain and leave an avoidable build failure.
+- Product scope is read-only daily steps from Samsung Health through Health Connect. Request only READ_STEPS; do not request write, sleep, heart-rate, location or background-read permissions. Use aggregate step totals with a Samsung Health DataOrigin filter, rather than summing raw records, to avoid duplicate counting. The exact Samsung Health data-origin package must be confirmed on a real device during final verification.
+- Android 14+ provides Health Connect as a system module. Android 9–13 requires the Health Connect app to be installed/updated. The app must show a useful unavailable/update state and must not present missing data as zero activity.
+- The integration should refresh only while the app is foregrounded initially. No sleep tracking is to be added.
+- Health Connect access for users aged 14–17 remains disabled until the under-18 privacy, parental involvement/consent and safeguarding requirements are reviewed and implemented. This is a release gate, not a permission to collect minors' health data by default.
+- Official implementation reference: https://developer.android.com/health-and-fitness/health-connect/get-started and https://developer.android.com/health-and-fitness/health-connect/read-data.
