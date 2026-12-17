@@ -43,6 +43,12 @@ class GeminiCoachAiProvider(
             .put("model", model)
             .put("store", false)
             .put("input", prompt)
+            .put(
+                "generation_config",
+                JSONObject()
+                    .put("temperature", 0.6)
+                    .put("max_output_tokens", 1200)
+            )
 
         val connection = (URL("$BASE_URL/interactions").openConnection() as HttpURLConnection)
         try {
