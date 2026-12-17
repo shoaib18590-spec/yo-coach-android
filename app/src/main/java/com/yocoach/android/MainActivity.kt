@@ -191,7 +191,7 @@ private fun HomeScreen() {
         val daySessions = allWorkoutSessions.filter { it.localDate == date.toString() }
         val status = when {
             daySessions.any { it.status == "COMPLETED" } -> "DONE"
-            daySessions.any { it.status == "IN_PROGRESS" } -> "ACTIVE"
+            daySessions.any { it.status == "IN_PROGRESS" || it.status == "CANCELLED" } -> "ACTIVE"
             dayKey in plannedWorkoutDays && date.isBefore(todayDate) -> "MISSED"
             dayKey in plannedWorkoutDays && date.isAfter(todayDate) -> "PLANNED"
             dayKey in plannedWorkoutDays -> "DUE"
@@ -328,7 +328,7 @@ private fun WeeklyWorkoutTracker(
                     }
                 }
             }
-            Text("Green = completed · Orange = in progress · Red = missed · Grey = rest or upcoming",
+            Text("Green = completed · Orange = incomplete or in progress · Red = missed · Grey = rest or upcoming",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
