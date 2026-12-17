@@ -49,7 +49,7 @@ class DashboardRepositoryIntegrationTest {
                 )
             )
 
-            val summary = DashboardRepository(database).observe(today, includePersonalMetrics = false).first()
+            val summary = DashboardRepository(database).observe(today, includePersonalMetrics = true).first()
 
             assertEquals(1, summary.foodEntryCount)
             assertEquals("Chicken karahi", summary.foodEntries.single().description)
