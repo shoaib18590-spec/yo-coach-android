@@ -153,6 +153,11 @@ fun TrainingScreen() {
         currentSorenessLevel = currentRecovery?.sorenessLevel,
         currentSleepHours = null
     )
+    val experienceGuidance = when (ProfilePreferences.read(context, "training_experience", "NEW")) {
+        "SOME" -> "Build consistency with controlled repetitions. Increase difficulty gradually only when technique remains sound."
+        "EXPERIENCED" -> "Use established working loads and progress deliberately from repeatable performance and recovery."
+        else -> "Prioritise learning each movement and controlled technique. Start with manageable loads and stop if an exercise causes pain."
+    }
 
     var name by remember { mutableStateOf("") }
     var goal by remember {
@@ -206,6 +211,8 @@ fun TrainingScreen() {
                 Text(coachingBrief.scheduleContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Training goal", style = MaterialTheme.typography.labelLarge)
                 Text(coachingBrief.goalGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Training experience", style = MaterialTheme.typography.labelLarge)
+                Text(experienceGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
                 Text(coachingBrief.scheduleContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
