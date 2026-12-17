@@ -489,6 +489,13 @@ fun TrainingScreen() {
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (under18 && !ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
+                            Text(
+                                "Adult-only goal: edit this programme to use general fitness, strength, endurance or healthy habits before starting.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                         if (activeSessions.any { it.programmeId == programme.id }) {
                             Text(
                                 "This programme is locked while its workout is in progress. Finish or cancel the workout before editing or deleting it.",
@@ -544,7 +551,10 @@ fun TrainingScreen() {
                             }
                         }
                         if (programme.isActive) {
-                            Button(enabled = exerciseCatalogReady, onClick = {
+                            Button(
+                                enabled = exerciseCatalogReady &&
+                                    (!under18 || ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)),
+                                onClick = {
                                 scope.launch {
                                     runCatching {
                                         val prescriptions = programmeRepository.getExercises(programme.id)
