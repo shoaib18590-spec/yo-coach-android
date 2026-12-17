@@ -19,17 +19,22 @@ object LocalDataWiper {
             appContext.noBackupFilesDir
         ).distinctBy { it.canonicalPath }
 
+        val failures = mutableListOf<String>()
         privateDataDirectories.forEach { directory ->
-            if (directory.exists()) {
-                check(directory.deleteRecursively()) {
-                    "Couldn't completely remove local app data from ${directory.name}."
-                }
+            if (directory.exists() && !runCatching { directory.deleteRecursively() }.getOrDefault(false)) {
+                failures += directory.name
             }
         }
 
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (keyStore.containsAlias(AI_CREDENTIAL_KEY_ALIAS)) {
-            keyStore.deleteEntry(AI_CREDENTIAL_KEY_ALIAS)
+        runCatching {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (keyStore.containsAlias(AI_CREDENTIAL_KEY_ALIAS)) {
+                keyStore.deleteEntry(AI_CREDENTIAL_KEY_ALIAS)
+            }
+        }.onFailure { failures += "Android Keystore credential key" }
+
+        check(failures.isEmpty()) {
+            "Some local data could not be removed: ${failures.distinct().joinToString(", ")}."
         }
     }
 
