@@ -29,8 +29,9 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Offline on-device dish suggestions using Google AIY Food Classifier (2,023 dish labels plus background); users confirm or correct the dish, and the model is never used to infer ingredients, allergens or nutrition.
 - Photo-recognised dish labels never populate calories, macros or portion sizes. Exact recipe-name matches only offer a separately labelled estimate, with explicit serving confirmation; otherwise users must choose a food reference or enter nutrition manually.
 - Hydration logging and daily water totals.
-- User-created training programmes with independent active states.
+- User-created training programmes with independent active states, editable programme-day labels, set counts, rep ranges and rest intervals; multi-day programmes start only the selected day.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
+- Expandable complete workout history, full exercise-by-session strength history and a weekly weighted-volume trend based on completed sets with logged loads.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 60 catalogue exercises using 58 unique CC0 assets.
 - Adult-only weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
@@ -42,7 +43,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Still being developed
 
 - Additional exercise-image coverage across the full catalogue. The current 60 illustrated exercise entries use 58 unique reviewed CC0 illustrations; related variations may share an image. They are not photographs or professionally validated coaching demonstrations.
-- Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
+- Per-exercise strength trend charts, muscle-group workload breakdowns and longer-range training comparisons remain in development; weekly weighted-volume summaries are now available.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and habit learning remain in development.
