@@ -194,7 +194,7 @@ fun TrainingScreen() {
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
-        location != "HOME" || it.equipment == "BODYWEIGHT"
+        TrainingLocationRules.allowsExercise(location, it.equipment)
     }
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
@@ -203,12 +203,12 @@ fun TrainingScreen() {
     val activeWorkoutLocation = selectedSession?.programmeId
         ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
         ?: ProfilePreferences.read(context, "preferred_training_location", "GYM")
-    val homeWorkoutMode = activeWorkoutLocation == "HOME"
+    val homeWorkoutMode = activeWorkoutLocation == TrainingLocationRules.HOME
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsState(initial = emptyList())
     val visibleExercises = exercises.filter {
         (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
-            (!homeWorkoutMode || it.equipment == "BODYWEIGHT")
+            (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
     }
 
     LaunchedEffect(database) {
@@ -536,7 +536,7 @@ fun TrainingScreen() {
                                         if (programme.trainingLocation == "HOME") {
                                             val incompatible = prescriptions.firstOrNull { prescription ->
                                                 database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
-                                                    ?.equipment != "BODYWEIGHT"
+                                                    ?.let { equipment -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, equipment) } != false
                                             }
                                             check(incompatible == null) {
                                                 "This saved home programme includes equipment-based exercises. Edit it before starting."
@@ -621,7 +621,7 @@ fun TrainingScreen() {
         if (selectedProgrammeExercises.isNotEmpty()) {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
             val incompatibleHomeExercises = selectedProgrammeExercises.filter {
-                selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT"
+                !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
             }
             if (location == "HOME" && incompatibleHomeExercises.isNotEmpty()) {
                 Text(
