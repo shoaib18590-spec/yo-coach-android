@@ -34,7 +34,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Minimum-age-14 onboarding. Ages 14–17 remain local-only: Firebase account sign-in and external AI providers are restricted pending the required privacy and safeguarding design.
-- Interactive Monday–Sunday workout checklist with manually planned days, completed/incomplete/missed/rest statuses and weekly completion percentage.
+- Interactive Monday–Sunday workout checklist with manually planned days, completed/incomplete/missed/planned/rest statuses and weekly completion percentage.
 - One-set-at-a-time workout logging with the rest timer starting after a set is completed.
 - Firebase Google sign-in integration and user-scoped Firestore rules configuration; live OAuth sign-in and cloud data access still require final fingerprint/configuration and runtime verification.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
@@ -83,11 +83,11 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. A manual ZIP export is available in Profile, but it is export-only and cannot currently be restored by the app. Do not uninstall or clear app storage expecting this archive to restore your records. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
+Core tracking data is stored on the device and works without a network connection. Firebase Authentication is optional for eligible adult users, but signing in does not currently upload local records. Firestore synchronisation is not implemented and must remain an explicit opt-in feature after a clear privacy explanation. Users aged 14–17 remain local-only and cannot use Firebase account features or external AI providers under the current safeguarding design. Uninstalling the app or clearing its storage removes local records and photographs. A manual ZIP export is available in Profile, but restore is not implemented. Do not uninstall or clear app storage expecting this archive to restore your records. No sleep data is collected or included in AI coaching context; the Room 11→12 migration clears legacy sleep-hour values. No personal health or nutrition data is sent to an AI provider. Any future cloud or AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safeguarding review before use.
 
 ## Build and test
 
-Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build and verify with:
+Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.11.1 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build and verify with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
