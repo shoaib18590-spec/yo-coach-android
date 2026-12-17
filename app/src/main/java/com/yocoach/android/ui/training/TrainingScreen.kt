@@ -246,7 +246,7 @@ fun TrainingScreen() {
         try {
             withContext(Dispatchers.IO) {
                 ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
-                ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
+                ExerciseMediaCatalogSeeder.seed(database.exerciseMediaAssetDao())
             }
             exerciseCatalogReady = true
         } catch (cancelled: CancellationException) {
