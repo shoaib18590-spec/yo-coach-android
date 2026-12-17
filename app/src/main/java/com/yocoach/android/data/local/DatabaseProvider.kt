@@ -30,6 +30,21 @@ object DatabaseProvider {
             ).addMigrations(*YO_COACH_MIGRATIONS).build().also { instance = it }
         }
 
+    /**
+     * Holds the provider lock while the database file is inspected or replaced. Other
+     * components cannot reopen Room in the middle of a backup snapshot or restore swap.
+     * Room is always reopened before this method returns, including after failures.
+     */
+    fun <T> withDatabaseClosed(context: Context, operation: () -> T): T = synchronized(this) {
+        instance?.close()
+        instance = null
+        try {
+            operation()
+        } finally {
+            get(context).openHelper.writableDatabase
+        }
+    }
+
     /** Closes the process-wide Room handle before a validated database file is replaced. */
     fun closeForRestore() = synchronized(this) {
         instance?.close()
