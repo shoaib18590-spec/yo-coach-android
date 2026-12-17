@@ -187,3 +187,13 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Nutrition is described as optional. No calorie or macro target is requested during onboarding, and the existing under-18 target restrictions remain in place.
 - This is a lightweight first-run setup, not a clinical health screen, verified parental consent flow or complete safeguarding system. UK child-privacy and safeguarding review remains a release blocker.
 - Source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
+
+
+### Under-18 nutrition and training safeguards update (17 December 2026)
+
+- Under-18 Nutrition now uses meal-journal mode: daily and weekly calorie/macro totals, meal estimates, food-database nutrient values, and diary-entry calorie/macro values are hidden. New entries save zero nutrition values rather than capturing calorie or macro numbers.
+- The under-18 meal journal retains meal names, optional portion descriptions, notes and photographs. Historical nutrition values already stored before the age policy changed are retained in the local database but are not displayed in under-18 mode; a deliberate data-retention decision is still required.
+- Under-18 Training no longer shows pending load-adjustment proposals or permits new load-progression proposals. The screen explains that age-appropriate exercise safeguards are still pending.
+- Removed manual sleep-duration entry and display from recovery check-ins and the dashboard. Training coaching now receives no sleep-duration value. The nullable legacy database field is retained for migration compatibility, but existing historical values are not shown or used.
+- These are interim safeguards, not a substitute for UK child-privacy/safeguarding review or professionally reviewed youth exercise and nutrition guidance. The app still requires a clear decision on which other features should be available to ages 14–17.
+- Source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
