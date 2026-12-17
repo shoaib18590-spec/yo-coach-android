@@ -17,7 +17,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - First-run onboarding after the 14+ age gate: fitness focus, gym/home preference, training experience and a safety-guidance acknowledgement. Profile remains editable later; nutrition is optional.
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach.
-- Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
+- Local food diary with manual calories and macros for adults; under-18 accounts use meal-journal mode with food descriptions and optional photographs, without calorie/macro entry or display.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
