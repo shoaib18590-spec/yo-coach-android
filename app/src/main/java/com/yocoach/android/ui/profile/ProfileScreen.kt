@@ -43,7 +43,6 @@ import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
-import com.yocoach.android.ui.profile.GoogleAccountCard
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
