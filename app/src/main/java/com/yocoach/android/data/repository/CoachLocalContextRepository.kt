@@ -43,12 +43,12 @@ class CoachLocalContextRepository(
         val allWorkouts = database.workoutSessionDao().observeAll().first()
         val workouts = allWorkouts.filter { it.status == "COMPLETED" && it.localDate in startDate..todayString }
         val routineWorkouts = allWorkouts.filter { it.status == "COMPLETED" && it.startedAtEpochMillis >= routineStart }
-        val routineFood = database.foodLogDao().observeSince(routineStart).first()
-        val routineHydration = database.hydrationEntryDao().observeSince(routineStart).first()
+        val routineFood = if (under18) emptyList() else database.foodLogDao().observeSince(routineStart).first()
+        val routineHydration = if (under18) emptyList() else database.hydrationEntryDao().observeSince(routineStart).first()
         val activeProgrammes = database.programmeDao().observeActiveProgrammes().first()
             .map { it.name }.take(4)
-        val food = database.foodLogDao().observeForDate(todayString).first()
-        val waterEntries = database.hydrationEntryDao().observeForDate(todayString).first()
+        val food = if (under18) emptyList() else database.foodLogDao().observeForDate(todayString).first()
+        val waterEntries = if (under18) emptyList() else database.hydrationEntryDao().observeForDate(todayString).first()
             .filter { it.drinkType == "WATER" }
         // Sum in Long so a large local history cannot wrap an Int and report
         // a negative or otherwise misleading hydration total to the Coach.
