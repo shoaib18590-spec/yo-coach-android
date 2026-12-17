@@ -1,0 +1,60 @@
+# Yo! Coach release readiness
+
+This file is the working gate for the next full validation run.
+
+**Rule:** do not trigger another CI/test run until every code-fix item below is implemented and reviewed. The already-running run `50087795513` is a baseline only; do not start a replacement run from it.
+
+## Corrections implemented on the validation branch
+
+- Backup manifests now derive `restoreSupported` from the actual restore release gate.
+- The saved physique goal informs workout coaching when the primary training goal is general or unset. A specific training goal takes priority.
+- Youth profiles are reset to a youth-appropriate goal; adult body targets and work context are excluded from youth coach context.
+- AI provider calls fail closed unless adult eligibility is explicitly confirmed. Youth resistance loads require an explicit qualified-adult approval in both UI and repository validation.
+- Gemini quota, temporary network and server failures are classified separately from permanent authentication/configuration failures.
+- Programme edits now persist the configured prescription values.
+- Navigation and hydration instrumentation tests use scroll-aware assertions and event-driven Room observation.
+- Added dashboard read-model, full personal-data reset, Samsung Health source/date-window and backup-restore-gate coverage.
+- Added an adaptive Yo! launcher icon and declared the required network permission for the Gemini adapter.
+
+These changes are **not yet test-verified**.
+
+## Remaining implementation and release blockers
+
+### AI Coach
+- The current Coach screen is still local notes, not a connected AI chat.
+- The Gemini adapter exists, but the AI release switch remains disabled.
+- Build the adult-only provider setup, encrypted-key entry, category consent UI, chat integration, quota/cost controls and provider status handling before enabling outbound requests.
+- Android has no universal API for discovering arbitrary installed AI apps and granting them model access. Support must be limited to explicitly integrated provider adapters; do not claim that all installed AI apps can be discovered or called.
+- Review provider terms, UK data protection, safeguarding and user cost disclosures before enabling the release switch.
+
+### Youth safeguards
+- Minimum age remains 14.
+- Age is self-declared. Decide and document the age assurance and parent/guardian involvement policy before release.
+- Verify the full adult-to-youth transition across preferences, reminders, coach context, credentials, dashboard and workout history.
+
+### Workout experience
+- Add one full UI journey covering programme creation, day selection, session start, set completion, rest timer, finish and history.
+- Existing Room/repository persistence coverage is not a substitute for this UI journey.
+
+### Health Connect
+- Unit coverage now checks Samsung Health-only source filtering and local-day boundaries across UK daylight-saving time.
+- Still verify permission grant, revocation, unavailable Health Connect, empty data and Samsung Health sync on a real supported device.
+
+### Backup and recovery
+- Export remains available for eligible adults and excludes credentials.
+- Restore remains disabled. Do not enable it until corruption, interruption, rollback, archive integrity and device-migration scenarios are verified.
+
+### Identity and sign-in
+- The branch had no supplied Yo! PNG asset. A scalable adaptive vector icon is in place as a temporary launcher identity; replace it if the original artwork is supplied and create store artwork separately.
+- Google sign-in is not implemented. It requires a Google OAuth web client ID and the corresponding project configuration. Keep local-first storage and do not add cloud backup as a side effect.
+
+### Build reproducibility
+- Food, exercise and model assets are downloaded at build time from pinned upstream revisions and hash-checked. Consider vendoring or caching them if upstream availability or rate limiting affects reproducible builds.
+
+## Validation gate
+
+Only after the remaining implementation items are closed:
+1. Review the complete diff and generated resources.
+2. Run unit tests, lint and APK compilation.
+3. Run the complete emulator suite once.
+4. Review every failure and artifact, then fix any newly discovered defect before another run.
