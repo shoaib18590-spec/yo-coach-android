@@ -219,8 +219,8 @@ fun CoachScreen() {
             value = draft,
             onValueChange = { draft = it.take(CoachConversationRepository.MAX_MESSAGE_LENGTH); error = null },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Write a note for your coach") },
-            supportingText = { Text("${draft.length}/4,000 characters · saved locally only") }
+            label = { Text("Write a message for Yo! Coach") },
+            supportingText = { Text("${draft.length}/4,000 characters · saved locally unless you choose Send and have enabled Coach messages sharing") }
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
