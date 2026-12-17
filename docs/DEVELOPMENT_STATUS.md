@@ -22,7 +22,7 @@ No tests, Gradle builds, compilation checks, lint, emulator sessions, CI workflo
 | Backup restore | IMPLEMENTED | Staged archive extraction, strict entry allow-list, checksums, database integrity and foreign-key validation, Room migration on staging, rollback copy and path remapping. |
 | Backup UI | IMPLEMENTED | Profile export/restore actions, destructive restore confirmation, status reporting and app restart after restore. |
 | Health Connect / Samsung Health | IMPLEMENTED | Read-only step integration, Samsung Health data-origin filter, local-day aggregation, permission refresh on app resume and persisted last-sync timestamp. |
-| Google Sign-In | IMPLEMENTED | Firebase Auth + Credential Manager integration, session persistence via Firebase Auth and Profile sign-in/sign-out controls. |
+| Google Sign-In | IMPLEMENTED | Firebase Auth + Credential Manager integration, session persistence via Firebase Auth and Profile sign-in/sign-out controls. Wrapped Activity contexts and incomplete Firebase configuration are handled gracefully. |
 | Age eligibility | IMPLEMENTED | Onboarding and profile minimum age changed to 14; adult BMI reference guidance remains 18+. |
 | AI provider foundation | IMPLEMENTED | Existing on-device Gemini Nano and user-key multi-provider routing retained, with consent re-read immediately before provider request. |
 | Release SDK | IMPLEMENTED | Compile SDK 36, target SDK 36, minimum SDK 28, version 0.2.0; Android Gradle Plugin 8.10.1 and Gradle 8.11.1 wrapper. |
@@ -31,7 +31,7 @@ No tests, Gradle builds, compilation checks, lint, emulator sessions, CI workflo
 | Test isolation | IMPLEMENTED | Android Test Orchestrator configured with per-test data clearing. Not executed. |
 | CI failure reporting | IMPLEMENTED | Emulator failure propagation uses pipefail; diagnostic capture, KVM/TCG handling, runner disk cleanup, API 36 emulator image, Orchestrator data clearing and connected-test report collection configured. Not executed. |
 | Android backup exclusions | IMPLEMENTED | Android cloud backup and device-transfer exclusions explicitly cover app-private databases, files and preferences. |
-| Privacy notice | IMPLEMENTED | Draft policy created; controller identity/contact and legal review remain external. |
+| Privacy notice | IMPLEMENTED | Draft policy, in-app configurable HTTPS policy entry point and confirmed local data deletion route; controller identity/contact, public URL and legal review remain external. |
 | External configuration guide | IMPLEMENTED | Firebase/OAuth, signing, Health Connect, privacy and artwork handover documented. |
 | Exact supplied app icon | BLOCKED | The uploaded PNG is identified as the required source, but the available GitHub text-file writer cannot transfer binary uploads. No substitute icon has been used. |
 | Exact supplied splash image | BLOCKED | The uploaded portrait file is identified; its bytes are WebP despite the .jpg filename. Binary installation into Android resources remains blocked by the available GitHub writer. |
