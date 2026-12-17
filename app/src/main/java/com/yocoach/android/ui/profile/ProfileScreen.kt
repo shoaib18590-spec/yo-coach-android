@@ -381,23 +381,34 @@ fun ProfileScreen() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
-                PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
-                PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
-                PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
-                OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                if (notificationPermissionDenied) {
-                    Text(
-                        "Reminder settings are saved, but Android notifications are blocked. Allow notifications in system settings to receive them.",
-                        color = MaterialTheme.colorScheme.error
-                    )
+        if (!under18) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
+                    PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
+                    PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
+                    PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
+                    OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    if (notificationPermissionDenied) {
+                        Text(
+                            "Reminder settings are saved, but Android notifications are blocked. Allow notifications in system settings to receive them.",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    "Notifications are disabled in under-18 mode pending guardian and privacy review.",
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
