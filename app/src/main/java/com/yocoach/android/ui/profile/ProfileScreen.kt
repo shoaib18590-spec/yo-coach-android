@@ -43,8 +43,6 @@ import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.BackupRestorePolicy
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.Under18PrivacyGuard
-import com.yocoach.android.data.settings.CoachSharingPreferences
-import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
