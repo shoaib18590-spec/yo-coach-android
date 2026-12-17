@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(YO_COACH_DATABASE_VERSION, migrated.version)
+                assertEquals(13, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
