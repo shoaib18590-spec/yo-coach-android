@@ -2,6 +2,20 @@
 
 Status: implementation and preparation phase. This document is not a verification report.
 
+## Current implementation snapshot (17 December 2026)
+
+This section supersedes the earlier baseline notes below where they conflict.
+
+- Product age threshold is 14+. Ages 14–17 have interim restrictions; parental consent is not verified and UK child-privacy/safeguarding review remains a release blocker.
+- First-run onboarding is implemented for fitness focus, home/gym preference, training experience, optional workout days and safety guidance. It is not a clinical health screen.
+- The Home dashboard has a Monday–Sunday tracker with green completed, orange incomplete/in-progress, red missed planned days and a completion percentage.
+- Health Connect reads Samsung Health-origin steps only for adult profiles. It requests READ_STEPS only; no sleep tracking or background health access is included. Real-device data-origin confirmation remains outstanding.
+- Local ZIP export is available. Restore implementation is present but deliberately disabled by a release policy until rollback and cross-device recovery verification pass.
+- Under-18 mode hides body-weight/BMI/body-measurement tracking and calorie/macro logging, disables load-progression proposals and Health Connect, and disables AI sharing.
+- Manual sleep logging and display have been removed. The legacy nullable database field remains but is not displayed or used.
+- Gemini provider adapters, encrypted key storage and model failover are prepared, but the AI release gate is false and the manifest has no INTERNET permission. Coach is local-notes-only; no provider request can run.
+- No build, tests, lint, emulator or instrumentation have been run on prep/implementation-continuation. One GitHub Actions run was automatically triggered on work/offline-data-safety by earlier branch commits and completed with failure; it was not a deliberate verification run, and its logs have not been reviewed. No runs have been triggered on the continuation branch.
+
 ## Scope
 
 The release candidate is the existing native Android application. Keep the current Kotlin, Jetpack Compose, Room and local-first architecture. Do not migrate frameworks, merge into the default branch, or trigger GitHub Actions as part of this preparation pass.
@@ -11,11 +25,11 @@ The release candidate is the existing native Android application. Keep the curre
 - Application ID: `com.yocoach.android`
 - Namespace: `com.yocoach.android`
 - Minimum Android: API 28 (Android 9)
-- Compile / target SDK: 35
+- Compile / target SDK: 36 / 35
 - Java/Kotlin bytecode target: 17
-- Android Gradle Plugin: 8.7.3
+- Android Gradle Plugin: 8.9.1
 - Kotlin: 2.0.21
-- Gradle wrapper: 8.9 (documented in README)
+- Gradle wrapper: 8.11.1
 - Main local data store: Room
 - Main navigation: Home, Train, Nutrition, Progress, Profile and Coach
 - AI provider credentials and paid services are not configured.
