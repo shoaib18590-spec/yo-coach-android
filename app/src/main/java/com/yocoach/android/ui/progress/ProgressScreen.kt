@@ -38,6 +38,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
+import com.yocoach.android.data.local.dao.WorkoutVolumeDayRow
+import com.yocoach.android.data.local.dao.ExerciseStrengthTrendRow
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.domain.progress.DailyTrainingVolume
@@ -45,6 +48,7 @@ import com.yocoach.android.domain.progress.TrainingVolumeCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -56,15 +60,20 @@ import kotlin.math.max
 fun ProgressScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val progressDao = remember { database.progressDao() }
     val sessionDao = remember { database.workoutSessionDao() }
-    val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
-    val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
+    val trainingDao = remember { database.trainingSessionDao() }
+    val weightsFlow = if (under18) flowOf(emptyList<BodyWeightEntryEntity>()) else progressDao.observeWeights()
+    val measurementsFlow = if (under18) flowOf(emptyList<BodyMeasurementEntity>()) else progressDao.observeMeasurements()
+    val strengthHistoryFlow = if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else trainingDao.observeStrengthHistory()
+    val exerciseTrendsFlow = if (under18) flowOf(emptyList<ExerciseStrengthTrendRow>()) else trainingDao.observeExerciseStrengthTrends()
+    val volumeFlow = if (under18) flowOf(emptyList<WorkoutVolumeDayRow>()) else trainingDao.observeDailyWorkoutVolume()
+    val weights by weightsFlow.collectAsState(initial = emptyList())
+    val measurements by measurementsFlow.collectAsState(initial = emptyList())
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
-    val strengthHistory by database.trainingSessionDao().observeStrengthHistory()
-        .collectAsState(initial = emptyList())
-    val exerciseStrengthTrends by database.trainingSessionDao().observeExerciseStrengthTrends()
-        .collectAsState(initial = emptyList())
+    val strengthHistory by strengthHistoryFlow.collectAsState(initial = emptyList())
+    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsState(initial = emptyList())
     val exerciseTrendGroups = remember(exerciseStrengthTrends) {
         exerciseStrengthTrends.groupBy { it.exerciseId }.values
             .map { rows -> rows.sortedBy { it.completedAtEpochMillis ?: 0L } }
@@ -74,8 +83,7 @@ fun ProgressScreen() {
             }
             .sortedByDescending { it.lastOrNull()?.completedAtEpochMillis ?: 0L }
     }
-    val dailyTrainingVolume by database.trainingSessionDao().observeDailyWorkoutVolume()
-        .collectAsState(initial = emptyList())
+    val dailyTrainingVolume by volumeFlow.collectAsState(initial = emptyList())
     val weeklyTrainingVolume = remember(dailyTrainingVolume) {
         TrainingVolumeCalculator.weeklySummaries(dailyTrainingVolume.map {
             DailyTrainingVolume(
@@ -102,7 +110,6 @@ fun ProgressScreen() {
     }
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
     val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
