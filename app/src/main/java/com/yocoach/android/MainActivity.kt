@@ -144,13 +144,13 @@ private fun YoCoachApp() {
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             color = MaterialTheme.colorScheme.background
         ) {
-            destinationStateHolder.SaveableStateProvider(selectedDestination) {
+            destinationStateHolder.SaveableStateProvider("$age:$selectedDestination") {
                 when (selectedDestination) {
                     0 -> HomeScreen()
                     1 -> TrainingScreen()
                     2 -> NutritionScreen()
                     3 -> ProgressScreen()
-                    4 -> ProfileScreen()
+                    4 -> ProfileScreen(onAgeSaved = { updatedAge -> age = updatedAge })
                     else -> CoachScreen()
                 }
             }
