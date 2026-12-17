@@ -257,7 +257,7 @@ fun TrainingScreen() {
                 val sessionId = sessionRepository.start(
                     programmeId = programme.id,
                     programmeName = programme.name,
-                    sessionName = if (dayLabel.isNullOrBlank()) programme.name else "${programme.name} · $dayLabel",
+                    sessionName = (if (dayLabel.isNullOrBlank()) programme.name else "${programme.name} · $dayLabel").take(100),
                     startedAtEpochMillis = System.currentTimeMillis(),
                     localDate = today
                 )
