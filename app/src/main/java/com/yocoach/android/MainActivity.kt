@@ -280,15 +280,22 @@ private fun WeeklyWorkoutTracker(
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("This week's workouts", style = MaterialTheme.typography.titleMedium)
-            if (plannedDayCount == 0) {
-                Text("Choose your usual workout days in Profile to track completed and missed sessions.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text("$completedDayCount of $dueDayCount planned days completed · ${(completion * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium)
-                Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surface, CircleShape)) {
-                    Box(Modifier.fillMaxWidth(completion.coerceIn(0f, 1f)).height(8.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape))
+            when {
+                plannedDayCount == 0 -> {
+                    Text("Choose your usual workout days in Profile to track completed and missed sessions.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                dueDayCount == 0 -> {
+                    Text("Your planned workout days are later this week.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                else -> {
+                    Text("$completedDayCount of $dueDayCount planned days completed · ${(completion * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surface, CircleShape)) {
+                        Box(Modifier.fillMaxWidth(completion.coerceIn(0f, 1f)).height(8.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape))
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
