@@ -87,6 +87,7 @@ fun ProfileScreen() {
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val under18 = age.toIntOrNull()?.let { it in 14..17 } == true
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -178,19 +179,12 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
-                val under18 = age.toIntOrNull()?.let { it in 14..17 } == true
                 if (under18) {
                     Text(
                         "For users under 18, Yo! Coach focuses on fitness, strength and balanced habits. Weight-loss goals, target weights and calorie or macro targets are unavailable. If you have concerns about growth, food or weight, speak with a parent or guardian and a qualified health professional.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    bodyGoal = "Not set"
-                    targetWeight = ""
-                    targetCalories = ""
-                    targetProtein = ""
-                    targetCarbs = ""
-                    targetFat = ""
                 } else {
                     Text("Body goal", style = MaterialTheme.typography.titleMedium)
                     listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
