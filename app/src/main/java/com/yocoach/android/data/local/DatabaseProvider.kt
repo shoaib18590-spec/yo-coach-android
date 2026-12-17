@@ -29,4 +29,10 @@ object DatabaseProvider {
                 "yo-coach.db"
             ).addMigrations(*YO_COACH_MIGRATIONS).build().also { instance = it }
         }
+
+    /** Closes the process-wide Room handle before a validated database file is replaced. */
+    fun closeForRestore() = synchronized(this) {
+        instance?.close()
+        instance = null
+    }
 }
