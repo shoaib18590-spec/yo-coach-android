@@ -171,6 +171,7 @@ fun TrainingScreen() {
     val currentPainReported = currentRecovery?.painReported == true
     val coachingBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = ProfilePreferences.read(context, "goal", ""),
+        bodyGoalValue = ProfilePreferences.read(context, "body_goal", ""),
         workContext = workContext,
         recentSessions = emptyList(),
         recoveryReadiness = recoveryReadiness,
@@ -1345,6 +1346,7 @@ private fun WorkoutExerciseCard(
     )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = goalValue,
+        bodyGoalValue = ProfilePreferences.read(context, "body_goal", ""),
         workContext = workContext,
         recentSessions = evidence,
         recoveryReadiness = recoveryReadiness,
