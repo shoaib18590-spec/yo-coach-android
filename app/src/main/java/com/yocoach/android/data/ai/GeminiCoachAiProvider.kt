@@ -96,7 +96,7 @@ class GeminiCoachAiProvider(
     }
 
     companion object {
-        const val DEFAULT_MODEL = "gemini-3.8-flash"
+        const val DEFAULT_MODEL = "gemini-4-hydrogen"
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 45_000
