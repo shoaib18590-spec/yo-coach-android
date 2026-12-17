@@ -6,11 +6,11 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
-- Compile / target SDK: 35
+- Compile SDK 36 / target SDK 35
 - JDK 17 and Gradle 8.9
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
-- No AI provider credentials, paid services or billing are configured
+- AI providers are optional user-configured connections; no developer-owned provider account or Firebase project is configured
 
 ## Implemented foundations
 
@@ -30,7 +30,13 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
-- Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
+- First-run adult onboarding with required 18+ age eligibility, profile goals, home/gym preference, weekly training target, basic health screening and optional nutrition targets.
+- Profile preferences for metric/imperial units, work situation and schedule, goals, AI sharing controls and notification preferences.
+- Health Connect read-only step integration, filtered to Samsung Health records. No sleep data is requested.
+- Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
+- Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
+- Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
+- Weekly, monthly and yearly training consistency, full weight/measurement history, strength history and private progress photographs.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
@@ -42,7 +48,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Safe data restore, plus optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
+- Google sign-in and cloud synchronisation are not configured. Generic discovery or access to arbitrary installed AI apps is not possible; only supported provider APIs and supported on-device models are available.
 
 
 ## Food-photo model attribution and limitations
@@ -75,7 +81,15 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. A manual ZIP export is available in Profile, but it is export-only and cannot currently be restored by the app. Do not uninstall or clear app storage expecting this archive to restore your records. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
+Core tracking records, food photographs, progress photographs and workout history are stored in app-private local storage. The app does not currently sync records to a Yo! Coach cloud service. Uninstalling the app or clearing its storage removes local records and photographs.
+
+A manual versioned ZIP export and restore flow is implemented. The archive contains the local database, selected profile settings, explicit Coach-sharing preferences, food photographs and progress photographs. It excludes AI provider credentials. **The ZIP is not encrypted**, so anyone who obtains it may be able to read its contents. Store it privately. Restore replaces the current local app data and should be treated as a destructive operation. This feature remains subject to final end-to-end verification.
+
+Health Connect access is optional and read-only for steps. The app filters totals to Samsung Health's Health Connect data origin. It does not request sleep, heart-rate or location records.
+
+AI connections are optional. When enabled, the message you send and only the context categories you have authorised may be sent directly to the selected provider. Provider API use may incur charges under your own provider account; paid-use approval is required in the app for providers marked as paid. Provider privacy, retention and billing terms apply. API keys are stored encrypted with Android Keystore and are excluded from backup archives.
+
+See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft and must be reviewed and published before release.
 
 ## Build and test
 

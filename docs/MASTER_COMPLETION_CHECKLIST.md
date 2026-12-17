@@ -104,6 +104,8 @@ Status key:
 - [ ] Review performance, battery use and photo memory handling.
 - [ ] Remove any remaining placeholder or misleading copy.
 
+- [ ] Generate and commit the Room version 12 schema snapshot from the final build tooling; do not hand-author generated schema JSON.
+
 ## Phase 9: Full integration and verification
 
 - [x] Keep integration work separate from the verified baseline.

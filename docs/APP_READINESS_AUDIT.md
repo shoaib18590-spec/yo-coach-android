@@ -118,3 +118,56 @@ The first broad source review has inspected the main navigation and screens, Roo
 - The profile export warning now explicitly states that the ZIP is unencrypted and contains personal diary and coach-note data. Users are told to store it privately.
 
 - The verification workflow now packages the debug APK, instrumentation APK and generated Room schema snapshots alongside its diagnostic logs. This will make the installable test build and missing v11 schema available from the next deliberate verification run.
+
+
+## Superseding integration update (17 December 2026)
+
+This section supersedes the 16 December product-gap snapshot above where the implementation has since changed. It records source-level implementation only. No CI, build, emulator or device verification has been run during this integration pass.
+
+### Integrated on the working branch
+
+- First-run onboarding now requires an age from 18 to 120, stores height/units/goals, home-or-gym training preference, weekly training target, basic health screening and optional nutrition targets.
+- The app re-checks the saved adult age before allowing an existing installation to bypass onboarding.
+- AI provider setup now offers supported Gemini, OpenAI, Groq and OpenRouter API connections, plus Gemini Nano when Android AICore reports support. Credentials use Android Keystore-backed AES-GCM encryption.
+- AI requests use explicit message consent and per-category context permissions, re-read consent immediately before the provider call, and apply the allow-list again when building the prompt.
+- Automatic provider fallback is limited to providers the user selected. Authentication, invalid-request and consent failures do not trigger fallback. Paid-provider approval is separate from supplying a key.
+- The UI explicitly explains that arbitrary installed AI apps cannot be universally scanned or granted access. The app supports documented provider APIs and Android's on-device model availability only.
+- Health Connect read-only step access is implemented, filtered to Samsung Health's package data origin. Permission state refreshes when the app resumes. No sleep permission is requested.
+- The Home screen has a Monday-to-Sunday workout checklist. Completed sessions set green, in-progress or incomplete sessions set orange, and users can manually mark a day incomplete or missed. The weekly target is collected during onboarding and editable in Profile.
+- Training has a one-incomplete-set-at-a-time flow, completed-set summaries, rest-timer dialog and expanded completed-session history. Home programmes are guarded against equipment-based exercises.
+- Progress includes weight and measurement trend charts, week/month/year training consistency, expandable strength history and private progress-photo storage.
+- Version-2 manual backup export and restore source paths are present. Restore validates archive entries and hashes, stages/migrates/checks the Room database, remaps photo paths, preserves a rollback copy and excludes AI credentials. The archive is not encrypted and the UI/documentation disclose that limitation.
+- A draft privacy policy and master completion checklist are present.
+
+### Corrections made during integration
+
+- Fixed malformed Java package declarations in the Home screen import section introduced during checklist integration.
+- Added and persisted the onboarding weekly workout target, including a 1–7 day slider.
+- Changed misleading "automatic backup" AI wording to "automatic provider fallback".
+- Updated privacy wording so local profile storage is not incorrectly described as meaning no data can ever be sent to an AI provider.
+- Added backup size, photo-count and per-photo limits to keep export and restore constraints aligned.
+- Preserved the rollback directory if restore rollback itself fails, rather than deleting the only recovery copy.
+- Added the missing current strength-history DAO query so the Progress screen is not capped at an arbitrary 200 rows.
+- Added home/gym training context to the Coach's local summary.
+- Added Health Connect permission-rationale action compatibility and a privacy-policy link.
+- Added the full-history progress-photo view scaling adjustment.
+
+### Still outstanding before the final verification phase
+
+- Generate and commit the current Room schema snapshot for database version 12. Existing checked-in snapshots do not include the current schema; this must be generated from the actual build tooling, so it is deliberately not fabricated during this no-runs phase.
+- Review and polish every screen's layout, empty/loading/error states, accessibility semantics, text scaling, contrast, locale and RTL behavior.
+- Add deeper strength trend and volume summaries.
+- Verify notification runtime permission and scheduling behavior across Android 9 through current Android versions.
+- Add real Firebase/Google OAuth sign-in only after project configuration exists. No placeholder credentials will be committed.
+- Complete privacy policy review and Play Console Health Connect declarations.
+- Perform a careful source-level review of the full backup/restore transaction and Room migration chain, then verify valid restore, corrupted archive rejection, rollback, and photo reconciliation in the final run.
+- Confirm AI provider model/endpoint availability and quota behavior with user-supplied keys during explicit testing. No live API calls are made in this integration pass.
+- The Galaxy S23's Gemini Nano support is device/firmware dependent. The app must present the on-device provider as unavailable when AICore reports that state and rely only on cloud providers the user selected.
+- No CI, build, emulator or device tests have been run during this integration pass. Source implementation must not be treated as verified.
+
+### External dependencies
+
+- Google sign-in: Firebase project, Android app registration, OAuth client ID and configuration.
+- AI services: user-supplied provider API keys and the provider's own billing/retention terms.
+- Health Connect: user permission and Samsung Health configured to share steps.
+- Release: signing credentials, Play Console declarations, final privacy review and physical-device acceptance.

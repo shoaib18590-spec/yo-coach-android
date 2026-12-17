@@ -48,9 +48,9 @@ fun AiConnectionSetupScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Automatic backup between your AIs", style = MaterialTheme.typography.titleMedium)
+                Text("Automatic provider fallback", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "When you have selected multiple compatible providers, Yo! Coach can move to the next one if the current provider reaches a usage or context limit, or is temporarily unavailable.",
+                    "When you have selected multiple compatible providers, Yo! Coach can try the next provider you selected if the current one reaches a usage or context limit, or is temporarily unavailable.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(

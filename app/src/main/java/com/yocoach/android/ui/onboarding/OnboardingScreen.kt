@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     var units by rememberSaveable { mutableStateOf(ProfilePreferences.METRIC_UNITS) }
     var goal by rememberSaveable { mutableStateOf("Build muscle") }
     var trainingLocation by rememberSaveable { mutableStateOf("Gym") }
+    var targetSessionsPerWeek by rememberSaveable { mutableStateOf(4) }
     var healthScreening by rememberSaveable { mutableStateOf("Prefer not to say") }
     var nutritionEnabled by rememberSaveable { mutableStateOf(false) }
     var targetCalories by rememberSaveable { mutableStateOf("") }
@@ -102,6 +104,14 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 if (trainingLocation == "Home") {
                     Text("Home workouts will start with no equipment assumed. You can adapt exercises later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Text("Weekly workout target", style = MaterialTheme.typography.titleMedium)
+                Text("$targetSessionsPerWeek training days per week", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = targetSessionsPerWeek.toFloat(),
+                    onValueChange = { targetSessionsPerWeek = it.toInt().coerceIn(1, 7) },
+                    valueRange = 1f..7f,
+                    steps = 5
+                )
             }
             2 -> {
                 Text("Health and nutrition", style = MaterialTheme.typography.titleLarge)
@@ -170,6 +180,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                                 "units" to units,
                                 "goal" to goal,
                                 "training_location" to trainingLocation,
+                                "target_sessions_per_week" to targetSessionsPerWeek.toString(),
                                 "home_equipment" to if (trainingLocation == "Home") "None" else "",
                                 "health_screening" to healthScreening,
                                 "nutrition_enabled" to nutritionEnabled.toString(),

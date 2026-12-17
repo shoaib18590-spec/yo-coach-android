@@ -43,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,15 +78,15 @@ import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.ui.theme.YoCoachTheme
 
-private data class AppDestination(val label: String, val icon: ImageVector)
+private data class AppDestination(val label: String, val icon: ImageVector, val selectedColor: Color)
 
 private val destinations = listOf(
-    AppDestination("Home", Icons.Filled.Home),
-    AppDestination("Train", Icons.Filled.FitnessCenter),
-    AppDestination("Nutrition", Icons.Filled.Restaurant),
-    AppDestination("Progress", Icons.Filled.Assessment),
-    AppDestination("Profile", Icons.Filled.Person),
-    AppDestination("Coach", Icons.Filled.Chat)
+    AppDestination("Home", Icons.Filled.Home, Color(0xFFD8B45A)),
+    AppDestination("Train", Icons.Filled.FitnessCenter, Color(0xFF69B982)),
+    AppDestination("Nutrition", Icons.Filled.Restaurant, Color(0xFFE6A15A)),
+    AppDestination("Progress", Icons.Filled.Assessment, Color(0xFF75A9E8)),
+    AppDestination("Profile", Icons.Filled.Person, Color(0xFFB59AE8)),
+    AppDestination("Coach", Icons.Filled.Chat, Color(0xFF62C7C0))
 )
 
 class MainActivity : ComponentActivity() {
@@ -137,7 +138,12 @@ private fun YoCoachApp() {
                         selected = selectedDestination == index,
                         onClick = { selectedDestination = index },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) }
+                        label = { Text(destination.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = destination.selectedColor,
+                            selectedTextColor = destination.selectedColor,
+                            indicatorColor = destination.selectedColor.copy(alpha = 0.14f)
+                        )
                     )
                 }
             }
