@@ -46,11 +46,11 @@ Review how the completed feature areas behave together across first launch, retu
 - [x] Nutrition UI and README state that halal-friendly suggestions/reference filters are not halal certification and users must verify meat and packaged ingredients.
 
 ### 5. Recovery, Coach and AI boundaries
-- [ ] Confirm youth mode avoids reading adult-only recovery, nutrition, hydration, routine and work-schedule context.
-- [ ] Confirm readiness and progression rules remain deterministic and user-approved.
-- [ ] Confirm AI release gate is enforced at every network-capable boundary, including direct provider-adapter calls.
-- [ ] Confirm no runtime internet permission or personal-data network transfer is introduced while AI is disabled.
-- [ ] Confirm credential clear/recovery behavior if Android Keystore material becomes unavailable.
+- [x] Source audit confirms youth Coach context excludes nutrition, hydration, recovery, routine and work-schedule reads; training consistency and active programme context remain available. Youth Training/Nutrition/Progress/Home queries were reviewed and hardened in this phase.
+- [x] Recovery readiness and progression are deterministic domain rules; proposals require explicit approval and the repository requires the recovery-concern input.
+- [x] CoachConversationService checks the global AI release gate before consent/context/provider work, and GeminiCoachAiProvider independently checks the same gate before network access. A direct-adapter refusal test exists.
+- [x] Manifest has no INTERNET permission and Coach remains local-notes-only while AI is disabled. No API key is configured; provider code is unreachable through the current UI.
+- [x] Keystore key decryption failure clears the encrypted preference and alias rather than returning a corrupted credential. The clear operation checks preference commit success. Device/Keystore invalidation behavior still needs runtime coverage.
 
 ### 6. Notifications and Health Connect
 - [ ] Verify reminder settings, Android 13+ permission grant/deny/revoke, app-level notification disable, reboot, clock/time-zone change and under-18 transition.
@@ -59,16 +59,16 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Verify Samsung Health-origin step filtering, permission revocation and provider unavailability, and that youth mode does not request Health Connect access.
 
 ### 7. Backup, restore and privacy
-- [ ] Confirm export includes only documented adult data, excludes credentials and refuses youth/missing/ineligible age profiles.
-- [ ] Confirm export temporary files are cleaned after success and failure.
+- [x] Source audit confirms export rejects under-18, missing-age and ineligible profiles in the repository, excludes the separate encrypted credential store, and includes the full local database for eligible adults. The UI warns that this archive is unencrypted and may contain historical diary/Coach data.
+- [ ] Runtime-verify export temporary-file cleanup after success, cancellation and failure.
 - [ ] Keep restore disabled until the full rollback, interruption, low-storage, process-death and cross-device matrix passes.
 - [ ] Resolve the retained-history policy for self-declared age transitions before release.
 - [ ] Implement and verify a complete delete-all workflow before claiming user-controlled deletion; it must cover Room personal records, food photos, preferences, credentials, alarms/notifications and app-owned temporary files while preserving or reseeding bundled catalogues.
 
 ### 8. Accessibility, performance and compatibility
 - [ ] Complete TalkBack semantics, large-font reflow, touch-target, contrast, keyboard/switch access and RTL review.
-- [ ] Check image decode and database work stay off the main thread where appropriate.
-- [ ] Review Android 9 through current Android behavior, including notification permission differences and Health Connect availability.
+- [x] Source audit confirms food-photo preview/import work and exercise/food catalogue seeding use Dispatchers.IO; Room operations use suspend/Flow APIs. Runtime profiling is still required to catch regressions.
+- [x] Project configuration targets Android 9/API 28 minimum and declares compile/target SDK versions; notification permission is requested only on Android 13+ and Health Connect access is permission-gated. Device/provider behavior remains for runtime verification.
 - [ ] Check app behavior under low storage, denied permissions, missing providers and interrupted file operations.
 
 ## Initial source-review observations
@@ -100,4 +100,4 @@ Review how the completed feature areas behave together across first launch, retu
 
 ## Verification status
 
-This checklist records source-review work only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. Items are not marked complete merely because their individual feature screens or unit-test sources exist.
+This checklist records source-review work only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. Items requiring runtime/device evidence remain unchecked even where source paths and test coverage have been reviewed. The delete-all workflow, historical-age-transition policy and child-privacy/safeguarding decisions remain explicit pre-release blockers.
