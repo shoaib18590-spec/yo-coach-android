@@ -180,7 +180,7 @@ interface TrainingSessionDao {
         GROUP BY wse.id
         ORDER BY ws.completedAtEpochMillis DESC
     """)
-    fun observeRecentStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
+    fun observeStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
 
     /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
     @Query("""
