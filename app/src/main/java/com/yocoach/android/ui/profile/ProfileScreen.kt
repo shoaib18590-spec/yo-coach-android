@@ -521,6 +521,14 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Archive export failed") || it.startsWith("Restore failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                Button(
+                    onClick = { showResetConfirmation = true; resetStatus = null },
+                    enabled = !backupInProgress && !restoreInProgress && !resetInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Delete all personal data from this device") }
+                resetStatus?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
 
