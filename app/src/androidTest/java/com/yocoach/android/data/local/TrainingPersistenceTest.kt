@@ -57,7 +57,7 @@ class TrainingPersistenceTest {
             assertTrue(pressMedia.startAssetPath.endsWith("_start.webp"))
             assertTrue(pressMedia.endAssetPath?.endsWith("_end.webp") == true)
             val approvedMedia = database.exerciseMediaAssetDao().observeApproved().first()
-            assertEquals(14, approvedMedia.size)
+            assertEquals(58, approvedMedia.size)
             approvedMedia.forEach { media ->
                 val startFrame = context.assets.open(media.startAssetPath).use {
                     android.graphics.BitmapFactory.decodeStream(it)
@@ -77,7 +77,7 @@ class TrainingPersistenceTest {
             assertEquals("media_machine_chest_press", catalogueDao.getPublishedById("chest_machine_press")?.demonstrationMediaAssetId)
             val exercise = machinePress
 
-            val programmeRepository = ProgrammeRepository(database.programmeDao())
+            val programmeRepository = ProgrammeRepository(database.programmeDao(), catalogueDao)
             val sessionRepository = WorkoutSessionRepository(database.workoutSessionDao())
             val exerciseRepository = WorkoutExerciseRepository(catalogueDao, database.trainingSessionDao())
             val date = LocalDate.now().toString()
@@ -354,7 +354,7 @@ class TrainingPersistenceTest {
             assertTrue(history.any { it.programmeId == programmeId })
             assertTrue(history.any { it.programmeId == homeProgrammeId })
 
-            val strengthHistory = database.trainingSessionDao().observeRecentStrengthHistory().first()
+            val strengthHistory = database.trainingSessionDao().observeStrengthHistory().first()
             assertEquals("Each completed performance must remain a separate history row", 3, strengthHistory.size)
             assertEquals(3, strengthHistory.map { it.sessionId }.distinct().size)
             assertEquals(setOf(firstSessionId, secondSessionId, homeSessionId), strengthHistory.map { it.sessionId }.toSet())
@@ -366,6 +366,12 @@ class TrainingPersistenceTest {
             assertEquals(27.5, strengthHistory.single { it.sessionId == secondSessionId }.maximumLoadKilograms!!, 0.001)
             assertEquals(9, strengthHistory.single { it.sessionId == homeSessionId }.minimumCompletedReps)
             assertEquals(20.0, strengthHistory.single { it.sessionId == homeSessionId }.minimumLoadKilograms!!, 0.001)
+
+            val dailyVolume = database.trainingSessionDao().observeDailyWorkoutVolume().first().single()
+            assertEquals(date, dailyVolume.localDate)
+            assertEquals(732.5, dailyVolume.weightedVolumeKilograms, 0.001)
+            assertEquals(3, dailyVolume.completedSets)
+            assertEquals(3, dailyVolume.completedSessions)
 
             val historicalSets = database.trainingSessionDao().observeSets(firstExerciseId).first()
             assertEquals(2, historicalSets.size)
