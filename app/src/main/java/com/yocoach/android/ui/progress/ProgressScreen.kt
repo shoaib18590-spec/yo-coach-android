@@ -598,7 +598,7 @@ private fun TrainingVolumeChart(labels: List<String>, values: List<Double>) {
     val barColor = MaterialTheme.colorScheme.primary
     val maximum = values.maxOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
     val totalVolume = values.filter { it.isFinite() && it > 0.0 }.sum()
-    val description = "Training volume chart. ${values.size} days shown. Total recorded volume ${"%.1f".format(totalVolume)} kilograms."
+    val description = "Training volume chart. ${values.size} weeks shown. Total recorded load-times-repetitions volume ${"%.1f".format(totalVolume)} in your selected weight unit."
     Canvas(Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = description }) {
         if (values.isNotEmpty()) {
             val left = 14.dp.toPx()
