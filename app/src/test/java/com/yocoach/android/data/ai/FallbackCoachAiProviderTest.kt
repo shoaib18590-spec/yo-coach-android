@@ -1,6 +1,7 @@
 package com.yocoach.android.data.ai
 
 import com.yocoach.android.domain.coach.AiProviderRateLimitException
+import com.yocoach.android.domain.coach.AiProviderTransientException
 import com.yocoach.android.domain.coach.CoachAiProvider
 import com.yocoach.android.domain.coach.CoachAiReply
 import com.yocoach.android.domain.coach.CoachAiRequest
@@ -21,6 +22,32 @@ class FallbackCoachAiProviderTest {
         assertEquals("Fallback response", reply.content)
         assertEquals(1, primary.calls)
         assertEquals(1, fallback.calls)
+    }
+
+    @Test
+    fun triesNextProviderWhenPrimaryHasTransientFailure() = runBlocking {
+        val primary = RecordingProvider { throw AiProviderTransientException() }
+        val fallback = RecordingProvider { CoachAiReply("Recovered response") }
+
+        val reply = FallbackCoachAiProvider(listOf(primary, fallback)).reply(emptyRequest())
+
+        assertEquals("Recovered response", reply.content)
+        assertEquals(1, primary.calls)
+        assertEquals(1, fallback.calls)
+    }
+
+    @Test
+    fun doesNotHidePermanentConfigurationOrAuthenticationFailures() = runBlocking {
+        val primary = RecordingProvider { throw IllegalStateException("Invalid API credentials") }
+        val fallback = RecordingProvider { CoachAiReply("must not run") }
+
+        val failure = assertThrows(IllegalStateException::class.java) {
+            runBlocking { FallbackCoachAiProvider(listOf(primary, fallback)).reply(emptyRequest()) }
+        }
+
+        assertEquals("Invalid API credentials", failure.message)
+        assertEquals(1, primary.calls)
+        assertEquals(0, fallback.calls)
     }
 
     @Test
