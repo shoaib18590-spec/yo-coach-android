@@ -39,7 +39,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 60 catalogue exercises using 58 unique CC0 assets.
 - Adult-only weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
-- Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
+- Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling. Under-18 profiles cannot enable reminders or export a data archive while historical adult-only records remain in the local database.
 - Read-only daily Samsung Health step totals through Health Connect, with an explicit READ_STEPS permission flow, Samsung Health data-origin filtering and no sleep or background-health access. Step syncing is currently unavailable for under-18 accounts pending child-privacy and consent review.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
@@ -51,7 +51,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - More advanced recovery guidance and provider-connected adaptive coaching remain in development; current recovery context is self-reported and non-diagnostic. See [Phase 4 recovery, readiness and habits](docs/PHASE4_RECOVERY_READINESS_HABITS.md) for implementation scope, safeguards and deferred verification.
 - Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and provider-connected coaching remain in development. Local routine-pattern recognition is implemented and remains user-correctable.
-- Local ZIP backup export is available. Restore code includes archive validation, photo-path remapping and rollback copies, but the restore button and data-layer operation are deliberately disabled until rollback and cross-device recovery tests pass. Archives are unencrypted and must be stored privately.
+- Local ZIP backup export is available to adult profiles. Export is temporarily unavailable in under-18 mode because the current archive contains retained historical records that are hidden from that profile. Restore code includes archive validation, photo-path remapping and rollback copies, but the restore button and data-layer operation are deliberately disabled until rollback and cross-device recovery tests pass. Archives are unencrypted and must be stored privately.
 
 
 
@@ -183,3 +183,12 @@ The Phase 3 source implementation checklist and known limitations are recorded i
 - This focused change is not a full accessibility audit. Large-font reflow, touch targets, contrast, remaining screen semantics, assistive navigation and RTL still need review.
 
 - Profile explains the Android 13+ notification permission prompt before users opt into reminders, including that permission can be denied/revoked without affecting core logging.
+
+
+### Phase 6 privacy and data-export hardening (17 December 2026)
+
+- Confirmed that the shared under-18 privacy guard removes adult-only profile context and reminder settings, disables AI sharing and clears the Gemini credential, but deliberately retains historical weight, measurement, recovery and food records locally pending a documented retention/deletion decision.
+- Identified that the current ZIP export serialises the local database as a whole. An under-18 profile could therefore export historical records that are hidden in the app's youth interface.
+- Temporarily disabled data-archive export for under-18 profiles and added an explanation in Profile. Adult export remains available with the existing unencrypted-archive warning. Restore remains disabled for every profile.
+- This is a conservative interim restriction, not a final retention policy or legal-compliance determination. A product and UK child-privacy review must decide whether historical records should be retained, deleted, separately consented to or exported in a filtered archive.
+- Source review only. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions run was performed; existing Actions runs remain untouched.
