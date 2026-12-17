@@ -24,6 +24,21 @@ class TrainingVolumeCalculatorTest {
     }
 
     @Test
+    fun includesZeroWeeksBetweenRecordedTrainingWeeks() {
+        val result = TrainingVolumeCalculator.weeklySummaries(
+            listOf(
+                DailyTrainingVolume("2026-12-14", 1000.0, 8, 1),
+                DailyTrainingVolume("2026-12-28", 500.0, 4, 1)
+            )
+        )
+
+        assertEquals(listOf("2026-12-14", "2026-12-21", "2026-12-28"), result.map { it.weekStarting })
+        assertEquals(0.0, result[1].weightedVolumeKilograms, 0.001)
+        assertEquals(0, result[1].completedSets)
+        assertEquals(0, result[1].completedSessions)
+    }
+
+    @Test
     fun ignoresMalformedDatesAndClampsInvalidMetrics() {
         val result = TrainingVolumeCalculator.weeklySummaries(
             listOf(
