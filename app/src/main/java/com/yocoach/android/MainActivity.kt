@@ -168,10 +168,12 @@ private fun HomeScreen() {
         }
     }
 
-    val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val dashboardFlow = remember(database, today, under18) {
+        DashboardRepository(database).observe(today, includePersonalMetrics = !under18)
+    }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
     val allWorkoutSessions by database.workoutSessionDao().observeAll().collectAsState(initial = emptyList())
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
