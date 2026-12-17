@@ -310,7 +310,7 @@ fun CoachScreen() {
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (sendingToAi) "Sending to Gemini…" else "Send to Yo! Coach") }
         }
-        aiStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        aiStatus?.let { status -> Text(status, style = MaterialTheme.typography.bodySmall, color = if (status.startsWith("Your message was saved locally, but") || status.startsWith("Your message was saved locally. Gemini")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
     }
 }
 
