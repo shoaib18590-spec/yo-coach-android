@@ -43,6 +43,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.ui.onboarding.AdultAgeGate
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -73,6 +74,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun YoCoachApp() {
+    val context = LocalContext.current
+    val age = ProfilePreferences.read(context, "age").toIntOrNull()
+    if (age == null || age < 18 || age > 120) {
+        AdultAgeGate(onAgeConfirmed = { confirmedAge ->
+            ProfilePreferences.save(context, mapOf("age" to confirmedAge.toString()), emptyMap())
+        })
+        return
+    }
+
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
         bottomBar = {
