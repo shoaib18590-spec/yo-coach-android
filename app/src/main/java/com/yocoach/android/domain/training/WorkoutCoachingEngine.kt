@@ -35,7 +35,7 @@ object WorkoutCoachingEngine {
         val selectedGoal = bodyGoalValue?.trim()?.takeIf { it.isNotEmpty() && !it.equals("Not set", ignoreCase = true) } ?: goalValue
         val goal = when (selectedGoal?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
-            "FAT_LOSS", "WEIGHT_LOSS" -> CoachingGoal.FAT_LOSS
+            "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT" -> CoachingGoal.FAT_LOSS
             "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
             "CARDIO_FITNESS", "CARDIO", "IMPROVE_ENDURANCE", "ENDURANCE" -> CoachingGoal.CARDIO_FITNESS
             "GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "MAINTAIN" -> CoachingGoal.GENERAL_FITNESS
