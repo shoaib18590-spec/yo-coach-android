@@ -63,6 +63,9 @@ object PersonalDataResetRepository {
         attempt("Profile settings") { ProfilePreferences.clearAll(app) }
         attempt("Coach sharing permissions") { CoachSharingPreferences.disableAll(app) }
         attempt("Stored AI credential") { GeminiApiKeyStore.clear(app) }
+        attempt("AI usage history") {
+            check(app.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit())
+        }
         attempt("Workout reminders") { CoachReminderScheduler.cancelAll(app) }
         attempt("Temporary export and restore files") {
             check(deleteOwnedTemporaryFiles(app)) {
