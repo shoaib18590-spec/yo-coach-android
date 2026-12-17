@@ -4,9 +4,9 @@ This document lists owner-controlled configuration that cannot safely be invente
 
 ## Google Sign-In / Firebase
 
-The app code now uses Firebase Authentication and Android Credential Manager. The app is initialised from protected build environment variables, so a committed `google-services.json` or service-account key is not required.
+The app uses Firebase Authentication and Android Credential Manager. The Firebase Android client configuration file `app/google-services.json` is now included for package `com.yocoach.android`. It contains public client configuration only, not a service-account credential or OAuth client secret. The app's manual Firebase initialisation still reads the Firebase API key, app ID, project ID and OAuth Web client ID from protected build environment variables.
 
-Create a Firebase project and register the Android app with package name `com.yocoach.android`. Enable Google in Firebase Authentication. Create/configure the OAuth Web application client and use its client ID as the server client ID.
+The Firebase Android app is already registered for package `com.yocoach.android` in project `yo-coach-19a53`. Enable Google in Firebase Authentication. Create/configure the OAuth Web application client and use its client ID as the server client ID. The committed client configuration currently contains no OAuth client entry, so the Web client ID must be supplied separately.
 
 Supply these environment variables to local Gradle builds and protected CI environments:
 
@@ -75,7 +75,7 @@ The app targets API 36, has minimum API 28, and uses release minification with P
 
 ## Owner actions before public release
 
-1. Create/configure Firebase and supply the four Firebase/OAuth environment values.
+1. Enable Google Authentication, complete the OAuth Web client and SHA-1 registration, then supply the protected Firebase/OAuth environment values.
 2. Generate and securely retain the release keystore; supply signing values through protected secrets.
 3. Upload the two exact image binaries into the specified Android resource locations.
 4. Supply the controller name, monitored privacy contact and public privacy-policy URL.

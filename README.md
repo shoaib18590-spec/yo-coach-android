@@ -10,11 +10,11 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - JDK 17, Android Gradle Plugin 8.10.1 and Gradle 8.11.1
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
-- AI providers are optional user-configured connections; no developer-owned provider account or Firebase project is configured
+- Firebase Authentication and owner-scoped Firestore rules are integrated. Google Sign-In still requires the owner's OAuth Web client ID and signing-certificate fingerprints; no Firestore user-data sync or cloud backup is enabled
 
 ## Implemented foundations
 
-- Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours.
+- Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours. The Home dashboard includes a seven-day workout checklist and a circular/linear completion indicator that transitions red through amber to green.
 - Existing launcher resource is retained; the exact owner-supplied PNG icon and portrait splash artwork still need binary installation before release.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
@@ -39,10 +39,10 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Health Connect read-only step integration, filtered to Samsung Health records. Yo! Coach does not collect sleep hours or request sleep data.
 - Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
 - Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
-- A conversational Coach workflow with local message history, a safety-focused prompt, response validation and a learning-your-routine explanation.
+- A conversational Coach workflow with local message history, a safety-focused prompt, response validation, per-request consent checks and a learning-your-routine explanation. External API providers are restricted to adult profiles; under-18 profiles can use only supported on-device Gemini Nano.
 - Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
 - Weekly, monthly and yearly training consistency, full weight/measurement history, strength history, earned workout milestones and private progress photographs.
-- Versioned manual ZIP export and restore for the local database, profile settings and private food/progress photographs, with validation and rollback safeguards.
+- Versioned manual ZIP export and restore for completed eligible profiles aged 14+, including the local database, profile settings, planned workout dates and private food/progress photographs, with validation and rollback safeguards.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations through schema version 13, with no destructive fallback.
@@ -55,8 +55,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations. Available demonstrations now appear directly in the exercise library cards.
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
 - A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
-- End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows. No CI/build/emulator/device run has been started for the current integration branch.
-- Google Sign-In source integration is implemented; a real Firebase project, enabled Google provider, OAuth Web client ID and signing-certificate fingerprints remain external configuration. Cloud synchronisation is not part of the local-first design.
+- End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows is still pending on the current candidate. CI verification is being run on the integration branch; no phone installation has started.
+- Google Sign-In source integration and Firebase Android client configuration are present. The owner must still enable Google Authentication, provide the OAuth Web client ID, register debug/release SHA-1 fingerprints and supply protected build environment values. Cloud synchronisation is not part of the local-first design.
 - Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
 AI providers are not pre-connected. Users must supply their own credentials and choose which supported providers to enable. The app cannot universally discover arbitrary installed assistant apps or access their private models.
@@ -106,7 +106,7 @@ See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft 
 Development-only changes are currently being prepared on `work/yo-coach-autonomous-completion-2026-12-17`. No new tests, builds, lint, emulator sessions or CI runs are being started during this implementation phase. The separately authorised verification phase must run against one integrated commit after development is complete.
 
 
-Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
+Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.11.1 wrapper. Build with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug

@@ -1,10 +1,10 @@
 # Yo! Coach final verification plan
 
-**Working branch:** draft/yo-coach-full-integration  
-**Stable baseline:** work/offline-data-safety  
+**Working branch:** integration/yo-coach-feature-preservation-2026-12-17  
+**Protected release branch:** main (do not update until acceptance criteria pass)  
 **Current database version:** 13
 
-No build, CI workflow, emulator test or device test is to be started until the user agrees to the final full run.
+The user authorised autonomous engineering and staged verification on 2026-12-17. Run build, unit, lint and emulator verification on the integration branch. Do not install on the user's phone until all automated gates pass and the release candidate is approved.
 
 ## Before starting the run
 
