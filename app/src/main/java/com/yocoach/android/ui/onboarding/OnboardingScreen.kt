@@ -45,6 +45,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     var targetCalories by rememberSaveable { mutableStateOf("") }
     var targetProtein by rememberSaveable { mutableStateOf("") }
     val ageEligibility = OnboardingRules.ageEligibility(age)
+    val minorSafeguardsRequired = OnboardingRules.requiresMinorSafeguards(age)
     val heightValid = OnboardingRules.isHeightValid(height, units)
     val caloriesValid = targetCalories.isBlank() || targetCalories.toIntOrNull()?.let { it in 500..10000 } == true
     val proteinValid = targetProtein.isBlank() || targetProtein.toIntOrNull()?.let { it in 1..500 } == true
@@ -61,20 +62,28 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         when (step) {
             0 -> {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                Text("Yo! Coach is an adults-only app. Your age is required to continue. Height is optional and helps calculate useful progress references.")
+                Text("Yo! Coach is for people aged 14 and over. Your age is required to continue. Height is optional and helps calculate useful progress references.")
                 OutlinedTextField(
                     value = age,
                     onValueChange = { age = it.filter(Char::isDigit).take(3) },
                     label = { Text("Age") },
-                    supportingText = { Text("You must be 18 or over.") },
+                    supportingText = { Text("You must be 14 or over.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 when (ageEligibility) {
-                    AgeEligibility.UNDER_18 -> Text("Yo! Coach is only available to adults aged 18 and over.", color = MaterialTheme.colorScheme.error)
-                    AgeEligibility.INVALID -> Text("Enter a valid age from 18 to 120.", color = MaterialTheme.colorScheme.error)
+                    AgeEligibility.UNDER_14 -> Text("Yo! Coach is only available to people aged 14 and over.", color = MaterialTheme.colorScheme.error)
+                    AgeEligibility.INVALID -> Text("Enter a valid age from 14 to 120.", color = MaterialTheme.colorScheme.error)
                     else -> Unit
+                }
+                if (minorSafeguardsRequired) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Additional protections", style = MaterialTheme.typography.titleMedium)
+                            Text("Some online features, including cloud synchronisation and sharing information with external AI services, may be unavailable until the required age-appropriate privacy and consent safeguards are in place.")
+                        }
+                    }
                 }
                 Text("Units", style = MaterialTheme.typography.titleMedium)
                 ChoiceRow("Metric (kg / cm)", units == ProfilePreferences.METRIC_UNITS) { units = ProfilePreferences.METRIC_UNITS }
