@@ -64,19 +64,19 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         when (step) {
             0 -> {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                Text("Yo! Coach is an adults-only app. Your age is required to continue. Height is optional and helps calculate useful progress references.")
+                Text("Yo! Coach is an age-restricted app. Your age is required to continue. Height is optional and helps calculate useful progress references.")
                 OutlinedTextField(
                     value = age,
                     onValueChange = { age = it.filter(Char::isDigit).take(3) },
                     label = { Text("Age") },
-                    supportingText = { Text("You must be 18 or over.") },
+                    supportingText = { Text("You must be 14 or over.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("onboarding-age")
                 )
                 when (ageEligibility) {
-                    AgeEligibility.UNDER_18 -> Text("Yo! Coach is only available to adults aged 18 and over.", color = MaterialTheme.colorScheme.error)
-                    AgeEligibility.INVALID -> Text("Enter a valid age from 18 to 120.", color = MaterialTheme.colorScheme.error)
+                    AgeEligibility.UNDER_14 -> Text("Yo! Coach is only available to people aged 14 and over.", color = MaterialTheme.colorScheme.error)
+                    AgeEligibility.INVALID -> Text("Enter a valid age from 14 to 120.", color = MaterialTheme.colorScheme.error)
                     else -> Unit
                 }
                 Text("Units", style = MaterialTheme.typography.titleMedium)
