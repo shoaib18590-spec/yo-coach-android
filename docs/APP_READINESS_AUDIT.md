@@ -141,3 +141,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Progress continues to withhold adult BMI calculations and adult reference interpretation for ages 14–17.
 - These are initial product safeguards, not a complete child-safety implementation. The wider nutrition diary still stores energy/macronutrient values, and the programme, reminder, data-export and privacy experiences still require a dedicated age-appropriate review before release to minors.
 - Source review only. No build, test, lint, emulator, instrumentation or GitHub Actions run was started.
+
+### Age-policy consistency pass (17 December 2026)
+
+- Added a shared `AgeEligibility` domain policy for the 14+ access threshold, the 14–17 under-18 band and the 18+ adult band. App entry, onboarding, Profile, Nutrition and Progress now use the same policy instead of separate numeric checks.
+- Added unit tests for the minimum and maximum accepted ages, malformed/missing/out-of-range input, and the distinction between under-18 and adult safeguards. Tests have been written but deliberately not executed during this preparation phase.
+- Updated the README to describe 14+ eligibility and the current under-18 restrictions.
+- Source review confirms adult BMI remains unavailable for ages 14–17; adult body-weight goals and calorie/macro targets are hidden for those users and are cleared when their profile is saved; the dashboard suppresses adult target weight.
