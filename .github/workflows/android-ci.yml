@@ -79,6 +79,7 @@ jobs:
           key: yocoach-ci-debug-keystore-v2
 
       - name: Prepare stable CI debug signing certificate
+        id: signing_certificate
         run: |
           set -euo pipefail
           # Confirmed from Gradle signingReport on ubuntu-latest: default Android debug key
@@ -99,6 +100,7 @@ jobs:
           SHA1="$(awk -F': ' '/SHA1:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           SHA256="$(awk -F': ' '/SHA256:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           test -n "$SHA1"
+          echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
           {
             echo "### CI debug signing certificate"
             echo "SHA-1: $SHA1"
@@ -112,6 +114,11 @@ jobs:
         with:
           path: ~/.config/.android/debug.keystore
           key: yocoach-ci-debug-keystore-v2
+      - name: Audit Firebase Google sign-in configuration (non-blocking)
+        env:
+          YOCOACH_CI_DEBUG_SHA1: ${{ steps.signing_certificate.outputs.sha1 }}
+        run: python3 ci/verify_firebase_google_signin.py app/google-services.json
+
       - name: Run unit tests
         id: unit_tests
         continue-on-error: true
