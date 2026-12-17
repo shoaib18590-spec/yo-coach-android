@@ -303,3 +303,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Corrected Home and Profile privacy copy so under-18 users are not told that AI or adult work/recovery context is being used.
 - Historical weight, measurement, recovery and food records are still retained locally and hidden where restricted. A documented retention/deletion decision is still required. The app has no verified guardian-consent flow or identity/age assurance; the onboarding acknowledgement is not consent. UK child-privacy and safeguarding review remains a release blocker.
 - Source changes only. No build, tests, lint, emulator, instrumentation or GitHub Actions workflow was run.
+
+### Sequential workout set flow update (17 December 2026)
+
+- Replaced the all-sets-editable layout with a sequential flow: completed sets are displayed as read-only summaries and only the first incomplete set is editable.
+- Completing a set opens a rest-timer dialog. The next set remains unavailable until the saved-time countdown reaches zero or the user explicitly skips rest. The timer is keyed by completed set ID and derives remaining time from the persisted completion timestamp.
+- The old inline timer card has been replaced by a modal dialog. Runtime verification remains required for skip, zero-second rest, app background/foreground, activity recreation, process restart and completing the final set. No build, tests, lint, emulator, instrumentation or GitHub Actions workflow was run.
