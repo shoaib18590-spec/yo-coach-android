@@ -71,7 +71,7 @@ fun TrainingScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
+    val programmeRepository = remember { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
     val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
@@ -189,18 +189,27 @@ fun TrainingScreen() {
     var programmeExerciseSearch by remember { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseEquipment = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
-    var selectedSessionId by remember { mutableStateOf<String?>(null) }
-    val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
-        .collectAsState(initial = emptyList())
-    val visibleExercises = exercises.filter {
-        exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter
+    val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
+        location != "HOME" || it.equipment == "BODYWEIGHT"
     }
+    var selectedSessionId by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
+    val activeWorkoutLocation = selectedSession?.programmeId
+        ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
+        ?: ProfilePreferences.read(context, "preferred_training_location", "GYM")
+    val homeWorkoutMode = activeWorkoutLocation == "HOME"
+    val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
+        .collectAsState(initial = emptyList())
+    val visibleExercises = exercises.filter {
+        (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
+            (!homeWorkoutMode || it.equipment == "BODYWEIGHT")
+    }
 
     LaunchedEffect(database) {
         ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
@@ -343,6 +352,11 @@ fun TrainingScreen() {
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
+            if (homeWorkoutMode) {
+                Text("Home workout mode: only no-equipment bodyweight exercises are shown.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedTextField(
                 value = exerciseSearch,
                 onValueChange = { exerciseSearch = it },
@@ -471,13 +485,17 @@ fun TrainingScreen() {
                                     val prescriptions = programmeRepository.getExercises(programme.id)
                                     selectedProgrammeExercises.clear()
                                     selectedProgrammeExerciseNames.clear()
+                                    selectedProgrammeExerciseEquipment.clear()
                                     selectedProgrammeExerciseLoads.clear()
                                     prescriptions.forEach { prescription ->
                                         selectedProgrammeExercises.add(prescription)
                                         selectedProgrammeExerciseLoads[prescription.exerciseId] =
                                             prescription.targetWeightKilograms?.toString() ?: ""
                                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
-                                            ?.let { selectedProgrammeExerciseNames[prescription.exerciseId] = it.name }
+                                            ?.let {
+                                                selectedProgrammeExerciseNames[prescription.exerciseId] = it.name
+                                                selectedProgrammeExerciseEquipment[prescription.exerciseId] = it.equipment
+                                            }
                                     }
                                     name = programme.name
                                     goal = programme.goal
@@ -542,7 +560,7 @@ fun TrainingScreen() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        programmeExerciseOptions.take(6).forEach { exercise ->
+        availableProgrammeExerciseOptions.take(6).forEach { exercise ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
@@ -566,6 +584,7 @@ fun TrainingScreen() {
                         )
                     )
                     selectedProgrammeExerciseNames[exercise.id] = exercise.name
+                    selectedProgrammeExerciseEquipment[exercise.id] = exercise.equipment
                     selectedProgrammeExerciseLoads[exercise.id] = ""
                 }) { Text("Add") }
             }
@@ -595,6 +614,7 @@ fun TrainingScreen() {
                     }
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseEquipment.remove(prescription.exerciseId)
                         selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
                     }) { Text("Remove") }
@@ -661,6 +681,7 @@ fun TrainingScreen() {
                         editingProgrammeId = null
                         selectedProgrammeExercises.clear()
                         selectedProgrammeExerciseNames.clear()
+                        selectedProgrammeExerciseEquipment.clear()
                         selectedProgrammeExerciseLoads.clear()
                         programmeExerciseSearch = ""
                         error = null
@@ -677,6 +698,7 @@ fun TrainingScreen() {
                 name = ""
                 selectedProgrammeExercises.clear()
                 selectedProgrammeExerciseNames.clear()
+                selectedProgrammeExerciseEquipment.clear()
                 selectedProgrammeExerciseLoads.clear()
                 error = null
             }) { Text("Cancel editing") }
