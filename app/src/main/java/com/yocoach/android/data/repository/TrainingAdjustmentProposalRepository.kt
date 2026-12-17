@@ -24,7 +24,7 @@ class TrainingAdjustmentProposalRepository(
         recoveryReadiness: RecoveryReadiness,
         currentPainReported: Boolean,
         nowEpochMillis: Long,
-        recoveryConcernReported: Boolean = false
+        recoveryConcernReported: Boolean
     ): String {
         require(programmeExerciseId.isNotBlank()) { "A programme exercise is required." }
         require(exerciseName.isNotBlank()) { "An exercise name is required." }
