@@ -28,7 +28,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
     ) {
         Text("Welcome to Yo! Coach", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Yo! Coach is designed for adults aged 18 and over. Enter your age to continue. This is a self-declaration, not identity verification.",
+            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This is a self-declaration, not identity verification.",
             modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.bodyLarge
         )
@@ -48,8 +48,8 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
         Button(
             onClick = {
                 val age = ageText.toIntOrNull()
-                if (age == null || age !in 18..120) {
-                    error = "Yo! Coach is available to adults aged 18 to 120."
+                if (age == null || age !in 14..120) {
+                    error = "Yo! Coach is available to people aged 14 to 120."
                 } else {
                     onAgeConfirmed(age)
                 }
