@@ -111,8 +111,13 @@ class WorkoutExerciseRepository(
         completedReps: Int,
         weightKilograms: Double?,
         perceivedEffort: Int?,
-        completedAtEpochMillis: Long
+        completedAtEpochMillis: Long,
+        under18: Boolean = false,
+        qualifiedSupervisionConfirmed: Boolean = false
     ) {
+        WorkoutInputRules.validateYouthResistanceLoad(
+            weightKilograms, under18, qualifiedSupervisionConfirmed
+        )?.let { throw IllegalArgumentException(it) }
         WorkoutInputRules.validateCompletedSet(
             completedReps, weightKilograms, perceivedEffort, completedAtEpochMillis
         )?.let { throw IllegalArgumentException(it) }
