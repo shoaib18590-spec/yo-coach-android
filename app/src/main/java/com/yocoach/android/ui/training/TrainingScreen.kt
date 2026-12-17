@@ -496,7 +496,7 @@ fun TrainingScreen() {
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(
-                                enabled = activeSessions.none { it.programmeId == programme.id },
+                                enabled = exerciseCatalogReady && activeSessions.none { it.programmeId == programme.id },
                                 onClick = {
                                 scope.launch {
                                     val prescriptions = programmeRepository.getExercises(programme.id)
