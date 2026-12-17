@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.data.ai.GeminiApiKeyStore
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -138,6 +139,7 @@ object BackupRestore {
             if (under18) {
                 listOf("body_goal", "target_weight", "target_calories_kcal", "target_protein_grams",
                     "target_carbs_grams", "target_fat_grams").forEach { profile.put(it, "") }
+                sharing.keys().asSequence().toList().forEach { sharing.remove(it) }
             }
 
             validateDatabase(db, File(app.filesDir, "food_photos").canonicalFile, declaredNames)
@@ -175,6 +177,7 @@ object BackupRestore {
                 writePreferences(app, "yo_coach_ai_sharing", sharing)
                 // Open through Room once to ensure the installed database is accepted by the app.
                 DatabaseProvider.get(app).openHelper.writableDatabase
+                if (under18) GeminiApiKeyStore.clear(app)
                 dbBackup.delete()
                 photosBackup.deleteRecursively()
             } catch (failure: Exception) {
