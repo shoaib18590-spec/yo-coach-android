@@ -231,3 +231,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Removed sleep duration from recovery check-in entry and dashboard display, and stopped passing legacy sleep values into training readiness calculations or Coach context.
 - The nullable database field remains for backward-compatible schema handling; existing historical values are retained but are not displayed or used.
+
+
+### Android 9 backup compatibility and database locking update (17 December 2026)
+
+- Replaced the Android 10+ SQLite VACUUM INTO-only snapshot path with a Room-closed WAL checkpoint and validated database-file copy. This avoids rejecting Android 9 devices whose bundled SQLite version predates VACUUM INTO.
+- Added a provider-level database lock held across snapshot creation and restore file replacement, preventing another component from reopening Room in the middle of a file swap.
+- Snapshot and restored database copies are checked with SQLite integrity checks. Restore retains rollback copies until Room successfully opens the replacement.
+- This remains unverified source code. Android 9, Android 14+ and low-storage/interrupt scenarios still require the eventual verification run.
