@@ -466,7 +466,7 @@ fun TrainingScreen() {
                     }
                 }
             }
-            Text("Exercise demonstrations will be added using properly licensed male or female media. No unverified images are bundled.",
+            Text("Approved CC0 movement illustrations are shown where available. Other exercises use written instructions until a suitable licensed illustration is reviewed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
