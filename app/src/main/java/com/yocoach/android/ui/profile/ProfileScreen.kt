@@ -191,11 +191,12 @@ fun ProfileScreen() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                val heightCm = height.toDoubleOrNull()?.let {
-                    if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
-                }
-                if (AgeEligibility.isAdult(age)) {
+                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (!under18) {
+                    OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    val heightCm = height.toDoubleOrNull()?.let {
+                        if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
+                    }
                     BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
                         val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
                         val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
@@ -205,15 +206,14 @@ fun ProfileScreen() {
                         Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 } else {
                     Text(
-                        "Adult BMI references are shown only when an age of 18 or over is entered. BMI for children and teenagers needs age- and sex-specific assessment.",
+                        "Height and exercise-imagery details are not required or collected in under-18 mode.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Units preference", style = MaterialTheme.typography.titleMedium)
                 listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
                     Row(
@@ -561,7 +561,7 @@ fun ProfileScreen() {
                 imagery.length > 40 || goal.length > 80 || workSituation.length > 40 ||
                     shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250 ->
                     "Some profile text is too long. Shorten the relevant field and try again."
-                height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
+                !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
                 !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
                 !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
@@ -577,7 +577,7 @@ fun ProfileScreen() {
             if (validationError == null) {
                 ProfilePreferences.save(context,
                     mapOf(
-                        "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
+                        "height" to if (under18) "" else (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to if (under18) "" else imagery, "units" to units,
                         "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
