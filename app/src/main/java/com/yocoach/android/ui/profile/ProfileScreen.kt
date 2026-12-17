@@ -326,12 +326,12 @@ fun ProfileScreen() {
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress || restoreInProgress) "Working…" else "Create local backup") }
+                ) { Text(if (backupInProgress || restoreInProgress || deleteInProgress) "Working…" else "Create local backup") }
                 OutlinedButton(
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Restore from backup") }
                 Text(
@@ -344,7 +344,7 @@ fun ProfileScreen() {
                 }
                 TextButton(
                     onClick = { showDeleteConfirmation = true },
-                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress
+                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress && !showRestoreConfirmation
                 ) {
                     Text("Delete all local data", color = MaterialTheme.colorScheme.error)
                 }
