@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 sealed interface CoachSendResult {
     data class Replied(val reply: CoachAiReply) : CoachSendResult
     data object ProviderUnavailable : CoachSendResult
+    data object RateLimited : CoachSendResult
     data object ContextSharingNotApproved : CoachSendResult
     data object ReplyRejected : CoachSendResult
     data object ProviderFailed : CoachSendResult
@@ -58,6 +59,8 @@ class CoachConversationService(
             throw cancelled
         } catch (_: AiProviderNotConfiguredException) {
             CoachSendResult.ProviderUnavailable
+        } catch (_: AiProviderRateLimitException) {
+            CoachSendResult.RateLimited
         } catch (_: IllegalArgumentException) {
             CoachSendResult.ReplyRejected
         } catch (_: Exception) {
