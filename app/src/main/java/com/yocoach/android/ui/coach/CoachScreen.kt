@@ -129,23 +129,24 @@ fun CoachScreen() {
                 Text("AI connection preferences", style = MaterialTheme.typography.titleMedium)
                 AiConnectionsPanel()
                 if (externalAiAllowed) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
-                        Text("Move to another selected provider after a quota or context limit, or a temporary outage.", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(
-                        checked = automaticFallback,
-                        onCheckedChange = { enabled ->
-                            automaticFallback = enabled
-                            AiConnectionPreferences.saveSetup(
-                                context,
-                                enabled,
-                                AiConnectionPreferences.selectedProviderIds(context)
-                            )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
+                            Text("Move to another selected provider after a quota or context limit, or a temporary outage.", style = MaterialTheme.typography.bodySmall)
                         }
-                    )
-                }                } else {
+                        Switch(
+                            checked = automaticFallback,
+                            onCheckedChange = { enabled ->
+                                automaticFallback = enabled
+                                AiConnectionPreferences.saveSetup(
+                                    context,
+                                    enabled,
+                                    AiConnectionPreferences.selectedProviderIds(context)
+                                )
+                            }
+                        )
+                    }
+                } else {
                     Text(
                         "Automatic cloud-provider fallback is disabled for ages 14–17. Only supported on-device AI can be considered.",
                         style = MaterialTheme.typography.bodySmall,
