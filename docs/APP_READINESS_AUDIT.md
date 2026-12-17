@@ -376,3 +376,15 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Nutrition source review is not a test result. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions run was started. Existing Actions runs remain untouched.
 - Halal-friendly meal ideas and catalogue filtering are not halal certification. Users must verify meat certification and packaged ingredients. Generic USDA nutrition values and recipe estimates are references, not guarantees.
 - Under-18 nutrition restrictions remain interim safeguards; UK child-privacy, safeguarding, retention and age-appropriate nutrition review remains a release blocker.
+
+
+### Phase 4 recovery, readiness and adaptive context source-review update (17 December 2026)
+
+- Reviewed recovery check-in persistence and UI, freshness filtering, recovery-based progression holds, training-adjustment proposal validation, shift-aware coaching rules, local routine-pattern recognition and user feedback, Coach local-context assembly and category-based provider-sharing policy.
+- Corrected stale Phase 4 documentation: sleep duration is no longer collected or used; the nullable Room field is retained only for schema compatibility. Recovery trend wording now reflects actual supported inputs (not-ready, low energy, high soreness and pain).
+- Tightened recovery data handling: pain notes are stored only when pain is marked as reported. Added instrumentation coverage for discarding notes when pain is off.
+- Recovery rating rules now reject values outside the 1–5 UI scale. The training-adjustment proposal repository requires callers to explicitly provide the recovery-concern flag rather than silently defaulting it to false.
+- Under-18 Coach local-context generation now omits and avoids querying nutrition, hydration and recovery histories for those summaries, does not profile routine patterns, and omits work-schedule context. Added instrumentation coverage for these boundaries.
+- README and docs/PHASE4_RECOVERY_READINESS_HABITS.md now reflect the implemented source behavior and current limitations.
+- These are source changes and test additions only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was started. Existing Actions runs remain untouched.
+- AI provider requests remain disabled. Recovery summaries are self-reported and non-diagnostic. Any proposed programme/load change still requires explicit user approval. UK child-privacy and safeguarding review remains a release blocker.
