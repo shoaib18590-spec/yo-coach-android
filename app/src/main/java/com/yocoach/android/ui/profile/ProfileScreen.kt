@@ -42,6 +42,7 @@ import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.BackupRestorePolicy
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.Under18PrivacyGuard
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.settings.UnitConversions
@@ -288,7 +289,9 @@ fun ProfileScreen() {
                     Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (!under18) {
+                    OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                }
             }
         }
 
@@ -591,7 +594,7 @@ fun ProfileScreen() {
                 ProfilePreferences.save(context,
                     mapOf(
                         "height" to if (under18) "" else (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to if (under18) "" else imagery, "units" to units,
-                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
+                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to if (under18) "" else targetSessions,
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
                         "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
@@ -602,8 +605,8 @@ fun ProfileScreen() {
                     workoutNotifications = false
                     nutritionNotifications = false
                     recoveryNotifications = false
-                    CoachSharingPreferences.disableAll(context)
-                    GeminiApiKeyStore.clear(context)
+                    targetSessions = ""
+                    Under18PrivacyGuard.enforce(context)
                 }
                 saved = true
                 // Alarm scheduling is independent of notification permission. This also
