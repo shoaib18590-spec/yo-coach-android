@@ -58,6 +58,10 @@ All branches are retained as historical references. No original branch is to be 
 | `planning/phase6-readiness` | `9318ba73b4b6afd7df1b3cea51448e84eae4b2d2` | Phase-six readiness planning. |
 | `prep/implementation-continuation` | `cfb76bb57917e2f3aa7b0fc06367954dbc24ccfd` | Continuation preparation. |
 
+## Brand identity preservation requirement
+
+User-confirmed release requirement: retain the chosen Yo! Coach launcher icon, splash-screen artwork and existing app colour identity. The integration branch currently contains launcher resource `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`) and the black/gold plus category-accent palette in `app/src/main/java/com/yocoach/android/ui/theme/Theme.kt`. The category accents are Dashboard gold `#E0B34F`, Training blue `#08BFFF`, Coach purple `#C34BFF`, Nutrition green `#24D968`, Recovery red `#FF454F`, and Profile cyan `#35DCEB`. The recursive integration resource tree did not identify a named splash asset or splash theme; treat splash preservation as unresolved source archaeology, not permission to replace it. Verify the approved splash from retained branches/assets and add final visual/resource checks. No icon, splash or palette redesign without explicit user approval.
+
 ## Feature register
 
 Every row is initially **Identified** where an implementation path is present. Automated test filenames are evidence candidates only until run against the candidate commit.
