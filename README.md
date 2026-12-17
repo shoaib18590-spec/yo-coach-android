@@ -148,3 +148,8 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - The Gemini REST adapter now checks the global AI release gate itself as well as relying on CoachConversationService. Direct adapter calls therefore fail before network access while AI remains disabled. A unit test was added but not run.
 - Under-18 Progress mode returns before calculating adult body-weight and measurement trends. The Nutrition screen also avoids aggregating legacy macro values and hides generic recipe nutrition estimates in youth meal-journal mode.
 - Backup export now applies the same per-file, photo-count, entry-name, metadata and total-size limits as restore, preventing the app from generating archives that its restore validator would reject.
+
+### Home workout equipment rule (17 December 2026)
+
+- Home programme exercise search and active home-workout libraries now show only catalogue exercises marked BODYWEIGHT. Programme create/update validation also rejects equipment-based exercises in a HOME programme, and starting a legacy home programme checks for incompatible exercises before creating a session.
+- Existing home programmes with incompatible exercises must be edited before they can be started. Gym and Both / not sure programmes retain the full catalogue.
