@@ -198,6 +198,7 @@ fun TrainingScreen() {
         TrainingLocationRules.allowsExercise(location, it.equipment)
     }
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
+    var showAllWorkoutHistory by remember { mutableStateOf(false) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -332,14 +333,20 @@ fun TrainingScreen() {
             }
         }
 
-        val completedHistory = allSessions.filter { it.status == "COMPLETED" }.take(10)
+        val completedHistory = allSessions.filter { it.status == "COMPLETED" }
+        val visibleCompletedHistory = if (showAllWorkoutHistory) completedHistory else completedHistory.take(10)
         Text("Workout history", style = MaterialTheme.typography.titleLarge)
         if (completedHistory.isEmpty()) {
             Text("Completed workouts will appear here, with their exercises and recorded sets.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            completedHistory.forEach { completedSession ->
+            visibleCompletedHistory.forEach { completedSession ->
                 WorkoutHistoryCard(session = completedSession, repository = exerciseRepository)
+            }
+            if (completedHistory.size > 10) {
+                TextButton(onClick = { showAllWorkoutHistory = !showAllWorkoutHistory }) {
+                    Text(if (showAllWorkoutHistory) "Show less" else "Show all ${completedHistory.size} workouts")
+                }
             }
         }
 
