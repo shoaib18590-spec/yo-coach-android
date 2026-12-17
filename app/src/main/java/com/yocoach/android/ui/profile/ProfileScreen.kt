@@ -65,7 +65,14 @@ fun ProfileScreen() {
     var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
     var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
-    var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
+    var goal by remember {
+        mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness").let { savedGoal ->
+            val youthGoals = setOf("Build strength", "Improve endurance", "Build healthy habits")
+            if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age")) && savedGoal !in youthGoals) {
+                "Build healthy habits"
+            } else savedGoal
+        })
+    }
     var bodyGoal by remember { mutableStateOf(ProfilePreferences.read(context, "body_goal", "Not set")) }
     var targetWeight by remember {
         mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
@@ -100,6 +107,7 @@ fun ProfileScreen() {
     var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(age)
+    val youthGoals = listOf("Build strength", "Improve endurance", "Build healthy habits")
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     fun toggleWorkoutDay(day: String) {
@@ -238,7 +246,18 @@ fun ProfileScreen() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
+                if (under18) {
+                    Text("Fitness focus", style = MaterialTheme.typography.titleMedium)
+                    youthGoals.forEach { option ->
+                        FilterChip(
+                            selected = goal == option,
+                            onClick = { goal = option; changed() },
+                            label = { Text(option) }
+                        )
+                    }
+                } else {
+                    OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
+                }
                 if (under18) {
                     Text(
                         "For users under 18, Yo! Coach focuses on fitness, strength and balanced habits. Weight-loss goals, target weights and calorie or macro targets are unavailable. If you have concerns about growth, food or weight, speak with a parent or guardian and a qualified health professional.",
@@ -548,7 +567,7 @@ fun ProfileScreen() {
                 ProfilePreferences.save(context,
                     mapOf(
                         "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
-                        "goal" to goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
+                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
