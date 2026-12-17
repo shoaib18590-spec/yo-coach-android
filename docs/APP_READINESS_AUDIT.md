@@ -397,3 +397,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added adult UI instrumentation coverage for this path. Existing youth coverage continues to require acknowledgement and disallow skipping.
 - This acknowledgement is not medical clearance, verified age/identity, guardian consent or a safeguarding review. UK child-privacy and safeguarding work remains a release blocker.
 - Source changes and test additions only. The new test has not been run; no build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
+
+
+### Phase 5 accessibility source-review update (17 December 2026)
+
+- Added accessible descriptions to weekly workout tracker tiles so screen readers announce the full weekday and status rather than relying on abbreviated labels, symbols or colour alone.
+- This is a focused source improvement only. TalkBack, large-font reflow, touch-target sizing, contrast measurements, keyboard/switch navigation, RTL and remaining screen semantics have not been verified.
+- No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
