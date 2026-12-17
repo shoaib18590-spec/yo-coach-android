@@ -84,7 +84,7 @@ fun ProgressScreen() {
     val muscleWorkload by muscleWorkloadFlow.collectAsState(initial = emptyList())
     val weights by weightsFlow.collectAsState(initial = emptyList())
     val measurements by measurementsFlow.collectAsState(initial = emptyList())
-    val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
+    val completedSessions by sessionDao.observeCompletedCount().collectAsState(initial = 0)
     val strengthHistory by strengthHistoryFlow.collectAsState(initial = emptyList())
     val exerciseStrengthTrends by exerciseTrendsFlow.collectAsState(initial = emptyList())
     val exerciseTrendGroups = remember(exerciseStrengthTrends) {
@@ -131,7 +131,6 @@ fun ProgressScreen() {
     var measurementType by remember { mutableStateOf("WAIST") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val completedSessions = sessions.count { it.status == "COMPLETED" }
 
 
     if (under18) {
