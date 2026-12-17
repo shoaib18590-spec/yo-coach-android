@@ -153,10 +153,11 @@ object BackupExport {
                     archiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
                     raw.flush()
                 }
-            } catch (failure: Throwable) {
+            } catch (failure: Exception) {
                 if (DocumentsContract.isDocumentUri(appContext, destination)) {
                     runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, destination) }
                 }
+                if (failure is CancellationException) throw failure
                 throw IllegalStateException(
                     "Backup export did not finish. Any incomplete destination was removed where the document provider supports deletion.",
                     failure
