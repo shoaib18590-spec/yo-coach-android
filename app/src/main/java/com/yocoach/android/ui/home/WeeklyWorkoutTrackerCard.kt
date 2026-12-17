@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.home
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,7 +66,14 @@ fun WeeklyWorkoutTrackerCard(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Weekly workout checklist", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Weekly workout checklist", style = MaterialTheme.typography.titleMedium)
+                progress?.let { WeeklyProgressRing(progressPercent = it) }
+            }
             Text(
                 "Tap a day to plan or unplan a workout. Past planned days without a completed session are marked as missed.",
                 style = MaterialTheme.typography.bodySmall,
@@ -110,9 +119,12 @@ fun WeeklyWorkoutTrackerCard(
                     Text(progressLabel, style = MaterialTheme.typography.bodySmall)
                     Text("$progress%", style = MaterialTheme.typography.labelMedium)
                 }
+                val progressColor = ProgressRingColor.colorFor(progress)
                 LinearProgressIndicator(
                     progress = progress / 100f,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    color = progressColor,
+                    trackColor = progressColor.copy(alpha = 0.18f)
                 )
             } else {
                 Text(progressLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -155,4 +167,38 @@ private fun statusColor(status: WeeklyWorkoutDayStatus): Color = when (status) {
     WeeklyWorkoutDayStatus.MISSED -> Color(0xFFC62828)
     WeeklyWorkoutDayStatus.PLANNED -> Color(0xFF1565C0)
     WeeklyWorkoutDayStatus.REST -> MaterialTheme.colorScheme.surfaceVariant
+}
+
+
+@Composable
+private fun WeeklyProgressRing(progressPercent: Int) {
+    val progress = progressPercent.coerceIn(0, 100)
+    val progressColor = ProgressRingColor.colorFor(progress)
+    Box(
+        modifier = Modifier
+            .size(76.dp)
+            .semantics { contentDescription = "Weekly consistency $progress percent" },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(76.dp)) {
+            val strokeWidth = 7.dp.toPx()
+            drawArc(
+                color = progressColor.copy(alpha = 0.16f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokeWidth)
+            )
+            if (progress > 0) {
+                drawArc(
+                    color = progressColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress / 100f,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                )
+            }
+        }
+        Text("$progress%", style = MaterialTheme.typography.titleMedium, color = progressColor)
+    }
 }

@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,16 +61,17 @@ import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.ui.home.WeeklyWorkoutTrackerCard
 import com.yocoach.android.ui.theme.YoCoachTheme
+import com.yocoach.android.ui.theme.YoCoachCategoryColors
 
-private data class AppDestination(val label: String, val icon: ImageVector)
+private data class AppDestination(val label: String, val icon: ImageVector, val accent: androidx.compose.ui.graphics.Color)
 
 private val destinations = listOf(
-    AppDestination("Home", Icons.Filled.Home),
-    AppDestination("Train", Icons.Filled.FitnessCenter),
-    AppDestination("Nutrition", Icons.Filled.Restaurant),
-    AppDestination("Progress", Icons.Filled.Assessment),
-    AppDestination("Profile", Icons.Filled.Person),
-    AppDestination("Coach", Icons.Filled.Chat)
+    AppDestination("Home", Icons.Filled.Home, YoCoachCategoryColors.dashboard),
+    AppDestination("Train", Icons.Filled.FitnessCenter, YoCoachCategoryColors.training),
+    AppDestination("Nutrition", Icons.Filled.Restaurant, YoCoachCategoryColors.nutrition),
+    AppDestination("Progress", Icons.Filled.Assessment, YoCoachCategoryColors.dashboard),
+    AppDestination("Profile", Icons.Filled.Person, YoCoachCategoryColors.profile),
+    AppDestination("Coach", Icons.Filled.Chat, YoCoachCategoryColors.coach)
 )
 
 class MainActivity : ComponentActivity() {
@@ -118,7 +120,14 @@ private fun YoCoachApp() {
                         selected = selectedDestination == index,
                         onClick = { selectedDestination = index },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) }
+                        label = { Text(destination.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = destination.accent,
+                            selectedTextColor = destination.accent,
+                            indicatorColor = destination.accent.copy(alpha = 0.14f),
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     )
                 }
             }

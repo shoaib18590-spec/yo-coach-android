@@ -12,6 +12,16 @@ private val CoachSurfaceVariant = Color(0xFF252525)
 private val CoachText = Color(0xFFF4F1E8)
 private val CoachMuted = Color(0xFFB9B5AA)
 
+/** Category accents sit alongside the signature gold brand colour. */
+object YoCoachCategoryColors {
+    val dashboard = Color(0xFFE0B34F) // metallic gold
+    val training = Color(0xFF08BFFF) // electric blue
+    val coach = Color(0xFFC34BFF) // royal purple
+    val nutrition = Color(0xFF24D968) // emerald green
+    val recovery = Color(0xFFFF454F) // ruby red
+    val profile = Color(0xFF35DCEB) // ice cyan
+}
+
 private val YoCoachColors = darkColorScheme(
     primary = CoachGold,
     onPrimary = Color(0xFF201800),
