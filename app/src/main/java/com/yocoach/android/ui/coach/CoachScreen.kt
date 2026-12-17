@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.ai.FallbackCoachAiProvider
 import com.yocoach.android.data.ai.GeminiApiKeyStore
-import com.yocoach.android.data.ai.GeminiCoachAiProvider
+import com.yocoach.android.data.ai.CoachAiProviderRegistry
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.CoachConversationRepository
@@ -67,13 +67,16 @@ fun CoachScreen() {
     var savedNotice by remember { mutableStateOf<String?>(null) }
 
     val provider = remember(hasGeminiKey, keyVersion, adultEligible, geminiEnabled) {
-        if (adultEligible && geminiEnabled) {
-            GeminiApiKeyStore.read(context)?.let { key ->
-                FallbackCoachAiProvider(listOf(GeminiCoachAiProvider(key)))
-            }
+        val enabledIds = if (adultEligible && geminiEnabled) {
+            CoachProviderPreferences.enabledProviders(context)
         } else {
-            null
+            emptySet()
         }
+        val adapters = CoachAiProviderRegistry.createEnabledProviders(
+            enabledProviderIds = enabledIds,
+            geminiApiKey = if (adultEligible) GeminiApiKeyStore.read(context) else null
+        )
+        adapters.takeIf { it.isNotEmpty() }?.let(::FallbackCoachAiProvider)
     }
     val conversationService = remember(repository, provider) {
         CoachConversationService(
