@@ -16,4 +16,8 @@ object AgeEligibility {
 
     fun isAdult(rawAge: String?): Boolean =
         parse(rawAge)?.let { it >= ADULT_AGE } == true
+
+    /** Minors must have a persisted parent/guardian review acknowledgement to enter the app. */
+    fun canEnterApp(rawAge: String?, guardianReviewAcknowledged: Boolean): Boolean =
+        isAdult(rawAge) || (isUnder18(rawAge) && guardianReviewAcknowledged)
 }
