@@ -162,11 +162,13 @@ fun TrainingScreen() {
     var name by remember { mutableStateOf("") }
     var goal by remember {
         mutableStateOf(
-            when (ProfilePreferences.read(context, "goal", "Build strength")) {
-                "General fitness" -> "GENERAL_FITNESS"
-                "Improve endurance" -> "ENDURANCE"
-                "Build healthy habits" -> "HEALTHY_HABITS"
-                else -> "MUSCLE_BUILDING"
+            when (ProfilePreferences.read(context, "goal", "General fitness")) {
+                "Build strength" -> "STRENGTH"
+                "Build muscle" -> "MUSCLE_BUILDING"
+                "Lose weight" -> "FAT_LOSS"
+                "Recomposition" -> "MUSCLE_BUILDING"
+                "Improve endurance" -> "CARDIO_FITNESS"
+                else -> "GENERAL_FITNESS"
             }
         )
     }
