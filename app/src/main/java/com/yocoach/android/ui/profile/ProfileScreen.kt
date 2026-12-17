@@ -621,8 +621,15 @@ fun ProfileScreen() {
 
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
-        Text("Your profile stays on this device. Selected summaries are sent to Gemini only if you enable their sharing permissions, enable Coach messages, and press Send.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (under18) {
+                "Your profile and logs stay on this device. AI sharing is unavailable in under-18 mode."
+            } else {
+                "Your profile and logs stay on this device. AI requests are currently disabled; no personal data is sent to Gemini in this build."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(12.dp))
     }
 }
