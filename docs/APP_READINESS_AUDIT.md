@@ -306,7 +306,7 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 ### Sequential workout set flow update (17 December 2026)
 
-- Replaced the all-sets-editable layout with a session-wide sequential flow: completed sets are displayed as read-only summaries and only the first incomplete set across all exercises is editable.
+- Replaced the all-sets-editable layout with a session-wide sequential flow: completed sets are displayed as summaries with an explicit correction action, and only one set editor across all exercises can be active at once.
 - Completing a set opens a rest-timer dialog. The next set remains unavailable until the saved-time countdown reaches zero or the user explicitly skips rest. The timer is keyed by completed set ID and derives remaining time from the persisted completion timestamp.
 - The old inline timer card has been replaced by a modal dialog. The session list owns the timer and locks every exercise editor until rest completes or is skipped. Runtime verification remains required for skip, zero-second rest, app background/foreground, activity recreation, process restart and completing the final set. No build, tests, lint, emulator, instrumentation or GitHub Actions workflow was run.
 
