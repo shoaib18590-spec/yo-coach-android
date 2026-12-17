@@ -26,6 +26,22 @@ class CoachConversationServiceTest {
     }
 
     @Test
+    fun youthEligibilityGateBlocksProviderEvenWhenReleaseAndConsentAreEnabled() = runBlocking {
+        val provider = RecordingProvider()
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val result = CoachConversationService(
+            repository, provider, { consent },
+            aiEnabled = { true },
+            isAiEligible = { false }
+        ).send("Keep this local", 11L)
+
+        assertEquals(CoachSendResult.ProviderUnavailable, result)
+        assertEquals(0, provider.calls)
+        assertEquals(1, repository.recentContextMessages().size)
+    }
+
+    @Test
     fun providerIsNeverCalledWithoutChatMessageConsent() = runBlocking {
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())
