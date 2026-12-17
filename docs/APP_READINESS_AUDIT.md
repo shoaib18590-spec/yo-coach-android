@@ -273,3 +273,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Under-18 Profile no longer asks for height or exercise-imagery preference. Existing values are cleared when the profile is saved in under-18 mode.
 - Work situation, shift patterns, next-shift times and availability fields are hidden and cleared in under-18 mode.
 - These changes reduce optional personal data collection while youth-specific privacy and safeguarding review remains outstanding.
+
+
+### Under-18 recovery data restriction (17 December 2026)
+
+- Recovery check-in entry is hidden in under-18 Training mode. Historical recovery check-ins are not used to calculate current under-18 readiness or displayed on the Home dashboard.
+- Under-18 users see safety guidance to stop if they experience pain, dizziness or unusual symptoms and involve a parent or guardian.
