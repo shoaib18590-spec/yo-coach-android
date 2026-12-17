@@ -30,6 +30,7 @@ Status: source implementation prepared for consolidated verification. This is no
 ## Source-level test coverage added or updated
 
 - Exercise catalogue test checks 66 entries, non-empty instructions/metadata, 60 illustrated entries and decoding of all 58 packaged media records.
+- Exercise media persistence instrumentation covers idempotent reseeding and verifies that a missing exercise link rolls back media inserts within the same Room transaction. This new test has not been run.
 - Training persistence instrumentation source checks programme prescription editing, separate same-day sessions, full strength history, per-exercise trends, daily volume, muscle-group workload and rejection of empty-session completion.
 - Unit tests cover programme-day grouping, weekly volume aggregation and gaps, and achievement milestone boundaries.
 
