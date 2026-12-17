@@ -1051,7 +1051,7 @@ fun TrainingScreen() {
                                 description = null,
                                 trainingLocation = location,
                                 goal = goal,
-                                prescriptions = selectedProgrammeExercises.toList(),
+                                prescriptions = configuredPrescriptions,
                                 nowEpochMillis = System.currentTimeMillis(),
                                 under18 = under18
                             )
