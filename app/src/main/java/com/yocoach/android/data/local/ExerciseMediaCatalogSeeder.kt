@@ -164,9 +164,6 @@ object ExerciseMediaCatalogSeeder {
         exerciseDao: ExerciseCatalogDao,
         mediaDao: ExerciseMediaAssetDao
     ) {
-        mediaDao.saveAll(assets)
-        exerciseLinks.forEach { (exerciseId, assetId) ->
-            exerciseDao.setDemonstrationMediaAsset(exerciseId, assetId)
-        }
+        mediaDao.saveAllAndLink(assets, exerciseLinks)
     }
 }
