@@ -175,3 +175,9 @@ The Phase 3 source implementation checklist and known limitations are recorded i
 - Added adult UI instrumentation coverage for the skip-preferences path. Existing youth onboarding coverage continues to require safety acknowledgement.
 - See [Phase 5 onboarding, safety and privacy hardening](docs/PHASE5_ONBOARDING_SAFETY_PRIVACY.md).
 - Source changes and test additions only. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
+
+
+### Phase 5 accessibility source-review update (17 December 2026)
+
+- Weekly workout day tiles now expose full weekday names and spoken status descriptions for screen readers, including completion, in-progress, missed, upcoming, due-today and rest states. Visual status cues remain accompanied by a text legend.
+- This focused change is not a full accessibility audit. Large-font reflow, touch targets, contrast, remaining screen semantics, assistive navigation and RTL still need review.
