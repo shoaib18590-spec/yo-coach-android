@@ -113,6 +113,10 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 7. Do not bundle unlicensed or unverified exercise media.
 
 
+## Phase 6 privacy and data-export review
+
+The Phase 6 source review and interim youth export restriction are recorded in [docs/PHASE6_PRIVACY_DATA_EXPORT.md](docs/PHASE6_PRIVACY_DATA_EXPORT.md). This does not settle the historical-record retention policy or constitute legal review.
+
 ## Phase 3 nutrition workflow
 
 The Phase 3 source implementation checklist and known limitations are recorded in [docs/PHASE3_NUTRITION_CHECKLIST.md](docs/PHASE3_NUTRITION_CHECKLIST.md). This is not a verification pass; tests and runtime checks remain deferred until final consolidated verification.
