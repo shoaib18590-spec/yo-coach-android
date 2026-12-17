@@ -147,24 +147,15 @@ fun FirstRunOnboarding(
                 modifier = Modifier.weight(1f)
             ) { Text(if (page == 2) "Finish setup" else "Continue") }
         }
-        if (!under18) {
+        if (!under18 && page < 2) {
             OutlinedButton(
                 onClick = {
-                    ProfilePreferences.save(
-                        context,
-                        mapOf(
-                            "goal" to goal,
-                            "preferred_training_location" to location,
-                            "training_experience" to experience,
-                            "workout_days" to workoutDays,
-                            "onboarding_completed" to "true"
-                        ),
-                        emptyMap()
-                    )
-                    onFinished()
+                    // Preferences are optional, but the safety guidance is not.
+                    // Skipping setup choices must never bypass the final safety acknowledgement.
+                    page = 2
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Skip for now") }
+            ) { Text("Skip preferences") }
         }
     }
 }
