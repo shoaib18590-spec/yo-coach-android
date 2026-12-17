@@ -25,6 +25,14 @@ data class WorkoutStrengthHistoryRow(
     val maximumLoadKilograms: Double?
 )
 
+/** Daily completed-set volume; weighted volume includes only sets with a logged external load. */
+data class WorkoutVolumeDayRow(
+    val localDate: String,
+    val weightedVolumeKilograms: Double,
+    val completedSets: Int,
+    val completedSessions: Int
+)
+
 @Dao
 interface TrainingSessionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -181,6 +189,28 @@ interface TrainingSessionDao {
         ORDER BY ws.completedAtEpochMillis DESC
     """)
     fun observeStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
+
+    /** Completed training volume by local date, with bodyweight sets counted separately. */
+    @Query("""
+        SELECT ws.localDate AS localDate,
+               COALESCE(SUM(
+                   CASE WHEN wset.isCompleted = 1
+                              AND wset.weightKilograms IS NOT NULL
+                              AND wset.completedReps IS NOT NULL
+                        THEN wset.weightKilograms * wset.completedReps
+                        ELSE 0 END
+               ), 0.0) AS weightedVolumeKilograms,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets,
+               COUNT(DISTINCT CASE WHEN wset.isCompleted = 1 THEN ws.id ELSE NULL END) AS completedSessions
+        FROM workout_sessions AS ws
+        INNER JOIN workout_session_exercises AS wse ON wse.sessionId = ws.id
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED'
+        GROUP BY ws.localDate
+        HAVING SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END) > 0
+        ORDER BY ws.localDate DESC
+    """)
+    fun observeDailyWorkoutVolume(): Flow<List<WorkoutVolumeDayRow>>
 
     /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
     @Query("""
