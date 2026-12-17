@@ -218,7 +218,7 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 ### AI provider integration update (17 December 2026)
 
-- Added a Gemini REST/Interactions adapter using the current stateless Interactions API with `store: false`. The adapter uses the current Gemini 3.8 Flash model and a 3.5 Flash-Lite fallback after quota or transient failures.
+- Added a Gemini REST/Interactions adapter using the current stateless Interactions API with `store: false`. The adapter uses the current Gemini 4 Hydrogen model and a 3.5 Flash-Lite fallback after quota or transient failures.
 - Added an Android Keystore AES/GCM encrypted store for a user-supplied Google AI Studio API key. The key is not embedded in source, is not shown again after saving, and is excluded from local backup export. Users can remove it.
 - Adult Coach UI now offers an explicit Send action. It requires a configured key and the separate Coach messages permission. Context summaries are built only when at least one summary category is enabled, and are filtered again by the consent allow-list before the provider request.
 - Under-18 Coach mode clears sharing preferences and the Gemini key, hides provider controls, and keeps messages local.
