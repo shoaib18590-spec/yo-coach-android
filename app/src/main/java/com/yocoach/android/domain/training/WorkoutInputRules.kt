@@ -1,6 +1,16 @@
 package com.yocoach.android.domain.training
 
 object WorkoutInputRules {
+    fun validateYouthResistanceLoad(
+        weightKilograms: Double?,
+        under18: Boolean,
+        qualifiedSupervisionConfirmed: Boolean
+    ): String? = when {
+        under18 && weightKilograms != null && !qualifiedSupervisionConfirmed ->
+            "A qualified adult must approve the resistance load before it is recorded."
+        else -> null
+    }
+
     fun validatePrescription(
         targetSets: Int,
         minReps: Int,

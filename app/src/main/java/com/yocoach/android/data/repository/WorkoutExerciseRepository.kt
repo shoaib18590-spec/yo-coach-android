@@ -6,6 +6,7 @@ import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
+import com.yocoach.android.domain.training.TrainingLocationRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -30,7 +31,9 @@ class WorkoutExerciseRepository(
 
     suspend fun addProgrammePrescription(
         sessionId: String,
-        prescription: ProgrammeExerciseEntity
+        prescription: ProgrammeExerciseEntity,
+        trainingLocation: String? = null,
+        under18: Boolean = false
     ): String = addExercise(
         sessionId = sessionId,
         exerciseId = prescription.exerciseId,
@@ -39,7 +42,9 @@ class WorkoutExerciseRepository(
         maxReps = prescription.maxReps,
         restSeconds = prescription.restSeconds,
         programmeExerciseId = prescription.id,
-        targetWeightKilograms = prescription.targetWeightKilograms
+        targetWeightKilograms = prescription.targetWeightKilograms,
+        trainingLocation = trainingLocation,
+        under18 = under18
     )
 
     suspend fun addExercise(
@@ -50,7 +55,9 @@ class WorkoutExerciseRepository(
         maxReps: Int,
         restSeconds: Int,
         programmeExerciseId: String? = null,
-        targetWeightKilograms: Double? = null
+        targetWeightKilograms: Double? = null,
+        trainingLocation: String? = null,
+        under18: Boolean = false
     ): String {
         require(sessionId.isNotBlank()) { "A workout session is required." }
         require(targetWeightKilograms == null || (targetWeightKilograms.isFinite() && targetWeightKilograms > 0.0)) {
@@ -62,6 +69,16 @@ class WorkoutExerciseRepository(
 
         val exercise = catalogDao.getPublishedById(exerciseId)
             ?: throw IllegalArgumentException("This exercise is not available in the reviewed catalogue.")
+        if (trainingLocation != null) {
+            require(TrainingLocationRules.allowsExercise(trainingLocation, exercise.equipment)) {
+                "This exercise requires equipment and cannot be added to a no-equipment home workout."
+            }
+        }
+        if (under18) {
+            require(targetWeightKilograms == null) {
+                "Under-18 workouts do not use programme-prescribed starting loads. Choose resistance with qualified supervision."
+            }
+        }
         val exerciseSessionId = UUID.randomUUID().toString()
         val sessionExercise = WorkoutSessionExerciseEntity(
             id = exerciseSessionId,
@@ -94,8 +111,13 @@ class WorkoutExerciseRepository(
         completedReps: Int,
         weightKilograms: Double?,
         perceivedEffort: Int?,
-        completedAtEpochMillis: Long
+        completedAtEpochMillis: Long,
+        under18: Boolean = false,
+        qualifiedSupervisionConfirmed: Boolean = false
     ) {
+        WorkoutInputRules.validateYouthResistanceLoad(
+            weightKilograms, under18, qualifiedSupervisionConfirmed
+        )?.let { throw IllegalArgumentException(it) }
         WorkoutInputRules.validateCompletedSet(
             completedReps, weightKilograms, perceivedEffort, completedAtEpochMillis
         )?.let { throw IllegalArgumentException(it) }

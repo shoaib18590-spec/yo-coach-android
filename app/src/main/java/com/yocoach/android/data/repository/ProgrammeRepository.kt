@@ -1,13 +1,19 @@
 package com.yocoach.android.data.repository
 
 import com.yocoach.android.data.local.dao.ProgrammeDao
+import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
+import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.ProgrammeGoalRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
-class ProgrammeRepository(private val dao: ProgrammeDao) {
+class ProgrammeRepository(
+    private val dao: ProgrammeDao,
+    private val exerciseCatalogDao: ExerciseCatalogDao
+) {
     fun observeActive(): Flow<List<ProgrammeEntity>> = dao.observeActiveProgrammes()
     fun observeAll(): Flow<List<ProgrammeEntity>> = dao.observeAllProgrammes()
     fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>> =
@@ -22,15 +28,25 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         trainingLocation: String,
         goal: String,
         prescriptions: List<ProgrammeExerciseEntity>,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        under18: Boolean = false
     ): String {
         require(name.isNotBlank()) { "A programme needs a name." }
         require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
         require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(origin in setOf("USER_CREATED", "AI_GENERATED")) { "Unknown programme origin." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
-        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(ProgrammeGoalRules.isAllowed(goal, under18)) {
+            if (under18) "Choose a youth-appropriate goal: general fitness, strength, endurance or healthy habits."
+            else "Choose a training goal."
+        }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
+        validateHomeEquipment(trainingLocation, prescriptions)
+        if (under18) {
+            require(prescriptions.all { it.targetWeightKilograms == null }) {
+                "Under-18 programmes do not prescribe starting loads. Use qualified supervision to choose appropriate resistance."
+            }
+        }
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
@@ -64,14 +80,18 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         trainingLocation: String,
         goal: String,
         prescriptions: List<ProgrammeExerciseEntity>,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        under18: Boolean = false
     ) {
         require(programmeId.isNotBlank()) { "Choose a programme to edit." }
         require(name.isNotBlank()) { "A programme needs a name." }
         require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
         require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
-        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(ProgrammeGoalRules.isAllowed(goal, under18)) {
+            if (under18) "Choose a youth-appropriate goal: general fitness, strength, endurance or healthy habits."
+            else "Choose a training goal."
+        }
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
@@ -82,6 +102,12 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
+        validateHomeEquipment(trainingLocation, prescriptions)
+        if (under18) {
+            require(prescriptions.all { it.targetWeightKilograms == null }) {
+                "Under-18 programmes do not prescribe starting loads. Use qualified supervision to choose appropriate resistance."
+            }
+        }
         val existing = dao.getById(programmeId)
             ?: throw IllegalArgumentException("This programme no longer exists.")
         val existingPrescriptions = dao.getExercises(programmeId).associateBy { it.id }
@@ -109,6 +135,20 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
     suspend fun setActive(programmeId: String, active: Boolean, nowEpochMillis: Long) {
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         dao.setActive(programmeId, active, nowEpochMillis)
+    }
+
+    private suspend fun validateHomeEquipment(
+        trainingLocation: String,
+        prescriptions: List<ProgrammeExerciseEntity>
+    ) {
+        if (trainingLocation != TrainingLocationRules.HOME) return
+        prescriptions.forEach { prescription ->
+            val exercise = exerciseCatalogDao.getPublishedById(prescription.exerciseId)
+                ?: throw IllegalArgumentException("A selected exercise is no longer available.")
+            require(TrainingLocationRules.allowsExercise(trainingLocation, exercise.equipment)) {
+                "Home programmes can only include exercises that need no equipment. Remove ${exercise.name} or change the programme location."
+            }
+        }
     }
 
     suspend fun delete(programmeId: String) = dao.deleteProgramme(programmeId)

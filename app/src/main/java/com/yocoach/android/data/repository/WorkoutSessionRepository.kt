@@ -56,6 +56,9 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
         require(completedAtEpochMillis >= session.startedAtEpochMillis) {
             "A workout cannot finish before its start time."
         }
+        require(dao.completedSetCount(sessionId) > 0) {
+            "Complete at least one set before finishing this workout. Cancel it if you didn't train."
+        }
         return dao.completeIfInProgress(sessionId, completedAtEpochMillis) == 1
     }
 

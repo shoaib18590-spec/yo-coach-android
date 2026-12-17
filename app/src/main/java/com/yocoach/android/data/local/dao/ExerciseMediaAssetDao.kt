@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +15,23 @@ interface ExerciseMediaAssetDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveAll(assets: List<ExerciseMediaAssetEntity>)
+
+    /** Atomically publish the curated media set and link every reviewed exercise. */
+    @Transaction
+    suspend fun saveAllAndLink(
+        assets: List<ExerciseMediaAssetEntity>,
+        exerciseLinks: Map<String, String>
+    ) {
+        saveAll(assets)
+        exerciseLinks.forEach { (exerciseId, assetId) ->
+            check(linkExercise(exerciseId, assetId) == 1) {
+                "Cannot link exercise media: exercise $exerciseId is missing."
+            }
+        }
+    }
+
+    @Query("UPDATE exercises SET demonstrationMediaAssetId = :assetId WHERE id = :exerciseId")
+    suspend fun linkExercise(exerciseId: String, assetId: String): Int
 
     @Query("SELECT * FROM exercise_media_assets WHERE assetId = :assetId LIMIT 1")
     suspend fun getById(assetId: String): ExerciseMediaAssetEntity?

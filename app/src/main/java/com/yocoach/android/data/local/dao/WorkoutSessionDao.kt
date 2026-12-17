@@ -8,6 +8,8 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 
+data class WorkoutDayStatusRow(val localDate: String, val status: String)
+
 @Dao
 interface WorkoutSessionDao {
     /** New sessions are insert-only so a duplicate ID cannot silently replace history. */
@@ -20,6 +22,16 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getById(sessionId: String): WorkoutSessionEntity?
+
+    @Query("""
+        SELECT COUNT(*)
+        FROM workout_sets
+        WHERE isCompleted = 1
+          AND sessionExerciseId IN (
+              SELECT id FROM workout_session_exercises WHERE sessionId = :sessionId
+          )
+    """)
+    suspend fun completedSetCount(sessionId: String): Int
 
     /** Atomic state transitions prevent two rapid finish/cancel actions overwriting each other. */
     @Query("""
@@ -42,13 +54,9 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
-    /** Bounded weekly history for the dashboard checklist, including both boundary dates. */
-    @Query("""
-        SELECT * FROM workout_sessions
-        WHERE localDate BETWEEN :startDate AND :endDate
-        ORDER BY localDate ASC, startedAtEpochMillis ASC
-    """)
-    fun observeBetweenDates(startDate: String, endDate: String): Flow<List<WorkoutSessionEntity>>
+    /** Minimal projection for the Home weekly tracker; avoids loading names, notes or timestamps. */
+    @Query("SELECT localDate, status FROM workout_sessions WHERE localDate BETWEEN :startDate AND :endDate")
+    fun observeDayStatuses(startDate: String, endDate: String): Flow<List<WorkoutDayStatusRow>>
 
     /** Active sessions remain resumable even when they cross midnight. */
     @Query("SELECT * FROM workout_sessions WHERE status = 'IN_PROGRESS' ORDER BY startedAtEpochMillis DESC")
@@ -59,4 +67,7 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sessions ORDER BY startedAtEpochMillis DESC")
     fun observeAll(): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT COUNT(*) FROM workout_sessions WHERE status = 'COMPLETED'")
+    fun observeCompletedCount(): Flow<Int>
 }

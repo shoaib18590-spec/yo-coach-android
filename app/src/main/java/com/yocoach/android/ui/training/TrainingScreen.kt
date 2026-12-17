@@ -25,8 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -45,24 +46,41 @@ import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.ProgrammeGoalRules
+import com.yocoach.android.domain.training.WorkoutAchievement
+import com.yocoach.android.domain.training.WorkoutAchievementRules
+import com.yocoach.android.domain.training.ProgrammeDayRules
 import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
 import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
-import com.yocoach.android.domain.training.TrainingLocationRules
-import com.yocoach.android.domain.training.WorkoutSetSequenceRules
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSetEntity
+import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -70,40 +88,46 @@ import java.time.LocalDate
 fun TrainingScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
-    val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val programmeRepository = remember { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
     val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
-    val latestRecovery by recoveryRepository.observeLatest().collectAsState(initial = null)
+    val latestRecoveryFlow: Flow<RecoveryCheckInEntity?> = if (under18) flowOf(null) else recoveryRepository.observeLatest()
+    val latestRecovery by latestRecoveryFlow.collectAsStateWithLifecycle(initialValue = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
-    val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
+    val programmes by programmeRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
-    // Keep date-scoped workout and recovery data current if the app remains open overnight.
-    LaunchedEffect(Unit) {
-        while (true) {
-            today = LocalDate.now().toString()
-            delay(60_000L)
+    // Refresh date-scoped data only while the app is visible; resume immediately after backgrounding.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                today = LocalDate.now().toString()
+                delay(60_000L)
+            }
         }
     }
-    val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
-    val allSessions by sessionRepository.observeAll().collectAsState(initial = emptyList())
-    val inProgressSessions by sessionRepository.observeInProgress().collectAsState(initial = emptyList())
+    val sessions by sessionRepository.observeForDate(today).collectAsStateWithLifecycle(initialValue = emptyList())
+    val allSessions by sessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val inProgressSessions by sessionRepository.observeInProgress().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    var showFullHistory by rememberSaveable { mutableStateOf(false) }
     var routineFeedbackRevision by remember { mutableStateOf(0) }
     // Recalculate the rolling observation window when the local day changes.
     // Otherwise a long-running screen would keep an increasingly stale cutoff.
     val routineWindowStartEpochMillis = remember(today) {
         System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
     }
-    val recentFoodLogs by database.foodLogDao()
-        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
-    val recentHydrationEntries by database.hydrationEntryDao()
-        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
+    val recentFoodLogsFlow: Flow<List<FoodLogEntity>> = if (under18) flowOf(emptyList()) else
+        database.foodLogDao().observeSince(routineWindowStartEpochMillis)
+    val recentHydrationFlow: Flow<List<HydrationEntryEntity>> = if (under18) flowOf(emptyList()) else
+        database.hydrationEntryDao().observeSince(routineWindowStartEpochMillis)
+    val recentFoodLogs by recentFoodLogsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val recentHydrationEntries by recentHydrationFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
-    val routineObservations = buildList {
+    val routineObservations = if (under18) emptyList() else buildList {
         addAll(completedSessionsForPatterns.map {
             RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis)
         })
@@ -139,7 +163,7 @@ fun TrainingScreen() {
         startTime = ProfilePreferences.read(context, "shift_start", ""),
         endTime = ProfilePreferences.read(context, "shift_end", "")
     )
-    val currentRecovery = latestRecovery?.takeIf { it.localDate == today }
+    val currentRecovery = latestRecovery?.takeIf { it.localDate == today && !under18 }
     val recoveryReadiness = when (currentRecovery?.readiness) {
         "READY" -> RecoveryReadiness.READY
         "NOT_READY" -> RecoveryReadiness.NOT_READY
@@ -148,54 +172,251 @@ fun TrainingScreen() {
     val currentPainReported = currentRecovery?.painReported == true
     val coachingBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = ProfilePreferences.read(context, "goal", ""),
+        bodyGoalValue = ProfilePreferences.read(context, "body_goal", ""),
         workContext = workContext,
         recentSessions = emptyList(),
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentRecovery?.energyLevel,
-        currentSorenessLevel = currentRecovery?.sorenessLevel,
+        currentSorenessLevel = currentRecovery?.sorenessLevel
     )
-
-    var name by remember { mutableStateOf("") }
-    var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
-    var location by remember {
-        mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM").uppercase().let { if (it in setOf("GYM", "HOME", "OTHER")) it else "GYM" })
+    val experienceGuidance = if (under18) {
+        "Involve a parent or guardian and use age-appropriate exercises and loads with qualified supervision. Focus on technique, avoid max-effort lifting and stop if anything causes pain."
+    } else {
+        when (ProfilePreferences.read(context, "training_experience", "NEW")) {
+            "SOME" -> "Build consistency with controlled repetitions. Increase difficulty gradually only when technique remains sound."
+            "EXPERIENCED" -> "Use established working loads and progress deliberately from repeatable performance and recovery."
+            else -> "Prioritise learning each movement and controlled technique. Start with manageable loads and stop if an exercise causes pain."
+        }
     }
-    var editingProgrammeId by remember { mutableStateOf<String?>(null) }
+
+    var name by rememberSaveable { mutableStateOf("") }
+    var goal by rememberSaveable {
+        mutableStateOf(
+            when (ProfilePreferences.read(context, "goal", "General fitness")) {
+                "Build strength" -> "STRENGTH"
+                "Build muscle" -> "MUSCLE_BUILDING"
+                "Lose weight" -> "FAT_LOSS"
+                "Recomposition" -> "MUSCLE_BUILDING"
+                "Improve endurance" -> "CARDIO_FITNESS"
+                "Build healthy habits" -> "HEALTHY_HABITS"
+                else -> "GENERAL_FITNESS"
+            }
+        )
+    }
+    var location by rememberSaveable {
+        mutableStateOf(ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+    }
+    var editingProgrammeId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var programmeStartError by remember { mutableStateOf<String?>(null) }
-    var exerciseSearch by remember { mutableStateOf("") }
-    var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
+    var exerciseSearch by rememberSaveable { mutableStateOf("") }
+    var exerciseMuscleFilter by rememberSaveable { mutableStateOf("ALL") }
     var expandedExerciseDetailsId by remember { mutableStateOf<String?>(null) }
-    var programmeExerciseSearch by remember { mutableStateOf("") }
+    var programmeExerciseSearch by rememberSaveable { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
-    val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseEquipment = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseSets = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseMinReps = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseMaxReps = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseRest = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseDays = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
-        .collectAsState(initial = emptyList())
-    var selectedSessionId by remember { mutableStateOf<String?>(null) }
-    val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
-        .collectAsState(initial = emptyList())
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
+        TrainingLocationRules.allowsExercise(location, it.equipment)
+    }
+    var selectedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAllWorkoutHistory by rememberSaveable { mutableStateOf(false) }
+    var pendingProgrammeStart by remember { mutableStateOf<ProgrammeEntity?>(null) }
+    var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
+    var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
+    var pendingCancelSessionId by remember { mutableStateOf<String?>(null) }
+    var sessionActionMessage by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
-    val activeTrainingLocation = programmes.firstOrNull { it.id == selectedSession?.programmeId }
-        ?.trainingLocation ?: ProfilePreferences.read(context, "training_location", "GYM").uppercase()
+    val activeWorkoutLocation = selectedSession?.programmeId
+        ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
+        ?: ProfilePreferences.read(context, "preferred_training_location", "GYM")
+    val homeWorkoutMode = activeWorkoutLocation == TrainingLocationRules.HOME
+    val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val visibleExercises = exercises.filter {
         (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
-            TrainingLocationRules.allowsEquipment(activeTrainingLocation, it.equipment)
-    }
-    val visibleProgrammeExerciseOptions = programmeExerciseOptions.filter {
-        TrainingLocationRules.allowsEquipment(location, it.equipment)
-    }
-    val homeEquipmentConflict = location == "HOME" && selectedProgrammeExercises.any {
-        selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT"
+            (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
     }
 
-    LaunchedEffect(database) {
-        ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
-        ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
+    var exerciseCatalogReady by remember { mutableStateOf(false) }
+    var exerciseCatalogError by remember { mutableStateOf<String?>(null) }
+    var exerciseCatalogRetryKey by remember { mutableStateOf(0) }
+    LaunchedEffect(database, exerciseCatalogRetryKey) {
+        exerciseCatalogReady = false
+        exerciseCatalogError = null
+        try {
+            withContext(Dispatchers.IO) {
+                ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
+                ExerciseMediaCatalogSeeder.seed(database.exerciseMediaAssetDao())
+            }
+            exerciseCatalogReady = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            exerciseCatalogError = "The exercise library could not be prepared. Your saved programmes and sessions are unchanged. Try again."
+        }
+    }
+
+    fun startProgrammeSession(programme: ProgrammeEntity, dayLabel: String?) {
+        scope.launch {
+            runCancellable {
+                val allPrescriptions = programmeRepository.getExercises(programme.id)
+                val prescriptions = if (dayLabel == null) allPrescriptions
+                    else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel) { it.dayLabel }
+                check(prescriptions.isNotEmpty()) { "This programme day has no exercises yet." }
+                if (under18) {
+                    check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
+                        "This programme has an adult-only goal. Edit it to use a youth-appropriate goal before starting."
+                    }
+                    check(prescriptions.all { it.targetWeightKilograms == null }) {
+                        "This programme day has prescribed starting loads. Edit it before starting in under-18 mode."
+                    }
+                }
+                if (programme.trainingLocation == "HOME") {
+                    val incompatible = prescriptions.firstOrNull { prescription ->
+                        database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
+                            ?.let { exercise -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, exercise.equipment) } != false
+                    }
+                    check(incompatible == null) {
+                        "This home programme day includes equipment-based exercises. Edit it before starting."
+                    }
+                }
+                val sessionId = sessionRepository.start(
+                    programmeId = programme.id,
+                    programmeName = programme.name,
+                    sessionName = (if (dayLabel.isNullOrBlank()) programme.name else "${programme.name} · $dayLabel").take(100),
+                    startedAtEpochMillis = System.currentTimeMillis(),
+                    localDate = today
+                )
+                try {
+                    prescriptions.forEach { prescription ->
+                        exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation, under18)
+                    }
+                    selectedSessionId = sessionId
+                } catch (failure: Throwable) {
+                    sessionRepository.cancel(sessionId)
+                    throw failure
+                }
+            }.onFailure { error = it.message ?: "Couldn't start this workout." }
+        }
+    }
+
+    fun finishWorkout(sessionId: String) {
+        scope.launch {
+            runCancellable {
+                val trainingDao = database.trainingSessionDao()
+                val previousCount = trainingDao.completedWorkoutCountWithSets()
+                val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
+                if (finished) {
+                    sessionActionMessage = null
+                    val currentCount = trainingDao.completedWorkoutCountWithSets()
+                    unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
+                }
+            }.onFailure { sessionActionMessage = it.message ?: "Couldn't finish this workout." }
+        }
+    }
+
+    fun requestProgrammeStart(programme: ProgrammeEntity) {
+        scope.launch {
+            runCancellable { programmeRepository.getExercises(programme.id) }
+                .onSuccess { prescriptions ->
+                    val days = ProgrammeDayRules.dayLabels(prescriptions.map { it.dayLabel })
+                    if (days.size > 1) {
+                        pendingProgrammeStart = programme
+                        pendingProgrammeDays = days
+                    } else {
+                        startProgrammeSession(programme, days.firstOrNull())
+                    }
+                }
+                .onFailure { error = it.message ?: "Couldn't load this programme." }
+        }
+    }
+
+    if (unlockedAchievements.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { unlockedAchievements = emptyList() },
+            title = { Text(if (unlockedAchievements.size == 1) "Achievement unlocked" else "Achievements unlocked") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    unlockedAchievements.forEach { achievement ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(achievement.title, style = MaterialTheme.typography.titleMedium)
+                            Text(achievement.description, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { unlockedAchievements = emptyList() }) { Text("Continue") }
+            }
+        )
+    }
+
+    if (pendingCancelSessionId != null) {
+        AlertDialog(
+            onDismissRequest = { pendingCancelSessionId = null },
+            title = { Text("Cancel this workout?") },
+            text = {
+                Text("The session will be marked as cancelled and won't count toward completed workouts or achievements.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val sessionId = pendingCancelSessionId
+                    pendingCancelSessionId = null
+                    if (sessionId != null) {
+                        scope.launch {
+                            runCancellable { sessionRepository.cancel(sessionId) }
+                                .onSuccess { sessionActionMessage = null }
+                                .onFailure { sessionActionMessage = it.message ?: "Couldn't cancel this workout." }
+                        }
+                    }
+                }) { Text("Cancel workout") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancelSessionId = null }) { Text("Keep workout") }
+            }
+        )
+    }
+
+    if (pendingProgrammeStart != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingProgrammeStart = null
+                pendingProgrammeDays = emptyList()
+            },
+            title = { Text("Choose programme day") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Choose which part of this programme you want to train now.")
+                    pendingProgrammeDays.forEach { day ->
+                        TextButton(onClick = {
+                            val programme = pendingProgrammeStart
+                            pendingProgrammeStart = null
+                            pendingProgrammeDays = emptyList()
+                            programme?.let { startProgrammeSession(it, day) }
+                        }, modifier = Modifier.fillMaxWidth().testTag("programme-day-$day")) {
+                            Text(day)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingProgrammeStart = null
+                    pendingProgrammeDays = emptyList()
+                }) { Text("Cancel") }
+            }
+        )
     }
 
     Column(
@@ -203,17 +424,41 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
-        RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
+        if (!exerciseCatalogReady) {
+            Text(exerciseCatalogError ?: "Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
+                color = if (exerciseCatalogError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (exerciseCatalogError != null) {
+                TextButton(onClick = { exerciseCatalogRetryKey++ }) { Text("Retry exercise library") }
+            }
+        }
+        if (!under18) {
+            RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    "Recovery check-ins are unavailable in under-18 mode. If you feel pain, dizziness or unusual symptoms, stop exercising and involve a parent or guardian.",
+                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
                 Text(coachingBrief.scheduleContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Training goal", style = MaterialTheme.typography.labelLarge)
                 Text(coachingBrief.goalGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Training experience", style = MaterialTheme.typography.labelLarge)
+                Text(experienceGuidance, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
                 Text(coachingBrief.scheduleContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Progression is reviewed separately for each exercise using logged performance and today's recovery check-in. Any programme change needs your approval.",
+                    if (under18) {
+                        "For users under 18, automatic load-progression proposals are disabled. Involve a parent or guardian and a qualified exercise professional when planning training."
+                    } else {
+                        "Progression is reviewed separately for each exercise using logged performance and today's recovery check-in. Any programme change needs your approval."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -223,8 +468,13 @@ fun TrainingScreen() {
                 }
             }
         }
-        LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
-                Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
+        if (!under18) {
+            LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
+        }
+        Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
+        sessionActionMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
         if (sessions.isEmpty() && activeSessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -245,9 +495,13 @@ fun TrainingScreen() {
                                         selectedSessionId = session.id
                                     }
                                 }) { Text(if (selectedSession?.id == session.id) "Selected" else "Resume") }
-                                TextButton(onClick = {
-                                    scope.launch { sessionRepository.finish(session.id, System.currentTimeMillis()) }
-                                }) { Text("Finish") }
+                                TextButton(
+                                    onClick = { finishWorkout(session.id) },
+                                    modifier = Modifier.testTag("workout-finish-${session.id}")
+                                ) { Text("Finish") }
+                                TextButton(onClick = { pendingCancelSessionId = session.id }) {
+                                    Text("Cancel")
+                                }
                             }
                         }
                     }
@@ -255,7 +509,7 @@ fun TrainingScreen() {
             }
         }
 
-        if (routinePatterns.isNotEmpty()) {
+        if (!under18 && routinePatterns.isNotEmpty()) {
             Text("Your emerging routine", style = MaterialTheme.typography.titleLarge)
             routinePatterns.forEach { pattern ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -289,21 +543,19 @@ fun TrainingScreen() {
             }
         }
 
-        val completedHistory = allSessions
-            .filter { it.status == "COMPLETED" }
-            .sortedByDescending { it.startedAtEpochMillis }
-        val visibleHistory = if (showFullHistory) completedHistory else completedHistory.take(10)
+        val completedHistory = allSessions.filter { it.status == "COMPLETED" }
+        val visibleCompletedHistory = if (showAllWorkoutHistory) completedHistory else completedHistory.take(10)
         Text("Workout history", style = MaterialTheme.typography.titleLarge)
         if (completedHistory.isEmpty()) {
             Text("Completed workouts will appear here, with their exercises and recorded sets.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            visibleHistory.forEach { completedSession ->
-                WorkoutHistoryCard(session = completedSession, repository = exerciseRepository)
+            visibleCompletedHistory.forEach { completedSession ->
+                WorkoutHistoryCard(session = completedSession, repository = exerciseRepository, under18 = under18)
             }
             if (completedHistory.size > 10) {
-                TextButton(onClick = { showFullHistory = !showFullHistory }) {
-                    Text(if (showFullHistory) "Show recent workouts" else "Show all ${completedHistory.size} workouts")
+                TextButton(onClick = { showAllWorkoutHistory = !showAllWorkoutHistory }) {
+                    Text(if (showAllWorkoutHistory) "Show less" else "Show all ${completedHistory.size} workouts")
                 }
             }
         }
@@ -322,11 +574,14 @@ fun TrainingScreen() {
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentRecovery?.energyLevel,
                 currentSorenessLevel = currentRecovery?.sorenessLevel,
-                proposalRepository = adjustmentProposalRepository
+                proposalRepository = adjustmentProposalRepository,
+                under18 = under18
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
-            if (activeTrainingLocation == "HOME") {
-                Text("Home workout library: only bodyweight movements are shown. No equipment is assumed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (homeWorkoutMode) {
+                Text("Home workout mode: only no-equipment bodyweight exercises are shown.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedTextField(
                 value = exerciseSearch,
@@ -355,13 +610,22 @@ fun TrainingScreen() {
                 visibleExercises.forEach { exercise ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                            ExerciseMediaPreview(
-                                exerciseName = exercise.name,
-                                assetId = exercise.demonstrationMediaAssetId
-                            )
-                            Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ExerciseMediaPreview(
+                                    exerciseName = exercise.name,
+                                    assetId = exercise.demonstrationMediaAssetId,
+                                    compact = true
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                                    Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Text(exercise.description, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {
                                 expandedExerciseDetailsId =
                                     if (expandedExerciseDetailsId == exercise.id) null else exercise.id
@@ -369,8 +633,11 @@ fun TrainingScreen() {
                                 Text(if (expandedExerciseDetailsId == exercise.id) "Hide details" else "Exercise details")
                             }
                             if (expandedExerciseDetailsId == exercise.id) {
-                                Text(exercise.description, style = MaterialTheme.typography.bodySmall)
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    ExerciseMediaPreview(
+                                        exerciseName = exercise.name,
+                                        assetId = exercise.demonstrationMediaAssetId
+                                    )
                                     Text("Movement: ${exercise.movementPattern.lowercase().replace('_', ' ')}",
                                         style = MaterialTheme.typography.bodySmall)
                                     exercise.instructions
@@ -411,16 +678,18 @@ fun TrainingScreen() {
                                     )
                                 }
                             }
-                            Button(onClick = {
+                            Button(enabled = exerciseCatalogReady, onClick = {
                                 scope.launch {
-                                    runCatching {
+                                    runCancellable {
                                         exerciseRepository.addExercise(
                                             sessionId = selectedSession.id,
                                             exerciseId = exercise.id,
                                             targetSets = 3,
                                             minReps = 8,
                                             maxReps = 12,
-                                            restSeconds = 90
+                                            restSeconds = 90,
+                                            trainingLocation = activeWorkoutLocation,
+                                            under18 = under18
                                         )
                                     }.onFailure { error = it.message ?: "Couldn't add this exercise." }
                                 }
@@ -429,7 +698,7 @@ fun TrainingScreen() {
                     }
                 }
             }
-            Text("Exercise demonstrations will be added using properly licensed male or female media. No unverified images are bundled.",
+            Text("Approved CC0 movement illustrations are shown where available. Other exercises use written instructions until a suitable licensed illustration is reviewed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -450,18 +719,49 @@ fun TrainingScreen() {
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (under18 && !ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
+                            Text(
+                                "Adult-only goal: edit this programme to use general fitness, strength, endurance or healthy habits before starting.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (activeSessions.any { it.programmeId == programme.id }) {
+                            Text(
+                                "This programme is locked while its workout is in progress. Finish or cancel the workout before editing or deleting it.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(onClick = {
+                            TextButton(
+                                enabled = exerciseCatalogReady && activeSessions.none { it.programmeId == programme.id },
+                                onClick = {
                                 scope.launch {
                                     val prescriptions = programmeRepository.getExercises(programme.id)
                                     selectedProgrammeExercises.clear()
                                     selectedProgrammeExerciseNames.clear()
-                                    selectedProgrammeExerciseLoads.clear()
                                     selectedProgrammeExerciseEquipment.clear()
+                                    selectedProgrammeExerciseLoads.clear()
+                                    selectedProgrammeExerciseSets.clear()
+                                    selectedProgrammeExerciseMinReps.clear()
+                                    selectedProgrammeExerciseMaxReps.clear()
+                                    selectedProgrammeExerciseRest.clear()
+                                    selectedProgrammeExerciseDays.clear()
                                     prescriptions.forEach { prescription ->
-                                        selectedProgrammeExercises.add(prescription)
+                                        val editablePrescription = if (under18) {
+                                            prescription.copy(targetWeightKilograms = null)
+                                        } else {
+                                            prescription
+                                        }
+                                        selectedProgrammeExercises.add(editablePrescription)
                                         selectedProgrammeExerciseLoads[prescription.exerciseId] =
-                                            prescription.targetWeightKilograms?.toString() ?: ""
+                                            editablePrescription.targetWeightKilograms?.toString() ?: ""
+                                        selectedProgrammeExerciseSets[prescription.exerciseId] = prescription.targetSets.toString()
+                                        selectedProgrammeExerciseMinReps[prescription.exerciseId] = prescription.minReps.toString()
+                                        selectedProgrammeExerciseMaxReps[prescription.exerciseId] = prescription.maxReps.toString()
+                                        selectedProgrammeExerciseRest[prescription.exerciseId] = prescription.restSeconds.toString()
+                                        selectedProgrammeExerciseDays[prescription.exerciseId] = prescription.dayLabel
                                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
                                             ?.let {
                                                 selectedProgrammeExerciseNames[prescription.exerciseId] = it.name
@@ -483,39 +783,20 @@ fun TrainingScreen() {
                                     }
                                 })
                             }
-                            TextButton(onClick = { scope.launch { programmeRepository.delete(programme.id) } }) {
+                            TextButton(
+                                enabled = activeSessions.none { it.programmeId == programme.id },
+                                onClick = { scope.launch { programmeRepository.delete(programme.id) } }
+                            ) {
                                 Text("Delete")
                             }
                         }
-                        programmeStartError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         if (programme.isActive) {
-                            Button(onClick = {
-                                programmeStartError = null
-                                scope.launch {
-                                    val prescriptions = programmeRepository.getExercises(programme.id)
-                                    val hasEquipmentConflict = programme.trainingLocation == "HOME" &&
-                                        prescriptions.any { prescription ->
-                                            val equipment = database.exerciseCatalogDao()
-                                                .getPublishedById(prescription.exerciseId)?.equipment.orEmpty()
-                                            !TrainingLocationRules.allowsEquipment(programme.trainingLocation, equipment)
-                                        }
-                                    if (hasEquipmentConflict) {
-                                        programmeStartError = "This home programme contains equipment-based exercises. Edit it and use bodyweight movements only."
-                                    } else {
-                                        val sessionId = sessionRepository.start(
-                                            programmeId = programme.id,
-                                            programmeName = programme.name,
-                                            sessionName = programme.name,
-                                            startedAtEpochMillis = System.currentTimeMillis(),
-                                            localDate = today
-                                        )
-                                        prescriptions.forEach { prescription ->
-                                            exerciseRepository.addProgrammePrescription(sessionId, prescription)
-                                        }
-                                        selectedSessionId = sessionId
-                                    }
-                                }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
+                            Button(
+                                enabled = exerciseCatalogReady &&
+                                    (!under18 || ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)),
+                                onClick = { requestProgrammeStart(programme) },
+                                modifier = Modifier.fillMaxWidth().testTag("programme-start-${programme.id}")
+                            ) { Text("Start workout") }
                         }
                     }
                 }
@@ -540,21 +821,24 @@ fun TrainingScreen() {
             value = programmeExerciseSearch,
             onValueChange = { programmeExerciseSearch = it },
             label = { Text("Search the exercise library") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("programme-exercise-search"),
             singleLine = true
         )
-        if (location == "HOME") {
-            Text("Home programmes use bodyweight exercises only. No equipment is assumed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        visibleProgrammeExerciseOptions.take(6).forEach { exercise ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        availableProgrammeExerciseOptions.take(6).forEach { exercise ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExerciseMediaPreview(
+                    exerciseName = exercise.name,
+                    assetId = exercise.demonstrationMediaAssetId,
+                    compact = true
+                )
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
                     Text(exercise.primaryMuscleGroup, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(
-                    enabled = selectedProgrammeExercises.none { it.exerciseId == exercise.id },
+                    modifier = Modifier.testTag("programme-exercise-add-${exercise.id}"),
+                    enabled = exerciseCatalogReady && selectedProgrammeExercises.none { it.exerciseId == exercise.id },
                     onClick = {
                     selectedProgrammeExercises.add(
                         ProgrammeExerciseEntity(
@@ -570,38 +854,111 @@ fun TrainingScreen() {
                         )
                     )
                     selectedProgrammeExerciseNames[exercise.id] = exercise.name
-                    selectedProgrammeExerciseLoads[exercise.id] = ""
                     selectedProgrammeExerciseEquipment[exercise.id] = exercise.equipment
+                    selectedProgrammeExerciseLoads[exercise.id] = ""
+                    selectedProgrammeExerciseSets[exercise.id] = "3"
+                    selectedProgrammeExerciseMinReps[exercise.id] = "8"
+                    selectedProgrammeExerciseMaxReps[exercise.id] = "12"
+                    selectedProgrammeExerciseRest[exercise.id] = "90"
+                    selectedProgrammeExerciseDays[exercise.id] = "Day 1"
                 }) { Text("Add") }
             }
         }
         if (selectedProgrammeExercises.isNotEmpty()) {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
+            val incompatibleHomeExercises = selectedProgrammeExercises.filter {
+                !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
+            }
+            if (location == "HOME" && incompatibleHomeExercises.isNotEmpty()) {
+                Text(
+                    "Home programmes use no equipment. Remove: " +
+                        incompatibleHomeExercises.joinToString { selectedProgrammeExerciseNames[it.exerciseId] ?: "Unavailable exercise" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            if (under18) {
+                Text(
+                    "Starting loads are not prescribed in under-18 mode. Choose resistance with qualified supervision.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             selectedProgrammeExercises.forEachIndexed { index, prescription ->
                 val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${selectedName} · ${prescription.targetSets} × ${prescription.minReps}–${prescription.maxReps}")
+                        Text(selectedName, style = MaterialTheme.typography.bodyMedium)
                         OutlinedTextField(
-                            value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
-                            onValueChange = { raw ->
-                                val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
-                                selectedProgrammeExerciseLoads[prescription.exerciseId] = cleaned
-                                val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
-                                selectedProgrammeExercises[index] = prescription.copy(
-                                    targetWeightKilograms = if (cleaned.isBlank()) null else load
-                                )
-                            },
-                            label = { Text("Starting load kg (optional)") },
+                            value = selectedProgrammeExerciseDays[prescription.exerciseId] ?: prescription.dayLabel,
+                            onValueChange = { selectedProgrammeExerciseDays[prescription.exerciseId] = it.take(40) },
+                            label = { Text("Programme day") },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                            singleLine = true
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseSets[prescription.exerciseId] ?: prescription.targetSets.toString(),
+                                onValueChange = { selectedProgrammeExerciseSets[prescription.exerciseId] = it.filter(Char::isDigit).take(2) },
+                                label = { Text("Sets") },
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-sets-${prescription.exerciseId}"),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseRest[prescription.exerciseId] ?: prescription.restSeconds.toString(),
+                                onValueChange = { selectedProgrammeExerciseRest[prescription.exerciseId] = it.filter(Char::isDigit).take(4) },
+                                label = { Text("Rest seconds") },
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-rest-${prescription.exerciseId}"),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseMinReps[prescription.exerciseId] ?: prescription.minReps.toString(),
+                                onValueChange = { selectedProgrammeExerciseMinReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
+                                label = { Text("Minimum reps") },
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-min-reps-${prescription.exerciseId}"),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseMaxReps[prescription.exerciseId] ?: prescription.maxReps.toString(),
+                                onValueChange = { selectedProgrammeExerciseMaxReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
+                                label = { Text("Maximum reps") },
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-max-reps-${prescription.exerciseId}"),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                        if (!under18) {
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
+                                onValueChange = { raw ->
+                                    val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
+                                    selectedProgrammeExerciseLoads[prescription.exerciseId] = cleaned
+                                    val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                                    selectedProgrammeExercises[index] = prescription.copy(
+                                        targetWeightKilograms = if (cleaned.isBlank()) null else load
+                                    )
+                                },
+                                label = { Text("Starting load kg (optional)") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                            )
+                        }
                     }
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
-                        selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
                         selectedProgrammeExerciseEquipment.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseSets.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseMinReps.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseMaxReps.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseRest.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseDays.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
                     }) { Text("Remove") }
                 }
@@ -611,41 +968,77 @@ fun TrainingScreen() {
             value = name,
             onValueChange = { name = it.take(80); error = null },
             label = { Text("Programme name") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("programme-name"),
             singleLine = true
         )
-        if (homeEquipmentConflict) {
-            Text("Home programmes must use bodyweight exercises. Remove equipment-based selections before saving.", color = MaterialTheme.colorScheme.error)
-        }
         Text("Training location", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("GYM", "HOME", "OTHER").forEach { option ->
                 FilterChip(
+                    modifier = Modifier.testTag("programme-location-$option"),
                     selected = location == option,
                     onClick = { location = option },
-                    label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) }
+                    label = { Text(if (option == "OTHER") "Both / not sure" else option.lowercase().replaceFirstChar { it.uppercase() }) }
                 )
             }
         }
-        OutlinedTextField(
-            value = goal,
-            onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null },
-            label = { Text("Main goal") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
+        Text("Programme goal", style = MaterialTheme.typography.titleMedium)
+        if (under18) {
+            val youthGoalOptions = ProgrammeGoalRules.youthOptions()
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                youthGoalOptions.chunked(2).forEach { rowOptions ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowOptions.forEach { (value, label) ->
+                            FilterChip(
+                                selected = goal == value,
+                                onClick = { goal = value; error = null },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+            if (!ProgrammeGoalRules.isAllowed(goal, under18 = true)) {
+                Text(
+                    "This saved programme has an adult-only goal. Choose a youth-appropriate goal before saving.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            OutlinedTextField(
+                value = goal,
+                onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null },
+                label = { Text("Main goal") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = {
+        Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
                 error = "Give your programme a name."
-            } else if (goal.isBlank()) {
-                error = "Add a training goal."
-            } else if (homeEquipmentConflict) {
-                error = "Remove equipment-based exercises before saving a home programme."
+            } else if (!ProgrammeGoalRules.isAllowed(goal, under18)) {
+                error = "Choose a youth-appropriate programme goal."
+            } else if (location == TrainingLocationRules.HOME &&
+                selectedProgrammeExercises.any {
+                    !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
+                }
+            ) {
+                error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
             } else {
                 scope.launch {
-                    runCatching {
+                    runCancellable {
                         val editingId = editingProgrammeId
+                        val configuredPrescriptions = selectedProgrammeExercises.map { prescription ->
+                            prescription.copy(
+                                targetSets = selectedProgrammeExerciseSets[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                minReps = selectedProgrammeExerciseMinReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                maxReps = selectedProgrammeExerciseMaxReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                restSeconds = selectedProgrammeExerciseRest[prescription.exerciseId]?.toIntOrNull() ?: -1,
+                                dayLabel = selectedProgrammeExerciseDays[prescription.exerciseId]?.trim().orEmpty()
+                            )
+                        }
                         if (editingId == null) {
                             programmeRepository.create(
                                 name = name,
@@ -653,8 +1046,9 @@ fun TrainingScreen() {
                                 origin = "USER_CREATED",
                                 trainingLocation = location,
                                 goal = goal,
-                                prescriptions = selectedProgrammeExercises.toList(),
-                                nowEpochMillis = System.currentTimeMillis()
+                                prescriptions = configuredPrescriptions,
+                                nowEpochMillis = System.currentTimeMillis(),
+                                under18 = under18
                             )
                         } else {
                             programmeRepository.update(
@@ -663,8 +1057,9 @@ fun TrainingScreen() {
                                 description = null,
                                 trainingLocation = location,
                                 goal = goal,
-                                prescriptions = selectedProgrammeExercises.toList(),
-                                nowEpochMillis = System.currentTimeMillis()
+                                prescriptions = configuredPrescriptions,
+                                nowEpochMillis = System.currentTimeMillis(),
+                                under18 = under18
                             )
                         }
                     }.onSuccess {
@@ -672,7 +1067,13 @@ fun TrainingScreen() {
                         editingProgrammeId = null
                         selectedProgrammeExercises.clear()
                         selectedProgrammeExerciseNames.clear()
+                        selectedProgrammeExerciseEquipment.clear()
                         selectedProgrammeExerciseLoads.clear()
+                        selectedProgrammeExerciseSets.clear()
+                        selectedProgrammeExerciseMinReps.clear()
+                        selectedProgrammeExerciseMaxReps.clear()
+                        selectedProgrammeExerciseRest.clear()
+                        selectedProgrammeExerciseDays.clear()
                         programmeExerciseSearch = ""
                         error = null
                     }.onFailure {
@@ -680,7 +1081,7 @@ fun TrainingScreen() {
                     }
                 }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
+        }, modifier = Modifier.fillMaxWidth().testTag("programme-save")) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
 
         if (editingProgrammeId != null) {
             TextButton(onClick = {
@@ -688,7 +1089,13 @@ fun TrainingScreen() {
                 name = ""
                 selectedProgrammeExercises.clear()
                 selectedProgrammeExerciseNames.clear()
+                selectedProgrammeExerciseEquipment.clear()
                 selectedProgrammeExerciseLoads.clear()
+                selectedProgrammeExerciseSets.clear()
+                selectedProgrammeExerciseMinReps.clear()
+                selectedProgrammeExerciseMaxReps.clear()
+                selectedProgrammeExerciseRest.clear()
+                selectedProgrammeExerciseDays.clear()
                 error = null
             }) { Text("Cancel editing") }
         }
@@ -700,10 +1107,13 @@ fun TrainingScreen() {
 @Composable
 private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
     var nowEpochMillis by remember(startedAtEpochMillis) { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(startedAtEpochMillis) {
-        while (true) {
-            nowEpochMillis = System.currentTimeMillis()
-            delay(1_000L)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(startedAtEpochMillis, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowEpochMillis = System.currentTimeMillis()
+                delay(1_000L)
+            }
         }
     }
     val elapsed = com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(
@@ -733,9 +1143,10 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
 @Composable
 private fun WorkoutHistoryCard(
     session: com.yocoach.android.data.local.entity.WorkoutSessionEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
 ) {
-    val exercises by repository.observeExercises(session.id).collectAsState(initial = emptyList())
+    var expanded by remember(session.id) { mutableStateOf(false) }
     val durationMinutes = session.completedAtEpochMillis
         ?.let { ((it - session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -750,15 +1161,34 @@ private fun WorkoutHistoryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
-            if (exercises.isEmpty()) {
-                Text("No exercise details were recorded for this session.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            } else {
-                exercises.forEach { exercise ->
-                    WorkoutHistoryExercise(exercise = exercise, repository = repository)
-                }
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("workout-history-details-${session.id}")) {
+                Text(if (expanded) "Hide workout details" else "View workout details")
             }
+            if (expanded) {
+                WorkoutHistoryDetails(
+                    sessionId = session.id,
+                    repository = repository,
+                    under18 = under18
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutHistoryDetails(
+    sessionId: String,
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
+) {
+    val exercises by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initialValue = emptyList())
+    if (exercises.isEmpty()) {
+        Text("No exercise details were recorded for this session.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall)
+    } else {
+        exercises.forEach { exercise ->
+            WorkoutHistoryExercise(exercise = exercise, repository = repository, under18 = under18)
         }
     }
 }
@@ -766,10 +1196,11 @@ private fun WorkoutHistoryCard(
 @Composable
 private fun WorkoutHistoryExercise(
     exercise: WorkoutSessionExerciseEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
 ) {
     val context = LocalContext.current
-    val sets by repository.observeSets(exercise.id).collectAsState(initial = emptyList())
+    val sets by repository.observeSets(exercise.id).collectAsStateWithLifecycle(initialValue = emptyList())
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
         if (sets.isEmpty()) {
@@ -779,9 +1210,13 @@ private fun WorkoutHistoryExercise(
             sets.forEach { set ->
                 val result = if (set.isCompleted) {
                     "${set.completedReps ?: 0} reps" +
-                        (set.weightKilograms?.let {
-                            " × ${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
-                        } ?: "")
+                        if (under18) {
+                            if (set.weightKilograms != null) " · load logged" else ""
+                        } else {
+                            set.weightKilograms?.let {
+                                " × ${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                            } ?: ""
+                        }
                 } else {
                     "Not completed"
                 }
@@ -802,22 +1237,69 @@ private fun WorkoutSessionExerciseList(
     currentPainReported: Boolean,
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
-    proposalRepository: TrainingAdjustmentProposalRepository
+    proposalRepository: TrainingAdjustmentProposalRepository,
+    under18: Boolean
 ) {
-    val items by repository.observeExercises(sessionId).collectAsState(initial = emptyList())
+    val items by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initialValue = emptyList())
     if (items.isEmpty()) {
         Text("No exercises added to this workout yet.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
-        items.forEach { item ->
-            WorkoutExerciseCard(
-                item = item, repository = repository, goalValue = goalValue,
-                workContext = workContext, recoveryReadiness = recoveryReadiness,
-                currentPainReported = currentPainReported,
-                currentEnergyLevel = currentEnergyLevel,
-                currentSorenessLevel = currentSorenessLevel,
-                proposalRepository = proposalRepository
+        val orderedItems = items.sortedBy { it.sortOrder }
+        val setSnapshots = mutableListOf<Pair<WorkoutSessionExerciseEntity, List<WorkoutSetEntity>>>()
+        for (item in orderedItems) {
+            key(item.id) {
+                val sets by repository.observeSets(item.id).collectAsStateWithLifecycle(initialValue = emptyList())
+                setSnapshots += item to sets.sortedBy { it.setNumber }
+            }
+        }
+        val activePair = setSnapshots.firstNotNullOfOrNull { (item, sets) ->
+            sets.firstOrNull { !it.isCompleted }?.let { item to it }
+        }
+        val latestCompletedPair = setSnapshots
+            .flatMap { (item, sets) -> sets.filter { it.isCompleted && it.completedAtEpochMillis != null }.map { item to it } }
+            .maxByOrNull { it.second.completedAtEpochMillis ?: 0L }
+        var restCompletedForSetId by remember(sessionId) { mutableStateOf<String?>(null) }
+        var editingCompletedSetId by remember(sessionId) { mutableStateOf<String?>(null) }
+        val restPending = editingCompletedSetId == null && activePair != null &&
+            latestCompletedPair != null && restCompletedForSetId != latestCompletedPair.second.id
+
+        if (restPending && latestCompletedPair != null) {
+            RestTimerDialog(
+                completedSetId = latestCompletedPair.second.id,
+                completedAtEpochMillis = latestCompletedPair.second.completedAtEpochMillis!!,
+                restSeconds = latestCompletedPair.first.restSeconds,
+                onRestFinished = { restCompletedForSetId = latestCompletedPair.second.id }
             )
+        }
+
+        for ((item, sets) in setSnapshots) {
+            key(item.id) {
+                val activeSetId = activePair
+                    ?.takeIf { !restPending && editingCompletedSetId == null && it.first.id == item.id }
+                    ?.second?.id
+                WorkoutExerciseCard(
+                    item = item,
+                    sets = sets,
+                    activeSetId = activeSetId,
+                    editingSetId = editingCompletedSetId,
+                    under18 = under18,
+                    allowEditCompleted = !restPending && editingCompletedSetId == null,
+                    onEditSet = { editingCompletedSetId = it },
+                    onEditSaved = { editedId ->
+                        restCompletedForSetId = editedId
+                        editingCompletedSetId = null
+                    },
+                    repository = repository,
+                    goalValue = goalValue,
+                    workContext = workContext,
+                    recoveryReadiness = recoveryReadiness,
+                    currentPainReported = currentPainReported,
+                    currentEnergyLevel = currentEnergyLevel,
+                    currentSorenessLevel = currentSorenessLevel,
+                    proposalRepository = proposalRepository
+                )
+            }
         }
     }
 }
@@ -825,6 +1307,13 @@ private fun WorkoutSessionExerciseList(
 @Composable
 private fun WorkoutExerciseCard(
     item: WorkoutSessionExerciseEntity,
+    sets: List<WorkoutSetEntity>,
+    activeSetId: String?,
+    editingSetId: String?,
+    under18: Boolean,
+    allowEditCompleted: Boolean,
+    onEditSet: (String) -> Unit,
+    onEditSaved: (String) -> Unit,
     repository: WorkoutExerciseRepository,
     goalValue: String,
     workContext: WorkContextRules.Context,
@@ -833,15 +1322,15 @@ private fun WorkoutExerciseCard(
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
     proposalRepository: TrainingAdjustmentProposalRepository
-) {
+ ) {
     val context = LocalContext.current
-    val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
-    val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
-    val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
+    val safeTargetWeightKilograms = if (under18) null else item.targetWeightKilograms
+    val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsStateWithLifecycle(initialValue = null)
+    val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsStateWithLifecycle(initialValue = emptyList())
     val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
     }
-    var proposedLoad by remember(item.id) { mutableStateOf("") }
+    var proposedLoad by rememberSaveable(item.id) { mutableStateOf("") }
     var proposalError by remember(item.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val progressionEvidence = programmeRows.map { row ->
@@ -854,8 +1343,8 @@ private fun WorkoutExerciseCard(
             maxLoggedLoadKilograms = row.maxLoggedLoadKilograms
         )
     }
-    val twoSuccessfulSessions = ProgrammeProgressionEligibility.canPrepareProposal(
-        currentWeightKilograms = item.targetWeightKilograms,
+    val twoSuccessfulSessions = !under18 && ProgrammeProgressionEligibility.canPrepareProposal(
+        currentWeightKilograms = safeTargetWeightKilograms,
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
@@ -863,12 +1352,13 @@ private fun WorkoutExerciseCard(
     )
     val exerciseBrief = WorkoutCoachingEngine.buildBrief(
         goalValue = goalValue,
+        bodyGoalValue = ProfilePreferences.read(context, "body_goal", ""),
         workContext = workContext,
         recentSessions = evidence,
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentEnergyLevel,
-        currentSorenessLevel = currentSorenessLevel,
+        currentSorenessLevel = currentSorenessLevel
     )
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -887,7 +1377,7 @@ private fun WorkoutExerciseCard(
             Text(exerciseBrief.recommendationGuidance, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            item.targetWeightKilograms?.let { load ->
+            safeTargetWeightKilograms?.let { load ->
                 Text(
                     "Programme working load: ${"%.1f".format(ProfilePreferences.displayWeight(context, load))} ${ProfilePreferences.weightLabel(context)}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -896,17 +1386,18 @@ private fun WorkoutExerciseCard(
             if (item.programmeExerciseId != null) {
                 Text(
                     when {
+                        under18 -> "Load-progression suggestions are disabled for under-18 accounts pending age-appropriate exercise safeguards."
                         currentPainReported -> "Progression paused because pain has been reported today."
                         RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy or high soreness."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
-                        item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
+                        safeTargetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
                         else -> "Progression review needs two completed sessions meeting every prescribed set and minimum rep target at the current load."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
+                if (safeTargetWeightKilograms != null && twoSuccessfulSessions &&
                     recoveryReadiness == RecoveryReadiness.READY && !currentPainReported &&
                     !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                 ) {
@@ -924,16 +1415,16 @@ private fun WorkoutExerciseCard(
                         val value = displayedValue?.takeIf { it.isFinite() }?.let {
                             ProfilePreferences.storeWeight(context, it)
                         }
-                        val currentDisplayedLoad = ProfilePreferences.displayWeight(context, item.targetWeightKilograms)
-                        if (value == null || !value.isFinite() || value <= item.targetWeightKilograms) {
+                        val currentDisplayedLoad = ProfilePreferences.displayWeight(context, safeTargetWeightKilograms)
+                        if (value == null || !value.isFinite() || value <= safeTargetWeightKilograms) {
                             proposalError = "Enter a valid load greater than ${"%.1f".format(currentDisplayedLoad)} ${ProfilePreferences.weightLabel(context)}."
                         } else {
                             scope.launch {
-                                runCatching {
+                                runCancellable {
                                     proposalRepository.proposeLoadIncrease(
                                         programmeExerciseId = item.programmeExerciseId,
                                         exerciseName = item.exerciseNameSnapshot,
-                                        currentWeightKilograms = item.targetWeightKilograms,
+                                        currentWeightKilograms = safeTargetWeightKilograms,
                                         proposedWeightKilograms = value,
                                         reason = "All prescribed sets and minimum reps were completed in the last two sessions at the current programme load.",
                                         recentSessions = evidence,
@@ -953,47 +1444,56 @@ private fun WorkoutExerciseCard(
                     }, modifier = Modifier.fillMaxWidth()) { Text("Send for approval") }
                 }
             }
-            val orderedSets = WorkoutSetSequenceRules.ordered(sets)
-            val completedSets = orderedSets.filter { it.isCompleted }
-            val nextSet = WorkoutSetSequenceRules.nextIncomplete(sets)
-            val latestCompletedSet = orderedSets
-                .filter { it.isCompleted && it.completedAtEpochMillis != null }
-                .maxByOrNull { it.completedAtEpochMillis ?: 0L }
-            var dismissedRestCompletion by remember(item.id) { mutableStateOf<Long?>(null) }
-
-            if (completedSets.isNotEmpty()) {
-                Text("Completed sets", style = MaterialTheme.typography.labelLarge)
-                completedSets.forEach { completed ->
-                    val load = completed.weightKilograms?.let { "${"%.1f".format(it)} kg" } ?: "Bodyweight"
-                    Text("Set ${completed.setNumber}: $load × ${completed.completedReps ?: completed.targetReps} reps",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val completedSets = sets.filter { it.isCompleted }
+            completedSets.forEach { completed ->
+                if (editingSetId == completed.id) {
+                    WorkoutSetEditor(
+                        set = completed,
+                        repository = repository,
+                        targetWeightKilograms = safeTargetWeightKilograms,
+                        under18 = under18,
+                        onSaved = { onEditSaved(completed.id) }
+                    )
+                } else {
+                    val loadLabel = if (under18) {
+                        if (completed.weightKilograms != null) "Load logged" else "No load logged"
+                    } else {
+                        completed.weightKilograms?.let {
+                            "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                        } ?: "No load logged"
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Set ${completed.setNumber} completed · ${completed.completedReps ?: "—"} reps · $loadLabel",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (allowEditCompleted) {
+                            TextButton(onClick = { onEditSet(completed.id) }) { Text("Edit") }
+                        }
+                    }
                 }
             }
-
-            if (nextSet != null) {
-                Text(
-                    "Next set: ${nextSet.setNumber} of ${orderedSets.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            val nextIncompleteSet = sets.firstOrNull { !it.isCompleted }
+            if (editingSetId == null && activeSetId != null && nextIncompleteSet?.id == activeSetId) {
                 WorkoutSetEditor(
-                    set = nextSet,
+                    set = nextIncompleteSet,
                     repository = repository,
-                    targetWeightKilograms = item.targetWeightKilograms
+                    targetWeightKilograms = safeTargetWeightKilograms,
+                    under18 = under18
                 )
-            } else {
-                Text("All sets completed for this exercise.", color = MaterialTheme.colorScheme.primary)
-            }
-
-            if (nextSet != null && latestCompletedSet?.completedAtEpochMillis != null &&
-                latestCompletedSet.completedAtEpochMillis != dismissedRestCompletion
-            ) {
-                RestTimerDialog(
-                    completedAtEpochMillis = latestCompletedSet.completedAtEpochMillis,
-                    restSeconds = item.restSeconds,
-                    onDismiss = { dismissedRestCompletion = latestCompletedSet.completedAtEpochMillis }
-                )
+            } else if (nextIncompleteSet != null) {
+                val waitingMessage = when {
+                    editingSetId != null -> "Finish editing the completed set to resume this workout."
+                    activeSetId == null -> "Rest in progress. Your next set will unlock when the timer finishes."
+                    else -> "Complete the current set in the previous exercise to continue."
+                }
+                Text(waitingMessage, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (sets.isNotEmpty()) {
+                Text("All sets complete. Exercise finished.", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -1001,55 +1501,54 @@ private fun WorkoutExerciseCard(
 
 @Composable
 private fun RestTimerDialog(
+    completedSetId: String,
     completedAtEpochMillis: Long,
     restSeconds: Int,
-    onDismiss: () -> Unit
+    onRestFinished: () -> Unit
 ) {
-    var nowEpochMillis by remember(completedAtEpochMillis) {
+    var nowEpochMillis by remember(completedSetId) {
         mutableStateOf(System.currentTimeMillis())
     }
-
-    LaunchedEffect(completedAtEpochMillis) {
-        while (true) {
-            nowEpochMillis = System.currentTimeMillis()
-            val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-                completedAtEpochMillis, restSeconds, nowEpochMillis
-            )
-            if (remaining <= 0) break
-            delay(1_000L)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(completedSetId, completedAtEpochMillis, restSeconds, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowEpochMillis = System.currentTimeMillis()
+                val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+                    completedAtEpochMillis, restSeconds, nowEpochMillis
+                )
+                if (remaining <= 0) {
+                    onRestFinished()
+                    break
+                }
+                delay(1_000L)
+            }
         }
     }
 
     val remainingSeconds = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
         completedAtEpochMillis, restSeconds, nowEpochMillis
     )
+    val minutes = remainingSeconds / 60
+    val seconds = remainingSeconds % 60
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {},
         title = { Text("Rest timer") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (remainingSeconds > 0) {
-                    val minutes = remainingSeconds / 60
-                    val seconds = remainingSeconds % 60
-                    Text(
-                        "%d:%02d remaining".format(minutes, seconds),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        "Your next set will be ready when the timer finishes. The timer uses the saved set completion time, so it stays accurate if you lock your phone or leave the app.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text("Rest complete. You're ready for your next set.")
-                }
+                Text(
+                    "%d:%02d remaining".format(minutes, seconds),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "Your next set will appear when the rest timer finishes. The countdown uses the saved completion time, so it stays accurate if you lock your phone or leave the app.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(if (remainingSeconds > 0) "Skip rest" else "Continue")
-            }
+            TextButton(onClick = onRestFinished, modifier = Modifier.testTag("rest-timer-skip")) { Text("Skip rest") }
         }
     )
 }
@@ -1058,21 +1557,24 @@ private fun RestTimerDialog(
 private fun WorkoutSetEditor(
     set: com.yocoach.android.data.local.entity.WorkoutSetEntity,
     repository: WorkoutExerciseRepository,
-    targetWeightKilograms: Double?
+    targetWeightKilograms: Double?,
+    under18: Boolean = false,
+    onSaved: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val imperialUnits = ProfilePreferences.usesImperial(context)
-    var reps by remember(set.id) {
+    var reps by rememberSaveable(set.id) {
         mutableStateOf((set.completedReps ?: set.targetReps).toString())
     }
-    var weight by remember(set.id, imperialUnits) {
+    var weight by rememberSaveable(set.id, imperialUnits, under18) {
         mutableStateOf(
-            (set.weightKilograms ?: targetWeightKilograms)?.let {
+            if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
                 "%.2f".format(ProfilePreferences.displayWeight(context, it))
             } ?: ""
         )
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
+    var supervisedLoadConfirmed by rememberSaveable(set.id, under18) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1083,7 +1585,7 @@ private fun WorkoutSetEditor(
                 value = reps,
                 onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
                 label = { Text("Reps") },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("workout-set-reps-${set.id}"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
@@ -1091,10 +1593,22 @@ private fun WorkoutSetEditor(
                 value = weight,
                 onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
                 label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
+                supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
+                enabled = !under18 || supervisedLoadConfirmed,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
+        }
+        if (under18) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
+                Switch(checked = supervisedLoadConfirmed, onCheckedChange = {
+                    supervisedLoadConfirmed = it
+                    if (!it) weight = ""
+                    error = null
+                })
+            }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
@@ -1109,23 +1623,34 @@ private fun WorkoutSetEditor(
                 error = "Check the weight value."
             } else {
                 scope.launch {
-                    runCatching {
+                    runCancellable {
                         repository.recordSet(
                             setId = set.id,
                             completedReps = repsValue,
                             weightKilograms = weightValue,
                             perceivedEffort = set.perceivedEffort,
-                            completedAtEpochMillis = System.currentTimeMillis()
+                            completedAtEpochMillis = System.currentTimeMillis(),
+                            under18 = under18,
+                            qualifiedSupervisionConfirmed = supervisedLoadConfirmed
                         )
                     }.onSuccess {
                         error = null
+                        onSaved()
                     }.onFailure {
                         error = it.message ?: "Couldn't save this set."
                     }
                 }
             }
-        }, modifier = Modifier.fillMaxWidth()) {
+        }, modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")) {
             Text(if (set.isCompleted) "Update set" else "Complete set")
         }
     }
+}
+
+private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }
