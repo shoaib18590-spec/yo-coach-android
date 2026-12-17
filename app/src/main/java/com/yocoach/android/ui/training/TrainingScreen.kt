@@ -151,7 +151,7 @@ fun TrainingScreen() {
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentRecovery?.energyLevel,
         currentSorenessLevel = currentRecovery?.sorenessLevel,
-        currentSleepHours = currentRecovery?.sleepHours
+        currentSleepHours = null
     )
 
     var name by remember { mutableStateOf("") }
