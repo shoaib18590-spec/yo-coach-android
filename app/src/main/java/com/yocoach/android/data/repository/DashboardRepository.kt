@@ -60,14 +60,13 @@ class DashboardRepository(private val database: YoCoachDatabase) {
 
         return combine(
             if (includePersonalMetrics) database.foodLogDao().observeForDate(date) else flowOf(emptyList<FoodLogEntity>()),
-            database.foodLogDao().observeCountForDate(date),
             database.workoutSessionDao().observeDayStatuses(date, date),
             database.hydrationEntryDao().observeWaterMillilitres(date),
             personalMetrics
-        ) { foodEntries, foodEntryCount, sessions, waterMillilitres, personal ->
+        ) { foodEntries, sessions, waterMillilitres, personal ->
             DashboardSummary(
                 foodEntries = foodEntries,
-                foodEntryCount = foodEntryCount,
+                foodEntryCount = foodEntries.size,
                 workoutSessions = sessions,
                 waterMillilitres = waterMillilitres,
                 latestWeight = personal.latestWeight,
