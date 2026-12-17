@@ -110,7 +110,7 @@ fun ProfileScreen() {
                 }
                 backupInProgress = false
                 backupStatus = result.fold(
-                    onSuccess = { archive -> "Data archive exported: ${archive.photoCount} food photos included. This file cannot be restored by the app yet." },
+                    onSuccess = { archive -> "Data archive exported: ${archive.photoCount} food photos included. Keep the ZIP somewhere private." },
                     onFailure = { failure -> "Archive export failed: ${failure.message ?: "unknown error"}" }
                 )
             }
@@ -366,7 +366,7 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Archive export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                backupStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Archive export failed") || it.startsWith("Restore failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
             }
         }
 
