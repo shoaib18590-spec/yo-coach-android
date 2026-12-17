@@ -30,4 +30,21 @@ object DatabaseProvider {
                 "yo-coach.db"
             ).addMigrations(*YO_COACH_MIGRATIONS).build().also { instance = it }
         }
+
+    /**
+     * Closes the process-wide Room instance before a validated database snapshot is replaced.
+     * The next get() call opens the restored database and runs any supported migrations.
+     */
+    internal fun close() {
+        synchronized(this) {
+            val current = instance
+            instance = null
+            if (current != null) {
+                runCatching {
+                    current.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(FULL)")
+                }
+                current.close()
+            }
+        }
+    }
 }
