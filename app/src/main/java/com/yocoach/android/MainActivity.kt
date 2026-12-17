@@ -188,7 +188,11 @@ private fun HomeScreen() {
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        if (under18) {
+            DashboardCard("Food diary", "${dashboard.foodEntries.size} food entries logged today")
+        } else {
+            DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        }
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
         if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
             DashboardCard("Steps", "Step syncing is not available for under-18 accounts until the privacy and consent safeguards are complete.")
@@ -196,8 +200,10 @@ private fun HomeScreen() {
             SamsungHealthStepsCard()
         }
         DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
-        DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
-        DashboardCard("Latest body measurement", measurementSummary)
+        if (!under18) {
+            DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
+            DashboardCard("Latest body measurement", measurementSummary)
+        }
         DashboardCard("Latest recovery check-in", recoverySummary)
         DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
