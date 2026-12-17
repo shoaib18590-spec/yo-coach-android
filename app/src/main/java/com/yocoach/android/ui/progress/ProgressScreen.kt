@@ -41,7 +41,6 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.domain.progress.DailyTrainingVolume
-import com.yocoach.android.domain.progress.WeeklyTrainingVolume
 import com.yocoach.android.domain.progress.TrainingVolumeCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
