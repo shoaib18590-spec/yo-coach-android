@@ -28,4 +28,14 @@ class AgeEligibilityTest {
         assertTrue(AgeEligibility.isAdult("18"))
         assertFalse(AgeEligibility.isUnder18("18"))
     }
+    @Test
+    fun minorsNeedGuardianReviewButAdultsDoNot() {
+        assertFalse(AgeEligibility.canEnterApp("14", false))
+        assertTrue(AgeEligibility.canEnterApp("14", true))
+        assertFalse(AgeEligibility.canEnterApp("17", false))
+        assertTrue(AgeEligibility.canEnterApp("17", true))
+        assertTrue(AgeEligibility.canEnterApp("18", false))
+        assertTrue(AgeEligibility.canEnterApp("36", false))
+        assertFalse(AgeEligibility.canEnterApp(null, true))
+    }
 }
