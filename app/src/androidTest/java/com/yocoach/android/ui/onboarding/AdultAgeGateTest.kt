@@ -22,7 +22,7 @@ class AdultAgeGateTest {
         var confirmedAge: Int? = null
 
         composeRule.setContent {
-            AdultAgeGate(onAgeConfirmed = { confirmedAge = it })
+            AdultAgeGate(onAgeConfirmed = { confirmed, _ -> confirmedAge = confirmed })
         }
 
         val ageField = composeRule.onNode(hasSetTextAction())
