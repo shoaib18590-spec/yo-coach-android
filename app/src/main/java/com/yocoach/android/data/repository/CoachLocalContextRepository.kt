@@ -27,6 +27,8 @@ class CoachLocalContextRepository(
 ) {
     private val appContext = context.applicationContext
 
+    private val YOUTH_GOALS = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
+
     suspend fun build(): CoachUserContext {
         val date = today()
         val startDate = date.minusDays(6).toString()
@@ -34,7 +36,9 @@ class CoachLocalContextRepository(
         val zone = ZoneId.systemDefault()
         val routineStart = date.minusDays(27).atStartOfDay(zone).toInstant().toEpochMilli()
         val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(appContext, "age"))
-        val profileGoal = ProfilePreferences.read(appContext, "goal").takeIf { it.isNotBlank() }
+        val profileGoal = ProfilePreferences.read(appContext, "goal").takeIf {
+            it.isNotBlank() && (!under18 || it in YOUTH_GOALS)
+        }
         val targetWeight = if (under18) null else ProfilePreferences.read(appContext, "target_weight").toDoubleOrNull()
             ?.takeIf { it.isFinite() && it in 20.0..500.0 }
         val targetSessions = if (under18) null else ProfilePreferences.read(appContext, "target_sessions_per_week").toIntOrNull()
