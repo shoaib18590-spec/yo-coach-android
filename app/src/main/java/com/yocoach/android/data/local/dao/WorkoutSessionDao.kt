@@ -8,6 +8,8 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 
+data class WorkoutDayStatusRow(val localDate: String, val status: String)
+
 @Dao
 interface WorkoutSessionDao {
     /** New sessions are insert-only so a duplicate ID cannot silently replace history. */
@@ -51,6 +53,10 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
+
+    /** Minimal projection for the Home weekly tracker; avoids loading names, notes or timestamps. */
+    @Query("SELECT localDate, status FROM workout_sessions WHERE localDate BETWEEN :startDate AND :endDate")
+    fun observeDayStatuses(startDate: String, endDate: String): Flow<List<WorkoutDayStatusRow>>
 
     /** Active sessions remain resumable even when they cross midnight. */
     @Query("SELECT * FROM workout_sessions WHERE status = 'IN_PROGRESS' ORDER BY startedAtEpochMillis DESC")
