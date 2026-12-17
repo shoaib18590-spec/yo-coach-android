@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.material3.TextButton
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -36,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
+import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
@@ -87,6 +90,8 @@ fun ProfileScreen() {
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
+    var restoreInProgress by remember { mutableStateOf(false) }
+    var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(age)
 
@@ -110,6 +115,48 @@ fun ProfileScreen() {
                 )
             }
         }
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        restoreCandidate = uri
+    }
+    restoreCandidate?.let { selectedBackup ->
+        AlertDialog(
+            onDismissRequest = { if (!restoreInProgress) restoreCandidate = null },
+            title = { Text("Replace this app's local data?") },
+            text = {
+                Text("Restoring replaces the current training, nutrition, progress, profile and food-photo data with the selected backup. This cannot be undone. Export a fresh backup first if you want to keep the current records.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !restoreInProgress,
+                    onClick = {
+                        restoreInProgress = true
+                        backupStatus = "Validating backup and restoring data…"
+                        coroutineScope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) { BackupRestore.restore(context, selectedBackup) }
+                            }
+                            restoreInProgress = false
+                            restoreCandidate = null
+                            backupStatus = result.fold(
+                                onSuccess = { restored ->
+                                    "Restore complete: ${restored.photoCount} food photos restored. Close and reopen Yo! Coach to refresh every screen."
+                                },
+                                onFailure = { failure ->
+                                    "Restore failed: ${failure.message ?: "unknown error"}"
+                                }
+                            )
+                        }
+                    }
+                ) { Text("Replace and restore") }
+            },
+            dismissButton = {
+                TextButton(enabled = !restoreInProgress, onClick = { restoreCandidate = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     Column(
@@ -300,17 +347,22 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Uninstalling Yo! Coach or clearing its app storage permanently removes these local records and photographs. The current export is an archive for safekeeping only and cannot restore data to this or another installation yet. Do not uninstall or clear app storage if you need to keep your records.",
+                    "Uninstalling Yo! Coach or clearing its app storage permanently removes local records and photographs. Export a backup before changing devices or reinstalling.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress,
+                    enabled = !backupInProgress && !restoreInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
+                Button(
+                    onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                    enabled = !backupInProgress && !restoreInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (restoreInProgress) "Restoring backup…" else "Restore from backup ZIP") }
                 Text(
-                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so save it somewhere private and do not share it casually. Restore is not available yet, so this export is not a substitute for a working device-to-device backup. Keep the original app data until a restore tool is released.",
+                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so store it privately. Restore validates the archive and replaces current local data only after confirmation.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
