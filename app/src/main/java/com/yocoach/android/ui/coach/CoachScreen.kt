@@ -34,6 +34,7 @@ import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.domain.coach.AiProviderId
 import com.yocoach.android.domain.coach.CoachConversationService
+import com.yocoach.android.domain.coach.ConsentGatedCoachAiProvider
 import com.yocoach.android.domain.coach.CoachPromptBuilder
 import com.yocoach.android.domain.coach.CoachSendResult
 import com.yocoach.android.domain.coach.HttpCoachAiProvider
@@ -89,7 +90,14 @@ fun CoachScreen() {
                 } else if (AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))) {
                     val provider = AiProviderId.fromId(id)
                     val key = credentialStore.read(id)
-                    if (provider != null && !key.isNullOrBlank()) HttpCoachAiProvider(provider, key) else null
+                    if (provider != null && !key.isNullOrBlank()) {
+                        ConsentGatedCoachAiProvider(HttpCoachAiProvider(provider, key)) {
+                            AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
+                                CoachSharingPreferences.read(context).allowsChatMessages &&
+                                (!provider.requiresPaidApproval ||
+                                    AiConnectionPreferences.paidUsageApproved(context, id))
+                        }
+                    } else null
                 } else {
                     null
                 }
