@@ -1,6 +1,11 @@
 package com.yocoach.android.ui.progress
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,9 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -41,6 +49,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
 import com.yocoach.android.data.local.dao.WorkoutVolumeDayRow
 import com.yocoach.android.data.local.dao.ExerciseStrengthTrendRow
+import com.yocoach.android.data.local.dao.MuscleGroupWorkloadRow
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
 import com.yocoach.android.domain.progress.DailyTrainingVolume
@@ -69,6 +78,10 @@ fun ProgressScreen() {
     val strengthHistoryFlow = if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else trainingDao.observeStrengthHistory()
     val exerciseTrendsFlow = if (under18) flowOf(emptyList<ExerciseStrengthTrendRow>()) else trainingDao.observeExerciseStrengthTrends()
     val volumeFlow = if (under18) flowOf(emptyList<WorkoutVolumeDayRow>()) else trainingDao.observeDailyWorkoutVolume()
+    val muscleWorkloadSince = remember { System.currentTimeMillis() - 28L * 24L * 60L * 60L * 1000L }
+    val muscleWorkloadFlow = if (under18) flowOf(emptyList<MuscleGroupWorkloadRow>())
+        else trainingDao.observeMuscleGroupWorkloadSince(muscleWorkloadSince)
+    val muscleWorkload by muscleWorkloadFlow.collectAsState(initial = emptyList())
     val weights by weightsFlow.collectAsState(initial = emptyList())
     val measurements by measurementsFlow.collectAsState(initial = emptyList())
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
@@ -326,6 +339,51 @@ fun ProgressScreen() {
             )
             Text(
                 "Weighted volume is logged load × completed reps. Bodyweight-only sets count toward completed sets, not the weighted-volume total.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text("Muscle-group workload · last 28 days", style = MaterialTheme.typography.titleLarge)
+        if (muscleWorkload.isEmpty()) {
+            Text(
+                "Complete workouts to see how your training sets are distributed across muscle groups.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val maximumSets = muscleWorkload.maxOf { it.completedSets }.coerceAtLeast(1)
+            muscleWorkload.forEach { workload ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        workload.muscleGroup.lowercase().replaceFirstChar { it.uppercase() },
+                        modifier = Modifier.width(88.dp),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f).height(9.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxHeight()
+                                .fillMaxWidth(workload.completedSets.toFloat() / maximumSets)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                    Text(
+                        "${workload.completedSets} sets",
+                        modifier = Modifier.width(54.dp),
+                        textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            Text(
+                "Each set is counted under its exercise's primary muscle group only. Secondary muscles are not double-counted.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
