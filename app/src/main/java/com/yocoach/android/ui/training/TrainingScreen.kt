@@ -460,7 +460,7 @@ fun TrainingScreen() {
                                         )
                                     }.onFailure { error = it.message ?: "Couldn't add this exercise." }
                                 }
-                            }, enabled = exerciseCatalogReady, modifier = Modifier.fillMaxWidth()) { Text("Add to workout · 3 × 8–12") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Add to workout · 3 × 8–12") }
                         }
                     }
                 }
@@ -536,7 +536,7 @@ fun TrainingScreen() {
                             }
                         }
                         if (programme.isActive) {
-                            Button(onClick = {
+                            Button(enabled = exerciseCatalogReady, onClick = {
                                 scope.launch {
                                     runCatching {
                                         val prescriptions = programmeRepository.getExercises(programme.id)
