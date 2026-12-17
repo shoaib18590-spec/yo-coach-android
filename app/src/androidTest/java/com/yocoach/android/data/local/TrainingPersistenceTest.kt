@@ -421,6 +421,20 @@ class TrainingPersistenceTest {
                 "Completing one session must not auto-complete another session's remaining sets",
                 !secondSessionSets.single { it.setNumber == 2 }.isCompleted
             )
+
+            val emptySessionId = sessionRepository.start(
+                programmeId = null,
+                programmeName = null,
+                sessionName = "Empty workout",
+                startedAtEpochMillis = start + 6_000L,
+                localDate = date
+            )
+            assertTrue(sessionRepository.finish(emptySessionId, start + 7_000L))
+            assertEquals(
+                "Empty sessions must not count toward workout achievement milestones",
+                3,
+                database.trainingSessionDao().completedWorkoutCountWithSets()
+            )
         } finally {
             database.close()
         }
