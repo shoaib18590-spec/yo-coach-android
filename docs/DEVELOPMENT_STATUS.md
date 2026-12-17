@@ -6,7 +6,7 @@ Updated: 17 December 2026
 
 `work/yo-coach-autonomous-completion-2026-12-17`
 
-The branch is based on the repository's full-integration development baseline `draft/yo-coach-full-integration` (base commit `b736f8e1e32f1eb883e2cb11fc01bcc33d932bc7`). Latest implementation commit before this status update: `c1fb9e9cd7ab00994367dcd3c7ddeac7cf9f66fc`. The default `main` branch has not been changed. Existing feature and draft branches remain recoverable. The candidate is one main-only commit behind; that commit changes the earlier `TrainingScreen.kt`, while the candidate retains the later, substantially expanded training implementation. It was not blindly merged over the more complete screen.
+The branch is based on the repository's full-integration development baseline `draft/yo-coach-full-integration` (base commit `b736f8e1e32f1eb883e2cb11fc01bcc33d932bc7`). Latest implementation commit before this status update: `8670dbcd700999c56d5558ed1acd48771f610dc9`. The default `main` branch has not been changed. Existing feature and draft branches remain recoverable. The candidate is one main-only commit behind; that commit changes the earlier `TrainingScreen.kt`, while the candidate retains the later, substantially expanded training implementation. It was not blindly merged over the more complete screen.
 
 ## No-testing boundary
 
@@ -26,7 +26,7 @@ No tests, Gradle builds, compilation checks, lint, emulator sessions, CI workflo
 | Age eligibility | IMPLEMENTED | Onboarding and profile minimum age changed to 14; adult BMI reference guidance remains 18+. |
 | AI provider foundation | IMPLEMENTED | Existing on-device Gemini Nano and user-key multi-provider routing retained, with consent re-read immediately before provider request. |
 | Release SDK | IMPLEMENTED | Compile SDK 36, target SDK 36, minimum SDK 28, version 0.2.0; Android Gradle Plugin 8.10.1 and Gradle 8.11.1 wrapper. |
-| Release signing | IMPLEMENTED | Conditional release signing configuration reads protected environment variables; no signing material is committed. |
+| Release signing | IMPLEMENTED | Conditional release signing configuration reads protected environment variables; manual-only GitHub Actions workflow provisions protected keystore and prepares signed APK/AAB artifacts. No signing material is committed and the workflow has not been run. |
 | Release shrinking | IMPLEMENTED | Release minification/resource shrinking enabled and ProGuard rules added for Room, TensorFlow Lite, Firebase and Credential Manager. |
 | Test isolation | IMPLEMENTED | Android Test Orchestrator configured with per-test data clearing. Not executed. |
 | CI failure reporting | IMPLEMENTED | Emulator failure propagation uses pipefail; diagnostic capture, KVM/TCG handling, runner disk cleanup, API 36 emulator image, Orchestrator data clearing and connected-test report collection configured. Not executed. |
