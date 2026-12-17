@@ -15,7 +15,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Implementation phases and readiness
 
-The seven implementation phases have reached the source-preparation checkpoint. They are awaiting one consolidated verification stage; none is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
+Phases 1–6 have reached the source-preparation checkpoint and are awaiting consolidated verification. Phase 7 is closing cross-feature source gaps and release blockers before the same hand-off. None of the phases is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
 
 1. [Phase 1: Android foundations](docs/PHASE1_FOUNDATIONS_CHECKLIST.md)
 2. [Phase 2: Training and progress](docs/PHASE2_TRAINING_PROGRESS_CHECKLIST.md)
@@ -25,7 +25,7 @@ The seven implementation phases have reached the source-preparation checkpoint. 
 6. [Phase 6: Privacy and data export](docs/PHASE6_PRIVACY_DATA_EXPORT.md)
 7. [Phase 7: App-wide integration and release readiness](docs/PHASE7_INTEGRATION_READINESS.md)
 
-Phase 7 closes the remaining cross-feature source integration work. The final verification stage is still separate and must include builds, unit tests, lint, Room migration/schema checks, instrumentation, emulator/device compatibility and APK inspection. Existing GitHub Actions runs have been left untouched.
+Phase 7 covers the remaining cross-feature source integration and release-readiness work. The final verification stage is still separate and must include builds, unit tests, lint, Room migration/schema checks, instrumentation, emulator/device compatibility and APK inspection. Existing GitHub Actions runs have been left untouched.
 
 ## Implemented foundations
 
