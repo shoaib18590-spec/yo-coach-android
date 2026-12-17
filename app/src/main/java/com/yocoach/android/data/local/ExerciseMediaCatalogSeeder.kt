@@ -5,7 +5,7 @@ import com.yocoach.android.data.local.dao.ExerciseMediaAssetDao
 import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 
 /**
- * Small, reviewed subset of CC0 exercise illustrations.
+ * Curated, visually screened subset of CC0 exercise illustrations.
  * Exercise IDs remain stable; asset paths and sources can be replaced independently.
  */
 object ExerciseMediaCatalogSeeder {
@@ -150,7 +150,9 @@ object ExerciseMediaCatalogSeeder {
         "arms_overhead_extension" to "media_arms_overhead_extension",
         "arms_triceps_pushdown" to "media_arms_triceps_pushdown",
         "chest_incline_machine" to "media_chest_incline_machine",
-        "cardio_elliptical" to "media_cardio_elliptical"
+        "cardio_elliptical" to "media_cardio_elliptical",
+        "arms_rope_overhead_extension" to "media_arms_overhead_extension",
+        "cardio_incline_walk" to "media_cardio_treadmill_walk"
     )
 
     suspend fun seed(
