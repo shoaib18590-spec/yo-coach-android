@@ -308,7 +308,10 @@ Return slowly and repeat on both sides."""),
 Stand tall with shoulders level, ribs over hips and eyes forward.
 Walk with steady steps without leaning toward or away from the weight.
 Set the weight down safely and repeat on the other side."""),
-        exercise("cardio_incline_walk","Incline Treadmill Walk","CARDIO","TREADMILL","CARDIO","Choose an incline and pace that allow steady, controlled breathing.")
+        exercise("cardio_incline_walk","Incline Treadmill Walk","CARDIO","TREADMILL","CARDIO","Choose an incline and pace that allow steady, controlled breathing.", instructions = """Start with the treadmill belt stopped and stand on the side rails.
+Choose a comfortable walking speed and begin with a modest incline.
+Walk upright with a natural stride and relaxed shoulders.
+Reduce the incline and slow the belt before stepping off.""")
     )
 
     /**
@@ -327,9 +330,6 @@ Set the weight down safely and repeat on the other side."""),
                 demonstrationMediaAssetId =
                     existingMediaIds[exercise.id] ?: exercise.demonstrationMediaAssetId
             )
-        }, instructions = """Start with the treadmill belt stopped and stand on the side rails.
-Choose a comfortable walking speed and begin with a modest incline.
-Walk upright with a natural stride and relaxed shoulders.
-Reduce the incline and slow the belt before stepping off.""")
+        })
     }
 }
