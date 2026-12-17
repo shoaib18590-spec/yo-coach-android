@@ -53,7 +53,7 @@ fun CoachScreen() {
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var draft by rememberSaveable { mutableStateOf("") }
     var keyDraft by rememberSaveable { mutableStateOf("") }
-    var hasGeminiKey by remember { mutableStateOf(GeminiApiKeyStore.hasKey(context)) }
+    var hasGeminiKey by remember { mutableStateOf(GeminiApiKeyStore.read(context) != null) }
     var consent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
