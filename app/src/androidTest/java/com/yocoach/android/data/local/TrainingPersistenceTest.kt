@@ -48,6 +48,11 @@ class TrainingPersistenceTest {
             val allExercises = catalogueDao.searchPublished("").first()
             assertTrue("Every catalogue entry must include written instructions",
                 allExercises.all { it.instructions.isNotBlank() })
+            assertTrue("Every catalogue entry must define muscle, equipment, movement and difficulty metadata",
+                allExercises.all {
+                    it.primaryMuscleGroup.isNotBlank() && it.equipment.isNotBlank() &&
+                        it.movementPattern.isNotBlank() && it.difficulty.isNotBlank()
+                })
             assertEquals("60 catalogue exercises should have a visually matched illustration",
                 60, allExercises.count { it.demonstrationMediaAssetId != null })
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
