@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 sealed interface CoachSendResult {
     data class Replied(val reply: CoachAiReply) : CoachSendResult
     data object ProviderUnavailable : CoachSendResult
+    data object UsageLimitReached : CoachSendResult
     data object RateLimited : CoachSendResult
     data object ContextSharingNotApproved : CoachSendResult
     data object ReplyRejected : CoachSendResult
@@ -22,7 +23,8 @@ class CoachConversationService(
     private val provider: CoachAiProvider?,
     private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() },
     private val aiEnabled: () -> Boolean = { CoachAiReleasePolicy.ENABLED },
-    private val isAiEligible: () -> Boolean = { false }
+    private val isAiEligible: () -> Boolean = { false },
+    private val usageLimiter: CoachAiUsageLimiter = CoachAiUsageLimiter { true }
 ) {
     suspend fun send(
         content: String,
