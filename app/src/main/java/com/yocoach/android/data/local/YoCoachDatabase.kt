@@ -52,6 +52,10 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 12
+    }
+
     abstract fun foodLogDao(): FoodLogDao
     abstract fun foodCatalogDao(): FoodCatalogDao
     abstract fun exerciseCatalogDao(): ExerciseCatalogDao
