@@ -2,6 +2,7 @@ package com.yocoach.android.ui.onboarding
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,6 +35,11 @@ class AdultAgeGateTest {
         ageField.performTextClearance()
         ageField.performTextInput("14")
         composeRule.onNodeWithText("Continue").performClick()
+        composeRule.onNodeWithText("Please ask a parent or guardian to review Yo! Coach and confirm before continuing.")
+            .assertIsDisplayed()
+        composeRule.runOnIdle { assertNull(confirmedAge) }
+        composeRule.onNode(isToggleable()).performClick()
+        composeRule.onNodeWithText("Continue").performClick()
         composeRule.runOnIdle { assertEquals(14, confirmedAge) }
     }
 
@@ -44,7 +50,7 @@ class AdultAgeGateTest {
         }
 
         composeRule.onNodeWithText(
-            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This is a self-declaration, not identity verification or parental consent."
+            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This acknowledgement is not identity verification."
         ).assertIsDisplayed()
     }
 }
