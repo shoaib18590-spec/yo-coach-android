@@ -179,10 +179,10 @@ fun NutritionScreen() {
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
     val allFoodEntries by dao.observeAll().collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
-    val weeklySummary = remember(weeklyEntries) {
-        NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
-    }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val weeklySummary = remember(weeklyEntries, under18) {
+        NutritionWeeklySummaryCalculator.calculate(if (under18) emptyList() else weeklyEntries)
+    }
     val nutritionTargets = remember(context, under18) {
         NutritionTargets(
             energyKcal = if (under18) null else ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
@@ -191,8 +191,9 @@ fun NutritionScreen() {
             fatGrams = if (under18) null else ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
         )
     }
-    val dailyProgress = remember(entries, nutritionTargets) {
-        NutritionProgressCalculator.calculate(DailyNutritionCalculator.calculate(entries), nutritionTargets)
+    val dailyProgress = remember(entries, nutritionTargets, under18) {
+        val totals = DailyNutritionCalculator.calculate(if (under18) emptyList() else entries)
+        NutritionProgressCalculator.calculate(totals, nutritionTargets)
     }
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
     val allHydrationEntries by hydrationDao.observeAll().collectAsState(initial = emptyList())
