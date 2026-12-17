@@ -23,7 +23,8 @@ class CoachContextSummaryFormatterTest {
         assertTrue(context.trainingSummary!!.contains("3 completed"))
         assertTrue(context.nutritionSummary!!.contains("150.0 g protein"))
         assertEquals("Water logged today: 1800 ml.", context.hydrationSummary)
-        assertTrue(context.recoverySummary!!.contains("Sleep: 7.5 hours"))
+        assertTrue(context.recoverySummary!!.contains("Readiness: ready"))
+        assertTrue(!context.recoverySummary.contains("Sleep:"))
         assertTrue(context.scheduleSummary!!.contains("Rotating shifts"))
     }
 

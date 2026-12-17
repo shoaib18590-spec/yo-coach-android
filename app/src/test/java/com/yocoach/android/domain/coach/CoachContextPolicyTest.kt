@@ -88,8 +88,8 @@ class CoachContextPolicyTest {
     fun promptBuilderRechecksCategoryAllowListBeforeIncludingContext() {
         val request = CoachAiRequest(
             messages = listOf(
-                CoachPromptMessage("user", "Help me plan"),
-                CoachPromptMessage("assistant", "Let's review your training.")
+                CoachPromptMessage("assistant", "Let's review your training."),
+                CoachPromptMessage("user", "Help me plan")
             ),
             context = CoachUserContext(
                 goal = "Private goal",
@@ -108,7 +108,7 @@ class CoachContextPolicyTest {
         assertTrue(prompt.first().content.contains("Training: Approved training"))
         assertFalse(prompt.first().content.contains("Private goal"))
         assertFalse(prompt.first().content.contains("Private recovery"))
-        assertEquals("Help me plan", prompt[1].content)
-        assertEquals("Let's review your training.", prompt[2].content)
+        assertEquals("Let's review your training.", prompt[1].content)
+        assertEquals("Help me plan", prompt[2].content)
     }
 }

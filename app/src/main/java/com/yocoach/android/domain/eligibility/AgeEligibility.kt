@@ -22,9 +22,9 @@ object AgeEligibility {
         rawAge: String?,
         configuredProviderIds: List<String>,
         onDeviceProviderId: String
-    ): List<String> = if (isAdult(rawAge)) {
-        configuredProviderIds.distinct()
-    } else {
-        configuredProviderIds.filter { it == onDeviceProviderId }.distinct()
+    ): List<String> = when {
+        isAdult(rawAge) -> configuredProviderIds.distinct()
+        isUnder18(rawAge) -> configuredProviderIds.filter { it == onDeviceProviderId }.distinct()
+        else -> emptyList()
     }
 }

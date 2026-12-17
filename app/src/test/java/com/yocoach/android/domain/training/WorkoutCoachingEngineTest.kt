@@ -72,6 +72,53 @@ class WorkoutCoachingEngineTest {
         assertFalse(brief.requiresUserApproval)
     }
 
+    @Test fun onboardingGoalsMapToSupportedCoachingCategories() {
+        assertEquals(CoachingGoal.STRENGTH, WorkoutCoachingEngine.buildBrief(
+            "Build strength", notWorking, emptyList(), RecoveryReadiness.UNKNOWN
+        ).goal)
+        assertEquals(CoachingGoal.CARDIO_FITNESS, WorkoutCoachingEngine.buildBrief(
+            "Improve endurance", notWorking, emptyList(), RecoveryReadiness.UNKNOWN
+        ).goal)
+        assertEquals(CoachingGoal.GENERAL_FITNESS, WorkoutCoachingEngine.buildBrief(
+            "Build healthy habits", notWorking, emptyList(), RecoveryReadiness.UNKNOWN
+        ).goal)
+        assertEquals(CoachingGoal.MUSCLE_BUILDING, WorkoutCoachingEngine.buildBrief(
+            "Recomposition", notWorking, emptyList(), RecoveryReadiness.UNKNOWN
+        ).goal)
+    }
+
+    @Test fun explicitBodyGoalGuidesCoachingWhenPrimaryGoalIsOnlyGeneral() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "General fitness", bodyGoalValue = "Build muscle",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.MUSCLE_BUILDING, brief.goal)
+    }
+
+    @Test fun specificPrimaryTrainingGoalTakesPriorityOverConflictingBodyGoal() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "Build strength", bodyGoalValue = "Lose weight",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.STRENGTH, brief.goal)
+    }
+
+    @Test fun explicitWeightLossBodyGoalMapsToFatLoss() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "General fitness", bodyGoalValue = "Lose weight",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.FAT_LOSS, brief.goal)
+    }
+
+    @Test fun primaryGoalRemainsFallbackWhenBodyGoalIsNotSet() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "Build strength", bodyGoalValue = "Not set",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.STRENGTH, brief.goal)
+    }
+
     @Test fun goalRecognitionIsIndependentOfDefaultLocale() {
         val original = Locale.getDefault()
         try {

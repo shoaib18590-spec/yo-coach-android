@@ -15,6 +15,16 @@ class WorkoutInputRulesTest {
         assertEquals("Rest time must be between 0 and 60 minutes.", WorkoutInputRules.validatePrescription(3, 8, 12, 3601))
     }
 
+    @Test fun youthResistanceLoadsRequireQualifiedAdultApproval() {
+        assertNull(WorkoutInputRules.validateYouthResistanceLoad(null, under18 = true, qualifiedSupervisionConfirmed = false))
+        assertEquals(
+            "A qualified adult must approve the resistance load before it is recorded.",
+            WorkoutInputRules.validateYouthResistanceLoad(20.0, under18 = true, qualifiedSupervisionConfirmed = false)
+        )
+        assertNull(WorkoutInputRules.validateYouthResistanceLoad(20.0, under18 = true, qualifiedSupervisionConfirmed = true))
+        assertNull(WorkoutInputRules.validateYouthResistanceLoad(20.0, under18 = false, qualifiedSupervisionConfirmed = false))
+    }
+
     @Test fun validatesCompletedSetInputs() {
         assertNull(WorkoutInputRules.validateCompletedSet(10, 40.0, 8, 1_800_000_000_000))
         assertEquals(

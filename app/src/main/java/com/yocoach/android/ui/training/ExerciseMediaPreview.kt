@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,7 +31,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ExerciseMediaPreview(
     exerciseName: String,
-    assetId: String?
+    assetId: String?,
+    compact: Boolean = false
 ) {
     if (assetId == null) return
     val context = LocalContext.current
@@ -42,52 +43,58 @@ fun ExerciseMediaPreview(
     val asset by assetFlow.collectAsState(initial = null)
     if (asset == null) return
 
-    ExerciseMediaFrames(exerciseName = exerciseName, asset = asset!!)
+    ExerciseMediaFrames(exerciseName = exerciseName, asset = asset!!, compact = compact)
 }
 
 @Composable
 private fun ExerciseMediaFrames(
     exerciseName: String,
-    asset: ExerciseMediaAssetEntity
+    asset: ExerciseMediaAssetEntity,
+    compact: Boolean
 ) {
     val context = LocalContext.current
-    var frames by remember(asset.assetId, asset.startAssetPath, asset.endAssetPath) {
+    var frames by remember(asset.assetId, asset.startAssetPath, asset.endAssetPath, compact) {
         mutableStateOf<Pair<Bitmap?, Bitmap?>>(null to null)
     }
-    LaunchedEffect(asset.assetId, asset.startAssetPath, asset.endAssetPath) {
+    LaunchedEffect(asset.assetId, asset.startAssetPath, asset.endAssetPath, compact) {
         frames = withContext(Dispatchers.IO) {
-            fun decode(path: String?): Bitmap? {
+            fun decode(path: String?, targetPixels: Int): Bitmap? {
                 if (path == null) return null
                 return runCatching {
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     context.assets.open(path).use { stream ->
                         BitmapFactory.decodeStream(stream, null, bounds)
                     }
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
                     var sampleSize = 1
-                    while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 480) {
-                        sampleSize *= 2
+                    val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
+                    while (longestSide / sampleSize > targetPixels) sampleSize *= 2
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
                     }
-                    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
                     context.assets.open(path).use { stream ->
                         BitmapFactory.decodeStream(stream, null, options)
                     }
                 }.getOrNull()
             }
-            decode(asset.startAssetPath) to decode(asset.endAssetPath)
+            val targetPixels = if (compact) 160 else 512
+            decode(asset.startAssetPath, targetPixels) to
+                if (compact) null else decode(asset.endAssetPath, targetPixels)
         }
     }
 
     val start = frames.first
     val end = frames.second
-    DisposableEffect(frames) {
-        onDispose {
-            start?.recycle()
-            if (end !== start) end?.recycle()
-        }
-    }
     if (start == null) {
         Text("Exercise illustration unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    if (compact) {
+        Image(
+            bitmap = start.asImageBitmap(),
+            contentDescription = "Exercise illustration for $exerciseName",
+            modifier = Modifier.size(76.dp),
+            contentScale = ContentScale.Fit
+        )
         return
     }
 

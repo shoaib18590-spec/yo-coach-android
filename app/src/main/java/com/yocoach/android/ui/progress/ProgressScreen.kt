@@ -1,20 +1,11 @@
 package com.yocoach.android.ui.progress
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import com.yocoach.android.data.local.ProgressPhotoStorage
-import com.yocoach.android.data.local.entity.ProgressPhotoEntity
-import com.yocoach.android.domain.progress.ProgressPeriod
-import com.yocoach.android.domain.progress.TrainingConsistencyCalculator
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,29 +27,44 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
+import com.yocoach.android.data.local.dao.WorkoutVolumeDayRow
+import com.yocoach.android.data.local.dao.ExerciseStrengthTrendRow
+import com.yocoach.android.data.local.dao.MuscleGroupWorkloadRow
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
-import com.yocoach.android.domain.progress.WorkoutMilestoneRules
+import com.yocoach.android.domain.progress.DailyTrainingVolume
+import com.yocoach.android.domain.progress.TrainingVolumeCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 
@@ -66,21 +72,47 @@ import kotlin.math.max
 fun ProgressScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val progressDao = remember { database.progressDao() }
-    val progressPhotoDao = remember { database.progressPhotoDao() }
-    val progressPhotos by progressPhotoDao.observeAll().collectAsState(initial = emptyList())
     val sessionDao = remember { database.workoutSessionDao() }
-    val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
-    val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
-    val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
-    val strengthHistory by database.trainingSessionDao().observeAllStrengthHistory()
-        .collectAsState(initial = emptyList())
+    val trainingDao = remember { database.trainingSessionDao() }
+    val weightsFlow = if (under18) flowOf(emptyList<BodyWeightEntryEntity>()) else progressDao.observeWeights()
+    val measurementsFlow = if (under18) flowOf(emptyList<BodyMeasurementEntity>()) else progressDao.observeMeasurements()
+    val strengthHistoryFlow = if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else trainingDao.observeStrengthHistory()
+    val exerciseTrendsFlow = if (under18) flowOf(emptyList<ExerciseStrengthTrendRow>()) else trainingDao.observeExerciseStrengthTrends()
+    val volumeFlow = if (under18) flowOf(emptyList<WorkoutVolumeDayRow>()) else trainingDao.observeDailyWorkoutVolume()
+    val muscleWorkloadSince = remember { System.currentTimeMillis() - 28L * 24L * 60L * 60L * 1000L }
+    val muscleWorkloadFlow = if (under18) flowOf(emptyList<MuscleGroupWorkloadRow>())
+        else trainingDao.observeMuscleGroupWorkloadSince(muscleWorkloadSince)
+    val muscleWorkload by muscleWorkloadFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val weights by weightsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val measurements by measurementsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val completedSessions by sessionDao.observeCompletedCount().collectAsStateWithLifecycle(initialValue = 0)
+    val strengthHistory by strengthHistoryFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val exerciseTrendGroups = remember(exerciseStrengthTrends) {
+        exerciseStrengthTrends.groupBy { it.exerciseId }.values
+            .map { rows -> rows.sortedBy { it.completedAtEpochMillis ?: 0L } }
+            .filter { rows ->
+                rows.count { it.maximumLoadKilograms != null } >= 2 ||
+                    rows.count { it.maximumCompletedReps != null } >= 2
+            }
+            .sortedByDescending { it.lastOrNull()?.completedAtEpochMillis ?: 0L }
+    }
+    val dailyTrainingVolume by volumeFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val weeklyTrainingVolume = remember(dailyTrainingVolume) {
+        TrainingVolumeCalculator.weeklySummaries(dailyTrainingVolume.map {
+            DailyTrainingVolume(
+                localDate = it.localDate,
+                weightedVolumeKilograms = it.weightedVolumeKilograms,
+                completedSets = it.completedSets,
+                completedSessions = it.completedSessions
+            )
+        })
+    }
+    var showAllStrengthHistory by rememberSaveable { mutableStateOf(false) }
+    var showAllExerciseTrends by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    var showAllStrength by remember { mutableStateOf(false) }
-    var showAllWeights by remember { mutableStateOf(false) }
-    var showAllMeasurements by remember { mutableStateOf(false) }
-    var selectedPeriod by remember { mutableStateOf(ProgressPeriod.WEEK) }
-    var photoStatus by remember { mutableStateOf<String?>(null) }
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -92,19 +124,32 @@ fun ProgressScreen() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val heightCentimetres = ProfilePreferences.heightCentimetres(context)
-    val ageYears = ProfilePreferences.read(context, "age").toIntOrNull()
-    val adultBmiReferenceApplies = ageYears != null && ageYears in 18..120
+    val heightCentimetres = if (under18) null else ProfilePreferences.heightCentimetres(context)
+    val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
 
-    var weightInput by remember { mutableStateOf("") }
-    var weightNote by remember { mutableStateOf("") }
-    var measurementInput by remember { mutableStateOf("") }
-    var measurementNote by remember { mutableStateOf("") }
-    var measurementType by remember { mutableStateOf("WAIST") }
+    var weightInput by rememberSaveable { mutableStateOf("") }
+    var weightNote by rememberSaveable { mutableStateOf("") }
+    var measurementInput by rememberSaveable { mutableStateOf("") }
+    var measurementNote by rememberSaveable { mutableStateOf("") }
+    var measurementType by rememberSaveable { mutableStateOf("WAIST") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val completedSessions = sessions.count { it.status == "COMPLETED" }
-    val consistency = TrainingConsistencyCalculator.calculate(sessions, selectedPeriod, LocalDate.parse(today))
+
+
+    if (under18) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Progress", style = MaterialTheme.typography.headlineMedium)
+            Text("Build confidence through consistency, skills and enjoyable activity.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SummaryCard("Workouts completed", completedSessions.toString(), Modifier.fillMaxWidth())
+            Text("Body-weight, BMI and body-measurement tracking are unavailable in under-18 mode. For individual health or growth questions, speak with a parent or guardian and a qualified health professional.")
+        }
+        return
+    }
+
     val latestWeight = weights.firstOrNull()
     val oldestWeight = weights.lastOrNull()
     val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
@@ -114,62 +159,6 @@ fun ProgressScreen() {
     val previousMeasurement = measurementsForType.getOrNull(1)
     val measurementChange = latestMeasurement?.let { latest ->
         previousMeasurement?.let { latest.valueCentimetres - it.valueCentimetres }
-    }
-
-    LaunchedEffect(database) {
-        val referenced = withContext(Dispatchers.IO) {
-            progressPhotoDao.observeAll().first().map { it.photoPath }.toSet()
-        }
-        withContext(Dispatchers.IO) { ProgressPhotoStorage.cleanupOrphans(context, referenced) }
-    }
-
-    fun saveProgressPhoto(bitmap: Bitmap) {
-        scope.launch {
-            var savedPath: String? = null
-            try {
-                savedPath = withContext(Dispatchers.IO) { ProgressPhotoStorage.save(context, bitmap) }
-                progressPhotoDao.insert(
-                    ProgressPhotoEntity(
-                        id = UUID.randomUUID().toString(),
-                        localDate = LocalDate.now().toString(),
-                        takenAtEpochMillis = System.currentTimeMillis(),
-                        photoPath = savedPath
-                    )
-                )
-                photoStatus = "Progress photo saved privately on this device."
-            } catch (failure: Exception) {
-                savedPath?.let { path -> withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, path) } }
-                photoStatus = failure.message ?: "Couldn't save this progress photo."
-            } finally {
-                if (!bitmap.isRecycled) bitmap.recycle()
-            }
-        }
-    }
-
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        if (bitmap != null) saveProgressPhoto(bitmap) else photoStatus = "The camera didn't return a photo."
-    }
-    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                var savedPath: String? = null
-                try {
-                    savedPath = withContext(Dispatchers.IO) { ProgressPhotoStorage.importFromUri(context, uri) }
-                    progressPhotoDao.insert(
-                        ProgressPhotoEntity(
-                            id = UUID.randomUUID().toString(),
-                            localDate = LocalDate.now().toString(),
-                            takenAtEpochMillis = System.currentTimeMillis(),
-                            photoPath = savedPath
-                        )
-                    )
-                    photoStatus = "Progress photo imported privately on this device."
-                } catch (failure: Exception) {
-                    savedPath?.let { path -> withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, path) } }
-                    photoStatus = failure.message ?: "Couldn't import this progress photo."
-                }
-            }
-        }
     }
 
     Column(
@@ -182,55 +171,6 @@ fun ProgressScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)}" } ?: "Not logged", Modifier.weight(1f))
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
-        }
-        Text("Achievements", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val unlockedMilestones = WorkoutMilestoneRules.unlocked(completedSessions)
-                val nextMilestone = WorkoutMilestoneRules.next(completedSessions)
-                if (unlockedMilestones.isEmpty()) {
-                    Text("Your first completed workout unlocks your first milestone.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    unlockedMilestones.forEach { milestone ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("🏆", style = MaterialTheme.typography.titleMedium)
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(milestone.title, style = MaterialTheme.typography.titleSmall)
-                                Text(milestone.description, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                nextMilestone?.let {
-                    Text("Next: ${it.title} at ${it.completedWorkoutCount} completed workouts.",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        Text("Training consistency", style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                ProgressPeriod.WEEK to "Week",
-                ProgressPeriod.MONTH to "Month",
-                ProgressPeriod.YEAR to "Year"
-            ).forEach { (period, label) ->
-                FilterChip(
-                    selected = selectedPeriod == period,
-                    onClick = { selectedPeriod = period },
-                    label = { Text(label) }
-                )
-            }
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${consistency.completedWorkouts} completed workouts", style = MaterialTheme.typography.titleMedium)
-                Text("${consistency.activeTrainingDays} training days · ${consistency.activeWeeks} active weeks")
-                Text("${consistency.periodStart} to ${consistency.periodEnd}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Only completed sessions count. Multiple workouts on one day count separately as workouts, but once as a training day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
         if (weightChange != null) {
             Text(
@@ -282,7 +222,7 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            (if (showAllStrength) strengthHistory else strengthHistory.take(10)).forEach { entry ->
+            strengthHistory.let { if (showAllStrengthHistory) it else it.take(10) }.forEach { entry ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(
                         Modifier.fillMaxWidth().padding(12.dp),
@@ -321,10 +261,136 @@ fun ProgressScreen() {
                 }
             }
             if (strengthHistory.size > 10) {
-                TextButton(onClick = { showAllStrength = !showAllStrength }) {
-                    Text(if (showAllStrength) "Show recent strength entries" else "Show all ${strengthHistory.size} strength entries")
+                TextButton(onClick = { showAllStrengthHistory = !showAllStrengthHistory }) {
+                    Text(if (showAllStrengthHistory) "Show less" else "Show all ${strengthHistory.size} records")
                 }
             }
+        }
+
+        Text("Exercise progress trends", style = MaterialTheme.typography.titleLarge)
+        if (exerciseTrendGroups.isEmpty()) {
+            Text(
+                "Log the same exercise in at least two completed workouts to see its performance trend.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val visibleTrendGroups = if (showAllExerciseTrends) exerciseTrendGroups else exerciseTrendGroups.take(5)
+            visibleTrendGroups.forEach { history ->
+                val useLoad = history.count { it.maximumLoadKilograms != null } >= 2
+                val values = if (useLoad) {
+                    history.mapNotNull { it.maximumLoadKilograms }
+                        .map { ProfilePreferences.displayWeight(context, it) }
+                } else {
+                    history.mapNotNull { it.maximumCompletedReps?.toDouble() }
+                }.takeLast(12)
+                val latest = values.lastOrNull()
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(history.last().exerciseName, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (useLoad) "Top logged load · ${ProfilePreferences.weightLabel(context)}"
+                            else "Best completed reps",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ExerciseStrengthTrendChart(values)
+                        Text(
+                            "Latest: ${latest?.let { "%.1f".format(it) } ?: "Not recorded"} ${if (useLoad) ProfilePreferences.weightLabel(context) else "reps"} · ${history.size} completed sessions",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+            if (exerciseTrendGroups.size > 5) {
+                TextButton(onClick = { showAllExerciseTrends = !showAllExerciseTrends }) {
+                    Text(if (showAllExerciseTrends) "Show fewer exercises" else "Show all ${exerciseTrendGroups.size} exercise trends")
+                }
+            }
+        }
+
+        Text("Weekly training volume · last 12 weeks", style = MaterialTheme.typography.titleLarge)
+        if (weeklyTrainingVolume.isEmpty()) {
+            Text(
+                "Complete workouts to build a weekly training history. Weighted volume appears when you record a load and repetitions for a set.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val recentWeeks = weeklyTrainingVolume.takeLast(12)
+            val latestWeek = recentWeeks.last()
+            val latestVolume = ProfilePreferences.displayWeight(context, latestWeek.weightedVolumeKilograms)
+            SummaryCard(
+                "Most recent recorded week",
+                "${"%.0f".format(latestVolume)} ${ProfilePreferences.weightLabel(context)}·reps",
+                Modifier.fillMaxWidth()
+            )
+            Text(
+                "${latestWeek.completedSessions} completed sessions · ${latestWeek.completedSets} completed sets",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TrainingVolumeChart(
+                labels = recentWeeks.mapIndexed { index, week ->
+                    if (index % 2 == 0 || index == recentWeeks.lastIndex) {
+                        LocalDate.parse(week.weekStarting).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
+                    } else ""
+                },
+                values = recentWeeks.map {
+                    ProfilePreferences.displayWeight(context, it.weightedVolumeKilograms)
+                }
+            )
+            Text(
+                "Weighted volume is logged load × completed reps. Bodyweight-only sets count toward completed sets, not the weighted-volume total.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text("Muscle-group workload · last 28 days", style = MaterialTheme.typography.titleLarge)
+        if (muscleWorkload.isEmpty()) {
+            Text(
+                "Complete workouts to see how your training sets are distributed across muscle groups.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val maximumSets = muscleWorkload.maxOf { it.completedSets }.coerceAtLeast(1)
+            muscleWorkload.forEach { workload ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        workload.muscleGroup.lowercase().replaceFirstChar { it.uppercase() },
+                        modifier = Modifier.width(88.dp),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f).height(9.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxHeight()
+                                .fillMaxWidth(workload.completedSets.toFloat() / maximumSets)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                    Text(
+                        "${workload.completedSets} sets",
+                        modifier = Modifier.width(54.dp),
+                        textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            Text(
+                "Each set is counted under its exercise's primary muscle group only. Secondary muscles are not double-counted.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -452,7 +518,7 @@ fun ProgressScreen() {
             Text("Your weight history will appear here once you log your first entry.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            (if (showAllWeights) weights else weights.take(10)).forEach { entry ->
+            weights.take(10).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("${"%.1f".format(ProfilePreferences.displayWeight(context, entry.weightKilograms))} ${ProfilePreferences.weightLabel(context)}")
@@ -462,11 +528,6 @@ fun ProgressScreen() {
                     TextButton(onClick = { scope.launch { progressDao.deleteWeight(entry.id) } }) { Text("Delete") }
                 }
             }
-            if (weights.size > 10) {
-                TextButton(onClick = { showAllWeights = !showAllWeights }) {
-                    Text(if (showAllWeights) "Show recent weigh-ins" else "Show all ${weights.size} weigh-ins")
-                }
-            }
         }
 
         Text("Recent measurements", style = MaterialTheme.typography.titleLarge)
@@ -474,7 +535,7 @@ fun ProgressScreen() {
             Text("Your measurement history will appear here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            (if (showAllMeasurements) measurementsForType else measurementsForType.take(12)).forEach { entry ->
+            measurementsForType.take(12).forEach { entry ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}")
@@ -484,36 +545,7 @@ fun ProgressScreen() {
                     TextButton(onClick = { scope.launch { progressDao.deleteMeasurement(entry.id) } }) { Text("Delete") }
                 }
             }
-            if (measurementsForType.size > 12) {
-                TextButton(onClick = { showAllMeasurements = !showAllMeasurements }) {
-                    Text(if (showAllMeasurements) "Show recent measurements" else "Show all ${measurementsForType.size} measurements")
-                }
-            }
         }
-
-        Text("Progress photos", style = MaterialTheme.typography.titleLarge)
-        Text("Optional photos stay in this app's private storage on this device. They are not sent to the AI coach.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { cameraLauncher.launch(null) }) { Text("Take photo") }
-            TextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Choose photo") }
-        }
-        photoStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (progressPhotos.isEmpty()) {
-            Text("No progress photos saved. Add one whenever you want a private visual record.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            progressPhotos.forEach { photo ->
-                ProgressPhotoCard(
-                    photo = photo,
-                    onDelete = {
-                        scope.launch {
-                            progressPhotoDao.delete(photo.id)
-                            withContext(Dispatchers.IO) { ProgressPhotoStorage.delete(context, photo.photoPath) }
-                        }
-                    }
-                )
-            }
-        }
-
         Text("Adult BMI guidance is shown only when your age and height are available in Profile. It is a screening measure, not a measure of body composition.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -531,33 +563,73 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
     }
 }
 
+@Composable
+private fun ExerciseStrengthTrendChart(values: List<Double>) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val pointColor = MaterialTheme.colorScheme.tertiary
+    if (values.isEmpty()) return
+    val minimum = values.minOrNull() ?: 0.0
+    val maximum = values.maxOrNull() ?: minimum
+    val range = max(0.5, maximum - minimum)
+    val direction = trendDirection(values.first(), values.last())
+    val description = "Exercise strength trend chart. ${values.size} recorded sessions. First value ${values.first()}, latest value ${values.last()}. Trend $direction."
+    Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = description }) {
+        val left = 12.dp.toPx()
+        val right = size.width - 12.dp.toPx()
+        val top = 10.dp.toPx()
+        val bottom = size.height - 10.dp.toPx()
+        val points = values.mapIndexed { index, value ->
+            val x = if (values.size == 1) (left + right) / 2f
+                else left + (right - left) * index / (values.size - 1).toFloat()
+            val y = bottom - ((value - minimum) / range).toFloat() * (bottom - top)
+            Offset(x, y)
+        }
+        for (index in 0 until points.lastIndex) {
+            drawLine(lineColor, points[index], points[index + 1], strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        }
+        points.forEach { point ->
+            drawCircle(pointColor, radius = 4.dp.toPx(), center = point)
+        }
+    }
+}
 
 @Composable
-private fun ProgressPhotoCard(
-    photo: ProgressPhotoEntity,
-    onDelete: () -> Unit
-) {
-    val context = LocalContext.current.applicationContext
-    var bitmap by remember(photo.id) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(photo.photoPath) {
-        bitmap = withContext(Dispatchers.IO) { ProgressPhotoStorage.loadPreview(context, photo.photoPath) }
+private fun TrainingVolumeChart(labels: List<String>, values: List<Double>) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val maximum = values.maxOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+    val totalVolume = values.filter { it.isFinite() && it > 0.0 }.sum()
+    val description = "Training volume chart. ${values.size} weeks shown. Total recorded load-times-repetitions volume ${"%.1f".format(totalVolume)} in your selected weight unit."
+    Canvas(Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = description }) {
+        if (values.isNotEmpty()) {
+            val left = 14.dp.toPx()
+            val right = size.width - 14.dp.toPx()
+            val top = 12.dp.toPx()
+            val bottom = size.height - 12.dp.toPx()
+            val slotWidth = (right - left) / values.size
+            val barWidth = (slotWidth * 0.48f).coerceAtMost(24.dp.toPx())
+            values.forEachIndexed { index, rawValue ->
+                val value = rawValue.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                val heightFraction = (value / maximum).toFloat().coerceIn(0f, 1f)
+                val x = left + slotWidth * (index + 0.5f)
+                val y = bottom - (bottom - top) * heightFraction
+                if (heightFraction > 0f) {
+                    drawLine(
+                        color = barColor,
+                        start = Offset(x, bottom),
+                        end = Offset(x, y),
+                        strokeWidth = barWidth,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
     }
-    DisposableEffect(bitmap) {
-        val bitmapToRelease = bitmap
-        onDispose { bitmapToRelease?.takeIf { !it.isRecycled }?.recycle() }
-    }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            bitmap?.let {
-                Image(
-                    bitmap = it.asImageBitmap(),
-                    contentDescription = "Progress photo from ${photo.localDate}",
-                    modifier = Modifier.fillMaxWidth().height(220.dp),
-                    contentScale = ContentScale.Fit
-                )
-            } ?: Text("Photo preview unavailable")
-            Text(photo.localDate, style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = onDelete) { Text("Delete photo") }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        labels.forEach { label ->
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -570,7 +642,11 @@ private fun WeightTrendChart(weights: List<BodyWeightEntryEntity>) {
     val minValue = values.minOrNull() ?: 0.0
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
-    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+    val context = LocalContext.current
+    val unit = if (ProfilePreferences.usesImperial(context)) "pounds" else "kilograms"
+    val displayValues = values.map { if (unit == "pounds") ProfilePreferences.displayWeight(context, it) else it }
+    val description = "Weight trend chart. ${values.size} records. First ${"%.1f".format(displayValues.first())} $unit, latest ${"%.1f".format(displayValues.last())} $unit. Trend ${trendDirection(displayValues.first(), displayValues.last())}."
+    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 12.dp.toPx()
@@ -598,7 +674,8 @@ private fun MeasurementTrendChart(measurements: List<BodyMeasurementEntity>) {
     val minValue = values.minOrNull() ?: 0.0
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+    val description = "Body measurement trend chart. ${values.size} records. First ${"%.1f".format(values.first())} centimetres, latest ${"%.1f".format(values.last())} centimetres. Trend ${trendDirection(values.first(), values.last())}."
+    Canvas(Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 12.dp.toPx()
@@ -616,4 +693,11 @@ private fun MeasurementTrendChart(measurements: List<BodyMeasurementEntity>) {
             drawCircle(pointColor, radius = 5.dp.toPx(), center = point)
         }
     }
+}
+
+
+private fun trendDirection(first: Double, last: Double): String = when {
+    last > first + 0.05 -> "increasing"
+    last < first - 0.05 -> "decreasing"
+    else -> "roughly unchanged"
 }
