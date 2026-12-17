@@ -4,6 +4,7 @@ import android.os.Bundle
 import kotlinx.coroutines.launch
 import com.yocoach.android.data.healthconnect.SamsungHealthStepsRepository
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
@@ -44,7 +45,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -195,10 +195,10 @@ private fun HomeScreen() {
     val dashboardFlow = remember(database, today, under18) {
         DashboardRepository(database).observe(today, includePersonalMetrics = !under18)
     }
-    val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
+    val dashboard by dashboardFlow.collectAsStateWithLifecycle(initial = DashboardSummary.empty())
     val workoutDayStatuses by remember(database, weekStart) {
         database.workoutSessionDao().observeDayStatuses(weekStart.toString(), weekStart.plusDays(6).toString())
-    }.collectAsState(initial = emptyList())
+    }.collectAsStateWithLifecycle(initial = emptyList())
     val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
