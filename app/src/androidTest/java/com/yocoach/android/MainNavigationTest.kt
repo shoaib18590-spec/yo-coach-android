@@ -52,7 +52,7 @@ class MainNavigationTest {
         composeRule.onNodeWithText("Your profile").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Reminders are optional. On Android 13 and newer, Android will ask for notification permission when you save an enabled reminder. You can deny or later revoke that permission in system settings; your training and food diary will continue to work."
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Coach").performClick()
         composeRule.onNodeWithText("Yo! Coach").assertIsDisplayed()
