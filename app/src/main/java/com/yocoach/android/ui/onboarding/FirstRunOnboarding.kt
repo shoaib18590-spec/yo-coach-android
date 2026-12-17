@@ -155,6 +155,7 @@ fun FirstRunOnboarding(
                         "goal" to goal,
                         "preferred_training_location" to location,
                         "training_experience" to experience,
+                        "workout_days" to workoutDays,
                         "onboarding_completed" to "true"
                     ),
                     emptyMap()
