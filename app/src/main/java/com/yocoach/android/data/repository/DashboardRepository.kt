@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flowOf
  */
 data class DashboardSummary(
     val foodEntries: List<FoodLogEntity>,
+    val foodEntryCount: Int,
     val workoutSessions: List<WorkoutDayStatusRow>,
     val waterMillilitres: Long,
     val latestWeight: BodyWeightEntryEntity?,
@@ -25,6 +26,7 @@ data class DashboardSummary(
     companion object {
         fun empty() = DashboardSummary(
             foodEntries = emptyList(),
+            foodEntryCount = 0,
             workoutSessions = emptyList(),
             waterMillilitres = 0L,
             latestWeight = null,
@@ -57,13 +59,15 @@ class DashboardRepository(private val database: YoCoachDatabase) {
         }
 
         return combine(
-            database.foodLogDao().observeForDate(date),
+            if (includePersonalMetrics) database.foodLogDao().observeForDate(date) else flowOf(emptyList()),
+            database.foodLogDao().observeCountForDate(date),
             database.workoutSessionDao().observeDayStatuses(date, date),
             database.hydrationEntryDao().observeWaterMillilitres(date),
             personalMetrics
-        ) { foodEntries, sessions, waterMillilitres, personal ->
+        ) { foodEntries, foodEntryCount, sessions, waterMillilitres, personal ->
             DashboardSummary(
                 foodEntries = foodEntries,
+                foodEntryCount = foodEntryCount,
                 workoutSessions = sessions,
                 waterMillilitres = waterMillilitres,
                 latestWeight = personal.latestWeight,
