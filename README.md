@@ -46,7 +46,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations through schema version 13, with no destructive fallback.
-- User-initiated versioned ZIP backup and restore for the Room database, referenced food/progress photographs, profile preferences and explicit coach-sharing preferences. Restore validates checksums and SQLite integrity/foreign keys, migrates a staging database and preserves a rollback copy during installation. AI credentials and Keystore material are excluded.
+- User-initiated versioned ZIP backup and restore for the Room database, referenced food/progress photographs, profile preferences and explicit coach-sharing preferences.
+- Explicitly confirmed in-app deletion of local database records, app-private photographs, preferences and encrypted AI credentials/Keystore key; exported ZIP files saved outside the app must be deleted separately. Restore validates checksums and SQLite integrity/foreign keys, migrates a staging database and preserves a rollback copy during installation. AI credentials and Keystore material are excluded.
 - Samsung Health step totals are read through Health Connect with READ_STEPS-only access, Samsung Health data-origin filtering, local-day aggregation, permission refresh on app resume and last-successful-sync time.
 
 ## Still being developed
