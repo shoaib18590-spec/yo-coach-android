@@ -6,7 +6,7 @@ Updated: 17 December 2026
 
 `work/yo-coach-autonomous-completion-2026-12-17`
 
-The branch is based on the repository's full-integration development baseline `draft/yo-coach-full-integration` (base commit `b736f8e1e32f1eb883e2cb11fc01bcc33d932bc7`). The default `main` branch has not been changed. Existing feature and draft branches remain recoverable.
+The branch is based on the repository's full-integration development baseline `draft/yo-coach-full-integration` (base commit `b736f8e1e32f1eb883e2cb11fc01bcc33d932bc7`). Latest implementation commit before this status update: `25a34ceb3d5c164e05fd81539d60ebd6fae0f0dc`. The default `main` branch has not been changed. Existing feature and draft branches remain recoverable. The candidate is one main-only commit behind; that commit changes the earlier `TrainingScreen.kt`, while the candidate retains the later, substantially expanded training implementation. It was not blindly merged over the more complete screen.
 
 ## No-testing boundary
 
