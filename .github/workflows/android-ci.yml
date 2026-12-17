@@ -75,23 +75,29 @@ jobs:
       - name: Restore stable CI debug keystore
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
+          path: ~/.config/.android/debug.keystore
           key: yocoach-ci-debug-keystore-v1
 
       - name: Prepare stable CI debug signing certificate
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.android" "$RUNNER_TEMP/ci-diagnostics"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+          mkdir -p "$HOME/.config/.android" "$RUNNER_TEMP/ci-diagnostics"
+          gradle signingReport --console=plain > "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt" 2>&1
+          STORE="$(awk '/Variant: debug/{debug=1} debug && /^Store: /{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt")"
+          ALIAS="$(awk '/Variant: debug/{debug=1} debug && /^Alias: /{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt")"
+          test -n "$STORE"
+          test -n "$ALIAS"
+          if [ ! -f "$STORE" ]; then
+            mkdir -p "$(dirname "$STORE")"
             keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
+              -keystore "$STORE" \
               -storepass android \
-              -alias androiddebugkey \
+              -alias "$ALIAS" \
               -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US" -noprompt
           fi
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
+          keytool -list -v -keystore "$STORE" -storepass android -alias "$ALIAS" > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
           SHA1="$(awk -F': ' '/SHA1:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           SHA256="$(awk -F': ' '/SHA256:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           test -n "$SHA1"
