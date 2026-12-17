@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -53,6 +54,7 @@ import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
@@ -796,15 +798,51 @@ private fun WorkoutSessionExerciseList(
         Text("No exercises added to this workout yet.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
-        items.forEach { item ->
-            WorkoutExerciseCard(
-                item = item, repository = repository, goalValue = goalValue,
-                workContext = workContext, recoveryReadiness = recoveryReadiness,
-                currentPainReported = currentPainReported,
-                currentEnergyLevel = currentEnergyLevel,
-                currentSorenessLevel = currentSorenessLevel,
-                proposalRepository = proposalRepository
+        val orderedItems = items.sortedBy { it.sortOrder }
+        val setSnapshots = mutableListOf<Pair<WorkoutSessionExerciseEntity, List<WorkoutSetEntity>>>()
+        for (item in orderedItems) {
+            key(item.id) {
+                val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
+                setSnapshots += item to sets.sortedBy { it.setNumber }
+            }
+        }
+        val activePair = setSnapshots.firstNotNullOfOrNull { (item, sets) ->
+            sets.firstOrNull { !it.isCompleted }?.let { item to it }
+        }
+        val latestCompletedPair = setSnapshots
+            .flatMap { (item, sets) -> sets.filter { it.isCompleted && it.completedAtEpochMillis != null }.map { item to it } }
+            .maxByOrNull { it.second.completedAtEpochMillis ?: 0L }
+        var restCompletedForSetId by remember(sessionId) { mutableStateOf<String?>(null) }
+        val restPending = activePair != null && latestCompletedPair != null &&
+            restCompletedForSetId != latestCompletedPair.second.id
+
+        if (restPending && latestCompletedPair != null) {
+            RestTimerDialog(
+                completedSetId = latestCompletedPair.second.id,
+                completedAtEpochMillis = latestCompletedPair.second.completedAtEpochMillis!!,
+                restSeconds = latestCompletedPair.first.restSeconds,
+                onRestFinished = { restCompletedForSetId = latestCompletedPair.second.id }
             )
+        }
+
+        for ((item, sets) in setSnapshots) {
+            key(item.id) {
+                val activeSetId = activePair?.second?.id
+                    ?.takeIf { !restPending && activePair.first.id == item.id }
+                WorkoutExerciseCard(
+                    item = item,
+                    sets = sets,
+                    activeSetId = activeSetId,
+                    repository = repository,
+                    goalValue = goalValue,
+                    workContext = workContext,
+                    recoveryReadiness = recoveryReadiness,
+                    currentPainReported = currentPainReported,
+                    currentEnergyLevel = currentEnergyLevel,
+                    currentSorenessLevel = currentSorenessLevel,
+                    proposalRepository = proposalRepository
+                )
+            }
         }
     }
 }
@@ -812,6 +850,8 @@ private fun WorkoutSessionExerciseList(
 @Composable
 private fun WorkoutExerciseCard(
     item: WorkoutSessionExerciseEntity,
+    sets: List<WorkoutSetEntity>,
+    activeSetId: String?,
     repository: WorkoutExerciseRepository,
     goalValue: String,
     workContext: WorkContextRules.Context,
@@ -822,7 +862,6 @@ private fun WorkoutExerciseCard(
     proposalRepository: TrainingAdjustmentProposalRepository
 ) {
     val context = LocalContext.current
-    val sets by repository.observeSets(item.id).collectAsState(initial = emptyList())
     val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
     val evidence = programmeRows.map { row ->
@@ -942,9 +981,7 @@ private fun WorkoutExerciseCard(
                     }, modifier = Modifier.fillMaxWidth()) { Text("Send for approval") }
                 }
             }
-            val orderedSets = sets.sortedBy { it.setNumber }
-            val completedSets = orderedSets.filter { it.isCompleted }
-            val activeSet = orderedSets.firstOrNull { !it.isCompleted }
+            val completedSets = sets.filter { it.isCompleted }
             completedSets.forEach { completed ->
                 val loadLabel = completed.weightKilograms?.let {
                     "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
@@ -955,24 +992,21 @@ private fun WorkoutExerciseCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            val latestCompletedSet = completedSets.lastOrNull { it.completedAtEpochMillis != null }
-            var restCompletedForSetId by remember(item.id) { mutableStateOf<String?>(null) }
-            if (activeSet != null && latestCompletedSet != null &&
-                restCompletedForSetId != latestCompletedSet.id
-            ) {
-                RestTimerDialog(
-                    completedSetId = latestCompletedSet.id,
-                    completedAtEpochMillis = latestCompletedSet.completedAtEpochMillis!!,
-                    restSeconds = item.restSeconds,
-                    onRestFinished = { restCompletedForSetId = latestCompletedSet.id }
-                )
-            } else if (activeSet != null) {
+            val nextIncompleteSet = sets.firstOrNull { !it.isCompleted }
+            if (activeSetId != null && nextIncompleteSet?.id == activeSetId) {
                 WorkoutSetEditor(
-                    set = activeSet,
+                    set = nextIncompleteSet,
                     repository = repository,
                     targetWeightKilograms = item.targetWeightKilograms
                 )
-            } else if (orderedSets.isNotEmpty()) {
+            } else if (nextIncompleteSet != null) {
+                Text(
+                    if (activeSetId == null) "Rest in progress. Your next set will unlock when the timer finishes."
+                    else "Complete the current set in the previous exercise to continue.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (sets.isNotEmpty()) {
                 Text("All sets complete. Exercise finished.", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary)
             }
