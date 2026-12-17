@@ -44,7 +44,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Safe data restore, plus optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
+- On-device backup and restore: Profile can export a local ZIP and restore it after archive validation and explicit confirmation. Restore replaces current local data; archives are unencrypted and must be stored privately.
 
 
 
