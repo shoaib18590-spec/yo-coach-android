@@ -975,6 +975,7 @@ fun TrainingScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("GYM", "HOME", "OTHER").forEach { option ->
                 FilterChip(
+                    modifier = Modifier.testTag("programme-location-$option"),
                     selected = location == option,
                     onClick = { location = option },
                     label = { Text(if (option == "OTHER") "Both / not sure" else option.lowercase().replaceFirstChar { it.uppercase() }) }
