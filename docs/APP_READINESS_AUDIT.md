@@ -259,3 +259,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Added a release policy with restore disabled by default. Profile shows the restore action as disabled, and the data-layer restore method rejects calls while the policy is false.
 - Export remains available. Restore code must not be enabled until the dedicated verification phase proves rollback and recovery behaviour on supported Android versions and failure scenarios.
+
+
+### Additional under-18 profile restrictions (17 December 2026)
+
+- Under-18 profiles can select only General fitness, Build strength, Improve endurance or Build healthy habits as their main goal. Weight-loss/body-composition goals are not offered.
+- Reminder notification settings are hidden in under-18 mode. Saving an under-18 profile clears all workout, nutrition and recovery reminder flags and reschedules/cancels reminders accordingly.
+- Training guidance for under-18 accounts explicitly recommends parent/guardian involvement, age-appropriate exercise and loads, qualified supervision, technique focus and avoiding max-effort lifting.
