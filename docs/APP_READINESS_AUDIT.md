@@ -197,3 +197,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Removed manual sleep-duration entry and display from recovery check-ins and the dashboard. Training coaching now receives no sleep-duration value. The nullable legacy database field is retained for migration compatibility, but existing historical values are not shown or used.
 - These are interim safeguards, not a substitute for UK child-privacy/safeguarding review or professionally reviewed youth exercise and nutrition guidance. The app still requires a clear decision on which other features should be available to ages 14–17.
 - Source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
+
+
+### Under-18 progress and dashboard safeguards update (17 December 2026)
+
+- Under-18 Progress now shows workout consistency only. Body weight, BMI, weight trends, body measurements and their histories are not displayed or editable in that mode.
+- The Home dashboard now shows food-entry counts rather than calorie/macronutrient totals for under-18 accounts, and hides latest body weight and body measurement cards.
+- Existing historical body-weight, body-measurement and nutrition values are retained locally and are not displayed in under-18 mode. They are not automatically deleted when an account is identified as under 18; a transparent retention/deletion decision is still needed.
+- Source review only. No build, test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
