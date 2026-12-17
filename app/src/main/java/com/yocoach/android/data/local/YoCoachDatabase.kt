@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.yocoach.android.data.local.dao.CoachMessageDao
+import com.yocoach.android.data.local.dao.PersonalDataResetDao
 import com.yocoach.android.data.local.dao.FoodLogDao
 import com.yocoach.android.data.local.dao.FoodCatalogDao
 import com.yocoach.android.data.local.dao.ExerciseCatalogDao
@@ -64,4 +65,5 @@ abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun recoveryCheckInDao(): RecoveryCheckInDao
     abstract fun trainingAdjustmentProposalDao(): TrainingAdjustmentProposalDao
     abstract fun coachMessageDao(): CoachMessageDao
+    abstract fun personalDataResetDao(): PersonalDataResetDao
 }
