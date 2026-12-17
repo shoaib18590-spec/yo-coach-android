@@ -114,7 +114,7 @@ fun FirstRunOnboarding(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = safetyGuidanceRead, onCheckedChange = { safetyGuidanceRead = it })
-                    Text("I've read the safety guidance.")
+                    Text(if (under18) "I've read this guidance and will involve a parent or guardian." else "I've read the safety guidance.")
                 }
                 Text("Nutrition is optional. You can use or skip the food diary at any time. Personal calorie and macro targets are not available for users under 18.", style = MaterialTheme.typography.bodyMedium)
             }
