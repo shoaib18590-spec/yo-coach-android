@@ -322,3 +322,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Under-18 Progress now returns before calculating adult weight/measurement trends. Nutrition now avoids aggregating any legacy macro totals in youth mode and does not offer generic recipe nutrition estimates from photo matches to under-18 users.
 - These are source-only changes. The AI feature remains local-notes-only, with no internet permission and no provider configured.
 - Backup export now uses the same archive limits as restore, including database and per-photo size, photo count, safe entry names, metadata/manifest size and total expanded size. This avoids producing backups that the restore validator would reject. Export/restore integration remains untested and restore remains disabled.
+
+### Home equipment constraint follow-up (17 December 2026)
+
+- Added home-only catalogue filtering for both active workout exercise selection and programme prescription search. Only exercises explicitly tagged BODYWEIGHT are available in HOME mode.
+- Enforced the same rule inside ProgrammeRepository create/update, not only in the UI. Starting an older saved HOME programme checks its prescriptions and blocks session creation if any exercise requires equipment.
+- The active workout's location is resolved from its linked programme, falling back to the user's preferred training location for standalone sessions. Runtime verification remains outstanding; no build or tests were run.
