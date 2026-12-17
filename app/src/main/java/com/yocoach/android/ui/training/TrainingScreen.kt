@@ -1004,7 +1004,7 @@ private fun WorkoutExerciseCard(
     proposalRepository: TrainingAdjustmentProposalRepository
  ) {
     val context = LocalContext.current
-    val safeTargetWeightKilograms = if (under18) null else safeTargetWeightKilograms
+    val safeTargetWeightKilograms = if (under18) null else item.targetWeightKilograms
     val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
     val evidence = programmeRows.map { row ->
@@ -1023,7 +1023,6 @@ private fun WorkoutExerciseCard(
             maxLoggedLoadKilograms = row.maxLoggedLoadKilograms
         )
     }
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val twoSuccessfulSessions = !under18 && ProgrammeProgressionEligibility.canPrepareProposal(
         currentWeightKilograms = safeTargetWeightKilograms,
         recentSessions = progressionEvidence,
