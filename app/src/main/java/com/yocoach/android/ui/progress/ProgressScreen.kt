@@ -63,6 +63,17 @@ fun ProgressScreen() {
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
     val strengthHistory by database.trainingSessionDao().observeStrengthHistory()
         .collectAsState(initial = emptyList())
+    val exerciseStrengthTrends by database.trainingSessionDao().observeExerciseStrengthTrends()
+        .collectAsState(initial = emptyList())
+    val exerciseTrendGroups = remember(exerciseStrengthTrends) {
+        exerciseStrengthTrends.groupBy { it.exerciseId }.values
+            .map { rows -> rows.sortedBy { it.completedAtEpochMillis ?: 0L } }
+            .filter { rows ->
+                rows.count { it.maximumLoadKilograms != null } >= 2 ||
+                    rows.count { it.maximumCompletedReps != null } >= 2
+            }
+            .sortedByDescending { it.lastOrNull()?.completedAtEpochMillis ?: 0L }
+    }
     val dailyTrainingVolume by database.trainingSessionDao().observeDailyWorkoutVolume()
         .collectAsState(initial = emptyList())
     val weeklyTrainingVolume = remember(dailyTrainingVolume) {
@@ -76,6 +87,7 @@ fun ProgressScreen() {
         })
     }
     var showAllStrengthHistory by remember { mutableStateOf(false) }
+    var showAllExerciseTrends by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -229,6 +241,50 @@ fun ProgressScreen() {
             if (strengthHistory.size > 10) {
                 TextButton(onClick = { showAllStrengthHistory = !showAllStrengthHistory }) {
                     Text(if (showAllStrengthHistory) "Show less" else "Show all ${strengthHistory.size} records")
+                }
+            }
+        }
+
+        Text("Exercise progress trends", style = MaterialTheme.typography.titleLarge)
+        if (exerciseTrendGroups.isEmpty()) {
+            Text(
+                "Log the same exercise in at least two completed workouts to see its performance trend.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val visibleTrendGroups = if (showAllExerciseTrends) exerciseTrendGroups else exerciseTrendGroups.take(5)
+            visibleTrendGroups.forEach { history ->
+                val useLoad = history.count { it.maximumLoadKilograms != null } >= 2
+                val values = if (useLoad) {
+                    history.mapNotNull { it.maximumLoadKilograms }
+                        .map { ProfilePreferences.displayWeight(context, it) }
+                } else {
+                    history.mapNotNull { it.maximumCompletedReps?.toDouble() }
+                }.takeLast(8)
+                val latest = values.lastOrNull()
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(history.last().exerciseName, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (useLoad) "Top logged load · ${ProfilePreferences.weightLabel(context)}"
+                            else "Best completed reps",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ExerciseStrengthTrendChart(values)
+                        Text(
+                            "Latest: ${latest?.let { "%.1f".format(it) } ?: "Not recorded"} ${if (useLoad) ProfilePreferences.weightLabel(context) else "reps"} · ${history.size} completed sessions",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+            if (exerciseTrendGroups.size > 5) {
+                TextButton(onClick = { showAllExerciseTrends = !showAllExerciseTrends }) {
+                    Text(if (showAllExerciseTrends) "Show fewer exercises" else "Show all ${exerciseTrendGroups.size} exercise trends")
                 }
             }
         }
@@ -434,6 +490,34 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
+private fun ExerciseStrengthTrendChart(values: List<Double>) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val pointColor = MaterialTheme.colorScheme.tertiary
+    if (values.isEmpty()) return
+    val minimum = values.minOrNull() ?: 0.0
+    val maximum = values.maxOrNull() ?: minimum
+    val range = max(0.5, maximum - minimum)
+    Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+        val left = 12.dp.toPx()
+        val right = size.width - 12.dp.toPx()
+        val top = 10.dp.toPx()
+        val bottom = size.height - 10.dp.toPx()
+        val points = values.mapIndexed { index, value ->
+            val x = if (values.size == 1) (left + right) / 2f
+                else left + (right - left) * index / (values.size - 1).toFloat()
+            val y = bottom - ((value - minimum) / range).toFloat() * (bottom - top)
+            Offset(x, y)
+        }
+        for (index in 0 until points.lastIndex) {
+            drawLine(lineColor, points[index], points[index + 1], strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        }
+        points.forEach { point ->
+            drawCircle(pointColor, radius = 4.dp.toPx(), center = point)
         }
     }
 }
