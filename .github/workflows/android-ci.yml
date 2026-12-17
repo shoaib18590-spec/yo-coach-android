@@ -81,23 +81,21 @@ jobs:
       - name: Prepare stable CI debug signing certificate
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.config/.android" "$RUNNER_TEMP/ci-diagnostics"
-          gradle signingReport --console=plain > "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt" 2>&1
-          STORE="$(awk '/Variant: debug/{debug=1} debug && /^Store: /{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt")"
-          ALIAS="$(awk '/Variant: debug/{debug=1} debug && /^Alias: /{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/gradle-signing-report.txt")"
-          test -n "$STORE"
-          test -n "$ALIAS"
-          if [ ! -f "$STORE" ]; then
-            mkdir -p "$(dirname "$STORE")"
+          # Confirmed from Gradle signingReport on ubuntu-latest: default Android debug key
+          # lives under $HOME/.config/.android and uses alias AndroidDebugKey.
+          KEYSTORE="$HOME/.config/.android/debug.keystore"
+          KEY_ALIAS="AndroidDebugKey"
+          mkdir -p "$(dirname "$KEYSTORE")" "$RUNNER_TEMP/ci-diagnostics"
+          if [ ! -f "$KEYSTORE" ]; then
             keytool -genkeypair -v \
-              -keystore "$STORE" \
+              -keystore "$KEYSTORE" \
               -storepass android \
-              -alias "$ALIAS" \
+              -alias "$KEY_ALIAS" \
               -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US" -noprompt
           fi
-          keytool -list -v -keystore "$STORE" -storepass android -alias "$ALIAS" > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
+          keytool -list -v -keystore "$KEYSTORE" -storepass android -alias "$KEY_ALIAS" > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
           SHA1="$(awk -F': ' '/SHA1:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           SHA256="$(awk -F': ' '/SHA256:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           test -n "$SHA1"
@@ -107,6 +105,7 @@ jobs:
             echo "SHA-256: $SHA256"
             echo "This cached certificate is for development builds only, not release signing."
           } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Run unit tests
         id: unit_tests
         continue-on-error: true
