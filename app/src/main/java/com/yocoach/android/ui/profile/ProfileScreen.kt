@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
@@ -42,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
-import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
@@ -97,7 +95,6 @@ fun ProfileScreen() {
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
-    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var restoreInProgress by remember { mutableStateOf(false) }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
@@ -127,48 +124,10 @@ fun ProfileScreen() {
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) pendingRestoreUri = uri
-    }
-    suspend fun restoreSelectedBackup(uri: Uri) {
-        backupInProgress = true
-        backupStatus = "Validating backup and preparing safe restore…"
-        val result = runCatching {
-            withContext(Dispatchers.IO) { BackupRestore.restore(context, uri) }
+        if (uri != null) {
+            restoreUri = uri
+            showRestoreConfirmation = true
         }
-        backupInProgress = false
-        backupStatus = result.fold(
-            onSuccess = { restored ->
-                "Restore complete: ${restored.foodPhotoCount} food photos and ${restored.progressPhotoCount} progress photos restored. Restart Yo! Coach to refresh every screen."
-            },
-            onFailure = { failure ->
-                "Backup restore failed: ${failure.message ?: "unknown error"}. Your previous data is retained where rollback was possible."
-            }
-        )
-    }
-
-    pendingRestoreUri?.let { selectedUri ->
-        AlertDialog(
-            onDismissRequest = { if (!backupInProgress) pendingRestoreUri = null },
-            title = { Text("Replace this device's Yo! Coach data?") },
-            text = {
-                Text("Restoring replaces the current workouts, nutrition logs, progress, coach history, preferences and photos with the selected backup. The app validates the archive first and attempts rollback if installation fails. Create a backup of your current data first if you may need it.")
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !backupInProgress,
-                    onClick = {
-                        pendingRestoreUri = null
-                        coroutineScope.launch { restoreSelectedBackup(selectedUri) }
-                    }
-                ) { Text("Restore and replace") }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !backupInProgress,
-                    onClick = { pendingRestoreUri = null }
-                ) { Text("Cancel") }
-            }
-        )
     }
 
     Column(
@@ -364,12 +323,12 @@ fun ProfileScreen() {
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress,
+                    enabled = !backupInProgress && !restoreInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress) "Working…" else "Create local backup") }
+                ) { Text(if (backupInProgress || restoreInProgress) "Working…" else "Create local backup") }
                 OutlinedButton(
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !backupInProgress,
+                    enabled = !backupInProgress && !restoreInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Restore from backup") }
                 Text(
