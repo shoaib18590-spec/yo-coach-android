@@ -7,7 +7,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
 - Compile SDK 36 / target SDK 36
-- JDK 17 and Gradle 8.9
+- JDK 17, Android Gradle Plugin 8.10.1 and Gradle 8.11.1
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - AI providers are optional user-configured connections; no developer-owned provider account or Firebase project is configured
