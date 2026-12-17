@@ -52,13 +52,13 @@ class CoachLocalContextRepository(
             .filter { it.drinkType == "WATER" }
         // Sum in Long so a large local history cannot wrap an Int and report
         // a negative or otherwise misleading hydration total to the Coach.
-        val water = waterEntries.takeIf { it.isNotEmpty() }
+        val water = if (under18) null else waterEntries.takeIf { it.isNotEmpty() }
             ?.sumOf { it.volumeMillilitres.toLong() }
             ?.takeIf { it in 0L..Int.MAX_VALUE.toLong() }
             ?.toInt()
         val weights = if (under18) emptyList() else database.progressDao().observeWeights().first()
             .sortedByDescending { it.loggedAtEpochMillis }.take(2)
-        val recentRecovery = database.recoveryCheckInDao().observeRecentDaily().first()
+        val recentRecovery = if (under18) emptyList() else database.recoveryCheckInDao().observeRecentDaily().first()
             .filter { RecoveryCheckInFreshness.isRecent(it.localDate, date) }
         val recovery = recentRecovery.firstOrNull()
         val recoveryConcernDays = recentRecovery.count { checkIn ->
@@ -72,7 +72,7 @@ class CoachLocalContextRepository(
                 " of the last " + recentRecovery.size + " logged days. Treat this as a prompt to check context and recovery, not as a diagnosis or a judgement about effort."
         } else null
 
-        val routineObservations = buildList {
+        val routineObservations = if (under18) emptyList() else buildList {
             addAll(routineWorkouts.map { RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis) })
             addAll(routineFood.map { RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis) })
             addAll(routineHydration.map { RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis) })
@@ -116,12 +116,12 @@ class CoachLocalContextRepository(
             sorenessLevel = recovery?.sorenessLevel,
             painReported = recovery?.painReported,
             recoveryTrendSummary = recoveryTrend,
-            workSituation = ProfilePreferences.read(appContext, "work_situation", "Not set"),
-            shiftPattern = ProfilePreferences.read(appContext, "shift"),
-            nextShift = ProfilePreferences.read(appContext, "next_shift"),
-            shiftStart = ProfilePreferences.read(appContext, "shift_start"),
-            shiftEnd = ProfilePreferences.read(appContext, "shift_end"),
-            availability = ProfilePreferences.read(appContext, "availability")
+            workSituation = if (under18) null else ProfilePreferences.read(appContext, "work_situation", "Not set"),
+            shiftPattern = if (under18) null else ProfilePreferences.read(appContext, "shift"),
+            nextShift = if (under18) null else ProfilePreferences.read(appContext, "next_shift"),
+            shiftStart = if (under18) null else ProfilePreferences.read(appContext, "shift_start"),
+            shiftEnd = if (under18) null else ProfilePreferences.read(appContext, "shift_end"),
+            availability = if (under18) null else ProfilePreferences.read(appContext, "availability")
         )
         return CoachContextSummaryFormatter.format(facts).copy(routineSummary = routineSummary)
     }
