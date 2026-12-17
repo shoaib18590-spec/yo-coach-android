@@ -118,3 +118,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 - The profile export warning now explicitly states that the ZIP is unencrypted and contains personal diary and coach-note data. Users are told to store it privately.
 
 - The verification workflow now packages the debug APK, instrumentation APK and generated Room schema snapshots alongside its diagnostic logs. This will make the installable test build and missing v11 schema available from the next deliberate verification run.
+
+### Source-review update (17 December 2026)
+
+- Added an adult-age entry gate before the main app navigation. Access requires a self-declared age from 18 through 120; the screen explicitly says this is not identity verification.
+- Aligned Profile age validation with the 18+ product requirement. Age can no longer be cleared or changed to an under-18 value through the Profile save flow.
+- These are source changes only. No build, unit test, lint, emulator, instrumentation run or GitHub Actions workflow was started, in accordance with the preparation-phase restriction.
+- Remaining onboarding work is still substantial: profile setup, optional nutrition setup, basic health screening, clear consent and a complete first-run progression have not yet been implemented or verified.
