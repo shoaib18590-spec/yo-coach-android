@@ -16,19 +16,19 @@ interface RecoveryCheckInDao {
     fun observeLatest(): Flow<RecoveryCheckInEntity?>
 
     @Query("""
-        SELECT current.* FROM recovery_check_ins AS current
+        SELECT candidate.* FROM recovery_check_ins AS candidate
         WHERE NOT EXISTS (
             SELECT 1 FROM recovery_check_ins AS newer
-            WHERE newer.localDate = current.localDate
+            WHERE newer.localDate = candidate.localDate
               AND (
-                  newer.loggedAtEpochMillis > current.loggedAtEpochMillis
+                  newer.loggedAtEpochMillis > candidate.loggedAtEpochMillis
                   OR (
-                      newer.loggedAtEpochMillis = current.loggedAtEpochMillis
-                      AND newer.id > current.id
+                      newer.loggedAtEpochMillis = candidate.loggedAtEpochMillis
+                      AND newer.id > candidate.id
                   )
               )
         )
-        ORDER BY current.localDate DESC
+        ORDER BY candidate.localDate DESC
         LIMIT 7
     """)
     fun observeRecentDaily(): Flow<List<RecoveryCheckInEntity>>
