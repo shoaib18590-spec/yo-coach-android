@@ -41,6 +41,7 @@ import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
 import com.yocoach.android.domain.progress.BodyWeightReferenceRangeCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +88,7 @@ fun ProfileScreen() {
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
-    val under18 = age.toIntOrNull()?.let { it in 14..17 } == true
+    val under18 = AgeEligibility.isUnder18(age)
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -127,7 +128,7 @@ fun ProfileScreen() {
                     if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
                 }
                 val ageForReference = age.toIntOrNull()
-                if (ageForReference != null && ageForReference in 18..120) {
+                if (AgeEligibility.isAdult(age)) {
                     BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
                         val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
                         val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
@@ -438,7 +439,7 @@ fun ProfileScreen() {
                     shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250 ->
                     "Some profile text is too long. Shorten the relevant field and try again."
                 height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
-                ageValue == null || ageValue !in 14..120 -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
+                !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
                 !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
                 (!under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0)) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
