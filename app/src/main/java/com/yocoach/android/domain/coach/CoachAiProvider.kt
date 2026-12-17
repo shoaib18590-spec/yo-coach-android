@@ -11,7 +11,7 @@ enum class CoachContextCategory(val title: String, val description: String) {
     TRAINING("Training", "Workout summaries, programmes and session activity."),
     NUTRITION("Nutrition", "Food diary summaries and nutrition totals."),
     HYDRATION("Hydration", "Water intake summaries."),
-    RECOVERY("Recovery", "Sleep, energy, soreness and readiness summaries."),
+    RECOVERY("Recovery", "Energy, soreness and readiness summaries."),
     WORK_SCHEDULE("Work schedule", "Your work pattern, including shift information."),
     ROUTINES("Habits and routines", "Recurring patterns inferred from your app activity."),
     COACH_MESSAGES(
