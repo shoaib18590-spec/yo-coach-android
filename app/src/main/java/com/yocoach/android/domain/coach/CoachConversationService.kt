@@ -21,7 +21,8 @@ class CoachConversationService(
     private val repository: CoachConversationRepository,
     private val provider: CoachAiProvider?,
     private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() },
-    private val aiEnabled: () -> Boolean = { CoachAiReleasePolicy.ENABLED }
+    private val aiEnabled: () -> Boolean = { CoachAiReleasePolicy.ENABLED },
+    private val isAiEligible: () -> Boolean = { true }
 ) {
     suspend fun send(
         content: String,
@@ -30,7 +31,7 @@ class CoachConversationService(
         conversationId: String = CoachConversationRepository.DEFAULT_CONVERSATION_ID
     ): CoachSendResult {
         repository.saveUserMessage(content, createdAtEpochMillis, conversationId)
-        if (!aiEnabled()) return CoachSendResult.ProviderUnavailable
+        if (!aiEnabled() || !isAiEligible()) return CoachSendResult.ProviderUnavailable
 
         val consent = currentConsent()
         if (!consent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
