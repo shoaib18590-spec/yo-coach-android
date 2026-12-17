@@ -53,6 +53,7 @@ import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
 import com.yocoach.android.domain.progress.BodyWeightReferenceRangeCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -139,7 +140,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
             backupInProgress = true
             backupStatus = "Creating your data archive…"
             coroutineScope.launch {
-                val result = runCatching {
+                val result = runCancellable {
                     withContext(Dispatchers.IO) { BackupExport.export(context, uri) }
                 }
                 backupInProgress = false
@@ -189,7 +190,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                         resetInProgress = true
                         resetStatus = "Deleting personal data…"
                         coroutineScope.launch {
-                            val result = runCatching {
+                            val result = runCancellable {
                                 withContext(Dispatchers.IO) {
                                     PersonalDataResetRepository.deleteAll(context, DatabaseProvider.get(context))
                                 }
@@ -238,7 +239,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                         restoreInProgress = true
                         backupStatus = "Validating backup and restoring data…"
                         coroutineScope.launch {
-                            val result = runCatching {
+                            val result = runCancellable {
                                 withContext(Dispatchers.IO) { BackupRestore.restore(context, selectedBackup) }
                             }
                             restoreInProgress = false
@@ -774,4 +775,12 @@ private fun PreferenceSwitch(label: String, checked: Boolean, onCheckedChange: (
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }
