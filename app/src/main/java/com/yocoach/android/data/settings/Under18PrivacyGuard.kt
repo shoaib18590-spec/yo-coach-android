@@ -36,6 +36,9 @@ object Under18PrivacyGuard {
 
         CoachSharingPreferences.disableAll(app)
         GeminiApiKeyStore.clear(app)
+        check(app.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()) {
+            "Could not clear the under-18 AI usage history."
+        }
         CoachReminderScheduler.cancelAll(app)
     }
 }
