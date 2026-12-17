@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.provider.DocumentsContract
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -145,11 +146,21 @@ object BackupExport {
             check(archiveFile.length() <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
                 "The completed backup archive is larger than the supported 500 MB limit."
             }
-            val output = appContext.contentResolver.openOutputStream(destination, "wt")
-                ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
-            output.use { raw ->
-                archiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
-                raw.flush()
+            try {
+                val output = appContext.contentResolver.openOutputStream(destination, "wt")
+                    ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
+                output.use { raw ->
+                    archiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
+                    raw.flush()
+                }
+            } catch (failure: Throwable) {
+                if (DocumentsContract.isDocumentUri(appContext, destination)) {
+                    runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, destination) }
+                }
+                throw IllegalStateException(
+                    "Backup export did not finish. Any incomplete destination was removed where the document provider supports deletion.",
+                    failure
+                )
             }
 
             return Result(databaseBytes, photos.size, photoBytes)
