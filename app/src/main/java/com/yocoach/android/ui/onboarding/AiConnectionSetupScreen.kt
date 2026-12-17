@@ -20,13 +20,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.onboarding.OnboardingRules
 
 @Composable
 fun AiConnectionSetupScreen(
     automaticFallbackInitiallyEnabled: Boolean,
     onContinue: (automaticFallbackEnabled: Boolean) -> Unit
 ) {
-    var automaticFallback by remember { mutableStateOf(automaticFallbackInitiallyEnabled) }
+    val appContext = LocalContext.current.applicationContext
+    val externalAiAllowed = OnboardingRules.canUseExternalAi(ProfilePreferences.read(appContext, "age"))
+    var automaticFallback by remember { mutableStateOf(automaticFallbackInitiallyEnabled && externalAiAllowed) }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -46,6 +51,7 @@ fun AiConnectionSetupScreen(
             }
         }
 
+        if (externalAiAllowed) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Automatic backup between your AIs", style = MaterialTheme.typography.titleMedium)
@@ -73,6 +79,18 @@ fun AiConnectionSetupScreen(
             }
         }
 
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Age-appropriate AI access", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "For users aged 14–17, only compatible on-device AI is offered. External AI providers and automatic cloud-provider fallback remain disabled until age-appropriate consent, provider terms and safeguarding controls are in place.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Your privacy and costs", style = MaterialTheme.typography.titleMedium)
@@ -89,7 +107,7 @@ fun AiConnectionSetupScreen(
         }
 
         Button(
-            onClick = { onContinue(automaticFallback) },
+            onClick = { onContinue(automaticFallback && externalAiAllowed) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Save and continue")
