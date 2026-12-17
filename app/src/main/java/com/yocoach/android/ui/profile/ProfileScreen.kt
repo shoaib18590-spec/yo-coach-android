@@ -146,6 +146,55 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         restoreCandidate = uri
     }
+    if (showResetConfirmation) {
+        AlertDialog(
+            onDismissRequest = { if (!resetInProgress) showResetConfirmation = false },
+            title = { Text("Delete all Yo! Coach data?") },
+            text = {
+                Text("This permanently deletes your workout programmes and history, food and hydration journal, food photographs, progress records, recovery check-ins, Coach notes, profile settings, notification schedules and stored AI credentials from this device. Built-in exercise and food libraries are kept. This cannot be undone. Export your data first if you want to keep a copy.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !resetInProgress,
+                    onClick = {
+                        resetInProgress = true
+                        resetStatus = "Deleting personal data…"
+                        coroutineScope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    PersonalDataResetRepository.deleteAll(context, DatabaseProvider.get(context))
+                                }
+                            }
+                            resetInProgress = false
+                            showResetConfirmation = false
+                            result.fold(
+                                onSuccess = { reset ->
+                                    if (reset.complete) {
+                                        onDataReset()
+                                    } else {
+                                        resetStatus = buildString {
+                                            append(if (reset.databaseCleared) "Personal records were cleared, but some cleanup remains: " else "Data reset failed: ")
+                                            append(reset.cleanupFailures.joinToString("; "))
+                                            append(" Select Delete all data again to retry cleanup.")
+                                        }
+                                    }
+                                },
+                                onFailure = { failure ->
+                                    resetStatus = "Data reset failed: " + (failure.message ?: "unknown error") + ". Your data may not have been fully cleared."
+                                }
+                            )
+                        }
+                    }
+                ) { Text(if (resetInProgress) "Deleting…" else "Delete all data") }
+            },
+            dismissButton = {
+                TextButton(enabled = !resetInProgress, onClick = { showResetConfirmation = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     restoreCandidate?.let { selectedBackup ->
         AlertDialog(
             onDismissRequest = { if (!restoreInProgress) restoreCandidate = null },
