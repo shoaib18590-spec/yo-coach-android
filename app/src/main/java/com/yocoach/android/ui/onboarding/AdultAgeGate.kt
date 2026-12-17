@@ -29,7 +29,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
     ) {
         Text("Welcome to Yo! Coach", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This is a self-declaration, not identity verification.",
+            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This is a self-declaration, not identity verification or parental consent.",
             modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.bodyLarge
         )
