@@ -6,7 +6,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
-- Compile SDK 36 / target SDK 35
+- Compile SDK 36 / target SDK 36
 - JDK 17 and Gradle 8.9
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
@@ -15,7 +15,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Implemented foundations
 
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours.
-- Custom Yo! Coach black, gold and green launcher icon.
+- Existing launcher resource is retained; the exact owner-supplied PNG icon and portrait splash artwork still need binary installation before release.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
@@ -34,7 +34,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Recovery check-ins with shift-aware readiness context and user-approved training-load adjustment proposals.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
-- First-run adult onboarding with required 18+ age eligibility, profile goals, home/gym preference, weekly training target, basic health screening and optional nutrition targets.
+- First-run onboarding with required minimum age 14 (adult-only BMI reference guidance remains restricted to ages 18+), profile goals, home/gym preference, weekly training target, basic health screening and optional nutrition targets.
 - Profile preferences for metric/imperial units, work situation and schedule, goals, AI sharing controls and notification preferences.
 - Health Connect read-only step integration, filtered to Samsung Health records. Yo! Coach does not collect sleep hours or request sleep data.
 - Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
@@ -55,7 +55,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
 - A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
 - End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows. No CI/build/emulator/device run has been started for the current integration branch.
-- Google sign-in and cloud synchronisation, which require a real Firebase project and OAuth configuration.
+- Google Sign-In source integration is implemented; a real Firebase project, enabled Google provider, OAuth Web client ID and signing-certificate fingerprints remain external configuration. Cloud synchronisation is not part of the local-first design.
 - Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
 AI providers are not pre-connected. Users must supply their own credentials and choose which supported providers to enable. The app cannot universally discover arbitrary installed assistant apps or access their private models.
