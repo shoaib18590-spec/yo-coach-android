@@ -12,6 +12,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -376,6 +377,16 @@ tasks.named("preBuild").configure {
 }
 
 dependencies {
+    // Firebase services for optional account-backed features and user-consented cloud sync.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+
+    // Credential Manager is the supported Android sign-in entry point.
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
