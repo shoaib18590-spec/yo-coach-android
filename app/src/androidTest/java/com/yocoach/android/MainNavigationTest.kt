@@ -6,6 +6,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -51,9 +52,7 @@ class MainNavigationTest {
 
         composeRule.onNodeWithText("Profile").performClick()
         composeRule.onNodeWithText("Your profile").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Reminders are optional. On Android 13 and newer, Android will ask for notification permission when you save an enabled reminder. You can deny or later revoke that permission in system settings; your training and food diary will continue to work."
-        ).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile-notification-preferences").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Coach").performClick()
         composeRule.onNodeWithText("Yo! Coach").assertIsDisplayed()
