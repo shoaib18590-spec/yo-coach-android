@@ -443,9 +443,16 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
+                if (under18) {
+                    Text(
+                        "Data export is temporarily unavailable in under-18 mode. The current archive format includes historical records that are hidden in this mode, so exporting it could disclose information that this profile is not allowed to view. This restriction can be revisited after the retention and child-privacy policy is settled.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = !under18 && !backupInProgress && !restoreInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
                 Button(
