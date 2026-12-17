@@ -314,7 +314,7 @@ fun TrainingScreen() {
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentRecovery?.energyLevel,
                 currentSorenessLevel = currentRecovery?.sorenessLevel,
-                currentSleepHours = currentRecovery?.sleepHours,
+                currentSleepHours = null,
                 proposalRepository = adjustmentProposalRepository
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
@@ -867,7 +867,7 @@ private fun WorkoutExerciseCard(
                     when {
                         under18 -> "Load-progression suggestions are disabled for under-18 accounts pending age-appropriate exercise safeguards."
                         currentPainReported -> "Progression paused because pain has been reported today."
-                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours) -> "Progression held because today's check-in reports low energy, high soreness or very short sleep."
+                        RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours) -> "Progression held because today's check-in reports low energy or high soreness."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
                         item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
