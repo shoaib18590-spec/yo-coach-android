@@ -39,7 +39,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 60 catalogue exercises using 58 unique CC0 assets.
 - Adult-only weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
-- Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling. Under-18 profiles cannot enable reminders or export a data archive while historical adult-only records remain in the local database.
+- Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling. Reminder alarms are cancelled when Android notification access is unavailable. Under-18 profiles cannot enable reminders or export a data archive while historical adult-only records remain in the local database.
 - Read-only daily Samsung Health step totals through Health Connect, with an explicit READ_STEPS permission flow, Samsung Health data-origin filtering and no sleep or background-health access. Step syncing is currently unavailable for under-18 accounts pending child-privacy and consent review.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
@@ -196,3 +196,10 @@ The Phase 3 source implementation checklist and known limitations are recorded i
 - Temporarily disabled data-archive export for under-18 profiles and added an explanation in Profile. Adult export remains available with the existing unencrypted-archive warning. Restore remains disabled for every profile.
 - This is a conservative interim restriction, not a final retention policy or legal-compliance determination. A product and UK child-privacy review must decide whether historical records should be retained, deleted, separately consented to or exported in a filtered archive.
 - Source review only. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions run was performed; existing Actions runs remain untouched.
+
+
+### Phase 6 defence-in-depth follow-up
+
+- Adult-only backup export is enforced in the export data layer as well as Profile, with checks before snapshot creation and before writing the destination. Instrumentation tests cover under-18 and missing-age callers; not run.
+- Reminder alarms are not scheduled while Android notification access is disabled and are stopped if access is revoked before delivery.
+- An in-app delete-all-data flow and the policy for retained history after a self-declared age change remain outstanding. See [Phase 6 privacy and data-export review](docs/PHASE6_PRIVACY_DATA_EXPORT.md).
