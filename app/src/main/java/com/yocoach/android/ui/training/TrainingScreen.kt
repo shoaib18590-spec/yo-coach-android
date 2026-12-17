@@ -56,6 +56,9 @@ import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.data.local.entity.ProgrammeEntity
@@ -80,7 +83,7 @@ fun TrainingScreen() {
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
     val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
-    val latestRecoveryFlow = if (under18) flowOf(null) else recoveryRepository.observeLatest()
+    val latestRecoveryFlow: Flow<RecoveryCheckInEntity?> = if (under18) flowOf(null) else recoveryRepository.observeLatest()
     val latestRecovery by latestRecoveryFlow.collectAsState(initial = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
@@ -104,9 +107,9 @@ fun TrainingScreen() {
     val routineWindowStartEpochMillis = remember(today) {
         System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
     }
-    val recentFoodLogsFlow = if (under18) flowOf(emptyList()) else
+    val recentFoodLogsFlow: Flow<List<FoodLogEntity>> = if (under18) flowOf(emptyList()) else
         database.foodLogDao().observeSince(routineWindowStartEpochMillis)
-    val recentHydrationFlow = if (under18) flowOf(emptyList()) else
+    val recentHydrationFlow: Flow<List<HydrationEntryEntity>> = if (under18) flowOf(emptyList()) else
         database.hydrationEntryDao().observeSince(routineWindowStartEpochMillis)
     val recentFoodLogs by recentFoodLogsFlow.collectAsState(initial = emptyList())
     val recentHydrationEntries by recentHydrationFlow.collectAsState(initial = emptyList())
