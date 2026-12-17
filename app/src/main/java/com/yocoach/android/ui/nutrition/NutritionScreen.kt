@@ -181,12 +181,13 @@ fun NutritionScreen() {
     val weeklySummary = remember(weeklyEntries) {
         NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
     }
-    val nutritionTargets = remember(context) {
+    val under18 = ProfilePreferences.read(context, "age").toIntOrNull()?.let { it in 14..17 } == true
+    val nutritionTargets = remember(context, under18) {
         NutritionTargets(
-            energyKcal = ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            proteinGrams = ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            carbohydrateGrams = ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            fatGrams = ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+            energyKcal = if (under18) null else ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            proteinGrams = if (under18) null else ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            carbohydrateGrams = if (under18) null else ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            fatGrams = if (under18) null else ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
         )
     }
     val dailyProgress = remember(entries, nutritionTargets) {
@@ -412,7 +413,9 @@ fun NutritionScreen() {
                     dailyProgress.energy.target, dailyProgress.protein.target,
                     dailyProgress.carbohydrate.target, dailyProgress.fat.target
                 ).any { it != null }
-                if (!hasTargets) {
+                if (under18) {
+                    Text("Personal calorie and macro targets are not shown for users under 18. Focus on regular meals, variety and enjoyable activity. For individual nutrition advice, speak with a parent or guardian and a qualified health professional.")
+                } else if (!hasTargets) {
                     Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
                 } else {
                     dailyProgress.energy.target?.let {
