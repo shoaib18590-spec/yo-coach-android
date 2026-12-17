@@ -20,6 +20,37 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class DatabaseMigrationTest {
     @Test
+    fun migrationElevenToTwelveClearsLegacySleepValues() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "migration-11-12-${UUID.randomUUID()}.db"
+        context.deleteDatabase(databaseName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(11) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE recovery_check_ins (sleepHours REAL)")
+                db.execSQL("INSERT INTO recovery_check_ins (sleepHours) VALUES (6.5)")
+            }
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(callback)
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            MIGRATION_11_12.migrate(db)
+            db.query("SELECT sleepHours FROM recovery_check_ins").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue("Legacy sleep values must be cleared", cursor.isNull(0))
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun roomOpensMigratedVersionOneDatabaseAndPreservesExistingRecords() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "migration-test-${UUID.randomUUID()}.db"
@@ -119,7 +150,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(11, migrated.version)
+                assertEquals(12, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
