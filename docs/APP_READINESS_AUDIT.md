@@ -309,3 +309,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Replaced the all-sets-editable layout with a sequential flow: completed sets are displayed as read-only summaries and only the first incomplete set is editable.
 - Completing a set opens a rest-timer dialog. The next set remains unavailable until the saved-time countdown reaches zero or the user explicitly skips rest. The timer is keyed by completed set ID and derives remaining time from the persisted completion timestamp.
 - The old inline timer card has been replaced by a modal dialog. Runtime verification remains required for skip, zero-second rest, app background/foreground, activity recreation, process restart and completing the final set. No build, tests, lint, emulator, instrumentation or GitHub Actions workflow was run.
+
+### AI release-gate wiring correction (17 December 2026)
+
+- Connected CoachConversationService's injectable aiEnabled predicate to CoachAiReleasePolicy.ENABLED by default. The service now has an explicit, default-off gate before it loads shareable context or calls a provider; tests can inject the gate state for deterministic coverage.
+- Corrected a source-level constructor mismatch that left the service referring to aiEnabled without declaring the parameter. Existing service tests already exercise the false gate and the explicit enabled test path, but none have been run.
+- The production Coach screen remains local-notes-only and no provider is wired into the UI. The Gemini adapter and fallback abstraction are prepared but not active. A working live AI feature still needs an adult-only configuration/consent experience, provider-specific terms and data-retention review, a verified free-tier/no-billing policy, and a final safeguarding decision. No AI key is configured and no request has been sent.
