@@ -3,7 +3,6 @@ package com.yocoach.android.data.settings
 import android.content.Context
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
-import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 
 /**
