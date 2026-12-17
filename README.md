@@ -6,6 +6,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
+- Intended user eligibility: age 14 and over (self-declared; under-18 safeguards and UK child-privacy review remain release blockers)
 - Compile / target SDK: 35
 - JDK 17 and Gradle 8.9
 - Room database and local SharedPreferences
@@ -44,6 +45,11 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
 - Safe data restore, plus optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
 
+
+
+## Age eligibility and under-18 limitations
+
+Yo! Coach currently accepts a self-declared age of 14 or over; this is not identity verification or parental consent. For users aged 14–17, the profile hides weight-loss/body-weight targets and personal calorie or macro targets, nutrition target comparisons are suppressed, adult BMI calculations are not shown, and the dashboard hides adult target weight. The food diary remains available. These are initial safeguards only. The app is not ready for release to under-18 users until UK child-privacy, safeguarding, parental involvement/consent, data minimisation, retention, age-appropriate exercise/nutrition guidance and AI restrictions have been reviewed and implemented.
 
 ## Food-photo model attribution and limitations
 
