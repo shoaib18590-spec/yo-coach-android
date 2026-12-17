@@ -28,7 +28,7 @@ The app reads these environment variables:
 - `YOCOACH_UPLOAD_KEY_ALIAS`
 - `YOCOACH_UPLOAD_KEY_PASSWORD`
 
-The keystore file must be provisioned securely on the build machine. Never store it in the repository.
+The manual-only GitHub Actions release workflow expects the keystore as the protected `YOCOACH_UPLOAD_KEYSTORE_BASE64` secret and the four signing values above as protected secrets. It decodes the keystore into the temporary runner workspace and uploads only the signed APK/AAB artifacts. Never store the keystore in the repository. The workflow is `workflow_dispatch` only and has not been run.
 
 ## AI provider configuration
 
@@ -71,7 +71,7 @@ Set the public HTTPS privacy-policy URL using the protected build environment va
 
 A draft controller privacy notice is in `docs/PRIVACY_POLICY.md`. Before publication, replace the controller name and contact placeholders, review lawful bases/retention/children's privacy sections, publish the notice at a stable public URL, and place that URL in the app and Play Console declarations.
 
-The app targets API 36, has minimum API 28, and uses release minification with ProGuard rules. Release signing is attached only when all four protected signing variables are supplied.
+The app targets API 36, has minimum API 28, and uses release minification with ProGuard rules. A manual-only `Build signed Yo! Coach release` workflow is prepared to create the APK and AAB after owner secrets are configured. The workflow has not been run.
 
 ## Owner actions before public release
 
