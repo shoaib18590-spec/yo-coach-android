@@ -32,3 +32,16 @@ This phase takes the next concrete privacy/security item from the app readiness 
 ## Verification status
 
 The change is source-only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. This is not a verification pass.
+
+## Additional defence-in-depth changes
+
+- The adult-only export restriction is now enforced inside `BackupExport.export`, not just by disabling the Profile button. The repository rejects under-18, missing-age and otherwise ineligible profiles before creating a database snapshot, and checks again immediately before opening the user-selected destination.
+- Added Android instrumentation tests for direct repository calls with an under-18 profile and with no saved age. They are source coverage only and have not been run.
+- Reminder scheduling now checks Android's app-level notification availability. If notifications are disabled or permission has been revoked, reminder alarms are cancelled rather than continuing a silent daily alarm loop. When permission is granted through the Profile flow, the existing callback schedules enabled reminders again.
+- Existing alarms are also stopped at delivery if notification access is no longer available. This still needs runtime coverage for Android 9–12, Android 13+, app-level notification settings, permission revocation, reboot and time-zone changes.
+
+## Remaining privacy decisions
+
+- Changing a saved under-18 profile to an adult age can make previously retained adult-only history visible again. The age is self-declared and is not verified. Do not treat this as a verified age transition; the product must decide whether to preserve, purge or separately protect historical adult records and how an adult transition is assured.
+- No in-app delete-all-data control currently exists. Android uninstall/app-storage clearing removes app-private records, but a user-facing deletion workflow should explicitly account for Room data, food photographs, preferences, reminders, encrypted-key material and temporary backup files.
+- No records were deleted as part of this phase.
