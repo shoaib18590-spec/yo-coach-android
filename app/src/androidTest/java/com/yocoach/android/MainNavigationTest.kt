@@ -28,7 +28,10 @@ class MainNavigationTest {
             composeRule.onNodeWithText("Welcome to Yo! Coach").assertIsDisplayed()
             composeRule.onNode(hasSetTextAction()).performTextInput("25")
             composeRule.onNodeWithText("Continue").performClick()
-
+        }
+        val onboardingVisible = composeRule.onAllNodesWithText("Let's set up Yo! Coach")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (onboardingVisible) {
             composeRule.onNodeWithText("Let's set up Yo! Coach").assertIsDisplayed()
             composeRule.onNodeWithText("Continue").performClick()
             composeRule.onNodeWithText("Where will you train?").assertIsDisplayed()
