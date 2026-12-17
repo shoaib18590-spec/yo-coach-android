@@ -43,7 +43,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Still being developed
 
 - Additional exercise-image coverage across the full catalogue. The current 60 illustrated exercise entries use 58 unique reviewed CC0 illustrations; related variations may share an image. They are not photographs or professionally validated coaching demonstrations.
-- Per-exercise strength trend charts, muscle-group workload breakdowns and longer-range training comparisons remain in development; weekly weighted-volume summaries are now available.
+- Per-exercise strength trend charts and weekly weighted-volume summaries are available; muscle-group workload breakdowns and longer-range training comparisons remain in development.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and habit learning remain in development.
