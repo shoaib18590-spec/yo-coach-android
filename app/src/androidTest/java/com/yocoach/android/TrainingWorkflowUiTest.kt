@@ -174,8 +174,26 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithText("Set 2: 10 reps").performScrollTo().assertIsDisplayed()
         } finally {
             activeSessionId?.let { database.workoutSessionDao().cancelIfInProgress(it) }
-            createdProgrammeId?.let {
-                database.programmeDao().setActive(it, false, System.currentTimeMillis())
+            // The app database is persistent across instrumentation methods. Remove every
+            // session created by this uniquely named test programme, including completed
+            // history, so reruns cannot inflate dashboards or achievement counts.
+            val programmeIds = database.programmeDao().observeAllProgrammes().first()
+                .filter { it.name == programmeName || it.id == createdProgrammeId }
+                .map { it.id }
+            val sql = database.openHelper.writableDatabase
+            programmeIds.forEach { programmeId ->
+                val sessions = database.workoutSessionDao().observeForProgramme(programmeId).first()
+                sessions.forEach { session ->
+                    database.workoutSessionDao().cancelIfInProgress(session.id)
+                    sql.execSQL(
+                        "DELETE FROM workout_sets WHERE sessionExerciseId IN (SELECT id FROM workout_session_exercises WHERE sessionId = ?)",
+                        arrayOf(session.id)
+                    )
+                    sql.execSQL("DELETE FROM workout_session_exercises WHERE sessionId = ?", arrayOf(session.id))
+                    sql.execSQL("DELETE FROM workout_sessions WHERE id = ?", arrayOf(session.id))
+                }
+                database.programmeDao().deleteProgrammeExercises(programmeId)
+                database.programmeDao().deleteProgramme(programmeId)
             }
         }
     }
