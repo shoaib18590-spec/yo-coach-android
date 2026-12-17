@@ -66,6 +66,7 @@ import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
@@ -181,7 +182,7 @@ fun NutritionScreen() {
     val weeklySummary = remember(weeklyEntries) {
         NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
     }
-    val under18 = ProfilePreferences.read(context, "age").toIntOrNull()?.let { it in 14..17 } == true
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val nutritionTargets = remember(context, under18) {
         NutritionTargets(
             energyKcal = if (under18) null else ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
