@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,6 +24,9 @@ import com.yocoach.android.domain.eligibility.AgeEligibility
 fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
     var ageText by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var guardianConfirmed by rememberSaveable { mutableStateOf(false) }
+    val declaredAge = ageText.toIntOrNull()
+    val requiresGuardianReview = declaredAge != null && declaredAge in AgeEligibility.MINIMUM_AGE until AgeEligibility.ADULT_AGE
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -29,7 +34,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
     ) {
         Text("Welcome to Yo! Coach", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This is a self-declaration, not identity verification or parental consent.",
+            "Yo! Coach is available to people aged 14 and over. If you are under 18, a parent or guardian must review and agree to your use before setup can continue. This acknowledgement is not identity verification.",
             modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
             style = MaterialTheme.typography.bodyLarge
         )
@@ -43,6 +48,14 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
             label = { Text("Your age") },
             singleLine = true
         )
+        if (requiresGuardianReview) {
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = guardianConfirmed, onCheckedChange = { guardianConfirmed = it })
+                Text("A parent or guardian has reviewed Yo! Coach and agrees to my use of it.", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else if (declaredAge == null || declaredAge >= AgeEligibility.ADULT_AGE) {
+            guardianConfirmed = false
+        }
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
         }
@@ -51,6 +64,8 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
                 val age = ageText.toIntOrNull()
                 if (!AgeEligibility.isEligible(ageText) || age == null) {
                     error = "Yo! Coach is available to people aged 14 to 120."
+                } else if (age < AgeEligibility.ADULT_AGE && !guardianConfirmed) {
+                    error = "Please ask a parent or guardian to review Yo! Coach and confirm before continuing."
                 } else {
                     onAgeConfirmed(age)
                 }
