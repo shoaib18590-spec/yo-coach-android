@@ -5,7 +5,7 @@
 - The app has a provider-independent `CoachAiProvider` interface and a conversation service that saves messages locally before attempting any network call.
 - Adult users can optionally enter their own Google AI Studio API key in Coach. The key is encrypted using an AES/GCM key held by Android Keystore. The encrypted key is excluded from ZIP backups and can be removed in the UI.
 - The Gemini adapter uses the Gemini Interactions API in stateless mode (`store: false`). It sends a transcript only after the user presses Send and has separately enabled Coach messages sharing. The app includes only the context categories individually enabled by the user.
-- The primary model is `gemini-3.8-flash`; on quota or transient provider failures the adapter chain tries `gemini-3.5-flash-lite`. This is model-level failover within Gemini, not failover to a separate AI company.
+- The primary model is `gemini-4-hydrogen`; on quota or transient provider failures the adapter chain tries `gemini-3.8-flash`. The app sends a fresh stateless request containing the locally stored visible-text transcript, rather than using server-side interaction IDs. This is model-level failover within Gemini, not failover to a separate AI company.
 - Under-18 mode clears coach-sharing preferences and the Gemini key, hides AI connection controls, and keeps coach notes local. No provider request is enabled for under-18 accounts.
 - AI credentials are not exported in the local backup.
 
