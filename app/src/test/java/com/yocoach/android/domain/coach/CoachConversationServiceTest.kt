@@ -42,6 +42,19 @@ class CoachConversationServiceTest {
     }
 
     @Test
+    fun missingAdultEligibilityCallbackFailsClosedByDefault() = runBlocking {
+        val provider = RecordingProvider()
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val result = CoachConversationService(
+            repository, provider, { consent }, aiEnabled = { true }
+        ).send("Keep this local", 12L)
+
+        assertEquals(CoachSendResult.ProviderUnavailable, result)
+        assertEquals(0, provider.calls)
+    }
+
+    @Test
     fun providerIsNeverCalledWithoutChatMessageConsent() = runBlocking {
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())
