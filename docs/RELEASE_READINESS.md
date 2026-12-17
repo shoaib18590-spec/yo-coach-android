@@ -21,9 +21,9 @@ These changes are **not yet test-verified**.
 ## Remaining implementation and release blockers
 
 ### AI Coach
-- The current Coach screen is still local notes, not a connected AI chat.
-- The Gemini adapter exists, but the AI release switch remains disabled.
-- Build the adult-only provider setup, encrypted-key entry, category consent UI, chat integration, quota/cost controls and provider status handling before enabling outbound requests.
+- The Coach screen now has adult-only Gemini key setup, encrypted local key storage, category-by-category sharing controls and a connected conversation service. The outbound AI release switch remains disabled.
+- Add a real provider registry and configuration UI as additional provider adapters are implemented. Gemini is currently the only integrated provider.
+- Add request/cost controls and complete provider terms, UK data-protection and safeguarding review before enabling outbound requests.
 - Android has no universal API for discovering arbitrary installed AI apps and granting them model access. Support must be limited to explicitly integrated provider adapters; do not claim that all installed AI apps can be discovered or called.
 - Review provider terms, UK data protection, safeguarding and user cost disclosures before enabling the release switch.
 
