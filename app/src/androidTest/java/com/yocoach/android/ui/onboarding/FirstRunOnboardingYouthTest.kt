@@ -23,7 +23,7 @@ class FirstRunOnboardingYouthTest {
             FirstRunOnboarding(age = 14, onFinished = {})
         }
 
-        composeRule.onNodeWithText("Skip for now").assertDoesNotExist()
+        composeRule.onNodeWithText("Skip preferences").assertDoesNotExist()
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.onNodeWithText("Where will you train?").assertIsDisplayed()
         composeRule.onNodeWithText("Continue").performClick()
