@@ -113,13 +113,24 @@ On the integration candidate:
 - The recursive integration resource tree did not reveal a clearly named installed splash resource. The original uploaded JPG is present at repository root, but its intended exact splash mapping and appearance still require binary inspection and resource review.
 - Keep all source artwork unchanged. Do not substitute generated artwork. Do not claim splash installation is complete until verified in the Android resource/theme/manifest path and on a built app.
 
+## Major branch work log
+
+- Created `major/yo-coach-master-2026-12-17` from the current feature-preserving integration candidate. The integration branch and all source branches remain intact.
+- Added this audit/ownership register to the major branch.
+- Reproduced the three known unit-test failures from CI run #901 and inspected their source/test fixtures.
+- Corrected the Coach prompt test fixture so the last message is the user's turn, matching the provider request contract.
+- Updated the Coach summary test to verify no sleep data is included, consistent with the product privacy requirement.
+- Corrected age-based provider routing to fail closed when age is missing or invalid. Ages 14–17 may use only the on-device provider; adults may use configured providers.
+- Added the `major/**` push pattern to Android CI. A fresh workflow run is still required to validate the fixes.
+- Confirmed the integration tree contains the two original uploaded artwork files and a launcher icon resource. Splash resource installation is still unresolved.
+
 ## Completion status
 
-- Stage 1: branch-name inventory completed; full source-tree inspection remains in progress.
-- Stage 2: feature ownership matrix started; not complete.
-- Stage 3: implementation selection not complete.
-- Stage 4: major branch created from the current integration candidate; feature consolidation not complete.
-- Stage 5: latest candidate has known unit-test failures; emulator tests did not run.
+- Stage 1: 34 branch names inventoried; full source-tree inspection remains in progress. Four additional source trees have been inspected in detail; this is not yet an exhaustive audit.
+- Stage 2: feature ownership matrix started and expanded; not complete.
+- Stage 3: initial candidates identified, but implementation selection is not complete.
+- Stage 4: major branch created and first targeted test/safety fixes applied; feature consolidation is not complete.
+- Stage 5: CI run #901 failed on three unit tests; lint and debug compilation passed; emulator instrumentation was skipped. Re-run required on the major branch.
 - Stage 6: not started. No release approval and no merge to `main`.
 
 **Current rule:** keep this branch as the only consolidation workspace. Do not merge into `main` or close source PRs while the audit is incomplete.
