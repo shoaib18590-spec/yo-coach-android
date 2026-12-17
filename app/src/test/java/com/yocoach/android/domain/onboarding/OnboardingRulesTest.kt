@@ -14,11 +14,13 @@ class OnboardingRulesTest {
 
     @Test fun underFourteenIsBlocked() {
         assertEquals(AgeEligibility.UNDER_14, OnboardingRules.ageEligibility("13"))
-        assertEquals(AgeEligibility.UNDER_18, OnboardingRules.ageEligibility("0"))
+        assertEquals(AgeEligibility.UNDER_14, OnboardingRules.ageEligibility("0"))
     }
 
     @Test fun adultAgeIsAcceptedAndInvalidValuesAreRejected() {
         assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("14"))
+        assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("17"))
+        assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("18"))
         assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("36"))
         assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("abc"))
         assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("121"))
