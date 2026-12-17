@@ -23,10 +23,9 @@ data class PersonalDataResetResult(
 object PersonalDataResetRepository {
     suspend fun deleteAll(context: Context, database: YoCoachDatabase): PersonalDataResetResult {
         val app = context.applicationContext
-        val photoPaths = try {
+        try {
             database.withTransaction {
                 val dao = database.personalDataResetDao()
-                val paths = dao.referencedFoodPhotoPaths()
                 dao.deleteWorkoutSets()
                 dao.deleteWorkoutSessionExercises()
                 dao.deleteTrainingAdjustmentProposals()
@@ -39,7 +38,6 @@ object PersonalDataResetRepository {
                 dao.deleteBodyMeasurements()
                 dao.deleteRecoveryCheckIns()
                 dao.deleteCoachMessages()
-                paths
             }
         } catch (failure: Exception) {
             return PersonalDataResetResult(
@@ -75,7 +73,15 @@ object PersonalDataResetRepository {
         val ownedNames = setOf("yo-coach-backup-", "yo-coach-restore-")
         var success = true
         roots.forEach { root ->
-            val children = root.listFiles() ?: return@forEach
+            if (!root.exists() || !root.isDirectory) {
+                success = false
+                return@forEach
+            }
+            val children = root.listFiles()
+            if (children == null) {
+                success = false
+                return@forEach
+            }
             children.filter { child -> ownedNames.any { child.name.startsWith(it) } }.forEach { child ->
                 if (!deleteRecursively(child)) success = false
             }
