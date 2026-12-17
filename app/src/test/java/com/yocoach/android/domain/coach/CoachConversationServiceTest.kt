@@ -72,6 +72,22 @@ class CoachConversationServiceTest {
     }
 
     @Test
+    fun missingUsageLimiterFailsClosedEvenForAnEligibleAdult() = runBlocking {
+        val provider = RecordingProvider()
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val result = CoachConversationService(
+            repository, provider, { consent },
+            aiEnabled = { true },
+            isAiEligible = { true }
+        ).send("Keep this local", 14L)
+
+        assertEquals(CoachSendResult.UsageLimitReached, result)
+        assertEquals(0, provider.calls)
+        assertEquals(1, repository.recentContextMessages().size)
+    }
+
+    @Test
     fun providerIsNeverCalledWithoutChatMessageConsent() = runBlocking {
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())
