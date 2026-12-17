@@ -52,7 +52,7 @@ These later changes and added tests are **not yet test-verified**.
 
 ### Identity and sign-in
 - The branch had no supplied Yo! PNG asset. A scalable adaptive vector icon is in place as a temporary launcher identity; replace it if the original artwork is supplied and create store artwork separately.
-- Google sign-in is not implemented. It requires a Google OAuth web client ID and the corresponding project configuration. Keep local-first storage and do not add cloud backup as a side effect.
+- Google sign-in is not implemented. The exact project prerequisites and safe local-first integration boundary are documented in `docs/GOOGLE_SIGN_IN_SETUP.md`; owner-controlled OAuth and token-verification configuration is required.
 
 ### Build reproducibility
 - Food, exercise and model assets are downloaded at build time from pinned upstream revisions and hash-checked. Consider vendoring or caching them if upstream availability or rate limiting affects reproducible builds.
