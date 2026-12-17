@@ -458,7 +458,8 @@ fun TrainingScreen() {
                                             minReps = 8,
                                             maxReps = 12,
                                             restSeconds = 90,
-                                            trainingLocation = activeWorkoutLocation
+                                            trainingLocation = activeWorkoutLocation,
+                                            under18 = under18
                                         )
                                     }.onFailure { error = it.message ?: "Couldn't add this exercise." }
                                 }
@@ -506,9 +507,14 @@ fun TrainingScreen() {
                                     selectedProgrammeExerciseEquipment.clear()
                                     selectedProgrammeExerciseLoads.clear()
                                     prescriptions.forEach { prescription ->
-                                        selectedProgrammeExercises.add(prescription)
+                                        val editablePrescription = if (under18) {
+                                            prescription.copy(targetWeightKilograms = null)
+                                        } else {
+                                            prescription
+                                        }
+                                        selectedProgrammeExercises.add(editablePrescription)
                                         selectedProgrammeExerciseLoads[prescription.exerciseId] =
-                                            prescription.targetWeightKilograms?.toString() ?: ""
+                                            editablePrescription.targetWeightKilograms?.toString() ?: ""
                                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
                                             ?.let {
                                                 selectedProgrammeExerciseNames[prescription.exerciseId] = it.name
@@ -542,6 +548,14 @@ fun TrainingScreen() {
                                 scope.launch {
                                     runCatching {
                                         val prescriptions = programmeRepository.getExercises(programme.id)
+                                        if (under18) {
+                                            check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
+                                                "This programme has an adult-only goal. Edit it to use a youth-appropriate goal before starting."
+                                            }
+                                            check(prescriptions.all { it.targetWeightKilograms == null }) {
+                                                "This programme has prescribed starting loads. Edit it before starting in under-18 mode."
+                                            }
+                                        }
                                         if (programme.trainingLocation == "HOME") {
                                             val incompatible = prescriptions.firstOrNull { prescription ->
                                                 database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
@@ -560,7 +574,7 @@ fun TrainingScreen() {
                                         )
                                         try {
                                             prescriptions.forEach { prescription ->
-                                                exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation)
+                                                exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation, under18)
                                             }
                                             selectedSessionId = sessionId
                                         } catch (failure: Throwable) {
@@ -645,21 +659,29 @@ fun TrainingScreen() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${selectedName} · ${prescription.targetSets} × ${prescription.minReps}–${prescription.maxReps}")
-                        OutlinedTextField(
-                            value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
-                            onValueChange = { raw ->
-                                val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
-                                selectedProgrammeExerciseLoads[prescription.exerciseId] = cleaned
-                                val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
-                                selectedProgrammeExercises[index] = prescription.copy(
-                                    targetWeightKilograms = if (cleaned.isBlank()) null else load
-                                )
-                            },
-                            label = { Text("Starting load kg (optional)") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                        )
+                        if (!under18) {
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
+                                onValueChange = { raw ->
+                                    val cleaned = raw.filter { ch -> ch.isDigit() || ch == '.' }.take(8)
+                                    selectedProgrammeExerciseLoads[prescription.exerciseId] = cleaned
+                                    val load = cleaned.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                                    selectedProgrammeExercises[index] = prescription.copy(
+                                        targetWeightKilograms = if (cleaned.isBlank()) null else load
+                                    )
+                                },
+                                label = { Text("Starting load kg (optional)") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                            )
+                        } else {
+                            Text(
+                                "Starting loads are not prescribed in under-18 mode. Choose resistance with qualified supervision.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     TextButton(onClick = {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
