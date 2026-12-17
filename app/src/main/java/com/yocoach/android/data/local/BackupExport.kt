@@ -28,7 +28,7 @@ object BackupExport {
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
         "target_carbs_grams", "target_fat_grams", "work_situation", "shift",
         "next_shift", "shift_start", "shift_end", "availability", "workout_time",
-        "nutrition_time", "recovery_time", "workout_notifications",
+        "nutrition_time", "recovery_time", "preferred_training_location", "training_experience", "onboarding_completed", "workout_notifications",
         "nutrition_notifications", "recovery_notifications"
     )
     private val COACH_SHARING_KEYS = setOf(
