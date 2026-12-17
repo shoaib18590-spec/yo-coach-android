@@ -20,7 +20,8 @@ sealed interface CoachSendResult {
 class CoachConversationService(
     private val repository: CoachConversationRepository,
     private val provider: CoachAiProvider?,
-    private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() }
+    private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() },
+    private val aiEnabled: () -> Boolean = { CoachAiReleasePolicy.ENABLED }
 ) {
     suspend fun send(
         content: String,
