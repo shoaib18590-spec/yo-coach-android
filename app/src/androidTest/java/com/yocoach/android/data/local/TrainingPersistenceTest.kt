@@ -379,6 +379,15 @@ class TrainingPersistenceTest {
             assertEquals(25.0, strengthHistory.single { it.sessionId == firstSessionId }.minimumLoadKilograms!!, 0.001)
             assertEquals(11, strengthHistory.single { it.sessionId == secondSessionId }.maximumCompletedReps)
             assertEquals(27.5, strengthHistory.single { it.sessionId == secondSessionId }.maximumLoadKilograms!!, 0.001)
+
+            val exerciseTrends = database.trainingSessionDao().observeExerciseStrengthTrends().first()
+            assertEquals(3, exerciseTrends.size)
+            assertEquals(3, exerciseTrends.map { it.sessionId }.distinct().size)
+            assertTrue(exerciseTrends.all { it.exerciseId == exercise.id })
+            assertEquals(25.0, exerciseTrends.single { it.sessionId == firstSessionId }.maximumLoadKilograms!!, 0.001)
+            assertEquals(27.5, exerciseTrends.single { it.sessionId == secondSessionId }.maximumLoadKilograms!!, 0.001)
+            assertEquals(20.0, exerciseTrends.single { it.sessionId == homeSessionId }.maximumLoadKilograms!!, 0.001)
+
             assertEquals(9, strengthHistory.single { it.sessionId == homeSessionId }.minimumCompletedReps)
             assertEquals(20.0, strengthHistory.single { it.sessionId == homeSessionId }.minimumLoadKilograms!!, 0.001)
 
