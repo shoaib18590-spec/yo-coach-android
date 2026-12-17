@@ -36,7 +36,7 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
                 energyLevel = energyLevel,
                 sorenessLevel = sorenessLevel,
                 painReported = painReported,
-                painNotes = painNotes?.trim()?.takeIf { it.isNotEmpty() },
+                painNotes = painNotes?.trim()?.takeIf { painReported && it.isNotEmpty() },
                 sleepHours = null
             )
         )
