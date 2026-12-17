@@ -57,7 +57,7 @@ fun CoachScreen() {
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
-    var automaticFallback by remember { mutableStateOf(AiConnectionPreferences.automaticFallbackEnabled(context)) }
+    var automaticFallback by remember { mutableStateOf(AiConnectionPreferences.automaticFallbackEnabled(context) && OnboardingRules.canUseExternalAi(ProfilePreferences.read(context.applicationContext, "age"))) }
     var sending by remember { mutableStateOf(false) }
     var sendStatus by remember { mutableStateOf<String?>(null) }
     val credentialStore = remember { AiCredentialStore(context) }
@@ -115,7 +115,11 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your AI connections", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing.",
+                    if (externalAiAllowed) {
+                        "Connect supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing."
+                    } else {
+                        "Only compatible on-device AI is available for ages 14–17. External provider requests are blocked, and your notes remain on this device."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -124,6 +128,7 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI connection preferences", style = MaterialTheme.typography.titleMedium)
                 AiConnectionsPanel()
+                if (externalAiAllowed) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
@@ -139,6 +144,12 @@ fun CoachScreen() {
                                 AiConnectionPreferences.selectedProviderIds(context)
                             )
                         }
+                    )
+                }                } else {
+                    Text(
+                        "Automatic cloud-provider fallback is disabled for ages 14–17. Only supported on-device AI can be considered.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
