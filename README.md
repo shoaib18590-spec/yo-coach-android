@@ -128,3 +128,11 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - The restore staging area uses the app's private no-backup files area. Room is left closed after an incomplete rollback so the app does not immediately reopen a potentially damaged replacement database.
 - Added unit tests for path validation and archive resource limits. These tests have been written but not run.
 - Restore remains disabled in both the Profile UI and data layer. These changes are source preparation, not proof of safe restore. Process death, low-storage, rollback failure, Android-version and cross-device recovery still require deliberate verification before enabling restore.
+
+### Under-18 local privacy safeguards (17 December 2026)
+
+- A saved age of 14–17 triggers the local privacy guard before app screens are created. Confirming an under-18 age in the entry gate and saving an under-18 Profile also run the same guard.
+- The guard removes adult-only profile context (height, body and nutrition targets, work/shift details, reminder times and routine-feedback preferences), clears AI sharing choices and the encrypted Gemini key, and cancels scheduled and visible coach reminders.
+- Under-18 Profile no longer offers a weekly workout target. The Home dashboard does not calculate nutrition totals in this mode, and the Nutrition screen does not aggregate daily or weekly calorie/macro totals or run routine-pattern recognition.
+- Historical body, recovery and food records are retained locally but hidden where restricted. Their retention/deletion policy still needs an explicit product and child-privacy decision.
+- The age is self-declared. The guardian reminder and acknowledgement are not verified parental consent. A UK child-privacy and safeguarding review remains a release blocker; these safeguards do not establish legal compliance.
