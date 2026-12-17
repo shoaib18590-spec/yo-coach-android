@@ -1244,6 +1244,7 @@ private fun WorkoutSetEditor(
     set: com.yocoach.android.data.local.entity.WorkoutSetEntity,
     repository: WorkoutExerciseRepository,
     targetWeightKilograms: Double?,
+    under18: Boolean = false,
     onSaved: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -1251,9 +1252,9 @@ private fun WorkoutSetEditor(
     var reps by remember(set.id) {
         mutableStateOf((set.completedReps ?: set.targetReps).toString())
     }
-    var weight by remember(set.id, imperialUnits) {
+    var weight by remember(set.id, imperialUnits, under18) {
         mutableStateOf(
-            (set.weightKilograms ?: targetWeightKilograms)?.let {
+            if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
                 "%.2f".format(ProfilePreferences.displayWeight(context, it))
             } ?: ""
         )
@@ -1277,6 +1278,7 @@ private fun WorkoutSetEditor(
                 value = weight,
                 onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
                 label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
+                supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
