@@ -43,6 +43,7 @@ import com.yocoach.android.domain.coach.CoachConversationService
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import com.yocoach.android.domain.coach.CoachSendResult
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -256,7 +257,7 @@ fun CoachScreen() {
         Button(
             onClick = {
                 scope.launch {
-                    runCatching { repository.saveUserMessage(draft, System.currentTimeMillis()) }
+                    runCancellable { repository.saveUserMessage(draft, System.currentTimeMillis()) }
                         .onSuccess {
                             draft = ""
                             error = null
@@ -273,7 +274,7 @@ fun CoachScreen() {
             Button(
                 onClick = {
                     scope.launch {
-                        val localContext = runCatching { localContextRepository.build() }.getOrElse {
+                        val localContext = runCancellable { localContextRepository.build() }.getOrElse {
                             error = it.message ?: "Couldn't prepare your local coaching context."
                             return@launch
                         }
@@ -321,4 +322,12 @@ fun CoachScreen() {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }
