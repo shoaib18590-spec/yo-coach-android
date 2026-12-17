@@ -13,7 +13,7 @@ object OnboardingRules {
         if (trimmed.isEmpty()) return AgeEligibility.REQUIRED
         val age = trimmed.toIntOrNull() ?: return AgeEligibility.INVALID
         if (age !in 0..120) return AgeEligibility.INVALID
-        return if (age < 14) AgeEligibility.UNDER_18 else AgeEligibility.ELIGIBLE
+        return if (age < 14) AgeEligibility.UNDER_14 else AgeEligibility.ELIGIBLE
     }
 
     fun heightCentimetres(value: String, units: String): Double? {
