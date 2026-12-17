@@ -45,6 +45,8 @@ import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.WorkoutAchievement
+import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.domain.training.ProgrammeDayRules
 import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryReadiness
@@ -66,6 +68,7 @@ import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -212,6 +215,7 @@ fun TrainingScreen() {
     var showAllWorkoutHistory by remember { mutableStateOf(false) }
     var pendingProgrammeStart by remember { mutableStateOf<ProgrammeEntity?>(null) }
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
+    var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -278,6 +282,21 @@ fun TrainingScreen() {
         }
     }
 
+    fun finishWorkout(sessionId: String) {
+        scope.launch {
+            runCatching {
+                val previousCount = sessionRepository.observeAll().first()
+                    .count { it.status == "COMPLETED" }
+                val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
+                if (finished) {
+                    val currentCount = sessionRepository.observeAll().first()
+                        .count { it.status == "COMPLETED" }
+                    unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
+                }
+            }.onFailure { error = it.message ?: "Couldn't finish this workout." }
+        }
+    }
+
     fun requestProgrammeStart(programme: ProgrammeEntity) {
         scope.launch {
             runCatching { programmeRepository.getExercises(programme.id) }
@@ -292,6 +311,26 @@ fun TrainingScreen() {
                 }
                 .onFailure { error = it.message ?: "Couldn't load this programme." }
         }
+    }
+
+    if (unlockedAchievements.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { unlockedAchievements = emptyList() },
+            title = { Text(if (unlockedAchievements.size == 1) "Achievement unlocked" else "Achievements unlocked") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    unlockedAchievements.forEach { achievement ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(achievement.title, style = MaterialTheme.typography.titleMedium)
+                            Text(achievement.description, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { unlockedAchievements = emptyList() }) { Text("Continue") }
+            }
+        )
     }
 
     if (pendingProgrammeStart != null) {
@@ -394,7 +433,7 @@ fun TrainingScreen() {
                                     }
                                 }) { Text(if (selectedSession?.id == session.id) "Selected" else "Resume") }
                                 TextButton(onClick = {
-                                    scope.launch { sessionRepository.finish(session.id, System.currentTimeMillis()) }
+                                    finishWorkout(session.id)
                                 }) { Text("Finish") }
                             }
                         }
