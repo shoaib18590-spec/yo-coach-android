@@ -175,6 +175,7 @@ private fun HomeScreen() {
     val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
+    val countedSessions = dashboard.workoutSessions.count { it.status != "CANCELLED" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = if (under18) "" else ProfilePreferences.read(context, "target_sessions_per_week")
@@ -196,7 +197,7 @@ private fun HomeScreen() {
         val daySessions = allWorkoutSessions.filter { it.localDate == date.toString() }
         val status = when {
             daySessions.any { it.status == "COMPLETED" } -> "DONE"
-            daySessions.any { it.status == "IN_PROGRESS" || it.status == "CANCELLED" } -> "ACTIVE"
+            daySessions.any { it.status == "IN_PROGRESS" } -> "ACTIVE"
             dayKey in plannedWorkoutDays && date.isBefore(todayDate) -> "MISSED"
             dayKey in plannedWorkoutDays && date.isAfter(todayDate) -> "PLANNED"
             dayKey in plannedWorkoutDays -> "DUE"
@@ -249,7 +250,7 @@ private fun HomeScreen() {
         } else {
             DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         }
-        DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
+        DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${countedSessions} sessions")
         if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
             DashboardCard("Steps", "Step syncing is not available for under-18 accounts until the privacy and consent safeguards are complete.")
         } else {
