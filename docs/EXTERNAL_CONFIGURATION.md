@@ -66,6 +66,9 @@ Do not replace either image with generated or placeholder artwork. The current r
 
 ## Privacy policy and publication
 
+Set the public HTTPS privacy-policy URL using the protected build environment variable `YOCOACH_PRIVACY_POLICY_URL`. The Profile screen exposes a policy button when this value is configured and keeps the button disabled while it is absent. Do not set this variable to a draft or private repository URL.
+
+
 A draft controller privacy notice is in `docs/PRIVACY_POLICY.md`. Before publication, replace the controller name and contact placeholders, review lawful bases/retention/children's privacy sections, publish the notice at a stable public URL, and place that URL in the app and Play Console declarations.
 
 The app targets API 36, has minimum API 28, and uses release minification with ProGuard rules. Release signing is attached only when all four protected signing variables are supplied.
