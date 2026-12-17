@@ -139,7 +139,7 @@ class CoachConversationServiceTest {
         }
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(dao)
-        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send(
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }, isAiEligible = { true }).send(
             "Please review my training.", 7L,
             localContext = CoachUserContext(goal = "Private goal")
         )
@@ -154,7 +154,7 @@ class CoachConversationServiceTest {
         val provider = RecordingProvider(reply = CoachAiReply(" "))
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send("Question", 6L)
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }, isAiEligible = { true }).send("Question", 6L)
         assertEquals(CoachSendResult.ReplyRejected, result)
         assertEquals(listOf("USER"), repository.recentContextMessages().map { it.role })
     }
