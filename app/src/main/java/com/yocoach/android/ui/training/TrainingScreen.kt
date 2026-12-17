@@ -686,13 +686,33 @@ fun TrainingScreen() {
                 )
             }
         }
-        OutlinedTextField(
-            value = goal,
-            onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null },
-            label = { Text("Main goal") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
+        Text("Programme goal", style = MaterialTheme.typography.titleMedium)
+        if (under18) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProgrammeGoalRules.youthOptions().forEach { (value, label) ->
+                    FilterChip(
+                        selected = goal == value,
+                        onClick = { goal = value; error = null },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            if (!ProgrammeGoalRules.isAllowed(goal, under18 = true)) {
+                Text(
+                    "This saved programme has an adult-only goal. Choose a youth-appropriate goal before saving.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            OutlinedTextField(
+                value = goal,
+                onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null },
+                label = { Text("Main goal") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
@@ -715,7 +735,8 @@ fun TrainingScreen() {
                                 trainingLocation = location,
                                 goal = goal,
                                 prescriptions = selectedProgrammeExercises.toList(),
-                                nowEpochMillis = System.currentTimeMillis()
+                                nowEpochMillis = System.currentTimeMillis(),
+                                under18 = under18
                             )
                         } else {
                             programmeRepository.update(
@@ -725,7 +746,8 @@ fun TrainingScreen() {
                                 trainingLocation = location,
                                 goal = goal,
                                 prescriptions = selectedProgrammeExercises.toList(),
-                                nowEpochMillis = System.currentTimeMillis()
+                                nowEpochMillis = System.currentTimeMillis(),
+                                under18 = under18
                             )
                         }
                     }.onSuccess {
