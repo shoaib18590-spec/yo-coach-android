@@ -1,0 +1,98 @@
+package com.yocoach.android.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yocoach.android.data.ai.GeminiApiKeyStore
+import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.domain.coach.CoachContextCategory
+import com.yocoach.android.data.local.entity.FoodLogEntity
+import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.repository.DashboardRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class PersonalDataResetRepositoryTest {
+    @Test
+    fun fullResetClearsPersonalRecordsCredentialsPreferencesAndPrivatePhotos() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+        val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
+        val originalProfile = profile.all
+        val originalSharing = sharing.all
+        val originalGeminiKey = GeminiApiKeyStore.read(context)
+        val photoDirectory = File(context.filesDir, "food_photos")
+        val photo = File(photoDirectory, "reset-test.jpg")
+        try {
+            profile.edit().putString("age", "25").putString("height", "180").commit()
+            CoachSharingPreferences.setEnabled(context, CoachContextCategory.TRAINING, true)
+            GeminiApiKeyStore.save(context, "test-gemini-api-key-for-reset-test")
+            check(photoDirectory.exists() || photoDirectory.mkdirs())
+            photo.writeBytes(byteArrayOf(1, 2, 3))
+
+            val today = LocalDate.now().toString()
+            database.foodLogDao().upsert(
+                FoodLogEntity(
+                    id = "reset-food",
+                    description = "Private meal",
+                    loggedAtEpochMillis = 1_000L,
+                    localDate = today,
+                    energyKcal = 500.0,
+                    proteinGrams = 30.0,
+                    carbohydrateGrams = 45.0,
+                    fatGrams = 15.0
+                )
+            )
+            database.hydrationEntryDao().upsert(
+                HydrationEntryEntity(
+                    id = "reset-water",
+                    loggedAtEpochMillis = 2_000L,
+                    localDate = today,
+                    volumeMillilitres = 500,
+                    drinkType = "WATER"
+                )
+            )
+
+            val result = PersonalDataResetRepository.deleteAll(context, database)
+
+            assertTrue("Reset should report complete cleanup: ${result.cleanupFailures}", result.complete)
+            assertTrue(database.foodLogDao().observeAll().first().isEmpty())
+            assertTrue(database.hydrationEntryDao().observeAll().first().isEmpty())
+            assertTrue(profile.all.isEmpty())
+            assertTrue(sharing.all.isEmpty())
+            assertFalse(GeminiApiKeyStore.hasKey(context))
+            assertFalse(photo.exists())
+            assertTrue(DashboardRepository(database).observe(today, includePersonalMetrics = false).first().foodEntries.isEmpty())
+        } finally {
+            database.close()
+            profile.edit().clear().apply()
+            originalProfile.forEach { (key, value) ->
+                when (value) {
+                    is String -> profile.edit().putString(key, value).apply()
+                    is Boolean -> profile.edit().putBoolean(key, value).apply()
+                    is Int -> profile.edit().putInt(key, value).apply()
+                    is Long -> profile.edit().putLong(key, value).apply()
+                    is Float -> profile.edit().putFloat(key, value).apply()
+                }
+            }
+            sharing.edit().clear().apply()
+            originalSharing.forEach { (key, value) ->
+                if (value is Boolean) sharing.edit().putBoolean(key, value).apply()
+            }
+            originalGeminiKey?.let { GeminiApiKeyStore.save(context, it) }
+            photo.delete()
+            if (photoDirectory.listFiles()?.isEmpty() == true) photoDirectory.delete()
+        }
+    }
+}
