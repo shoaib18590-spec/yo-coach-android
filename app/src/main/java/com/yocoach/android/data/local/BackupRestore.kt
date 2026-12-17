@@ -35,7 +35,7 @@ object BackupRestore {
 
     private val profileKeys = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
-        "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
+        "target_sessions_per_week", "planned_workout_dates", "target_calories_kcal", "target_protein_grams",
         "target_carbs_grams", "target_fat_grams", "work_situation", "shift",
         "next_shift", "shift_start", "shift_end", "availability", "workout_time",
         "nutrition_time", "recovery_time", "workout_notifications",
