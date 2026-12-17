@@ -76,9 +76,11 @@ class MainActivity : ComponentActivity() {
 private fun YoCoachApp() {
     val context = LocalContext.current
     val age = ProfilePreferences.read(context, "age").toIntOrNull()
-    if (age == null || age < 18 || age > 120) {
+    var adultAccessGranted by rememberSaveable { mutableStateOf(age != null && age in 18..120) }
+    if (!adultAccessGranted) {
         AdultAgeGate(onAgeConfirmed = { confirmedAge ->
             ProfilePreferences.save(context, mapOf("age" to confirmedAge.toString()), emptyMap())
+            adultAccessGranted = true
         })
         return
     }
