@@ -24,14 +24,14 @@ These changes are **not yet test-verified**.
 
 ### AI Coach
 - The Coach screen now has adult-only Gemini key setup, encrypted local key storage, category-by-category sharing controls and a connected conversation service. The outbound AI release switch remains disabled.
-- Add a real provider registry and configuration UI as additional provider adapters are implemented. Gemini is currently the only integrated provider.
-- A local cap of 10 requests per local day and a five-second minimum gap is now enforced and cleared on youth transition/full reset. It is an app-side safety limit, not a billing guarantee.
+- Adult Coach settings now include an explicit selection switch for the integrated Gemini adapter. The provider selection layer accepts only adapters actually implemented in the app. Gemini is currently the only integrated provider; automatic cross-provider fallback is not yet available.
+- A local cap of 10 requests per local day and a five-second minimum gap is enforced immediately before provider requests and cleared on youth transition/full reset. It is an app-side safety limit, not a billing guarantee.
 - Complete provider terms, UK data-protection, safeguarding and user cost disclosures before enabling outbound requests. Add further provider adapters before claiming multi-provider fallback is available to users.
 - Android has no universal API for discovering arbitrary installed AI apps and granting them model access. Support must be limited to explicitly integrated provider adapters; do not claim that all installed AI apps can be discovered or called.
 
 ### Youth safeguards
 - Minimum age remains 14.
-- Age is self-declared. Decide and document the age assurance and parent/guardian involvement policy before release.
+- Ages 14–17 now require a parent/guardian review acknowledgement at onboarding and when changing the saved age. The acknowledgement is stored and rechecked at app entry, but remains self-attested, not identity-verified or independently verified consent. Confirm the product's age assurance and safeguarding policy before release.
 - Verify the full adult-to-youth transition across preferences, reminders, coach context, credentials, dashboard and workout history.
 
 ### Workout experience
