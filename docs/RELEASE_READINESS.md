@@ -55,7 +55,7 @@ These later changes and added tests are **not yet test-verified**.
 - Google sign-in is not implemented. The exact project prerequisites and safe local-first integration boundary are documented in `docs/GOOGLE_SIGN_IN_SETUP.md`; owner-controlled OAuth and token-verification configuration is required.
 
 ### Build reproducibility
-- Food, exercise and model assets are downloaded at build time from pinned upstream revisions and hash-checked. Consider vendoring or caching them if upstream availability or rate limiting affects reproducible builds.
+- Food, exercise and model assets are downloaded at build time from pinned upstream revisions and hash-checked. CI now caches the generated asset directories, and each Gradle task rechecks pinned hashes before reuse. A clean build with an empty cache still depends on upstream availability; vendoring remains a future option.
 
 ## Validation gate
 
