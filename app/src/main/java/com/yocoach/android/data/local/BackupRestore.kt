@@ -160,10 +160,10 @@ object BackupRestore {
                 if (hadDb) check(database.renameTo(dbBackup)) { "Couldn't safely stage the existing database." }
                 if (hadPhotos) check(photoDirectory.renameTo(photosBackup)) { "Couldn't safely stage existing food photos." }
                 check(database.parentFile?.exists() == true || database.parentFile?.mkdirs() == true)
+                dbInstalled = true
                 check(stagedDb.copyTo(database, overwrite = true).length() == stagedDb.length()) {
                     "Couldn't install the restored database."
                 }
-                dbInstalled = true
                 if (stagedPhotos.exists()) {
                     check(stagedPhotos.renameTo(photoDirectory)) { "Couldn't install restored food photographs." }
                 } else {
@@ -206,16 +206,16 @@ object BackupRestore {
             sqlite.beginTransaction()
             try {
                 val updates = ContentValues()
+                val photoRows = mutableListOf<Pair<String, String>>()
                 sqlite.rawQuery("SELECT id, photoPath FROM food_logs WHERE photoPath IS NOT NULL", null).use { cursor ->
-                    while (cursor.moveToNext()) {
-                        val id = cursor.getString(0)
-                        val oldPath = cursor.getString(1)
-                        val name = File(oldPath).name
-                        val replacement = if (name in declaredPhotos) File(photos, name).absolutePath else null
-                        updates.clear()
-                        updates.put("photoPath", replacement)
-                        sqlite.update("food_logs", updates, "id = ?", arrayOf(id))
-                    }
+                    while (cursor.moveToNext()) photoRows += cursor.getString(0) to cursor.getString(1)
+                }
+                photoRows.forEach { (id, oldPath) ->
+                    val name = File(oldPath).name
+                    val replacement = if (name in declaredPhotos) File(photos, name).absolutePath else null
+                    updates.clear()
+                    updates.put("photoPath", replacement)
+                    sqlite.update("food_logs", updates, "id = ?", arrayOf(id))
                 }
                 sqlite.setTransactionSuccessful()
             } finally {
