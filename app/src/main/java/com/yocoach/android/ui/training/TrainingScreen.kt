@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -398,7 +399,7 @@ fun TrainingScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Choose which part of this programme you want to train now.")
                     pendingProgrammeDays.forEach { day ->
-                        TextButton(onClick = {
+                        TextButton(modifier = Modifier.testTag("programme-day-$day"), onClick = {
                             val programme = pendingProgrammeStart
                             pendingProgrammeStart = null
                             pendingProgrammeDays = emptyList()
@@ -494,9 +495,10 @@ fun TrainingScreen() {
                                         selectedSessionId = session.id
                                     }
                                 }) { Text(if (selectedSession?.id == session.id) "Selected" else "Resume") }
-                                TextButton(onClick = {
-                                    finishWorkout(session.id)
-                                }) { Text("Finish") }
+                                TextButton(
+                                    onClick = { finishWorkout(session.id) },
+                                    modifier = Modifier.testTag("workout-finish-${session.id}")
+                                ) { Text("Finish") }
                                 TextButton(onClick = { pendingCancelSessionId = session.id }) {
                                     Text("Cancel")
                                 }
@@ -792,7 +794,9 @@ fun TrainingScreen() {
                             Button(
                                 enabled = exerciseCatalogReady &&
                                     (!under18 || ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)),
-                                onClick = { requestProgrammeStart(programme) }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
+                                onClick = { requestProgrammeStart(programme) },
+                                modifier = Modifier.fillMaxWidth().testTag("programme-start-${programme.id}")
+                            ) { Text("Start workout") }
                         }
                     }
                 }
@@ -817,7 +821,7 @@ fun TrainingScreen() {
             value = programmeExerciseSearch,
             onValueChange = { programmeExerciseSearch = it },
             label = { Text("Search the exercise library") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("programme-exercise-search"),
             singleLine = true
         )
         availableProgrammeExerciseOptions.take(6).forEach { exercise ->
@@ -833,6 +837,7 @@ fun TrainingScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(
+                    modifier = Modifier.testTag("programme-exercise-add-${exercise.id}"),
                     enabled = exerciseCatalogReady && selectedProgrammeExercises.none { it.exerciseId == exercise.id },
                     onClick = {
                     selectedProgrammeExercises.add(
@@ -963,7 +968,7 @@ fun TrainingScreen() {
             value = name,
             onValueChange = { name = it.take(80); error = null },
             label = { Text("Programme name") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("programme-name"),
             singleLine = true
         )
         Text("Training location", style = MaterialTheme.typography.titleMedium)
@@ -1075,7 +1080,7 @@ fun TrainingScreen() {
                     }
                 }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
+        }, modifier = Modifier.fillMaxWidth().testTag("programme-save")) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
 
         if (editingProgrammeId != null) {
             TextButton(onClick = {
@@ -1542,7 +1547,7 @@ private fun RestTimerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onRestFinished) { Text("Skip rest") }
+            TextButton(onClick = onRestFinished, modifier = Modifier.testTag("rest-timer-skip")) { Text("Skip rest") }
         }
     )
 }
@@ -1579,7 +1584,7 @@ private fun WorkoutSetEditor(
                 value = reps,
                 onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
                 label = { Text("Reps") },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("workout-set-reps-${set.id}"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
@@ -1635,7 +1640,7 @@ private fun WorkoutSetEditor(
                     }
                 }
             }
-        }, modifier = Modifier.fillMaxWidth()) {
+        }, modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")) {
             Text(if (set.isCompleted) "Update set" else "Complete set")
         }
     }
