@@ -1,0 +1,80 @@
+# Yo! Coach external configuration and release handover
+
+This document lists owner-controlled configuration that cannot safely be invented or committed.
+
+## Google Sign-In / Firebase
+
+The app code now uses Firebase Authentication and Android Credential Manager. The app is initialised from protected build environment variables, so a committed `google-services.json` or service-account key is not required.
+
+Create a Firebase project and register the Android app with package name `com.yocoach.android`. Enable Google in Firebase Authentication. Create/configure the OAuth Web application client and use its client ID as the server client ID.
+
+Supply these environment variables to local Gradle builds and protected CI environments:
+
+| Environment variable | Firebase value |
+|---|---|
+| `YOCOACH_FIREBASE_API_KEY` | Firebase Android app API key |
+| `YOCOACH_FIREBASE_APP_ID` | Firebase Android app ID |
+| `YOCOACH_FIREBASE_PROJECT_ID` | Firebase project ID |
+| `YOCOACH_GOOGLE_WEB_CLIENT_ID` | OAuth 2.0 Web client ID |
+
+Register the debug signing certificate SHA-1 and the release/upload certificate SHA-1 in Firebase. The owner must generate and retain the release keystore securely. Do not commit OAuth client secrets, service-account keys or signing material.
+
+## Release signing
+
+The app reads these environment variables:
+
+- `YOCOACH_UPLOAD_STORE_FILE`
+- `YOCOACH_UPLOAD_STORE_PASSWORD`
+- `YOCOACH_UPLOAD_KEY_ALIAS`
+- `YOCOACH_UPLOAD_KEY_PASSWORD`
+
+The keystore file must be provisioned securely on the build machine. Never store it in the repository.
+
+## AI provider configuration
+
+Cloud AI providers are configured by the app user with their own API credentials. The owner must not embed a shared API key in the APK. A consumer AI subscription is not an API key and does not authorise API usage. Provider quota, billing and retention terms must be visible before use. Keep the £0 service-cost requirement: no paid fallback or automatic billing.
+
+Gemini Nano availability depends on the Android device, AICore and supported model availability. Do not promise it on every Android 9+ phone.
+
+## Health Connect / Samsung Health
+
+The app reads Health Connect step records only, filtered to Samsung Health's data origin. On the test Samsung phone:
+
+1. Install/update Health Connect.
+2. In Samsung Health, enable Health Connect sharing for Steps.
+3. In Yo! Coach Profile, connect Health Connect and grant read access to Steps.
+4. Complete the Google Play Console Health apps declaration and provide an accurate public privacy-policy URL.
+5. Publish the in-app and public disclosures explaining the step data use.
+
+No background-read, history, write, sleep, heart-rate or location permissions are requested.
+
+## App artwork still requiring binary installation
+
+The owner-supplied original artwork is the source of truth:
+
+- PNG upload: `1000099002.png`, 1024 × 1024 RGBA, application icon.
+- Portrait upload: `1000099003.jpg`, 864 × 1536, actual WebP-encoded image despite its .jpg filename, splash artwork.
+
+The GitHub file-writing connection used for source changes accepts UTF-8 text but cannot transfer these binary uploads. They must be committed unchanged through a binary-capable Git upload path.
+
+Required resource destinations once binary upload is available:
+
+- Launcher artwork: density-specific `app/src/main/res/mipmap-*` launcher resources and adaptive icon foreground/background resources.
+- Portrait artwork: `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` after lossless WebP copy or format conversion that preserves the supplied appearance.
+
+Do not replace either image with generated or placeholder artwork. The current repository launcher image is not confirmed to be the user's supplied PNG.
+
+## Privacy policy and publication
+
+A draft controller privacy notice is in `docs/PRIVACY_POLICY.md`. Before publication, replace the controller name and contact placeholders, review lawful bases/retention/children's privacy sections, publish the notice at a stable public URL, and place that URL in the app and Play Console declarations.
+
+The app targets API 36, has minimum API 28, and uses release minification with ProGuard rules. Release signing is attached only when all four protected signing variables are supplied.
+
+## Owner actions before public release
+
+1. Create/configure Firebase and supply the four Firebase/OAuth environment values.
+2. Generate and securely retain the release keystore; supply signing values through protected secrets.
+3. Upload the two exact image binaries into the specified Android resource locations.
+4. Supply the controller name, monitored privacy contact and public privacy-policy URL.
+5. Complete Health apps and Play Console declarations.
+6. Review Google, Firebase and each AI provider's current terms and privacy disclosures.
