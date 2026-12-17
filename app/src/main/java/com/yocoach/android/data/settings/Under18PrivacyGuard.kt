@@ -3,6 +3,7 @@ package com.yocoach.android.data.settings
 import android.content.Context
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
+import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 
 /**
@@ -35,6 +36,7 @@ object Under18PrivacyGuard {
         check(editor.commit()) { "Could not apply the under-18 profile privacy safeguards." }
 
         CoachSharingPreferences.disableAll(app)
+        CoachProviderPreferences.disableAll(app)
         GeminiApiKeyStore.clear(app)
         check(app.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()) {
             "Could not clear the under-18 AI usage history."
