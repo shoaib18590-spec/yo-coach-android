@@ -16,6 +16,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,6 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +63,7 @@ import com.yocoach.android.ui.onboarding.FirstRunOnboarding
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import java.time.LocalDate
+import java.time.DayOfWeek
 import kotlinx.coroutines.delay
 import com.yocoach.android.ui.coach.CoachScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
@@ -68,6 +73,7 @@ import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.theme.YoCoachTheme
 
 private data class AppDestination(val label: String, val icon: ImageVector)
+private data class WeeklyWorkoutDay(val label: String, val status: String)
 
 private val destinations = listOf(
     AppDestination("Home", Icons.Filled.Home),
@@ -157,6 +163,7 @@ private fun HomeScreen() {
 
     val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
+    val allWorkoutSessions by database.workoutSessionDao().observeAll().collectAsState(initial = emptyList())
     val nutrition = DailyNutritionCalculator.calculate(dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
@@ -164,6 +171,47 @@ private fun HomeScreen() {
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
+    val todayDate = LocalDate.parse(today)
+    val weekStart = todayDate.with(DayOfWeek.MONDAY)
+    val plannedWorkoutDays = ProfilePreferences.read(context, "workout_days")
+        .split(",").map { it.trim() }.filter { it in setOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN") }.toSet()
+    val weeklyWorkoutDays = (0..6).map { offset ->
+        val date = weekStart.plusDays(offset.toLong())
+        val dayKey = when (date.dayOfWeek) {
+            DayOfWeek.MONDAY -> "MON"
+            DayOfWeek.TUESDAY -> "TUE"
+            DayOfWeek.WEDNESDAY -> "WED"
+            DayOfWeek.THURSDAY -> "THU"
+            DayOfWeek.FRIDAY -> "FRI"
+            DayOfWeek.SATURDAY -> "SAT"
+            DayOfWeek.SUNDAY -> "SUN"
+        }
+        val daySessions = allWorkoutSessions.filter { it.localDate == date.toString() }
+        val status = when {
+            daySessions.any { it.status == "COMPLETED" } -> "DONE"
+            daySessions.any { it.status == "IN_PROGRESS" } -> "ACTIVE"
+            dayKey in plannedWorkoutDays && date.isBefore(todayDate) -> "MISSED"
+            dayKey in plannedWorkoutDays && date.isAfter(todayDate) -> "PLANNED"
+            dayKey in plannedWorkoutDays -> "DUE"
+            else -> "REST"
+        }
+        WeeklyWorkoutDay(date.dayOfWeek.name.take(3), status)
+    }
+    val dueWorkoutDays = weeklyWorkoutDays.filterIndexed { index, day ->
+        val date = weekStart.plusDays(index.toLong())
+        weeklyWorkoutDays.isNotEmpty() && plannedWorkoutDays.isNotEmpty() && !date.isAfter(todayDate) &&
+            (when (date.dayOfWeek) {
+                DayOfWeek.MONDAY -> "MON"
+                DayOfWeek.TUESDAY -> "TUE"
+                DayOfWeek.WEDNESDAY -> "WED"
+                DayOfWeek.THURSDAY -> "THU"
+                DayOfWeek.FRIDAY -> "FRI"
+                DayOfWeek.SATURDAY -> "SAT"
+                DayOfWeek.SUNDAY -> "SUN"
+            }) in plannedWorkoutDays
+    }
+    val completedPlannedDays = dueWorkoutDays.count { it.status == "DONE" }
+    val weeklyCompletion = if (dueWorkoutDays.isEmpty()) 0f else completedPlannedDays.toFloat() / dueWorkoutDays.size.toFloat()
 
     val recoverySummary = dashboard.latestRecovery?.let { checkIn ->
         buildString {
@@ -187,6 +235,7 @@ private fun HomeScreen() {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        WeeklyWorkoutTracker(days = weeklyWorkoutDays, plannedDayCount = plannedWorkoutDays.size, dueDayCount = dueWorkoutDays.size, completedDayCount = completedPlannedDays, completion = weeklyCompletion)
 
         if (under18) {
             DashboardCard("Food diary", "${dashboard.foodEntries.size} food entries logged today")
@@ -211,6 +260,68 @@ private fun HomeScreen() {
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
         Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+
+@Composable
+private fun WeeklyWorkoutTracker(
+    days: List<WeeklyWorkoutDay>,
+    plannedDayCount: Int,
+    dueDayCount: Int,
+    completedDayCount: Int,
+    completion: Float
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("This week's workouts", style = MaterialTheme.typography.titleMedium)
+            if (plannedDayCount == 0) {
+                Text("Choose your usual workout days in Profile to track completed and missed sessions.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text("$completedDayCount of $dueDayCount planned days completed · ${(completion * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodyMedium)
+                Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surface, CircleShape)) {
+                    Box(Modifier.fillMaxWidth(completion.coerceIn(0f, 1f)).height(8.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                days.forEach { day ->
+                    val background = when (day.status) {
+                        "DONE" -> MaterialTheme.colorScheme.primaryContainer
+                        "ACTIVE" -> MaterialTheme.colorScheme.tertiaryContainer
+                        "MISSED" -> MaterialTheme.colorScheme.errorContainer
+                        else -> MaterialTheme.colorScheme.surface
+                    }
+                    val symbol = when (day.status) {
+                        "DONE" -> "✓"
+                        "ACTIVE" -> "…"
+                        "MISSED" -> "×"
+                        "PLANNED", "DUE" -> "○"
+                        else -> "·"
+                    }
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = background)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(day.label, style = MaterialTheme.typography.labelSmall)
+                            Text(symbol, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+            }
+            Text("Green = completed · Orange = in progress · Red = missed · Grey = rest or upcoming",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
