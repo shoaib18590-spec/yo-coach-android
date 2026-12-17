@@ -1,0 +1,149 @@
+package com.yocoach.android.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.domain.training.WeeklyWorkoutDayStatus
+import com.yocoach.android.domain.training.WorkoutDayActivity
+import com.yocoach.android.domain.training.WeeklyWorkoutTracker
+import java.time.LocalDate
+
+@Composable
+fun WeeklyWorkoutTrackerCard(
+    today: LocalDate,
+    weekStart: LocalDate,
+    sessions: List<WorkoutSessionEntity>,
+    plannedDates: Set<LocalDate>,
+    targetSessions: Int?,
+    onTogglePlan: (LocalDate) -> Unit
+) {
+    val weekDates = (0L..6L).map { weekStart.plusDays(it) }
+    val plannedThisWeek = plannedDates.intersect(weekDates.toSet())
+    val activities = sessions.map { WorkoutDayActivity(it.localDate, it.status) }
+    val completedSessions = sessions.count { it.status == "COMPLETED" }
+    val completedPlannedDays = plannedThisWeek.count { date ->
+        sessions.any { it.localDate == date.toString() && it.status == "COMPLETED" }
+    }
+    val progress = WeeklyWorkoutTracker.completionPercent(
+        completedSessions = completedSessions,
+        targetSessions = targetSessions,
+        plannedDayCount = plannedThisWeek.size,
+        completedPlannedDays = completedPlannedDays
+    )
+    val progressLabel = when {
+        targetSessions != null && targetSessions in 1..14 ->
+            "$completedSessions of $targetSessions workouts completed"
+        plannedThisWeek.isNotEmpty() ->
+            "$completedPlannedDays of ${plannedThisWeek.size} planned days completed"
+        else -> "Set a weekly target in Profile or tap days to plan your workouts."
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Weekly workout checklist", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Tap a day to plan or unplan a workout. Past planned days without a completed session are marked as missed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                weekDates.forEach { date ->
+                    val status = WeeklyWorkoutTracker.status(date, activities, plannedThisWeek, today)
+                    val color = statusColor(status)
+                    val textColor = if (status == WeeklyWorkoutDayStatus.REST) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        Color.White
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            date.dayOfWeek.name.take(3),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .clickable { onTogglePlan(date) }
+                                .semantics {
+                                    contentDescription = "${date.dayOfWeek.name.lowercase()}, ${date.dayOfMonth}, ${status.name.lowercase()}. Tap to toggle planned workout."
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+            if (progress != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(progressLabel, style = MaterialTheme.typography.bodySmall)
+                    Text("$progress%", style = MaterialTheme.typography.labelMedium)
+                }
+                LinearProgressIndicator(
+                    progress = progress / 100f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                Text(progressLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LegendItem(Color(0xFF2E7D32), "Done")
+                LegendItem(Color(0xFFF57C00), "Incomplete")
+                LegendItem(Color(0xFFC62828), "Missed")
+                LegendItem(MaterialTheme.colorScheme.surfaceVariant, "Rest")
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(color: Color, label: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun statusColor(status: WeeklyWorkoutDayStatus): Color = when (status) {
+    WeeklyWorkoutDayStatus.COMPLETED -> Color(0xFF2E7D32)
+    WeeklyWorkoutDayStatus.INCOMPLETE -> Color(0xFFF57C00)
+    WeeklyWorkoutDayStatus.MISSED -> Color(0xFFC62828)
+    WeeklyWorkoutDayStatus.PLANNED -> Color(0xFF1565C0)
+    WeeklyWorkoutDayStatus.REST -> MaterialTheme.colorScheme.surfaceVariant
+}
