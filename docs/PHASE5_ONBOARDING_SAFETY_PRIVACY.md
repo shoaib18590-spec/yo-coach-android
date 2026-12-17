@@ -14,6 +14,12 @@ This source checkpoint takes the next concrete items from the release-preparatio
 - The final setup action remains disabled until the user acknowledges the safety guidance.
 - Added an adult UI instrumentation test covering the skip-preferences path and its mandatory acknowledgement. Existing youth coverage continues to assert that under-18 users cannot skip setup and must acknowledge guidance.
 
+## Accessibility source-review correction
+
+- Added screen-reader descriptions to each weekly workout day tile. The accessible label now announces the full weekday and its meaning (completed, in progress, missed, upcoming, due today or rest), rather than relying on the abbreviated day and colour/symbol alone.
+- The visual traffic-light legend remains visible, so the status is communicated through text as well as colour.
+- This is a focused accessibility improvement, not a completed accessibility audit. Touch-target sizing, large-font reflow, contrast measurements, other screen semantics, keyboard/switch access and RTL still need review.
+
 ## Safeguards and limitations
 
 - The acknowledgement is a user confirmation, not a medical screening, verified identity, guardian consent or safeguarding assessment.
@@ -33,4 +39,4 @@ This source checkpoint takes the next concrete items from the release-preparatio
 
 ## Verification status
 
-Source and test files were updated. The added instrumentation test has **not** been run. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. This is not a verification pass.
+Source and test files were updated. The weekly tracker accessibility change is also source-only and has not been checked with TalkBack or a screen reader. The added instrumentation test has **not** been run. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched. This is not a verification pass.
