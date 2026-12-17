@@ -549,10 +549,16 @@ fun TrainingScreen() {
                                             startedAtEpochMillis = System.currentTimeMillis(),
                                             localDate = today
                                         )
-                                        prescriptions.forEach { prescription ->
-                                            exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                        try {
+                                            prescriptions.forEach { prescription ->
+                                                exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                            }
+                                            selectedSessionId = sessionId
+                                        } catch (failure: Throwable) {
+                                            // Never leave a partially seeded programme session active.
+                                            sessionRepository.cancel(sessionId)
+                                            throw failure
                                         }
-                                        selectedSessionId = sessionId
                                     }.onFailure { error = it.message ?: "Couldn't start this workout." }
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
