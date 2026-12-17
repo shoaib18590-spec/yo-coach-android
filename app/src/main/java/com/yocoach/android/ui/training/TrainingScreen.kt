@@ -1008,6 +1008,16 @@ fun TrainingScreen() {
                 singleLine = true
             )
         }
+        if (under18) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
+                Switch(checked = supervisedLoadConfirmed, onCheckedChange = {
+                    supervisedLoadConfirmed = it
+                    if (!it) weight = ""
+                    error = null
+                })
+            }
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
@@ -1568,6 +1578,7 @@ private fun WorkoutSetEditor(
         )
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
+    var supervisedLoadConfirmed by rememberSaveable(set.id, under18) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1587,6 +1598,7 @@ private fun WorkoutSetEditor(
                 onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
                 label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
                 supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
+                enabled = !under18 || supervisedLoadConfirmed,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -1611,7 +1623,9 @@ private fun WorkoutSetEditor(
                             completedReps = repsValue,
                             weightKilograms = weightValue,
                             perceivedEffort = set.perceivedEffort,
-                            completedAtEpochMillis = System.currentTimeMillis()
+                            completedAtEpochMillis = System.currentTimeMillis(),
+                            under18 = under18,
+                            qualifiedSupervisionConfirmed = supervisedLoadConfirmed
                         )
                     }.onSuccess {
                         error = null
