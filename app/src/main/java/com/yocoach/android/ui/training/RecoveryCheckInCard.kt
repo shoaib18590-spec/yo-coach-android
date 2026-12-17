@@ -85,7 +85,7 @@ fun RecoveryCheckInCard(
             Button(onClick = {
                 scope.launch {
                     runCatching {
-                        repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes, null)
+                        repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes)
                     }.onSuccess { saved = true; error = null }
                         .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
                 }
