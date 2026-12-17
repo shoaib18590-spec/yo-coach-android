@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yocoach.android.domain.eligibility.AgeEligibility
 
 @Composable
 fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
@@ -48,7 +49,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
         Button(
             onClick = {
                 val age = ageText.toIntOrNull()
-                if (age == null || age !in 14..120) {
+                if (!AgeEligibility.isEligible(ageText) || age == null) {
                     error = "Yo! Coach is available to people aged 14 to 120."
                 } else {
                     onAgeConfirmed(age)
