@@ -177,8 +177,8 @@ object BackupRestore {
             DatabaseProvider.withDatabaseClosed(app, reopenOnFailure = false) {
                 try {
                 if (hadDb) checkpointExistingDatabase(database)
-                File(database.path + "-wal").delete()
-                File(database.path + "-shm").delete()
+                deleteFileIfPresent(File(database.path + "-wal"))
+                deleteFileIfPresent(File(database.path + "-shm"))
                 if (hadDb) check(database.renameTo(dbBackup)) { "Couldn't safely stage the existing database." }
                 if (hadPhotos) check(photoDirectory.renameTo(photosBackup)) { "Couldn't safely stage existing food photos." }
                 check(database.parentFile?.exists() == true || database.parentFile?.mkdirs() == true)
@@ -215,8 +215,8 @@ object BackupRestore {
                     check(database.delete()) { "Could not remove the incomplete restored database." }
                 }
                 // Do not pair SQLite sidecars from the failed replacement with the old database.
-                attemptRollback { File(database.path + "-wal").delete() }
-                attemptRollback { File(database.path + "-shm").delete() }
+                attemptRollback { deleteFileIfPresent(File(database.path + "-wal")) }
+                attemptRollback { deleteFileIfPresent(File(database.path + "-shm")) }
                 if (photosInstalled) attemptRollback {
                     check(photoDirectory.deleteRecursively()) { "Could not remove the incomplete restored photo folder." }
                 }
@@ -246,6 +246,12 @@ object BackupRestore {
             return Result(declaredNames.size, db.length())
         } finally {
             if (!preserveStageForRecovery) stage.deleteRecursively()
+        }
+    }
+
+    private fun deleteFileIfPresent(file: File) {
+        check(!file.exists() || file.delete()) {
+            "Could not safely remove a SQLite database sidecar file."
         }
     }
 
