@@ -5,6 +5,7 @@ import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
+import com.yocoach.android.domain.training.TrainingLocationRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -121,11 +122,11 @@ class ProgrammeRepository(
         trainingLocation: String,
         prescriptions: List<ProgrammeExerciseEntity>
     ) {
-        if (trainingLocation != "HOME") return
+        if (trainingLocation != TrainingLocationRules.HOME) return
         prescriptions.forEach { prescription ->
             val exercise = exerciseCatalogDao.getPublishedById(prescription.exerciseId)
                 ?: throw IllegalArgumentException("A selected exercise is no longer available.")
-            require(exercise.equipment == "BODYWEIGHT") {
+            require(TrainingLocationRules.allowsExercise(trainingLocation, exercise.equipment)) {
                 "Home programmes can only include exercises that need no equipment. Remove ${exercise.name} or change the programme location."
             }
         }
