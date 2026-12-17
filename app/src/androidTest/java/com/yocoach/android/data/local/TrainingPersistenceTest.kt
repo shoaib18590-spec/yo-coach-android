@@ -189,11 +189,24 @@ class TrainingPersistenceTest {
                 nowEpochMillis = start
             )
             val originalPrescription = programmeRepository.getExercises(programmeId).single()
-            val homeProgrammeId = programmeRepository.create(
-                name = "Home strength",
+            val invalidHomeProgramme = runCatching {
+                programmeRepository.create(
+                    name = "Invalid home strength",
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "HOME",
+                    goal = "GENERAL_FITNESS",
+                    prescriptions = listOf(originalPrescription),
+                    nowEpochMillis = start + 400L
+                )
+            }
+            assertTrue("Home programmes must reject exercises that require equipment", invalidHomeProgramme.isFailure)
+
+            val secondProgrammeId = programmeRepository.create(
+                name = "Second gym strength",
                 description = null,
                 origin = "USER_CREATED",
-                trainingLocation = "HOME",
+                trainingLocation = "GYM",
                 goal = "GENERAL_FITNESS",
                 prescriptions = listOf(
                     ProgrammeExerciseEntity(
@@ -211,8 +224,8 @@ class TrainingPersistenceTest {
                 nowEpochMillis = start + 500L
             )
             assertEquals(2, programmeRepository.observeActive().first().size)
-            val homePrescription = programmeRepository.getExercises(homeProgrammeId).single()
-            assertNotEquals(originalPrescription.id, homePrescription.id)
+            val secondProgrammePrescription = programmeRepository.getExercises(secondProgrammeId).single()
+            assertNotEquals(originalPrescription.id, secondProgrammePrescription.id)
 
             val firstSessionId = sessionRepository.start(
                 programmeId, "Gym strength", "Gym strength", start, date
@@ -221,14 +234,14 @@ class TrainingPersistenceTest {
                 programmeId, "Gym strength", "Gym strength", start + 1_000L, date
             )
             assertNotEquals(firstSessionId, secondSessionId)
-            val homeSessionId = sessionRepository.start(
-                homeProgrammeId, "Home strength", "Home strength", start + 1_500L, date
+            val secondProgrammeSessionId = sessionRepository.start(
+                secondProgrammeId, "Second gym strength", "Second gym strength", start + 1_500L, date
             )
-            assertNotEquals(firstSessionId, homeSessionId)
+            assertNotEquals(firstSessionId, secondProgrammeSessionId)
 
             val firstExerciseId = exerciseRepository.addProgrammePrescription(firstSessionId, originalPrescription)
             val secondExerciseId = exerciseRepository.addProgrammePrescription(secondSessionId, originalPrescription)
-            val homeExerciseId = exerciseRepository.addProgrammePrescription(homeSessionId, homePrescription)
+            val homeExerciseId = exerciseRepository.addProgrammePrescription(secondProgrammeSessionId, secondProgrammePrescription)
             assertNotEquals(firstExerciseId, secondExerciseId)
             assertNotEquals(firstExerciseId, homeExerciseId)
             assertNotEquals(secondExerciseId, homeExerciseId)
@@ -306,7 +319,7 @@ class TrainingPersistenceTest {
                 !secondSessionSetsAfterFirstCompletion.single { it.setNumber == 2 }.isCompleted
             )
             assertTrue(sessionRepository.finish(secondSessionId, start + 4_000L))
-            assertTrue(sessionRepository.finish(homeSessionId, start + 4_500L))
+            assertTrue(sessionRepository.finish(secondProgrammeSessionId, start + 4_500L))
             assertTrue(!sessionRepository.finish(firstSessionId, start + 5_000L))
 
             database.trainingAdjustmentProposalDao().insert(
