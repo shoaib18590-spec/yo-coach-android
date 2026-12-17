@@ -105,14 +105,23 @@ class MainActivity : ComponentActivity() {
 private fun YoCoachApp() {
     val context = LocalContext.current
     var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "age")) }
-    var ageEligibilityConfirmed by rememberSaveable { mutableStateOf(AgeEligibility.isEligible(age)) }
+    var ageEligibilityConfirmed by rememberSaveable {
+        mutableStateOf(
+            AgeEligibility.isEligible(age) &&
+                (AgeEligibility.isAdult(age) || ProfilePreferences.readFlag(context, "guardian_review_acknowledged"))
+        )
+    }
     var onboardingCompleted by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "onboarding_completed") == "true")
     }
     if (!ageEligibilityConfirmed) {
-        AdultAgeGate(onAgeConfirmed = { confirmedAge ->
+        AdultAgeGate(onAgeConfirmed = { confirmedAge, guardianReviewConfirmed ->
             age = confirmedAge.toString()
-            ProfilePreferences.save(context, mapOf("age" to age), emptyMap())
+            ProfilePreferences.save(
+                context,
+                mapOf("age" to age),
+                mapOf("guardian_review_acknowledged" to guardianReviewConfirmed)
+            )
             if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(context)
             ageEligibilityConfirmed = true
         })
