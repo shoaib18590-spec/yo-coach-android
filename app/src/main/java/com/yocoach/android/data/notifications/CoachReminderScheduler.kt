@@ -94,7 +94,7 @@ object CoachReminderScheduler {
         when (kind) {
             "workout" -> { title = "A moment for movement"; message = "Your workout reminder is here. Check in with your energy and plan your session." }
             "nutrition" -> { title = "Nutrition check-in"; message = "Log what you've eaten whenever it suits you. No meal categories needed." }
-            "recovery" -> { title = "Recovery check-in"; message = "How are your energy, sleep and recovery today?" }
+            "recovery" -> { title = "Recovery check-in"; message = "How are your energy, soreness and readiness today?" }
             else -> return
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
