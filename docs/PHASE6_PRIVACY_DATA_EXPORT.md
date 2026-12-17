@@ -45,3 +45,15 @@ The change is source-only. No build, unit tests, lint, emulator, instrumentation
 - Changing a saved under-18 profile to an adult age can make previously retained adult-only history visible again. The age is self-declared and is not verified. Do not treat this as a verified age transition; the product must decide whether to preserve, purge or separately protect historical adult records and how an adult transition is assured.
 - No in-app delete-all-data control currently exists. Android uninstall/app-storage clearing removes app-private records, but a user-facing deletion workflow should explicitly account for Room data, food photographs, preferences, reminders, encrypted-key material and temporary backup files.
 - No records were deleted as part of this phase.
+
+## Deletion workflow engineering review
+
+A user-facing delete-all-data action is not safe to implement as a blind Room `clearAllTables()` call:
+
+- Room contains both personal records and the bundled exercise/food catalogues. Clearing every table would also remove the catalogue data required for the app to function until both seeders have completed successfully.
+- Food photographs are stored separately under app-private files and must be removed only as part of the same confirmed deletion operation. Clearing Room alone would leave those photographs behind.
+- Profile preferences, Coach sharing preferences, the Gemini credential store, scheduled alarms and visible reminder notifications are held outside Room and need explicit clearing/cancellation.
+- The database provider is process-wide and has a coordinated close/reopen path used by backup/restore. A deletion flow must use that lock and must not reopen a partially cleared database as though deletion succeeded.
+- Temporary archive files and app cache also need an explicit inventory. User-selected export destinations are outside app control and cannot be erased by an in-app reset.
+
+Therefore, a complete delete-all workflow remains deferred until a transactional reset design is implemented and instrumented: preserve or deterministically reseed bundled catalogues, delete user-owned rows and photo files, clear all app-owned preferences and credentials, cancel alarms/notifications, and report partial failure honestly. No destructive reset control has been exposed. This is safer than presenting a deletion button that leaves residual personal data or a broken empty catalogue.
