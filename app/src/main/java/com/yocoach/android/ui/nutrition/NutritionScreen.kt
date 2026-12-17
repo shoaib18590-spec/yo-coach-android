@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -226,10 +227,10 @@ fun NutritionScreen() {
     val routinePatterns = remember(routineObservations, routineFeedback, today) {
         RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today), feedbackByPatternId = routineFeedback)
     }
-    var catalogSearch by remember { mutableStateOf("") }
+    var catalogSearch by rememberSaveable { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
     var mealEstimateConfirmed by remember { mutableStateOf(false) }
-    var mealEstimateServings by remember { mutableStateOf("1") }
+    var mealEstimateServings by rememberSaveable { mutableStateOf("1") }
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
@@ -239,10 +240,10 @@ fun NutritionScreen() {
         HalalFoodRules.isCatalogueItemCompatible(it.name, it.category, it.sourceDescription)
     }
 
-    var description by remember { mutableStateOf("") }
-    var portionDescription by remember { mutableStateOf("") }
-    var foodNotes by remember { mutableStateOf("") }
-    var foodSearch by remember { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var portionDescription by rememberSaveable { mutableStateOf("") }
+    var foodNotes by rememberSaveable { mutableStateOf("") }
+    var foodSearch by rememberSaveable { mutableStateOf("") }
     var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
     var selectedPhoto by remember { mutableStateOf<Bitmap?>(null) }
     var foodPredictions by remember { mutableStateOf<List<FoodPhotoPrediction>>(emptyList()) }
@@ -250,13 +251,13 @@ fun NutritionScreen() {
     var recognitionMessage by remember { mutableStateOf<String?>(null) }
     var confirmedPhotoLabel by remember { mutableStateOf<String?>(null) }
     var selectedCatalogFood by remember { mutableStateOf<FoodCatalogEntity?>(null) }
-    var foodPortionGrams by remember { mutableStateOf("100") }
-    var calories by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
-    var carbs by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var drinkVolume by remember { mutableStateOf("250") }
-    var drinkType by remember { mutableStateOf("WATER") }
+    var foodPortionGrams by rememberSaveable { mutableStateOf("100") }
+    var calories by rememberSaveable { mutableStateOf("") }
+    var protein by rememberSaveable { mutableStateOf("") }
+    var carbs by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
+    var drinkVolume by rememberSaveable { mutableStateOf("250") }
+    var drinkType by rememberSaveable { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var catalogError by remember { mutableStateOf<String?>(null) }
