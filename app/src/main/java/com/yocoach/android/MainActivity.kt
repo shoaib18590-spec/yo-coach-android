@@ -1,6 +1,17 @@
 package com.yocoach.android
 
 import android.os.Bundle
+import kotlinx.coroutines.launch
+import com.yocoach.android.data.healthconnect.SamsungHealthStepsRepository
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
+import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.HealthConnectClient
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -168,6 +179,11 @@ private fun HomeScreen() {
 
         DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
+        if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
+            DashboardCard("Steps", "Step syncing is not available for under-18 accounts until the privacy and consent safeguards are complete.")
+        } else {
+            SamsungHealthStepsCard()
+        }
         DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
         DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
         DashboardCard("Latest body measurement", measurementSummary)
@@ -178,6 +194,97 @@ private fun HomeScreen() {
         DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
         Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SamsungHealthStepsCard() {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val sdkStatus = remember(context) { SamsungHealthStepsRepository.sdkStatus(context) }
+    val client = remember(context, sdkStatus) { SamsungHealthStepsRepository.client(context) }
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionGranted by remember { mutableStateOf(false) }
+    var stepCount by remember { mutableStateOf<Long?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    suspend fun refreshSteps() {
+        if (client == null) return
+        try {
+            permissionGranted = SamsungHealthStepsRepository.hasPermission(client)
+            if (permissionGranted) {
+                stepCount = SamsungHealthStepsRepository.readTodaySteps(client)
+                errorMessage = null
+            } else {
+                stepCount = null
+            }
+        } catch (_: SecurityException) {
+            permissionGranted = false
+            stepCount = null
+            errorMessage = "Health Connect access was revoked. Reconnect to read steps."
+        } catch (_: Exception) {
+            stepCount = null
+            errorMessage = "Couldn't read Samsung Health steps. Check Health Connect and try again."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) { grantedPermissions ->
+        scope.launch {
+            permissionGranted = SamsungHealthStepsRepository.readStepsPermission in grantedPermissions
+            if (permissionGranted) refreshSteps() else {
+                stepCount = null
+                errorMessage = "Step access wasn't granted. You can connect later in Yo! Coach."
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, client) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch { refreshSteps() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Samsung Health steps", style = MaterialTheme.typography.titleMedium)
+            when {
+                sdkStatus == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> {
+                    Text("Health Connect needs to be installed or updated on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.material3.Button(onClick = {
+                        uriHandler.openUri("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")
+                    }) { Text("Get Health Connect") }
+                }
+                sdkStatus != HealthConnectClient.SDK_AVAILABLE || client == null -> {
+                    Text("Health Connect isn't available on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                !permissionGranted -> {
+                    Text("Yo! Coach reads only your daily step total from Samsung Health through Health Connect. It does not read sleep data or write health records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.material3.Button(onClick = {
+                        permissionLauncher.launch(setOf(SamsungHealthStepsRepository.readStepsPermission))
+                    }) { Text("Connect Samsung Health") }
+                }
+                else -> {
+                    Text(
+                        stepCount?.let { if (it == 0L) "No Samsung Health steps synced today" else "${it} steps today" } ?: "Reading today's steps…",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    androidx.compose.material3.TextButton(onClick = { scope.launch { refreshSteps() } }) { Text("Refresh steps") }
+                }
+            }
+            errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Text("Only Samsung Health-origin step records are included. If today's total is missing, check that Samsung Health is syncing steps to Health Connect.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
