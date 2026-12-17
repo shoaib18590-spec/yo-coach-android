@@ -157,3 +157,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 - The integration should refresh only while the app is foregrounded initially. No sleep tracking is to be added.
 - Health Connect access for users aged 14–17 remains disabled until the under-18 privacy, parental involvement/consent and safeguarding requirements are reviewed and implemented. This is a release gate, not a permission to collect minors' health data by default.
 - Official implementation reference: https://developer.android.com/health-and-fitness/health-connect/get-started and https://developer.android.com/health-and-fitness/health-connect/read-data.
+
+### Health Connect implementation update (17 December 2026)
+
+- Upgraded AGP to 8.9.1, the Gradle wrapper to 8.11.1 and compileSdk to 36 to meet the current stable Health Connect 1.1.0 SDK requirements. targetSdk remains 35; minSdk remains 28.
+- Added the stable Health Connect 1.1.0 client dependency, READ_STEPS-only manifest permission, provider package visibility, and permission-usage rationale activity/alias.
+- Added a Samsung Health-only repository that uses aggregated daily steps filtered to DataOrigin package `com.sec.android.app.shealth`. No writes, sleep records or background health permission are requested.
+- Added an adult-only Home dashboard card with a permission request, Health Connect install/update guidance, foreground refresh, permission-revocation handling and a clear missing-sync message. Under-18 accounts do not see the connection action.
+- The source package filter must be confirmed against real Samsung Health records on a physical device. This feature is source-implemented only and remains unverified; no Gradle build, tests, lint, emulator, instrumentation or GitHub Actions run has been started.
