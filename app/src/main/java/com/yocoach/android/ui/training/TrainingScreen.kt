@@ -519,18 +519,29 @@ fun TrainingScreen() {
                         if (programme.isActive) {
                             Button(onClick = {
                                 scope.launch {
-                                    val sessionId = sessionRepository.start(
-                                        programmeId = programme.id,
-                                        programmeName = programme.name,
-                                        sessionName = programme.name,
-                                        startedAtEpochMillis = System.currentTimeMillis(),
-                                        localDate = today
-                                    )
-                                    val prescriptions = programmeRepository.getExercises(programme.id)
-                                    prescriptions.forEach { prescription ->
-                                        exerciseRepository.addProgrammePrescription(sessionId, prescription)
-                                    }
-                                    selectedSessionId = sessionId
+                                    runCatching {
+                                        val prescriptions = programmeRepository.getExercises(programme.id)
+                                        if (programme.trainingLocation == "HOME") {
+                                            val incompatible = prescriptions.firstOrNull { prescription ->
+                                                database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
+                                                    ?.equipment != "BODYWEIGHT"
+                                            }
+                                            check(incompatible == null) {
+                                                "This saved home programme includes equipment-based exercises. Edit it before starting."
+                                            }
+                                        }
+                                        val sessionId = sessionRepository.start(
+                                            programmeId = programme.id,
+                                            programmeName = programme.name,
+                                            sessionName = programme.name,
+                                            startedAtEpochMillis = System.currentTimeMillis(),
+                                            localDate = today
+                                        )
+                                        prescriptions.forEach { prescription ->
+                                            exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                        }
+                                        selectedSessionId = sessionId
+                                    }.onFailure { error = it.message ?: "Couldn't start this workout." }
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
                         }
@@ -591,6 +602,17 @@ fun TrainingScreen() {
         }
         if (selectedProgrammeExercises.isNotEmpty()) {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)
+            val incompatibleHomeExercises = selectedProgrammeExercises.filter {
+                selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT"
+            }
+            if (location == "HOME" && incompatibleHomeExercises.isNotEmpty()) {
+                Text(
+                    "Home programmes use no equipment. Remove: " +
+                        incompatibleHomeExercises.joinToString { selectedProgrammeExerciseNames[it.exerciseId] ?: "Unavailable exercise" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             selectedProgrammeExercises.forEachIndexed { index, prescription ->
                 val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -651,6 +673,10 @@ fun TrainingScreen() {
                 error = "Give your programme a name."
             } else if (goal.isBlank()) {
                 error = "Add a training goal."
+            } else if (location == "HOME" &&
+                selectedProgrammeExercises.any { selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT" }
+            ) {
+                error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
             } else {
                 scope.launch {
                     runCatching {
