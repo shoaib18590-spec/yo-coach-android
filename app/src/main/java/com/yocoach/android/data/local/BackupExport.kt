@@ -100,7 +100,7 @@ object BackupExport {
                 .put("photoSha256", JSONObject(photoHashes))
                 .put("profileSettingsEntry", PROFILE_ENTRY)
                 .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
-                .put("restoreSupported", true)
+                .put("restoreSupported", BackupRestorePolicy.ENABLED)
             val manifestBytes = manifest.toString(2).toByteArray(Charsets.UTF_8)
             val profileBytes = profileJson.toByteArray(Charsets.UTF_8)
             val sharingBytes = coachSharingJson.toByteArray(Charsets.UTF_8)
