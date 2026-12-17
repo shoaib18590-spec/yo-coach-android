@@ -29,12 +29,20 @@ Before release, add a versioned, user-initiated backup format and test at least:
 
 ## Samsung Health / Health Connect and Android permissions
 
-The reviewed Phase 1–5 source does not implement Health Connect or Samsung Health step synchronisation. There is no Health Connect client dependency, no `READ_STEPS` declaration, no runtime permission flow, and no step-sync repository or UI state.
+This review branch now contains the first Health Connect implementation slice:
+
+- Adds the stable Health Connect 1.1.0 client.
+- Declares only `android.permission.health.READ_STEPS`.
+- Adds the Health Connect provider package query and permission-rationale intent filter.
+- Adds `SamsungHealthStepsRepository`, which aggregates only records attributed to Samsung Health's package name (`com.sec.android.app.shealth`) and uses local-day boundaries in the device timezone.
+- Adds a Profile card to request the step permission, show today's Samsung Health total, refresh on demand, and report unavailable/revoked/error states.
+
+This is source committed but not compiled or exercised. It does not yet implement scheduled/background refresh, persisted sync history, or a full device test matrix.
 
 Recommended integration boundary:
 
 - Read steps through Health Connect. Samsung Health should be treated as a Health Connect data source, not as a direct private Samsung Health database integration.
-- Request only step-read access for the first implementation. Do not request write, background-read, history, sleep, heart-rate or location permissions unless a separately approved feature needs them.
+- The current implementation requests only step-read access. Do not request write, background-read, history, sleep, heart-rate or location permissions unless a separately approved feature needs them. Health Connect normally limits reads to the 30 days before permission was granted; no history permission is requested.
 - Check provider availability and permission state on every resume/sync; handle revocation, empty data, stale data, duplicate records and partial-day totals without breaking manual tracking.
 - Provide a visible connection/sync toggle, last-sync time, permission-management route and a useful no-access state.
 - Test permission granted, denied, denied twice, revoked in Settings, Health Connect unavailable, Samsung Health not syncing, no records, timezone/day rollover and duplicate source records.
@@ -93,7 +101,7 @@ Before a distributable release, add the final app icon, establish versioning, co
 
 ## External configuration still required
 
-1. **Health Connect / Samsung Health:** implement the code-side integration first; then enable Health Connect on the test phone, allow Samsung Health to share steps with Health Connect, grant Yo! Coach step-read permission, and complete the Play Console health-app declaration and privacy disclosures.
+1. **Health Connect / Samsung Health:** the initial code-side step reader is now committed on this branch; still test on a Samsung phone, enable Samsung Health sharing with Health Connect, grant Yo! Coach step-read permission, and complete the Play Console health-app declaration and privacy disclosures.
 2. **Google Sign-In:** this is not implemented in the reviewed source. If retained as a requirement, create a Firebase project, register the Android application ID, add debug and release signing-certificate SHA-1 fingerprints, enable Google as an Authentication provider, add the required Credential Manager/Firebase dependencies, and add the resulting app-level `google-services.json`. Do not commit any service-account secrets.
 3. **AI providers:** Phase 5 uses direct user-supplied provider API keys, encrypted locally with Android Keystore. No provider key is committed. Gemini Nano is device/AICore dependent; cloud providers require the user to supply and authorise their own keys and understand provider quotas/billing. A consumer AI subscription is not an API credential.
 4. **Release signing:** the owner must create and securely retain the release keystore and provide its values through protected local/CI secrets.
