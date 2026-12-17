@@ -166,3 +166,14 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added an adult-only Home dashboard card with a permission request, Health Connect install/update guidance, foreground refresh, permission-revocation handling and a clear missing-sync message. Under-18 accounts do not see the connection action.
 - The source package filter must be confirmed against real Samsung Health records on a physical device. This feature is source-implemented only and remains unverified; no Gradle build, tests, lint, emulator, instrumentation or GitHub Actions run has been started.
 - Updated the Android CI workflow to use Gradle 8.11.1 consistently, verify the 8.11.1 wrapper distribution, and install Android API 36 before compilation. This is workflow source preparation only; the workflow has not been triggered.
+
+
+### Local backup restore implementation update (17 December 2026)
+
+- Added a restore flow beside ZIP export in Profile. The user selects a backup, sees a destructive-replacement confirmation, and can cancel before any local data is changed.
+- Restore stages and validates the ZIP before installation: supported manifest/version, required entries, duplicate/unexpected paths, path traversal, expanded-size cap, database byte count and SHA-256, photo manifest/count/bytes and SHA-256, profile/share-setting allowlists, age eligibility, SQLite schema version 11 and SQLite integrity.
+- Food-photo absolute paths in the restored Room database are remapped to the receiving installation's private photo directory. Missing archived photos are detached rather than leaving broken or untrusted paths.
+- Room is closed before the database file is replaced. Existing database, photos and preferences are retained as rollback copies until the restored database is reopened through Room. A failed install attempts to restore the previous local data.
+- Restored ages must be blank or 14–120. For ages 14–17, adult body-weight and calorie/macro targets are cleared during restore as well as during Profile save.
+- The archive remains unencrypted and should be kept private. Restore supports the current v1 archive format only when its manifest marks restore as supported; older export-only archives are rejected safely.
+- This is source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started. Restore still needs real-device validation, especially process restart, low-storage failure, interrupted file operations and cross-device photo recovery.
