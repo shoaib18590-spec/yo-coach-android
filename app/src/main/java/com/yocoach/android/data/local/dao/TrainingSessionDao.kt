@@ -247,6 +247,16 @@ interface TrainingSessionDao {
     """)
     fun observeExerciseStrengthTrends(): Flow<List<ExerciseStrengthTrendRow>>
 
+    /** Counts only completed workouts containing at least one completed set. */
+    @Query("""
+        SELECT COUNT(DISTINCT ws.id)
+        FROM workout_sessions AS ws
+        INNER JOIN workout_session_exercises AS wse ON wse.sessionId = ws.id
+        INNER JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED' AND wset.isCompleted = 1
+    """)
+    suspend fun completedWorkoutCountWithSets(): Int
+
     /** Completed training volume by local date, with bodyweight sets counted separately. */
     @Query("""
         SELECT ws.localDate AS localDate,
