@@ -127,7 +127,6 @@ fun ProfileScreen() {
                 val heightCm = height.toDoubleOrNull()?.let {
                     if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
                 }
-                val ageForReference = age.toIntOrNull()
                 if (AgeEligibility.isAdult(age)) {
                     BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
                         val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
@@ -423,7 +422,6 @@ fun ProfileScreen() {
 
         Button(onClick = {
             val heightValue = height.toDoubleOrNull()
-            val ageValue = age.toIntOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
             val targetCaloriesValue = targetCalories.toDoubleOrNull()
