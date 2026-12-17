@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.domain.eligibility.AgeEligibility
 
 @Composable
-fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
+fun AdultAgeGate(onAgeConfirmed: (Int, Boolean) -> Unit) {
     var ageText by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var guardianConfirmed by rememberSaveable { mutableStateOf(false) }
@@ -65,7 +65,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
                 } else if (age < AgeEligibility.ADULT_AGE && !guardianConfirmed) {
                     error = "Please ask a parent or guardian to review Yo! Coach and confirm before continuing."
                 } else {
-                    onAgeConfirmed(age)
+                    onAgeConfirmed(age, age >= AgeEligibility.ADULT_AGE || guardianConfirmed)
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
