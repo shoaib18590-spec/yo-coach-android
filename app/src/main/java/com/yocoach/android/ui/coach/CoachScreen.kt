@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.ai.GeminiApiKeyStore
@@ -153,6 +154,9 @@ fun CoachScreen() {
                         "Connect your own Google AI Studio API key. It is encrypted with Android Keystore and excluded from backups. Requests try Gemini 4 Hydrogen first and Gemini 3.8 Flash if the first model fails. Google account quotas and pricing apply; check current free-tier limits before enabling. Yo! Coach does not include an API allowance.",
                         style = MaterialTheme.typography.bodySmall
                     )
+                    TextButton(onClick = { uriHandler.openUri("https://aistudio.google.com/apikey") }) {
+                        Text("Get a Google AI Studio API key")
+                    }
                     if (geminiConfigured) {
                         Text("Gemini API key saved securely on this device.", color = MaterialTheme.colorScheme.primary)
                         TextButton(onClick = {
