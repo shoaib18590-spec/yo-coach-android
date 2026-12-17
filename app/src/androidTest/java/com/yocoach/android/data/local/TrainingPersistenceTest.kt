@@ -298,9 +298,9 @@ class TrainingPersistenceTest {
                 perceivedEffort = 8,
                 completedAtEpochMillis = start + 2_500L
             )
-            val homeSet = database.trainingSessionDao().observeSets(secondProgrammeExerciseId).first().first()
+            val secondProgrammeSet = database.trainingSessionDao().observeSets(secondProgrammeExerciseId).first().first()
             exerciseRepository.recordSet(
-                setId = homeSet.id,
+                setId = secondProgrammeSet.id,
                 completedReps = 9,
                 weightKilograms = 20.0,
                 perceivedEffort = 7,
