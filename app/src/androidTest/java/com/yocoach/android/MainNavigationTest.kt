@@ -1,8 +1,7 @@
 package com.yocoach.android
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -46,8 +45,8 @@ class MainNavigationTest {
         val before = "${today.dayOfWeek.name.lowercase()}, ${today.dayOfMonth}, rest. Tap to toggle planned workout."
         val after = "${today.dayOfWeek.name.lowercase()}, ${today.dayOfMonth}, incomplete. Tap to toggle planned workout."
 
-        composeRule.onNode(hasContentDescription(before)).performClick()
-        composeRule.onNode(hasContentDescription(after)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(before).performClick()
+        composeRule.onNodeWithContentDescription(after).assertIsDisplayed()
     }
 
 }
