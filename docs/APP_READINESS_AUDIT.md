@@ -220,11 +220,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Added a Gemini REST/Interactions adapter using the current stateless Interactions API with `store: false`. The adapter uses the current Gemini 4 Hydrogen model and a 3.5 Flash-Lite fallback after quota or transient failures.
 - Added an Android Keystore AES/GCM encrypted store for a user-supplied Google AI Studio API key. The key is not embedded in source, is not shown again after saving, and is excluded from local backup export. Users can remove it.
-- Adult Coach UI now offers an explicit Send action. It requires a configured key and the separate Coach messages permission. Context summaries are built only when at least one summary category is enabled, and are filtered again by the consent allow-list before the provider request.
+- The conversation service contains an explicit release gate that returns before context processing or any network request while AI activation is disabled. The Coach screen is local-notes-only and the manifest has no INTERNET permission.
 - Under-18 Coach mode clears sharing preferences and the Gemini key, hides provider controls, and keeps messages local.
 - Added a provider fallback chain and unit tests for rate-limit fallback and cancellation behaviour. Tests have not been run.
 - This fallback currently switches between two Gemini models only. Android has no universal API for discovering and invoking arbitrary installed AI apps as model providers; other services need their own documented API adapters and credentials.
-- No API key is configured, no live Gemini request has been made, and no provider usage/cost has been incurred by this implementation work. Google's current documentation recommends the Interactions API and shows stateless requests with `store: false`; this avoids server-side conversation state but is not a guarantee of zero operational data retention. API pricing/quotas depend on the user's Google account and can change.
+- No API key is configured, no live Gemini request has been made, and no provider usage/cost has been incurred by this implementation work. The release gate remains disabled pending privacy, safeguarding, terms and cost review. Google's current documentation recommends the Interactions API and shows stateless requests with `store: false`; this avoids server-side conversation state but is not a guarantee of zero operational data retention. API pricing/quotas depend on the user's Google account and can change.
 - Source implementation only. No build, unit test, lint, emulator, instrumentation or live API request has been started on the continuation branch.
 
 ### Sleep tracking preference implementation update (17 December 2026)
