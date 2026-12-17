@@ -503,14 +503,22 @@ fun TrainingScreen() {
                 visibleExercises.forEach { exercise ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ExerciseMediaPreview(
+                                    exerciseName = exercise.name,
+                                    assetId = exercise.demonstrationMediaAssetId,
+                                    compact = true
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                                    Text("${exercise.primaryMuscleGroup} · ${exercise.equipment.lowercase().replace('_', ' ')}",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             Text(exercise.description, style = MaterialTheme.typography.bodySmall)
-                            ExerciseMediaPreview(
-                                exerciseName = exercise.name,
-                                assetId = exercise.demonstrationMediaAssetId
-                            )
                             TextButton(onClick = {
                                 expandedExerciseDetailsId =
                                     if (expandedExerciseDetailsId == exercise.id) null else exercise.id
@@ -519,6 +527,10 @@ fun TrainingScreen() {
                             }
                             if (expandedExerciseDetailsId == exercise.id) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    ExerciseMediaPreview(
+                                        exerciseName = exercise.name,
+                                        assetId = exercise.demonstrationMediaAssetId
+                                    )
                                     Text("Movement: ${exercise.movementPattern.lowercase().replace('_', ' ')}",
                                         style = MaterialTheme.typography.bodySmall)
                                     exercise.instructions
@@ -704,7 +716,12 @@ fun TrainingScreen() {
             singleLine = true
         )
         availableProgrammeExerciseOptions.take(6).forEach { exercise ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExerciseMediaPreview(
+                    exerciseName = exercise.name,
+                    assetId = exercise.demonstrationMediaAssetId,
+                    compact = true
+                )
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
                     Text(exercise.primaryMuscleGroup, style = MaterialTheme.typography.bodySmall,
