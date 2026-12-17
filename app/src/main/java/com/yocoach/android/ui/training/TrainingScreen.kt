@@ -1095,10 +1095,13 @@ fun TrainingScreen() {
 @Composable
 private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
     var nowEpochMillis by remember(startedAtEpochMillis) { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(startedAtEpochMillis) {
-        while (true) {
-            nowEpochMillis = System.currentTimeMillis()
-            delay(1_000L)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(startedAtEpochMillis, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowEpochMillis = System.currentTimeMillis()
+                delay(1_000L)
+            }
         }
     }
     val elapsed = com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(
@@ -1492,17 +1495,20 @@ private fun RestTimerDialog(
     var nowEpochMillis by remember(completedSetId) {
         mutableStateOf(System.currentTimeMillis())
     }
-    LaunchedEffect(completedSetId) {
-        while (true) {
-            nowEpochMillis = System.currentTimeMillis()
-            val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-                completedAtEpochMillis, restSeconds, nowEpochMillis
-            )
-            if (remaining <= 0) {
-                onRestFinished()
-                break
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(completedSetId, completedAtEpochMillis, restSeconds, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                nowEpochMillis = System.currentTimeMillis()
+                val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
+                    completedAtEpochMillis, restSeconds, nowEpochMillis
+                )
+                if (remaining <= 0) {
+                    onRestFinished()
+                    break
+                }
+                delay(1_000L)
             }
-            delay(1_000L)
         }
     }
 
