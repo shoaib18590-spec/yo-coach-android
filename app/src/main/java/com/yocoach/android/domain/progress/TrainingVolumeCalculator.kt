@@ -18,7 +18,7 @@ data class WeeklyTrainingVolume(
     val completedSessions: Int
 )
 
-/** Aggregates logged training results into Monday-starting calendar weeks. */
+/** Aggregates logged training results into consecutive Monday-starting calendar weeks. */
 object TrainingVolumeCalculator {
     fun weeklySummaries(days: List<DailyTrainingVolume>): List<WeeklyTrainingVolume> {
         val validDays = days.mapNotNull { day ->
@@ -32,16 +32,23 @@ object TrainingVolumeCalculator {
                 day.completedSets.coerceAtLeast(0) to day.completedSessions.coerceAtLeast(0)
             )
         }
+        if (validDays.isEmpty()) return emptyList()
 
-        return validDays.groupBy { it.first }
-            .map { (weekStart, entries) ->
-                WeeklyTrainingVolume(
-                    weekStarting = weekStart.toString(),
-                    weightedVolumeKilograms = entries.sumOf { it.second },
-                    completedSets = entries.sumOf { it.third.first },
-                    completedSessions = entries.sumOf { it.third.second }
-                )
-            }
-            .sortedBy { it.weekStarting }
+        val grouped = validDays.groupBy { it.first }
+        val firstWeek = grouped.keys.minOrNull() ?: return emptyList()
+        val lastWeek = grouped.keys.maxOrNull() ?: return emptyList()
+        val result = mutableListOf<WeeklyTrainingVolume>()
+        var week = firstWeek
+        while (!week.isAfter(lastWeek)) {
+            val entries = grouped[week].orEmpty()
+            result += WeeklyTrainingVolume(
+                weekStarting = week.toString(),
+                weightedVolumeKilograms = entries.sumOf { it.second },
+                completedSets = entries.sumOf { it.third.first },
+                completedSessions = entries.sumOf { it.third.second }
+            )
+            week = week.plusWeeks(1)
+        }
+        return result
     }
 }
