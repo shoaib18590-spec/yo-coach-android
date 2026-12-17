@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import kotlinx.coroutines.launch
@@ -72,7 +73,7 @@ fun ProgressScreen() {
     }
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
     val ageYears = ProfilePreferences.read(context, "age").toIntOrNull()
-    val adultBmiReferenceApplies = ageYears != null && ageYears in 18..120
+    val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
 
     var weightInput by remember { mutableStateOf("") }
     var weightNote by remember { mutableStateOf("") }
