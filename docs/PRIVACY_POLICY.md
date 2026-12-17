@@ -50,9 +50,9 @@ Yo! Coach does not sell personal information. It does not operate its own advert
 
 ## Retention and deletion
 
-Local records remain on the device until you delete them, clear app storage or uninstall the app. Exported ZIP backups remain wherever you choose to save them and must be deleted separately. AI provider records may be retained under the provider's own terms.
+Local records remain on the device until you use Profile → Delete all local data, clear app storage or uninstall the app. The in-app deletion action removes the local database, private photographs, app preferences and locally stored AI credentials/Keystore key, then returns the app to first-run onboarding. Exported ZIP backups remain wherever you choose to save them and must be deleted separately. AI provider records may be retained under the provider's own terms.
 
-You can request help with privacy matters using the controller contact above. The owner must add a clear in-app deletion route and publish a verified contact before release.
+You can request help with privacy matters using the controller contact above. The owner must publish a verified contact and complete the controller review before release.
 
 ## Children and young people
 
