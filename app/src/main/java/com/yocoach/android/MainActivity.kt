@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.semantics
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import com.yocoach.android.domain.progress.WeeklyWorkoutDayStatus
 import com.yocoach.android.domain.progress.WeeklyWorkoutStatusRules
-java.time.DayOfWeek
-java.time.format.TextStyle
-java.time.temporal.TemporalAdjusters
-java.util.Locale
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement

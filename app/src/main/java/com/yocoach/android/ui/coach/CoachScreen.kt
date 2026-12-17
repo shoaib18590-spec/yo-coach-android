@@ -34,6 +34,7 @@ import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.domain.coach.AiProviderId
 import com.yocoach.android.domain.coach.CoachConversationService
+import com.yocoach.android.domain.coach.CoachPromptBuilder
 import com.yocoach.android.domain.coach.CoachSendResult
 import com.yocoach.android.domain.coach.HttpCoachAiProvider
 import com.yocoach.android.domain.coach.MultiProviderCoachAiProvider
@@ -178,6 +179,16 @@ fun CoachScreen() {
                 )
             }
         }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Your coach is learning your routine", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "You can start chatting straight away. A week of consistent logs can reveal early patterns; a month gives a steadier picture across training, nutrition, hydration and recovery. Only the sharing categories you enable can accompany a Coach message.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Conversation", style = MaterialTheme.typography.titleMedium)
             if (messages.isNotEmpty()) {
@@ -211,7 +222,7 @@ fun CoachScreen() {
         }
         OutlinedTextField(
             value = draft,
-            onValueChange = { draft = it; error = null; sendStatus = null },
+            onValueChange = { draft = it.take(CoachPromptBuilder.MAX_HISTORY_MESSAGE_LENGTH); error = null; sendStatus = null },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Message your coach") },
             supportingText = { Text("${draft.length}/4,000 characters · messages are stored on this device") }

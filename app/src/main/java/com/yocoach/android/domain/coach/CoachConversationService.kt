@@ -27,7 +27,10 @@ class CoachConversationService(
         localContext: CoachUserContext = CoachUserContext(),
         conversationId: String = CoachConversationRepository.DEFAULT_CONVERSATION_ID
     ): CoachSendResult {
-        repository.saveUserMessage(content, createdAtEpochMillis, conversationId)
+        require(content.trim().length in 1..CoachPromptBuilder.MAX_HISTORY_MESSAGE_LENGTH) {
+            "Messages must contain between 1 and 4,000 characters."
+        }
+        repository.saveUserMessage(content.trim(), createdAtEpochMillis, conversationId)
 
         val consent = currentConsent()
         if (!consent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved

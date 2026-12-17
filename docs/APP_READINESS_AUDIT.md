@@ -172,3 +172,12 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 - AI services: user-supplied provider API keys and the provider's own billing/retention terms.
 - Health Connect: user permission and Samsung Health configured to share steps.
 - Release: signing credentials, Play Console declarations, final privacy review and physical-device acceptance.
+
+
+### Additional source-review corrections (17 December 2026)
+
+- Fixed the Home screen's Java import declarations after a line-ending mismatch prevented the initial correction from applying.
+- Added a hard 4,000-character Coach message limit in the UI and service before local persistence, plus a regression test for oversized messages.
+- Added a clear Coach learning-state explanation: early routine signals need consistent logs over about a week, while a month gives a steadier picture.
+- Reworded the Groq billing note to avoid promising free access; account/model pricing and availability must be checked before connection.
+- Updated README implementation status so completed Coach, recovery, meal-photo and restore foundations are not incorrectly described as unimplemented.

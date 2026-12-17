@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class CoachConversationServiceTest {
@@ -116,6 +117,22 @@ class CoachConversationServiceTest {
         assertEquals(CoachSendResult.ContextSharingNotApproved, result)
         assertEquals("The provider must not receive a request after consent is revoked.", 0, provider.calls)
         assertEquals(1, repository.recentContextMessages().size)
+    }
+
+    @Test
+    fun oversizedMessageIsRejectedBeforeLocalPersistence() = runBlocking {
+        val provider = RecordingProvider()
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        try {
+            CoachConversationService(repository, provider, { consent })
+                .send("x".repeat(4_001), 8L)
+            fail("An oversized message must be rejected.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("4,000"))
+        }
+        assertEquals(0, repository.recentContextMessages().size)
+        assertEquals(0, provider.calls)
     }
 
     @Test

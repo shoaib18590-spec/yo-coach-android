@@ -26,7 +26,7 @@ enum class AiProviderId(
         "https://console.groq.com/keys",
         "https://api.groq.com/openai/v1/chat/completions",
         "openai/gpt-oss-120b", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "A free developer tier is available subject to changing model and account limits."
+        "Free-tier availability is account- and model-dependent. Check current pricing and limits before connecting; paid-use approval is required in Yo! Coach."
     ),
     OPENROUTER(
         "openrouter", "OpenRouter", "One connection to a range of models, including free model routing.",

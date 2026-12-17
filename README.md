@@ -21,6 +21,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
 - Sixteen rights-cleared meal photos are bundled for offline use, downscaled and SHA-1 verified during the build. Creator, source and licence details are shown in Profile and included in the app assets.
+- All thirty halal-friendly meal suggestions have offline illustrative photographs. Sixteen distinct rights-cleared photos are reused across related meal types; images are labelled illustrative rather than exact recipe or portion depictions.
 - Recipe estimates require the user to confirm the dish and serving before saving; changing the selected food name clears stale catalogue or recipe nutrition. Diary entries show and preserve their nutrition source when edited.
 - Existing food diary entries can be edited, with validated nutrition corrections and safe photo-reference handling.
 - Private food-photo storage with sampled image imports and bounded previews.
@@ -29,6 +30,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
+- Expanded completed workout history and set-level strength performance history.
+- Recovery check-ins with shift-aware readiness context and user-approved training-load adjustment proposals.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - First-run adult onboarding with required 18+ age eligibility, profile goals, home/gym preference, weekly training target, basic health screening and optional nutrition targets.
@@ -36,8 +39,10 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Health Connect read-only step integration, filtered to Samsung Health records. No sleep data is requested.
 - Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
 - Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
+- A conversational Coach workflow with local message history, a safety-focused prompt, response validation and a learning-your-routine explanation.
 - Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
 - Weekly, monthly and yearly training consistency, full weight/measurement history, strength history and private progress photographs.
+- Versioned manual ZIP export and restore for the local database, profile settings and private food/progress photographs, with validation and rollback safeguards.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
@@ -45,12 +50,13 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Still being developed
 
 - Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
-- Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
-- All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
-- Recovery check-in experience and more complete shift-aware readiness coaching.
-- Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Google sign-in and cloud synchronisation are not configured. Generic discovery or access to arbitrary installed AI apps is not possible; only supported provider APIs and supported on-device models are available.
+- Deeper strength trend charts and training-volume summaries beyond the current full strength history.
+- A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
+- End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows. No CI/build/emulator/device run has been started for the current integration branch.
+- Google sign-in and cloud synchronisation, which require a real Firebase project and OAuth configuration.
+- Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
+AI providers are not pre-connected. Users must supply their own credentials and choose which supported providers to enable. The app cannot universally discover arbitrary installed assistant apps or access their private models.
 
 ## Food-photo model attribution and limitations
 

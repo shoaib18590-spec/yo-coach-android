@@ -16,6 +16,8 @@ Status key:
 - [x] Allow users to choose supported providers and enable automatic fallback.
 - [x] Fall back when a selected provider reports quota, rate-limit or availability failures.
 - [x] Recheck message and category consent immediately before provider requests.
+- [x] Cap Coach messages at 4,000 characters before local persistence or provider requests.
+- [x] Explain that early patterns need about a week of logs and a steadier picture develops over a month.
 - [x] Detect whether Gemini Nano is available on the device.
 - [x] Include home/gym training context in Coach context so home suggestions assume bodyweight only.
 - [ ] Verify provider endpoints, quota fallback and consent-revocation edge cases in the final test run.
