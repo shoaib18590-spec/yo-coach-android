@@ -14,7 +14,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Implemented foundations
 
-- Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach.
+- Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours.
+- Custom Yo! Coach black, gold and green launcher icon.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.

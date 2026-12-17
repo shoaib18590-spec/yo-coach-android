@@ -138,6 +138,7 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 - Progress includes weight and measurement trend charts, week/month/year training consistency, expandable strength history and private progress-photo storage.
 - Version-2 manual backup export and restore source paths are present. Restore validates archive entries and hashes, stages/migrates/checks the Room database, remaps photo paths, preserves a rollback copy and excludes AI credentials. The archive is not encrypted and the UI/documentation disclose that limitation.
 - A draft privacy policy and master completion checklist are present.
+- A custom black/gold/green Yo! Coach launcher icon is now included, and selected bottom-navigation tabs use differentiated accent colours.
 
 ### Corrections made during integration
 

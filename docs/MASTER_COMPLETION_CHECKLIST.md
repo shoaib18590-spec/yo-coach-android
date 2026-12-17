@@ -97,6 +97,7 @@ Status key:
 ## Phase 8: Design and polish
 
 - [x] Retain the premium dark theme and gold accent palette.
+- [x] Add the Yo! Coach launcher icon and differentiated bottom-tab colours.
 - [x] Improve one-set workout interaction and progress-photo presentation.
 - [ ] Review every screen for consistent spacing, typography and component states.
 - [ ] Review loading, empty, offline and error states.

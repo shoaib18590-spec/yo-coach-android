@@ -1,7 +1,7 @@
 # Yo! Coach Privacy Policy
 
 **Status:** Draft for the current local-first Android build  
-**Last updated:** 16 December 2026
+**Last updated:** 17 December 2026
 
 Yo! Coach is designed to keep its core fitness records on your Android device. This policy describes the current implementation. Features that are not yet configured, including Google account sign-in and cloud synchronisation, are not active.
 
