@@ -140,7 +140,7 @@ object BackupRestore {
                     "target_carbs_grams", "target_fat_grams").forEach { profile.put(it, "") }
             }
 
-            validateDatabase(db, stagedPhotos, declaredNames)
+            validateDatabase(db, File(app.filesDir, "food_photos").canonicalFile, declaredNames)
 
             // Keep rollback copies until the new database, photos and preferences are all installed.
             val database = app.getDatabasePath("yo-coach.db")
