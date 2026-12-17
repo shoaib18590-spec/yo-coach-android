@@ -46,7 +46,7 @@ class AdultAgeGateTest {
     @Test
     fun ageGateClearlyExplainsUnderEighteenSafeguards() {
         composeRule.setContent {
-            AdultAgeGate(onAgeConfirmed = {})
+            AdultAgeGate(onAgeConfirmed = { _, _ -> })
         }
 
         composeRule.onNodeWithText(
