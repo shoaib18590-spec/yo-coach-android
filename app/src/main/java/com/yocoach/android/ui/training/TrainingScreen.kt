@@ -68,7 +68,10 @@ import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.repository.WorkoutSessionRepository
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -235,11 +238,22 @@ fun TrainingScreen() {
     }
 
     var exerciseCatalogReady by remember { mutableStateOf(false) }
-    LaunchedEffect(database) {
+    var exerciseCatalogError by remember { mutableStateOf<String?>(null) }
+    var exerciseCatalogRetryKey by remember { mutableStateOf(0) }
+    LaunchedEffect(database, exerciseCatalogRetryKey) {
         exerciseCatalogReady = false
-        ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
-        ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
-        exerciseCatalogReady = true
+        exerciseCatalogError = null
+        try {
+            withContext(Dispatchers.IO) {
+                ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
+                ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
+            }
+            exerciseCatalogReady = true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            exerciseCatalogError = "The exercise library could not be prepared. Your saved programmes and sessions are unchanged. Try again."
+        }
     }
 
     fun startProgrammeSession(programme: ProgrammeEntity, dayLabel: String?) {
@@ -400,8 +414,11 @@ fun TrainingScreen() {
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
         if (!exerciseCatalogReady) {
-            Text("Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(exerciseCatalogError ?: "Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
+                color = if (exerciseCatalogError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (exerciseCatalogError != null) {
+                TextButton(onClick = { exerciseCatalogRetryKey++ }) { Text("Retry exercise library") }
+            }
         }
         if (!under18) {
             RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
