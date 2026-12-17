@@ -6,8 +6,6 @@ package com.yocoach.android.domain.training
  * or automatically cancel a workout.
  */
 object RecoveryReadinessRules {
-    fun hasProgressionConcern(energyLevel: Int?, sorenessLevel: Int?, sleepHours: Double? = null): Boolean =
-        energyLevel?.let { it <= 2 } == true ||
-            sorenessLevel?.let { it >= 4 } == true ||
-            sleepHours?.let { it.isFinite() && it < 4.0 } == true
+    fun hasProgressionConcern(energyLevel: Int?, sorenessLevel: Int?): Boolean =
+        energyLevel?.let { it <= 2 } == true || sorenessLevel?.let { it >= 4 } == true
 }
