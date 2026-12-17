@@ -21,6 +21,16 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getById(sessionId: String): WorkoutSessionEntity?
 
+    @Query("""
+        SELECT COUNT(*)
+        FROM workout_sets
+        WHERE isCompleted = 1
+          AND sessionExerciseId IN (
+              SELECT id FROM workout_session_exercises WHERE sessionId = :sessionId
+          )
+    """)
+    suspend fun completedSetCount(sessionId: String): Int
+
     /** Atomic state transitions prevent two rapid finish/cancel actions overwriting each other. */
     @Query("""
         UPDATE workout_sessions
