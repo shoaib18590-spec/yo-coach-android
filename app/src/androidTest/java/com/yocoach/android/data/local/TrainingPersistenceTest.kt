@@ -429,7 +429,11 @@ class TrainingPersistenceTest {
                 startedAtEpochMillis = start + 6_000L,
                 localDate = date
             )
-            assertTrue(sessionRepository.finish(emptySessionId, start + 7_000L))
+            val emptyFinish = runCatching {
+                sessionRepository.finish(emptySessionId, start + 7_000L)
+            }
+            assertTrue("An empty session cannot be marked as a completed workout", emptyFinish.isFailure)
+            assertTrue("An empty session can be safely cancelled", sessionRepository.cancel(emptySessionId))
             assertEquals(
                 "Empty sessions must not count toward workout achievement milestones",
                 3,
