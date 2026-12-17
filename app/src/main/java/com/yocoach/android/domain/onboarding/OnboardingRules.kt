@@ -3,7 +3,7 @@ package com.yocoach.android.domain.onboarding
 enum class AgeEligibility {
     REQUIRED,
     INVALID,
-    UNDER_18,
+    UNDER_14,
     ELIGIBLE
 }
 
@@ -13,7 +13,17 @@ object OnboardingRules {
         if (trimmed.isEmpty()) return AgeEligibility.REQUIRED
         val age = trimmed.toIntOrNull() ?: return AgeEligibility.INVALID
         if (age !in 0..120) return AgeEligibility.INVALID
-        return if (age < 18) AgeEligibility.UNDER_18 else AgeEligibility.ELIGIBLE
+        return if (age < 14) AgeEligibility.UNDER_14 else AgeEligibility.ELIGIBLE
+    }
+
+    /**
+     * Users aged 14–17 can use the age-appropriate local app experience, but
+     * cloud accounts, external AI sharing and other online processing require
+     * separate safeguarding and consent checks before those features are enabled.
+     */
+    fun requiresMinorSafeguards(value: String): Boolean {
+        val age = value.trim().toIntOrNull() ?: return false
+        return age in 14..17
     }
 
     fun heightCentimetres(value: String, units: String): Double? {
