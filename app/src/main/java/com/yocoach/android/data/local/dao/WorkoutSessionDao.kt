@@ -42,6 +42,14 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
+    /** Bounded weekly history for the dashboard checklist, including both boundary dates. */
+    @Query("""
+        SELECT * FROM workout_sessions
+        WHERE localDate BETWEEN :startDate AND :endDate
+        ORDER BY localDate ASC, startedAtEpochMillis ASC
+    """)
+    fun observeBetweenDates(startDate: String, endDate: String): Flow<List<WorkoutSessionEntity>>
+
     /** Active sessions remain resumable even when they cross midnight. */
     @Query("SELECT * FROM workout_sessions WHERE status = 'IN_PROGRESS' ORDER BY startedAtEpochMillis DESC")
     fun observeInProgress(): Flow<List<WorkoutSessionEntity>>

@@ -273,11 +273,11 @@ object BackupRestore {
             sqlite.beginTransaction()
             remapPhotoPaths(
                 sqlite, "food_logs", "id", "photoPath", context, FOOD_DIRECTORY,
-                foodPhotoNames, File(context.filesDir, FOOD_DIRECTORY)
+                foodPhotoNames
             )
             remapPhotoPaths(
                 sqlite, "progress_photos", "id", "photoPath", context, PROGRESS_DIRECTORY,
-                progressPhotoNames, File(context.filesDir, PROGRESS_DIRECTORY)
+                progressPhotoNames
             )
             sqlite.setTransactionSuccessful()
         } finally {
