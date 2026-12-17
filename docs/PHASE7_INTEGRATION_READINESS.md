@@ -21,7 +21,8 @@ Review how the completed feature areas behave together across first launch, retu
 - [x] Add a SaveableStateHolder around the six destination screens so Compose saveable state is retained when switching tabs.
 - [ ] Audit which unsaved drafts use plain remember rather than rememberSaveable, and verify process recreation and return-from-background behavior. The holder does not automatically persist non-saveable state or database transactions.
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
-- [ ] Verify screen subscriptions are lifecycle-aware and avoid unnecessary adult-only data queries in youth mode.
+- [x] Home weekly tracker now observes only a minimal local-date/status projection for the current week instead of loading every workout-session entity and its names/notes/timestamps.
+- [ ] Complete lifecycle-awareness and youth-mode query audit across every screen and verify on device.
 - [x] Saving a Profile age change now notifies the app root; destination state is keyed by the saved age so feature screens are recreated immediately under the new eligibility mode.
 - [ ] Verify adult-to-youth and youth-to-adult transitions on device, including retained historical data policy. The latter remains a release blocker and no data is silently deleted.
 
@@ -70,6 +71,7 @@ Review how the completed feature areas behave together across first launch, retu
 
 - Catalogue loading is lazy by feature: exercise catalogue and illustration metadata seed on Training composition; food reference data seeds on Nutrition composition. This avoids loading both large catalogues before the user opens those features. Exercise loading now has explicit retry/error UI and runs on IO; food loading already had IO dispatch and a manual-entry fallback. Seed idempotency and partial-write recovery still need runtime verification.
 - The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. The provider key includes the saved age. Profile saves notify the app root, which changes the key and recreates feature screens immediately under the new age eligibility mode. Non-saveable `remember` drafts are intentionally not guaranteed to survive tab removal; process-death behavior remains unverified.
+- Home weekly tracker subscribes to a minimal DAO projection containing only local date and status for the current Monday-to-Sunday window. It no longer loads every workout session's names, notes and timestamps just to draw seven status tiles.
 - Workout set writes and session finish/cancel are guarded by Room transactions/conditional state updates. A partially-created programme session is cancelled if adding a prescribed exercise fails. Food photo updates/deletes use reference counts before deleting files; orphan cleanup is delayed to avoid deleting a just-written photo before its diary row is committed.
 
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
