@@ -404,3 +404,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added accessible descriptions to weekly workout tracker tiles so screen readers announce the full weekday and status rather than relying on abbreviated labels, symbols or colour alone.
 - This is a focused source improvement only. TalkBack, large-font reflow, touch-target sizing, contrast measurements, keyboard/switch navigation, RTL and remaining screen semantics have not been verified.
 - No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
+
+
+### Phase 5 notification permission disclosure update (17 December 2026)
+
+- Added an upfront Profile explanation that reminders are optional and Android 13+ requests notification permission when an enabled reminder is saved. It clarifies denial/revocation and that core tracking remains usable.
+- Added a navigation instrumentation assertion for the disclosure. It has not been run. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
