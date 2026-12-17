@@ -76,7 +76,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun YoCoachApp() {
     val context = LocalContext.current
-    val age = ProfilePreferences.read(context, "age").toIntOrNull()
     var adultAccessGranted by rememberSaveable { mutableStateOf(AgeEligibility.isEligible(ProfilePreferences.read(context, "age"))) }
     if (!adultAccessGranted) {
         AdultAgeGate(onAgeConfirmed = { confirmedAge ->
