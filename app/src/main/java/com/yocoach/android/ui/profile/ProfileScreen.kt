@@ -399,6 +399,11 @@ fun ProfileScreen() {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Reminders are optional. On Android 13 and newer, Android will ask for notification permission when you save an enabled reminder. You can deny or later revoke that permission in system settings; your training and food diary will continue to work.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
                     PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
                     PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
