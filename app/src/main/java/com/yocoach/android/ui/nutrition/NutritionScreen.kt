@@ -346,6 +346,8 @@ fun NutritionScreen() {
                         "These are possible matches, not confirmed facts. Choose the correct dish or keep editing manually."
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 if (selectedPhotoPath == path) {
                     recognitionMessage = "Photo recognition couldn't run. Your photo is still saved, and manual food search is available."
