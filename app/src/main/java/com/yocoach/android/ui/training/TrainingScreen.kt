@@ -269,7 +269,7 @@ fun TrainingScreen() {
 
     fun startProgrammeSession(programme: ProgrammeEntity, dayLabel: String?) {
         scope.launch {
-            runCatching {
+            runCancellable {
                 val allPrescriptions = programmeRepository.getExercises(programme.id)
                 val prescriptions = if (dayLabel == null) allPrescriptions
                     else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel) { it.dayLabel }
@@ -313,7 +313,7 @@ fun TrainingScreen() {
 
     fun finishWorkout(sessionId: String) {
         scope.launch {
-            runCatching {
+            runCancellable {
                 val trainingDao = database.trainingSessionDao()
                 val previousCount = trainingDao.completedWorkoutCountWithSets()
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
@@ -328,7 +328,7 @@ fun TrainingScreen() {
 
     fun requestProgrammeStart(programme: ProgrammeEntity) {
         scope.launch {
-            runCatching { programmeRepository.getExercises(programme.id) }
+            runCancellable { programmeRepository.getExercises(programme.id) }
                 .onSuccess { prescriptions ->
                     val days = ProgrammeDayRules.dayLabels(prescriptions.map { it.dayLabel })
                     if (days.size > 1) {
@@ -375,7 +375,7 @@ fun TrainingScreen() {
                     pendingCancelSessionId = null
                     if (sessionId != null) {
                         scope.launch {
-                            runCatching { sessionRepository.cancel(sessionId) }
+                            runCancellable { sessionRepository.cancel(sessionId) }
                                 .onSuccess { sessionActionMessage = null }
                                 .onFailure { sessionActionMessage = it.message ?: "Couldn't cancel this workout." }
                         }
@@ -680,7 +680,7 @@ fun TrainingScreen() {
                             }
                             Button(enabled = exerciseCatalogReady, onClick = {
                                 scope.launch {
-                                    runCatching {
+                                    runCancellable {
                                         exerciseRepository.addExercise(
                                             sessionId = selectedSession.id,
                                             exerciseId = exercise.id,
@@ -1028,7 +1028,7 @@ fun TrainingScreen() {
                 error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
             } else {
                 scope.launch {
-                    runCatching {
+                    runCancellable {
                         val editingId = editingProgrammeId
                         val configuredPrescriptions = selectedProgrammeExercises.map { prescription ->
                             prescription.copy(
@@ -1420,7 +1420,7 @@ private fun WorkoutExerciseCard(
                             proposalError = "Enter a valid load greater than ${"%.1f".format(currentDisplayedLoad)} ${ProfilePreferences.weightLabel(context)}."
                         } else {
                             scope.launch {
-                                runCatching {
+                                runCancellable {
                                     proposalRepository.proposeLoadIncrease(
                                         programmeExerciseId = item.programmeExerciseId,
                                         exerciseName = item.exerciseNameSnapshot,
@@ -1623,7 +1623,7 @@ private fun WorkoutSetEditor(
                 error = "Check the weight value."
             } else {
                 scope.launch {
-                    runCatching {
+                    runCancellable {
                         repository.recordSet(
                             setId = set.id,
                             completedReps = repsValue,
@@ -1645,4 +1645,12 @@ private fun WorkoutSetEditor(
             Text(if (set.isCompleted) "Update set" else "Complete set")
         }
     }
+}
+
+private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }
