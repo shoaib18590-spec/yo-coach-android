@@ -40,11 +40,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
+import com.yocoach.android.domain.progress.DailyTrainingVolume
+import com.yocoach.android.domain.progress.WeeklyTrainingVolume
+import com.yocoach.android.domain.progress.TrainingVolumeCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 
@@ -59,6 +64,18 @@ fun ProgressScreen() {
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
     val strengthHistory by database.trainingSessionDao().observeStrengthHistory()
         .collectAsState(initial = emptyList())
+    val dailyTrainingVolume by database.trainingSessionDao().observeDailyWorkoutVolume()
+        .collectAsState(initial = emptyList())
+    val weeklyTrainingVolume = remember(dailyTrainingVolume) {
+        TrainingVolumeCalculator.weeklySummaries(dailyTrainingVolume.map {
+            DailyTrainingVolume(
+                localDate = it.localDate,
+                weightedVolumeKilograms = it.weightedVolumeKilograms,
+                completedSets = it.completedSets,
+                completedSessions = it.completedSessions
+            )
+        })
+    }
     var showAllStrengthHistory by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -215,6 +232,41 @@ fun ProgressScreen() {
                     Text(if (showAllStrengthHistory) "Show less" else "Show all ${strengthHistory.size} records")
                 }
             }
+        }
+
+        Text("Weekly training volume", style = MaterialTheme.typography.titleLarge)
+        if (weeklyTrainingVolume.isEmpty()) {
+            Text(
+                "Complete workouts to build a weekly training history. Weighted volume appears when you record a load and repetitions for a set.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            val recentWeeks = weeklyTrainingVolume.takeLast(8)
+            val latestWeek = recentWeeks.last()
+            val latestVolume = ProfilePreferences.displayWeight(context, latestWeek.weightedVolumeKilograms)
+            SummaryCard(
+                "Latest week weighted volume",
+                "${"%.0f".format(latestVolume)} ${ProfilePreferences.weightLabel(context)}·reps",
+                Modifier.fillMaxWidth()
+            )
+            Text(
+                "${latestWeek.completedSessions} completed sessions · ${latestWeek.completedSets} completed sets",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TrainingVolumeChart(
+                labels = recentWeeks.map {
+                    LocalDate.parse(it.weekStarting).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
+                },
+                values = recentWeeks.map {
+                    ProfilePreferences.displayWeight(context, it.weightedVolumeKilograms)
+                }
+            )
+            Text(
+                "Weighted volume is logged load × completed reps. Bodyweight-only sets count toward completed sets, not the weighted-volume total.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -383,6 +435,45 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
+private fun TrainingVolumeChart(labels: List<String>, values: List<Double>) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val maximum = values.maxOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+        if (values.isNotEmpty()) {
+            val left = 14.dp.toPx()
+            val right = size.width - 14.dp.toPx()
+            val top = 12.dp.toPx()
+            val bottom = size.height - 12.dp.toPx()
+            val slotWidth = (right - left) / values.size
+            val barWidth = (slotWidth * 0.48f).coerceAtMost(24.dp.toPx())
+            values.forEachIndexed { index, rawValue ->
+                val value = rawValue.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                val heightFraction = (value / maximum).toFloat().coerceIn(0f, 1f)
+                val x = left + slotWidth * (index + 0.5f)
+                val y = bottom - (bottom - top) * heightFraction
+                if (heightFraction > 0f) {
+                    drawLine(
+                        color = barColor,
+                        start = Offset(x, bottom),
+                        end = Offset(x, y),
+                        strokeWidth = barWidth,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        labels.forEach { label ->
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
