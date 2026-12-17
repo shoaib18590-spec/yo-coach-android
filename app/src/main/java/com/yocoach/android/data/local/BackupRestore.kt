@@ -129,8 +129,8 @@ object BackupRestore {
 
             val profile = JSONObject(extracted.getValue(PROFILE_ENTRY).readText(Charsets.UTF_8))
             val sharing = JSONObject(extracted.getValue(SHARING_ENTRY).readText(Charsets.UTF_8))
-            validatePreferences(profile, profileKeys, allowRoutineFeedback = true)
-            validatePreferences(sharing, sharingKeys, allowRoutineFeedback = false)
+            validatePreferences(profile, profileKeys, allowRoutineFeedback = true, booleanOnly = false)
+            validatePreferences(sharing, sharingKeys, allowRoutineFeedback = false, booleanOnly = true)
             val restoredAge = if (profile.has("age")) profile.optString("age") else null
             require(restoredAge.isNullOrBlank() || AgeEligibility.isEligible(restoredAge)) {
                 "The backup contains an invalid age setting. Your existing data has not been changed."
@@ -258,16 +258,29 @@ object BackupRestore {
         }
     }
 
-    private fun validatePreferences(json: JSONObject, allowed: Set<String>, allowRoutineFeedback: Boolean) {
+    private fun validatePreferences(
+        json: JSONObject,
+        allowed: Set<String>,
+        allowRoutineFeedback: Boolean,
+        booleanOnly: Boolean
+    ) {
+        val booleanProfileKeys = setOf(
+            "workout_notifications", "nutrition_notifications", "recovery_notifications"
+        )
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            require(key in allowed || (allowRoutineFeedback && key.startsWith("routine_feedback_") &&
-                key.length <= 100)) { "The backup contains an unsupported preference." }
-            val value = json.get(key)
-            require(value is String || value is Boolean || value is Int || value is Long || value is Double) {
-                "The backup contains an invalid preference value."
+            val routineFeedbackKey = allowRoutineFeedback &&
+                key.startsWith("routine_feedback_") && key.length <= 100
+            require(key in allowed || routineFeedbackKey) {
+                "The backup contains an unsupported preference."
             }
+            val value = json.get(key)
+            val expectsBoolean = booleanOnly || key in booleanProfileKeys
+            require(
+                if (expectsBoolean) value is Boolean
+                else value is String || (routineFeedbackKey && value is Boolean)
+            ) { "The backup contains an invalid preference value for $key." }
             if (value is String) require(value.length <= 1000) { "A profile value is too long." }
         }
     }
