@@ -146,8 +146,7 @@ object BackupRestore {
                 ))
                 val backupAge = profileJson.optString("age")
                 require(
-                    AgeEligibility.isEligible(backupAge) &&
-                        profileJson.optBoolean("onboarding_completed")
+                    isEligibleBackupProfile(backupAge, profileJson.optBoolean("onboarding_completed"))
                 ) {
                     "This backup doesn't contain a completed eligible profile aged 14 or over and can't be restored into Yo! Coach."
                 }
