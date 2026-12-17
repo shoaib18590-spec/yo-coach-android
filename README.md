@@ -15,7 +15,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Implementation phases and readiness
 
-Phases 1–6 have reached the source-preparation checkpoint and are awaiting consolidated verification. Phase 7 is closing cross-feature source gaps and release blockers before the same hand-off. None of the phases is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
+Phases 1–6 have reached the source-preparation checkpoint and are awaiting consolidated verification. Phase 7 is closing cross-feature source gaps and release blockers before the same hand-off. Recent lifecycle hardening preserves supported workout, nutrition, progress and profile drafts across tab changes with Compose saveable state. None of the phases is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
 
 1. [Phase 1: Android foundations](docs/PHASE1_FOUNDATIONS_CHECKLIST.md)
 2. [Phase 2: Training and progress](docs/PHASE2_TRAINING_PROGRESS_CHECKLIST.md)
