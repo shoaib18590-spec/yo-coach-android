@@ -266,3 +266,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Under-18 profiles can select only General fitness, Build strength, Improve endurance or Build healthy habits as their main goal. Weight-loss/body-composition goals are not offered.
 - Reminder notification settings are hidden in under-18 mode. Saving an under-18 profile clears all workout, nutrition and recovery reminder flags and reschedules/cancels reminders accordingly.
 - Training guidance for under-18 accounts explicitly recommends parent/guardian involvement, age-appropriate exercise and loads, qualified supervision, technique focus and avoiding max-effort lifting.
+
+
+### Further under-18 data minimisation (17 December 2026)
+
+- Under-18 Profile no longer asks for height or exercise-imagery preference. Existing values are cleared when the profile is saved in under-18 mode.
+- Work situation, shift patterns, next-shift times and availability fields are hidden and cleared in under-18 mode.
+- These changes reduce optional personal data collection while youth-specific privacy and safeguarding review remains outstanding.
