@@ -136,3 +136,9 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - Under-18 Profile no longer offers a weekly workout target. The Home dashboard does not calculate nutrition totals in this mode, and the Nutrition screen does not aggregate daily or weekly calorie/macro totals or run routine-pattern recognition.
 - Historical body, recovery and food records are retained locally but hidden where restricted. Their retention/deletion policy still needs an explicit product and child-privacy decision.
 - The age is self-declared. The guardian reminder and acknowledgement are not verified parental consent. A UK child-privacy and safeguarding review remains a release blocker; these safeguards do not establish legal compliance.
+
+### Workout set flow update (17 December 2026)
+
+- The active workout now presents only the next incomplete set. Previously completed sets are shown as a compact record rather than leaving every set editor active at once.
+- Completing a set opens a rest-timer dialog based on the saved completion timestamp. The next set remains hidden until the timer finishes or the user chooses Skip rest. The same timestamp-based countdown resumes accurately after leaving and returning to the app.
+- This is source implementation only. The dialog, activity lifecycle, process recreation and full workout completion still require runtime verification; no tests or builds were run.
