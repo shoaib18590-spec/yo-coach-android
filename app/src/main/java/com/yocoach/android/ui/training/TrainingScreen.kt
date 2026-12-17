@@ -174,6 +174,7 @@ fun TrainingScreen() {
                 "Lose weight" -> "FAT_LOSS"
                 "Recomposition" -> "MUSCLE_BUILDING"
                 "Improve endurance" -> "CARDIO_FITNESS"
+                "Build healthy habits" -> "HEALTHY_HABITS"
                 else -> "GENERAL_FITNESS"
             }
         )
@@ -717,10 +718,12 @@ fun TrainingScreen() {
         Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
                 error = "Give your programme a name."
-            } else if (goal.isBlank()) {
-                error = "Add a training goal."
-            } else if (location == "HOME" &&
-                selectedProgrammeExercises.any { selectedProgrammeExerciseEquipment[it.exerciseId] != "BODYWEIGHT" }
+            } else if (!ProgrammeGoalRules.isAllowed(goal, under18)) {
+                error = "Choose a youth-appropriate programme goal."
+            } else if (location == TrainingLocationRules.HOME &&
+                selectedProgrammeExercises.any {
+                    !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
+                }
             ) {
                 error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
             } else {
