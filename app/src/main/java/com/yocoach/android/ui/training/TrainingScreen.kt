@@ -1008,16 +1008,6 @@ fun TrainingScreen() {
                 singleLine = true
             )
         }
-        if (under18) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
-                Switch(checked = supervisedLoadConfirmed, onCheckedChange = {
-                    supervisedLoadConfirmed = it
-                    if (!it) weight = ""
-                    error = null
-                })
-            }
-        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
@@ -1603,6 +1593,16 @@ private fun WorkoutSetEditor(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
+        }
+        if (under18) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
+                Switch(checked = supervisedLoadConfirmed, onCheckedChange = {
+                    supervisedLoadConfirmed = it
+                    if (!it) weight = ""
+                    error = null
+                })
+            }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = {
