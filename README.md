@@ -13,6 +13,10 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - No AI provider credentials, paid services or billing are configured
 
+## Master engineering and verification plan
+
+The [master engineering and verification plan](docs/MASTER_ENGINEERING_VERIFICATION_PLAN.md) is the single control document for requirement traceability, source-gap closure, gated verification, failure injection, defect history and release decisions. It is preparation-only: no new verification run is authorised until source-readiness review is complete and explicitly approved.
+
 ## Implementation phases and readiness
 
 Phases 1–6 have reached the source-preparation checkpoint and are awaiting consolidated verification. Phase 7 is closing cross-feature source gaps and release blockers before the same hand-off. Recent lifecycle hardening preserves supported workout, nutrition, progress and profile drafts across tab changes with Compose saveable state. None of the phases is being represented as build- or runtime-verified. The current branch is `prep/implementation-continuation`.
