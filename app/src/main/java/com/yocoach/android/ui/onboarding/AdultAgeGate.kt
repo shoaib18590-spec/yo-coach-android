@@ -54,6 +54,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int, Boolean) -> Unit) {
                 Checkbox(checked = guardianConfirmed, onCheckedChange = { guardianConfirmed = it })
                 Text("A parent or guardian has reviewed Yo! Coach and agrees to my use of it.", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             }
+        }
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
         }
