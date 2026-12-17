@@ -61,8 +61,10 @@ object GeminiApiKeyStore {
     }
 
     fun clear(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit().remove(ENTRY).commit()
+        check(
+            context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .edit().remove(ENTRY).commit()
+        ) { "Could not clear the stored Gemini API key." }
     }
 
     private fun getOrCreateEncryptionKey(): SecretKey {
