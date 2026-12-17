@@ -164,7 +164,7 @@ jobs:
           ANDROID_I_WANT_MY_TCG: "yes"
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 36
           # Android Test Device image is leaner and designed for CI instrumentation.
           target: google_atd
           arch: x86_64
