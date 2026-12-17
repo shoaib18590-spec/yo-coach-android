@@ -40,6 +40,18 @@ class OnboardingRulesTest {
         assertFalse(OnboardingRules.requiresMinorSafeguards("unknown"))
     }
 
+    @Test fun onlineAndExternalAiFeaturesRequireAdultEligibility() {
+        assertFalse(OnboardingRules.canUseCloudFeatures("14"))
+        assertFalse(OnboardingRules.canUseCloudFeatures("17"))
+        assertTrue(OnboardingRules.canUseCloudFeatures("18"))
+        assertFalse(OnboardingRules.canUseExternalAi("16"))
+        assertTrue(OnboardingRules.canUseExternalAi("36"))
+        assertTrue(OnboardingRules.canUseOnDeviceAi("14"))
+        assertTrue(OnboardingRules.canUseOnDeviceAi("17"))
+        assertTrue(OnboardingRules.canUseOnDeviceAi("18"))
+        assertFalse(OnboardingRules.canUseOnDeviceAi("13"))
+    }
+
     @Test fun metricAndImperialHeightAreStoredAsCentimetres() {
         assertEquals(180.0, OnboardingRules.heightCentimetres("180", "Metric (kg / cm)")!!, 0.001)
         assertEquals(180.34, OnboardingRules.heightCentimetres("71", "Imperial (lb / in)")!!, 0.01)
