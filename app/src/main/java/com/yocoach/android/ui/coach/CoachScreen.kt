@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.coach
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +37,7 @@ fun CoachScreen() {
     val context = LocalContext.current.applicationContext
     val database = remember { DatabaseProvider.get(context) }
     val repository = remember { CoachConversationRepository(database.coachMessageDao()) }
-    val messages by repository.observeMessages().collectAsState(initial = emptyList())
+    val messages by repository.observeMessages().collectAsStateWithLifecycle(initial = emptyList())
     val scope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var draft by rememberSaveable { mutableStateOf("") }
