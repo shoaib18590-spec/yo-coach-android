@@ -48,6 +48,7 @@ import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
 import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
@@ -66,6 +67,7 @@ import java.time.LocalDate
 fun TrainingScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val programmeRepository = remember { ProgrammeRepository(database.programmeDao()) }
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
@@ -207,7 +209,11 @@ fun TrainingScreen() {
                 Text("How this shapes coaching", style = MaterialTheme.typography.labelLarge)
                 Text(coachingBrief.scheduleContext.coachingInstructions, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Progression is reviewed separately for each exercise using logged performance and today's recovery check-in. Any programme change needs your approval.",
+                    if (under18) {
+                        "For users under 18, automatic load-progression proposals are disabled. Involve a parent or guardian and a qualified exercise professional when planning training."
+                    } else {
+                        "Progression is reviewed separately for each exercise using logged performance and today's recovery check-in. Any programme change needs your approval."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -217,7 +223,7 @@ fun TrainingScreen() {
                 }
             }
         }
-        LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
+        if (!under18) LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
                 Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
         if (sessions.isEmpty() && activeSessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -815,7 +821,8 @@ private fun WorkoutExerciseCard(
             maxLoggedLoadKilograms = row.maxLoggedLoadKilograms
         )
     }
-    val twoSuccessfulSessions = ProgrammeProgressionEligibility.canPrepareProposal(
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val twoSuccessfulSessions = !under18 && ProgrammeProgressionEligibility.canPrepareProposal(
         currentWeightKilograms = item.targetWeightKilograms,
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
@@ -858,6 +865,7 @@ private fun WorkoutExerciseCard(
             if (item.programmeExerciseId != null) {
                 Text(
                     when {
+                        under18 -> "Load-progression suggestions are disabled for under-18 accounts pending age-appropriate exercise safeguards."
                         currentPainReported -> "Progression paused because pain has been reported today."
                         RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours) -> "Progression held because today's check-in reports low energy, high soreness or very short sleep."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
