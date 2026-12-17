@@ -7,6 +7,11 @@ import org.junit.Test
 
 class BackupArchivePolicyTest {
     @Test
+    fun exportedRestoreCapabilityMatchesTheDisabledRestoreGate() {
+        assertFalse(BackupRestorePolicy.ENABLED)
+    }
+
+    @Test
     fun rejectsUnsafeZipEntryNames() {
         listOf("", "../escape", "food_photos/../escape.jpg", "/absolute.jpg",
             "food_photos//empty.jpg", "food_photos\\\\escape.jpg", "a/./b").forEach {
