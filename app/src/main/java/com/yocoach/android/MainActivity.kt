@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -124,6 +125,7 @@ private fun YoCoachApp() {
     }
 
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
+    val destinationStateHolder = rememberSaveableStateHolder()
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -142,13 +144,15 @@ private fun YoCoachApp() {
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             color = MaterialTheme.colorScheme.background
         ) {
-            when (selectedDestination) {
-                0 -> HomeScreen()
-                1 -> TrainingScreen()
-                2 -> NutritionScreen()
-                3 -> ProgressScreen()
-                4 -> ProfileScreen()
-                else -> CoachScreen()
+            destinationStateHolder.SaveableStateProvider(selectedDestination) {
+                when (selectedDestination) {
+                    0 -> HomeScreen()
+                    1 -> TrainingScreen()
+                    2 -> NutritionScreen()
+                    3 -> ProgressScreen()
+                    4 -> ProfileScreen()
+                    else -> CoachScreen()
+                }
             }
         }
     }
