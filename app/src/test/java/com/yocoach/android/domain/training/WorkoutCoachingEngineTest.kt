@@ -87,6 +87,22 @@ class WorkoutCoachingEngineTest {
         ).goal)
     }
 
+    @Test fun explicitBodyGoalGuidesCoachingWhenPrimaryGoalIsOnlyGeneral() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "General fitness", bodyGoalValue = "Build muscle",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.MUSCLE_BUILDING, brief.goal)
+    }
+
+    @Test fun primaryGoalRemainsFallbackWhenBodyGoalIsNotSet() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "Build strength", bodyGoalValue = "Not set",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.STRENGTH, brief.goal)
+    }
+
     @Test fun goalRecognitionIsIndependentOfDefaultLocale() {
         val original = Locale.getDefault()
         try {
