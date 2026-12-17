@@ -142,3 +142,8 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - The active workout now presents only the next incomplete set across the entire session, not one editable set per exercise. Previously completed sets are shown as a compact record rather than leaving every set editor active at once.
 - Completing a set opens a rest-timer dialog based on the saved completion timestamp. The next set remains hidden until the timer finishes or the user chooses Skip rest. The same timestamp-based countdown resumes accurately after leaving and returning to the app.
 - This is source implementation only. The dialog, activity lifecycle, process recreation and full workout completion still require runtime verification; no tests or builds were run.
+
+### Additional release safeguards (17 December 2026)
+
+- The Gemini REST adapter now checks the global AI release gate itself as well as relying on CoachConversationService. Direct adapter calls therefore fail before network access while AI remains disabled. A unit test was added but not run.
+- Under-18 Progress mode returns before calculating adult body-weight and measurement trends. The Nutrition screen also avoids aggregating legacy macro values and hides generic recipe nutrition estimates in youth meal-journal mode.
