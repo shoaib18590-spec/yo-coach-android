@@ -26,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.graphics.asImageBitmap
@@ -180,10 +180,10 @@ fun NutritionScreen() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
+    val entries by dao.observeForDate(today).collectAsStateWithLifecycle(initial = emptyList())
     val allFoodEntriesFlow = if (under18) flowOf(emptyList()) else dao.observeAll()
-    val allFoodEntries by allFoodEntriesFlow.collectAsState(initial = emptyList())
-    val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
+    val allFoodEntries by allFoodEntriesFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsStateWithLifecycle(initial = emptyList())
     val weeklySummary = remember(weeklyEntries, under18) {
         NutritionWeeklySummaryCalculator.calculate(if (under18) emptyList() else weeklyEntries)
     }
@@ -199,10 +199,10 @@ fun NutritionScreen() {
         val totals = DailyNutritionCalculator.calculate(if (under18) emptyList() else entries)
         NutritionProgressCalculator.calculate(totals, nutritionTargets)
     }
-    val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
+    val hydrationEntries by hydrationDao.observeForDate(today).collectAsStateWithLifecycle(initial = emptyList())
     val allHydrationEntriesFlow = if (under18) flowOf(emptyList()) else hydrationDao.observeAll()
-    val allHydrationEntries by allHydrationEntriesFlow.collectAsState(initial = emptyList())
-    val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0L)
+    val allHydrationEntries by allHydrationEntriesFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsStateWithLifecycle(initial = 0L)
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
     val routineObservations = remember(allFoodEntries, allHydrationEntries, under18) {
@@ -235,7 +235,7 @@ fun NutritionScreen() {
     var editingFoodEntrySource by rememberSaveable { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by rememberSaveable { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
-        .collectAsState(initial = emptyList())
+        .collectAsStateWithLifecycle(initial = emptyList())
     val halalCompatibleCatalogResults = catalogResults.filter {
         HalalFoodRules.isCatalogueItemCompatible(it.name, it.category, it.sourceDescription)
     }
