@@ -125,3 +125,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Aligned Profile age validation with the 18+ product requirement. Age can no longer be cleared or changed to an under-18 value through the Profile save flow.
 - These are source changes only. No build, unit test, lint, emulator, instrumentation run or GitHub Actions workflow was started, in accordance with the preparation-phase restriction.
 - Remaining onboarding work is still substantial: profile setup, optional nutrition setup, basic health screening, clear consent and a complete first-run progression have not yet been implemented or verified.
+
+### Superseding product decision (17 December 2026): minimum age 14
+
+- The product eligibility threshold is now 14+, replacing the earlier 18+ decision. The entry gate, app-entry state and Profile validation accept ages 14–120.
+- Adult BMI reference guidance remains restricted to ages 18 and over. Do not show adult BMI ranges to users aged 14–17; adolescent assessment requires age- and sex-specific clinical references.
+- Users under 18 are prompted to involve a parent or guardian before using fitness, nutrition or wellbeing features. This prompt is not proof of parental consent and does not establish legal compliance.
+- Because this changes the intended audience to include children, release remains blocked on a dedicated UK child-privacy and safeguarding review, age-appropriate UX, data minimisation/retention, consent and escalation design, and a decision about which features must be unavailable to under-18 users. No live AI provider is connected, and none should be enabled for minors until this review is complete.
+- The previous 18+ implementation note above is historical and is superseded by this decision.
