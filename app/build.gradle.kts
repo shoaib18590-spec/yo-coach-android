@@ -378,7 +378,12 @@ val prepareMealSuggestionPhotoAssets by tasks.registering {
     }
 }
 
-tasks.named("preBuild").configure {
+// Large licensed/model media assets are needed when packaging an APK, not for
+// pure Kotlin unit tests or lint. Keeping them off preBuild avoids unnecessary
+// network downloads and rate-limit retries during fast verification gates.
+tasks.matching {
+    it.name == "mergeDebugAssets" || it.name == "mergeReleaseAssets"
+}.configureEach {
     dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets, prepareMealSuggestionPhotoAssets)
 }
 
