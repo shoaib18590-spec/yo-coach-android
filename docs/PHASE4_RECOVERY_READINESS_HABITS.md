@@ -1,5 +1,7 @@
 # Phase 4: Recovery, readiness and adaptive coaching context
 
+Status: source implementation prepared for consolidated verification. This is not a build or verification report.
+
 ## Scope
 
 Phase 4 strengthens the local-first recovery and coaching context already present in the app. It does not activate a remote AI provider, make diagnoses, or change a user's programme automatically.
