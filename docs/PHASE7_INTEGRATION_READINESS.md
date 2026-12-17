@@ -39,7 +39,8 @@ Review how the completed feature areas behave together across first launch, retu
 - [x] Photo deletion checks remaining references; orphan cleanup uses a grace period and private-directory checks. Photo import/save cleanup handles decode/write failures.
 - [ ] Runtime-check catalogue search, manual entry, meal suggestion, recipe confirmation, photo import/classification, editing/deletion, hydration and summaries together, including process interruption during photo/row operations.
 - [ ] Confirm photo files are removed only when no longer referenced, and that failed writes do not orphan sensitive files indefinitely.
-- [ ] Confirm youth journal mode never exposes calories/macros through detail, history, dashboard, search, charts, backup or Coach context.
+- [x] Youth Nutrition screen now avoids observing all-time food and hydration histories. The reusable previous-food picker is hidden in youth mode because it could prefill retained adult calorie/macro values into editable fields.
+- [ ] Complete the remaining youth journal review across detail, dashboard, search, charts, backup and Coach context; retained-history policy remains a release blocker.
 - [ ] Confirm halal-friendly wording never implies certification.
 
 ### 5. Recovery, Coach and AI boundaries
@@ -72,6 +73,7 @@ Review how the completed feature areas behave together across first launch, retu
 - Catalogue loading is lazy by feature: exercise catalogue and illustration metadata seed on Training composition; food reference data seeds on Nutrition composition. This avoids loading both large catalogues before the user opens those features. Exercise loading now has explicit retry/error UI and runs on IO; food loading already had IO dispatch and a manual-entry fallback. Seed idempotency and partial-write recovery still need runtime verification.
 - The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. The provider key includes the saved age. Profile saves notify the app root, which changes the key and recreates feature screens immediately under the new age eligibility mode. Non-saveable `remember` drafts are intentionally not guaranteed to survive tab removal; process-death behavior remains unverified.
 - Home weekly tracker subscribes to a minimal DAO projection containing only local date and status for the current Monday-to-Sunday window. It no longer loads every workout session's names, notes and timestamps just to draw seven status tiles.
+- Youth Nutrition now avoids all-time food and hydration history subscriptions used for routine recognition and previous-food reuse. The previous-food picker is adult-only because it exposes historical macro values for editing; youth mode remains a meal journal.
 - Workout set writes and session finish/cancel are guarded by Room transactions/conditional state updates. A partially-created programme session is cancelled if adding a prescribed exercise fails. Food photo updates/deletes use reference counts before deleting files; orphan cleanup is delayed to avoid deleting a just-written photo before its diary row is committed.
 
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
