@@ -1,75 +1,71 @@
-# Yo! Coach Privacy Policy
+# Yo! Coach Privacy Notice
 
-**Status:** Draft for the current local-first Android build  
+**Status:** Draft for owner review and publication. The bracketed controller contact must be completed before public release.
+
 **Last updated:** 17 December 2026
 
-Yo! Coach is designed to keep its core fitness records on your Android device. This policy describes the current implementation. Features that are not yet configured, including Google account sign-in and cloud synchronisation, are not active.
+## Who operates Yo! Coach
 
-## Information stored on your device
+Yo! Coach is operated by **[APP OWNER / DATA CONTROLLER NAME]**. For privacy requests or questions, contact **[APP OWNER PRIVACY EMAIL ADDRESS]**. This contact must be replaced with a monitored address before publication.
 
-Depending on the features you use, Yo! Coach may store:
+## Information processed
 
-- Profile information such as age, height, units, goals and training preferences.
-- Workout programmes, exercises, sets, repetitions, weights and workout history.
-- Weight entries, body measurements and optional progress photographs.
-- Food diary entries, nutrition estimates, hydration records and food photographs.
-- Optional recovery check-ins, shift context and routines.
-- Coach conversations and the context-sharing preferences you select.
-- App settings and notification preferences.
+Yo! Coach is designed to keep core fitness records on your Android device. Depending on the features you choose, the app may process profile details, workout programmes and logs, nutrition entries, food photographs, hydration, body-weight and measurement history, progress photographs, recovery check-ins, coach conversations, sharing preferences and Health Connect step totals.
 
-These records are stored in the app's private local storage. Core app records are not uploaded to a Yo! Coach cloud service in the current build.
+## Local storage and backup
+
+Core records are stored in the app's private local database and private app storage. The app does not automatically upload these records to a Yo! Coach cloud account.
+
+A user-initiated ZIP backup can include the local database, referenced food and progress photographs, selected profile preferences and explicit coach-sharing preferences. AI provider credentials and Android Keystore secrets are excluded. The ZIP archive is not encrypted by the app; store it privately and do not share it casually. Restore replaces local app data after archive validation and should be preceded by a separate backup of current data.
+
+Android automatic cloud backup and device-transfer backup are disabled for app-private records.
 
 ## Health Connect and Samsung Health
 
-If you choose to connect Health Connect, Yo! Coach requests **read-only access to step records**.
+If you connect Health Connect, Yo! Coach requests read access to step records only. It filters the displayed total to records attributed to Samsung Health. Yo! Coach does not write health records and does not request sleep, heart-rate, location or exercise-route data.
 
-The current integration filters step totals to records whose Health Connect data origin is Samsung Health (com.sec.android.app.shealth). It does not request permission to write health records or read sleep, heart rate, location or other Health Connect data. Yo! Coach does not collect sleep hours in its recovery check-ins.
+Samsung Health must be configured separately to share steps with Health Connect. Health Connect permissions can be revoked at any time in Android settings. If permission is revoked, Yo! Coach cannot read step totals until access is granted again.
 
-Step totals are used for the app's dashboard. Health Connect step data is not included in Coach prompts or sent to AI providers by this integration. You can revoke access in Health Connect settings at any time. Samsung Health must be configured to share steps with Health Connect for data to appear.
+Health Connect data is used to show your step total in Yo! Coach. The app does not send step records to an AI provider unless you separately choose a feature and consent that specifically shares relevant context.
 
-## AI Coach and third-party providers
+## AI providers
 
-AI features are optional. You choose which supported AI providers to connect and which context categories may be shared.
+AI coaching is optional and requires the user to configure a supported provider. Provider API keys are stored locally using Android Keystore-backed encryption and are not included in backup archives.
 
-When you send a Coach message, the app may send the message and the categories you have enabled, such as goals, progress, training, nutrition, hydration, recovery, routines or work schedule, to the selected provider so it can generate a response.
+When you send a coach message, only context categories you have explicitly enabled may be included in the request. The selected provider receives the prompt and information included in it to generate a response. The provider's own privacy policy, retention rules, regional processing and terms apply. Review those terms before connecting a provider.
 
-The app does not send progress-photo files or Health Connect step records to the AI provider. Food and training summaries may be included only when the relevant sharing category is enabled.
+The app's on-device food-dish classifier runs locally. It is a dish-label suggestion only and must not be treated as ingredient, allergen or nutrition detection.
 
-Provider API credentials are stored encrypted using Android Keystore-backed encryption and are not included in backup archives. Each provider processes information under its own privacy policy and terms. You should review the provider's terms before connecting it.
+## Google Sign-In
 
-The app rechecks sharing consent before a provider request. You can change or revoke sharing categories in the Coach screen.
-
-## Photographs
-
-Food photographs and optional progress photographs are stored in app-private directories. Progress photographs are not sent to the AI Coach. You can delete individual photographs from the app.
-
-## Backups
-
-You can manually export a ZIP backup containing the local database, profile settings, food photographs and progress photographs. The archive is **not encrypted**. Anyone who obtains the file may be able to read its contents, so store it somewhere private and do not share it casually.
-
-AI provider credentials and secrets are excluded from backups. After restoring on another device, reconnect your AI providers and grant Health Connect permissions again. Restoring replaces the current local app data.
+Google Sign-In is optional. If configured and used, Firebase Authentication processes the account identity needed to authenticate the app. Google and Firebase privacy terms apply. Google account sign-in does not itself enable cloud backup or upload workout, nutrition or health history.
 
 ## Permissions
 
-Depending on the features you use, Android may ask for:
+Yo! Coach requests permissions only for features you choose, including step reading through Health Connect and notifications for reminders. You can manage or revoke permissions through Android settings. Core manual workout and nutrition logging is designed to remain usable without Health Connect.
 
-- Health Connect access to read steps.
-- Camera access through the system camera app when taking a progress photograph.
-- Photo selection access through Android's system photo picker.
-- Notification permission for reminders.
+## Sharing and sale
 
-Yo! Coach does not require location access for the features described here.
+Yo! Coach does not sell personal information. It does not operate its own advertising profile or analytics service in the current local-first design. Information is shared with an AI provider only when you connect that provider, enable the relevant sharing categories and send a coach request. Authentication information is processed by Firebase/Google when Google Sign-In is used.
 
 ## Retention and deletion
 
-Local records remain on the device until you delete them in the app or remove Yo! Coach's app data. Uninstalling the app or clearing its storage removes local records and private photographs. Exported backup files are separate and must be deleted wherever you stored them.
+Local records remain on the device until you delete them, clear app storage or uninstall the app. Exported ZIP backups remain wherever you choose to save them and must be deleted separately. AI provider records may be retained under the provider's own terms.
 
-You can revoke Health Connect access in Health Connect settings and disconnect AI providers or revoke context sharing inside Yo! Coach.
+You can request help with privacy matters using the controller contact above. The owner must add a clear in-app deletion route and publish a verified contact before release.
 
-## Current limitations
+## Children and young people
 
-The current build does not provide cloud synchronisation or Google account sign-in. It does not automatically upload your records to a Yo! Coach server. This policy must be reviewed and updated before any cloud, account, analytics, advertising or additional health-data features are released.
+The current product requirement sets a minimum onboarding age of 14. Before release, the operator must complete an appropriate UK child privacy and age-appropriate design review, including how optional AI features, health-related information, transparency and parental involvement should work for users aged 14–17.
 
-## Contact
+## Security
 
-For privacy questions, use the support contact published with the Yo! Coach app listing when one is available.
+The app uses Android private app storage for local records and Android Keystore-backed encryption for AI provider credentials. No software can guarantee absolute security. Protect your device with an appropriate screen lock and keep exported backups private.
+
+## Changes
+
+This notice must be updated when data processing, providers, permissions, account features or retention practices change. The owner must publish the effective version and make it available inside the app.
+
+## UK data protection rights
+
+The controller must confirm the applicable lawful bases, retention periods, data-subject request process, complaint route to the Information Commissioner's Office, and any required Data Protection Impact Assessment before release. This draft is not a substitute for that controller review.
