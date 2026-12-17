@@ -105,3 +105,9 @@ object CoachPromptBuilder {
 class AiProviderRateLimitException(
     message: String = "The AI provider rate limit was reached."
 ) : Exception(message)
+
+
+/** Signals a temporary provider outage or network failure that may be retried via another provider. */
+class AiProviderTransientException(
+    message: String = "The AI provider is temporarily unavailable."
+) : Exception(message)
