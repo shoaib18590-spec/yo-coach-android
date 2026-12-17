@@ -6,10 +6,12 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
-- Compile / target SDK: 35
-- JDK 17 and Gradle 8.9
+- Compile / target SDK: 36
+- JDK 17 and Gradle 8.11.1
 - Room database and local SharedPreferences
-- GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
+- Firebase Authentication and Cloud Firestore SDK; Google sign-in is implemented but awaits the stable CI SHA-1 registration and refreshed OAuth configuration
+- Firebase Spark plan only; cloud data synchronisation remains disabled and is not implemented
+- GitHub Actions build, unit-test, lint, optimized release App Bundle and Android emulator instrumentation pipeline; verification artifacts include debug/release outputs, signing fingerprints, test reports and Room schema snapshots
 - No AI provider credentials, paid services or billing are configured
 
 ## Implemented foundations
@@ -31,6 +33,10 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
+- Minimum-age-14 onboarding. Ages 14–17 remain local-only: Firebase account sign-in and external AI providers are restricted pending the required privacy and safeguarding design.
+- Interactive Monday–Sunday workout checklist with manually planned days, completed/incomplete/missed/rest statuses and weekly completion percentage.
+- One-set-at-a-time workout logging with the rest timer starting after a set is completed.
+- Firebase Google sign-in integration and user-scoped Firestore rules configuration; live OAuth sign-in and cloud data access still require final fingerprint/configuration and runtime verification.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
@@ -40,9 +46,11 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
-- Recovery check-in experience and more complete shift-aware readiness coaching.
+- More complete shift-aware readiness coaching and achievement milestones.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- Safe data restore, plus optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
+- Safe data restore and optional integrations. A manual ZIP export is available in Profile, but restore is not implemented.
+- Explicit opt-in Firestore synchronisation. The app remains local-first and does not upload fitness, nutrition or health records.
+- Final branded launcher icon and signed release key configuration.
 
 
 ## Food-photo model attribution and limitations
@@ -79,10 +87,11 @@ Core tracking data is stored on the device and works without a network connectio
 
 ## Build and test
 
-Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
+Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build and verify with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew bundleRelease
 ./gradlew connectedDebugAndroidTest
 ```
 
@@ -93,10 +102,11 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 1. This repository is separate from the existing Operation-80 repository.
 2. Keep the total service-cost target at £0. Never enable billing, paid fallback or surprise upgrades.
 3. Never commit API keys, service credentials, signing keys or personal health data.
-4. Do not send health, nutrition, injury or other personal data to an AI provider until terms, privacy arrangements and UK data-protection design have been reviewed.
-5. AI outputs are suggestions. Enforce safety constraints and perform deterministic calculations in application code.
-6. Keep core logging and history usable offline.
-7. Do not bundle unlicensed or unverified exercise media.
+4. Do not send health, nutrition, injury or other personal data to an AI provider or cloud service until explicit user consent, terms, privacy arrangements and UK data-protection/safeguarding design have been reviewed.
+5. Do not collect or track sleep data.
+6. AI outputs are suggestions. Enforce safety constraints and perform deterministic calculations in application code.
+7. Keep core logging and history usable offline.
+8. Do not bundle unlicensed or unverified exercise media.
 
 
 ## Phase 3 nutrition workflow
