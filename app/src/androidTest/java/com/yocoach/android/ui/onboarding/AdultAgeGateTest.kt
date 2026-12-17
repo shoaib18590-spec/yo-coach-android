@@ -55,7 +55,7 @@ class AdultAgeGateTest {
         }
 
         composeRule.onNodeWithText(
-            "Yo! Coach is available to people aged 14 and over. If you are under 18, involve a parent or guardian before using fitness, nutrition or wellbeing features. This acknowledgement is not identity verification."
+            "Yo! Coach is available to people aged 14 and over. If you are under 18, a parent or guardian must review and agree to your use before setup can continue. This acknowledgement is not identity verification."
         ).assertIsDisplayed()
     }
 }
