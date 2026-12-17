@@ -25,6 +25,18 @@ data class WorkoutStrengthHistoryRow(
     val maximumLoadKilograms: Double?
 )
 
+/** One exercise's completed performance within one workout session. */
+data class ExerciseStrengthTrendRow(
+    val exerciseId: String,
+    val exerciseName: String,
+    val sessionId: String,
+    val localDate: String,
+    val completedAtEpochMillis: Long?,
+    val completedSets: Int,
+    val maximumCompletedReps: Int?,
+    val maximumLoadKilograms: Double?
+)
+
 /** Daily completed-set volume; weighted volume includes only sets with a logged external load. */
 data class WorkoutVolumeDayRow(
     val localDate: String,
@@ -189,6 +201,29 @@ interface TrainingSessionDao {
         ORDER BY ws.completedAtEpochMillis DESC
     """)
     fun observeStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
+
+    /** Full per-exercise performance timeline, retaining separate sessions on the same day. */
+    @Query("""
+        SELECT wse.exerciseId AS exerciseId,
+               wse.exerciseNameSnapshot AS exerciseName,
+               ws.id AS sessionId,
+               ws.localDate AS localDate,
+               ws.completedAtEpochMillis AS completedAtEpochMillis,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.completedReps ELSE NULL END) AS maximumCompletedReps,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS maximumLoadKilograms
+        FROM workout_session_exercises AS wse
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED'
+          AND EXISTS (
+              SELECT 1 FROM workout_sets AS completed_set
+              WHERE completed_set.sessionExerciseId = wse.id AND completed_set.isCompleted = 1
+          )
+        GROUP BY wse.id
+        ORDER BY ws.completedAtEpochMillis ASC
+    """)
+    fun observeExerciseStrengthTrends(): Flow<List<ExerciseStrengthTrendRow>>
 
     /** Completed training volume by local date, with bodyweight sets counted separately. */
     @Query("""
