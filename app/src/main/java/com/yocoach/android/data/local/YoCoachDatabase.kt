@@ -48,7 +48,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         TrainingAdjustmentProposalEntity::class,
         CoachMessageEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
