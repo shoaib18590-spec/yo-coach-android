@@ -332,7 +332,13 @@ class TrainingPersistenceTest {
                 )
             }
             assertTrue("Only one pending load proposal may exist per exercise", duplicateProposal.isFailure)
-            val updatedPrescription = originalPrescription.copy(targetSets = 3, maxReps = 10)
+            val updatedPrescription = originalPrescription.copy(
+                targetSets = 3,
+                minReps = 6,
+                maxReps = 10,
+                restSeconds = 120,
+                dayLabel = "Day 2"
+            )
             programmeRepository.update(
                 programmeId = programmeId,
                 name = "Gym strength updated",
@@ -345,6 +351,10 @@ class TrainingPersistenceTest {
             val savedPrescription = programmeRepository.getExercises(programmeId).single()
             assertEquals(originalPrescription.id, savedPrescription.id)
             assertEquals(3, savedPrescription.targetSets)
+            assertEquals(6, savedPrescription.minReps)
+            assertEquals(10, savedPrescription.maxReps)
+            assertEquals(120, savedPrescription.restSeconds)
+            assertEquals("Day 2", savedPrescription.dayLabel)
             assertTrue("Editing an unchanged prescription must preserve its pending coaching proposal",
                 database.trainingAdjustmentProposalDao().getById("pending-load-change") != null)
 
