@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +32,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int, Boolean) -> Unit) {
     val requiresGuardianReview = declaredAge != null && declaredAge in AgeEligibility.MINIMUM_AGE until AgeEligibility.ADULT_AGE
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text("Welcome to Yo! Coach", style = MaterialTheme.typography.headlineMedium)
