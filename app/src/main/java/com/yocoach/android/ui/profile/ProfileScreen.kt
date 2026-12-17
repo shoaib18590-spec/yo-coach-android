@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
+import com.yocoach.android.data.local.BackupRestorePolicy
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.ai.GeminiApiKeyStore
@@ -400,11 +401,11 @@ fun ProfileScreen() {
                 ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
                 Button(
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = BackupRestorePolicy.ENABLED && !backupInProgress && !restoreInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (restoreInProgress) "Restoring backup…" else "Restore from backup ZIP") }
+                ) { Text(if (restoreInProgress) "Restoring backup…" else if (BackupRestorePolicy.ENABLED) "Restore from backup ZIP" else "Restore disabled pending verification") }
                 Text(
-                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so store it privately. Restore validates the archive and replaces current local data only after confirmation.",
+                    "The archive contains your local database (including diary and coach notes), food photos and profile settings. AI credentials and secrets are excluded. The ZIP is not encrypted, so store it privately. Restore code is prepared but deliberately disabled until rollback, interruption and cross-device recovery tests pass.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
