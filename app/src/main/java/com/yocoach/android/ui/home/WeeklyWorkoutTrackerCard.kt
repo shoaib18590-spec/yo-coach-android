@@ -125,6 +125,7 @@ fun WeeklyWorkoutTrackerCard(
                 LegendItem(Color(0xFF2E7D32), "Done")
                 LegendItem(Color(0xFFF57C00), "Incomplete")
                 LegendItem(Color(0xFFC62828), "Missed")
+                LegendItem(Color(0xFF1565C0), "Planned")
                 LegendItem(MaterialTheme.colorScheme.surfaceVariant, "Rest")
             }
         }
