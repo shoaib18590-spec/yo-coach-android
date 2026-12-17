@@ -388,3 +388,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - README and docs/PHASE4_RECOVERY_READINESS_HABITS.md now reflect the implemented source behavior and current limitations.
 - These are source changes and test additions only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was started. Existing Actions runs remain untouched.
 - AI provider requests remain disabled. Recovery summaries are self-reported and non-diagnostic. Any proposed programme/load change still requires explicit user approval. UK child-privacy and safeguarding review remains a release blocker.
+
+
+### Phase 5 onboarding and safety source-review update (17 December 2026)
+
+- Found an adult onboarding bypass: “Skip for now” saved onboarding as complete without presenting the safety guidance or requiring its acknowledgement.
+- Replaced the bypass with “Skip preferences”, which advances to the final safety-guidance page. The final setup action remains disabled until acknowledgement.
+- Added adult UI instrumentation coverage for this path. Existing youth coverage continues to require acknowledgement and disallow skipping.
+- This acknowledgement is not medical clearance, verified age/identity, guardian consent or a safeguarding review. UK child-privacy and safeguarding work remains a release blocker.
+- Source changes and test additions only. The new test has not been run; no build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
