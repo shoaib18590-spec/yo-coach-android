@@ -56,11 +56,12 @@ fun CoachScreen() {
     var draft by rememberSaveable { mutableStateOf("") }
     var keyDraft by rememberSaveable(adultEligible) { mutableStateOf("") }
     var hasGeminiKey by remember(adultEligible) { mutableStateOf(adultEligible && GeminiApiKeyStore.read(context) != null) }
+    var keyVersion by remember { mutableStateOf(0) }
     var consent by remember(adultEligible) { mutableStateOf(if (adultEligible) CoachSharingPreferences.read(context) else CoachDataSharingConsent()) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
 
-    val provider = remember(hasGeminiKey, adultEligible) {
+    val provider = remember(hasGeminiKey, keyVersion, adultEligible) {
         if (adultEligible) {
             GeminiApiKeyStore.read(context)?.let { key ->
                 FallbackCoachAiProvider(listOf(GeminiCoachAiProvider(key)))
@@ -131,6 +132,7 @@ fun CoachScreen() {
                         runCatching { GeminiApiKeyStore.save(context, keyDraft) }
                             .onSuccess {
                                 hasGeminiKey = true
+                                keyVersion += 1
                                 keyDraft = ""
                                 error = null
                                 savedNotice = "Gemini key saved securely on this device."
@@ -144,6 +146,7 @@ fun CoachScreen() {
                         runCatching { GeminiApiKeyStore.clear(context) }
                             .onSuccess {
                                 hasGeminiKey = false
+                                keyVersion += 1
                                 keyDraft = ""
                                 error = null
                                 savedNotice = "Gemini key cleared from this device."
