@@ -348,3 +348,16 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - The fallback abstraction can route between explicitly supplied `CoachAiProvider` adapters, but it cannot safely discover and invoke arbitrary AI apps installed on an Android phone. Android package visibility and app sandboxing do not provide a universal AI-provider API. The supported design is an explicit registry of providers with documented APIs or app integrations, each with its own user consent and cost policy. Gemini is the only prepared network adapter at present; there is no provider picker, no installed-app scanner, no second independent provider, and no automatic cross-provider fallback in the active UI.
 - AI remains disabled in the app and in the Gemini adapter. Do not enable it until adult-only consent, provider data terms, free-tier/no-billing controls and safeguarding review are completed.
+
+
+### Phase 2 training and progress implementation update (17 December 2026)
+
+- All 66 catalogue exercises now have step-by-step written instructions in the seeded source catalogue.
+- Added 44 new CC0 illustration mappings, bringing the curated media library to 58 unique assets linked across 60 of 66 catalogue exercises. Related exercise variations share two matching assets. The remaining six entries have no exact visually appropriate source illustration and remain text-led rather than being assigned a misleading image.
+- All 112 downloaded start/end/hold image files are pinned to the upstream CC0 repository's exact blob hashes in Gradle. The media instrumentation test now checks that all 58 approved asset records exist and that each packaged frame decodes. This test has been updated but not run.
+- Programme editing now exposes programme-day labels, set counts, minimum and maximum reps, and rest seconds. Repository validation remains authoritative for valid ranges.
+- Multi-day programme start now offers a day selector and seeds only the selected day's exercises into the workout. The day grouping rule has dedicated unit tests.
+- Training history can expand beyond the ten most recent sessions. Strength history is no longer truncated by the DAO and can be expanded to show all recorded exercise/session rows.
+- Added a weekly weighted-volume summary and chart, grouped into Monday-starting weeks. It calculates logged external load multiplied by completed reps; bodyweight-only sets contribute to completed-set and session counts but not weighted volume. Domain tests and Room instrumentation assertions have been added.
+- Updated the training persistence instrumentation source for the expanded media catalogue, current repository constructor, complete strength-history query and daily weighted-volume totals.
+- These are source changes and test additions only. No build, unit tests, lint, emulator, instrumentation or GitHub Actions workflow has been run on this branch.
