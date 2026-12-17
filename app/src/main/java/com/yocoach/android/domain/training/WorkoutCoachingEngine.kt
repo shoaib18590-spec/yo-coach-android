@@ -24,13 +24,13 @@ data class WorkoutCoachingBrief(
 object WorkoutCoachingEngine {
     fun buildBrief(
         goalValue: String?,
-        bodyGoalValue: String? = null,
         workContext: WorkContextRules.Context,
         recentSessions: List<SessionPerformanceEvidence>,
         recoveryReadiness: RecoveryReadiness,
         currentPainReported: Boolean = false,
         currentEnergyLevel: Int? = null,
-        currentSorenessLevel: Int? = null
+        currentSorenessLevel: Int? = null,
+        bodyGoalValue: String? = null
     ): WorkoutCoachingBrief {
         val selectedGoal = bodyGoalValue?.trim()?.takeIf { it.isNotEmpty() && !it.equals("Not set", ignoreCase = true) } ?: goalValue
         val goal = when (selectedGoal?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
