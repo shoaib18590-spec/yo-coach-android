@@ -87,11 +87,11 @@ class RecoveryCheckInPersistenceTest {
             }
             assertTrue(invalidEnergy.isFailure)
             val invalidSoreness = runCatching {
-                repository.save("2026-12-16", 2_000L, "READY", null, 0, false, null, null)
+                repository.save("2026-12-16", 2_000L, "READY", null, 0, false, null)
             }
             assertTrue(invalidSoreness.isFailure)
             val impossibleDate = runCatching {
-                repository.save("2026-02-30", 2_000L, "READY", null, null, false, null, null)
+                repository.save("2026-02-30", 2_000L, "READY", null, null, false, null)
             }
             assertTrue(impossibleDate.isFailure)
             val oversizedNotes = runCatching {
