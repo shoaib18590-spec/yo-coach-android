@@ -5,12 +5,24 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The data layer, not only the Profile UI, must enforce the youth export restriction. */
 @RunWith(AndroidJUnit4::class)
 class BackupExportPrivacyTest {
+    @Test
+    fun restoreFailsClosedBeforeReadingASelectedFileWhileVerificationIsPending() {
+        assertFalse(BackupRestorePolicy.ENABLED)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val failure = runCatching {
+            BackupRestore.restore(context, Uri.parse("content://test-provider/not-a-backup.zip"))
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalStateException)
+        assertTrue(failure?.message?.contains("disabled until rollback") == true)
+    }
+
     @Test
     fun under18ProfileCannotExportArchiveThroughDirectRepositoryCall() {
         val context = ApplicationProvider.getApplicationContext<Context>()
