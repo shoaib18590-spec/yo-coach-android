@@ -17,11 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
@@ -31,21 +31,13 @@ fun FirstRunOnboarding(
     age: Int,
     onFinished: () -> Unit
 ) {
+    val context = LocalContext.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     var goal by rememberSaveable { mutableStateOf("General fitness") }
     var location by rememberSaveable { mutableStateOf("GYM") }
     var experience by rememberSaveable { mutableStateOf("NEW") }
     var safetyGuidanceRead by rememberSaveable { mutableStateOf(false) }
     val under18 = AgeEligibility.isUnder18(age.toString())
-
-    fun finish() {
-        ProfilePreferences.save(
-            context = androidx.compose.ui.platform.LocalContext.current,
-            values = emptyMap(),
-            flags = emptyMap()
-        )
-        onFinished()
-    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -114,7 +106,6 @@ fun FirstRunOnboarding(
                     if (page < 2) {
                         page += 1
                     } else if (safetyGuidanceRead) {
-                        val context = androidx.compose.ui.platform.LocalContext.current
                         ProfilePreferences.save(
                             context,
                             mapOf(
@@ -134,7 +125,6 @@ fun FirstRunOnboarding(
         }
         OutlinedButton(
             onClick = {
-                val context = androidx.compose.ui.platform.LocalContext.current
                 ProfilePreferences.save(
                     context,
                     mapOf(
