@@ -339,3 +339,4 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Added a conservative `HalalFoodRules` filter to the offline food catalogue search. It hides obvious pork products and derivatives, alcohol-category items, lard and gelatin references while retaining generic beef/chicken and vegetarian nutrition entries.
 - The Nutrition UI explicitly clarifies that meat entries are generic nutrition references, not halal certification, and advises checking halal certification plus sauces, stocks, seasonings and cheese rennet. Added unit tests for obvious exclusions and the hamburger/ham word-boundary case. Tests not run.
+- Clearing Gemini credentials now removes both the encrypted SharedPreferences entry and its Android Keystore AES key alias. A later save creates a fresh key; this cleanup is included in the under-18 privacy guard.
