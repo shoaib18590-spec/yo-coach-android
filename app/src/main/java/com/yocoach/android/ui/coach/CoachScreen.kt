@@ -37,7 +37,7 @@ fun CoachScreen() {
     val context = LocalContext.current.applicationContext
     val database = remember { DatabaseProvider.get(context) }
     val repository = remember { CoachConversationRepository(database.coachMessageDao()) }
-    val messages by repository.observeMessages().collectAsStateWithLifecycle(initial = emptyList())
+    val messages by repository.observeConversation().collectAsStateWithLifecycle(initial = emptyList())
     val scope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var draft by rememberSaveable { mutableStateOf("") }
