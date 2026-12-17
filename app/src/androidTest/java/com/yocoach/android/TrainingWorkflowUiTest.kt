@@ -33,7 +33,10 @@ class TrainingWorkflowUiTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = DatabaseProvider.get(context)
         val programmeName = "UI Journey ${System.currentTimeMillis()}"
+        var createdProgrammeId: String? = null
+        var activeSessionId: String? = null
 
+        try {
         val ageGateVisible = composeRule.onAllNodesWithText("Welcome to Yo! Coach")
             .fetchSemanticsNodes().isNotEmpty()
         if (ageGateVisible) {
@@ -89,6 +92,7 @@ class TrainingWorkflowUiTest {
                 programmes.any { it.name == programmeName }
             }.first { it.name == programmeName }
         }
+        createdProgrammeId = programme.id
         waitForTag("programme-start-${programme.id}")
         composeRule.onNodeWithTag("programme-start-${programme.id}")
             .performScrollTo()
@@ -98,6 +102,7 @@ class TrainingWorkflowUiTest {
                 sessions.any { it.programmeId == programme.id && it.status == "IN_PROGRESS" }
             }.first { it.programmeId == programme.id && it.status == "IN_PROGRESS" }
         }
+        activeSessionId = session.id
         val exerciseRepository = WorkoutExerciseRepository(
             database.exerciseCatalogDao(),
             database.trainingSessionDao()
@@ -167,6 +172,12 @@ class TrainingWorkflowUiTest {
         waitForText("Set 1: 10 reps")
         composeRule.onNodeWithText("Set 1: 10 reps").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Set 2: 10 reps").performScrollTo().assertIsDisplayed()
+        } finally {
+            activeSessionId?.let { database.workoutSessionDao().cancelIfInProgress(it) }
+            createdProgrammeId?.let {
+                database.programmeDao().setActive(it, false, System.currentTimeMillis())
+            }
+        }
     }
 
     private fun waitForTag(tag: String) {
