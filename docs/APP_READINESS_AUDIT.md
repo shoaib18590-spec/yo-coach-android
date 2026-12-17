@@ -359,6 +359,7 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Multi-day programme start now offers a day selector and seeds only the selected day's exercises into the workout. The day grouping rule has dedicated unit tests.
 - Training history can expand beyond the ten most recent sessions. Strength history is no longer truncated by the DAO and can be expanded to show all recorded exercise/session rows.
 - Added post-completion consistency achievements at 1, 5, 10, 25 and 50 completed workouts. The count requires at least one completed set, so empty sessions cannot unlock a milestone.
+- Finishing a session now requires at least one completed set. An unfinished session can be cancelled explicitly; cancelled sessions no longer appear as an in-progress/orange day on the weekly tracker.
 - Added full per-exercise strength trend data and charts, using the highest logged load per completed session or completed reps when load is unavailable. Same-day sessions remain separate; the chart displays up to 12 recent sessions.
 - Added a 12-week weighted-volume summary and chart, grouped into Monday-starting weeks. It calculates logged external load multiplied by completed reps; bodyweight-only sets contribute to completed-set and session counts but not weighted volume. Domain tests and Room instrumentation assertions have been added.
 - Added a rolling 28-day primary-muscle-group set breakdown. It counts each completed set once under the exercise's primary group, avoiding double-counting secondary muscles.
