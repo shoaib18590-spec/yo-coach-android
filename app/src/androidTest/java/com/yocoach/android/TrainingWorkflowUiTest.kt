@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
@@ -58,8 +59,10 @@ class TrainingWorkflowUiTest {
             .performTextClearance()
             .performTextInput("Machine Chest Press")
         composeRule.waitUntil(30_000) {
-            composeRule.onAllNodesWithTag("programme-exercise-add-$exerciseId")
-                .fetchSemanticsNodes().isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithTag("programme-exercise-add-$exerciseId").assertIsEnabled()
+                true
+            }.getOrDefault(false)
         }
         composeRule.onNodeWithTag("programme-exercise-add-$exerciseId")
             .performScrollTo()
