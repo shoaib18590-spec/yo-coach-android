@@ -89,6 +89,7 @@ fun ProfileScreen() {
     var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
     var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
     var workoutDays by remember { mutableStateOf(ProfilePreferences.read(context, "workout_days")) }
+    var trainingExperience by remember { mutableStateOf(ProfilePreferences.read(context, "training_experience", "NEW")) }
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var notificationPermissionDenied by remember { mutableStateOf(false) }
@@ -349,6 +350,14 @@ fun ProfileScreen() {
                         }
                     }
                 }
+                Text("Training experience", style = MaterialTheme.typography.titleMedium)
+                listOf("NEW" to "New", "SOME" to "Some experience", "EXPERIENCED" to "Experienced").forEach { (value, label) ->
+                    FilterChip(
+                        selected = trainingExperience == value,
+                        onClick = { trainingExperience = value; changed() },
+                        label = { Text(label) }
+                    )
+                }
             }
         }
 
@@ -542,7 +551,7 @@ fun ProfileScreen() {
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
-                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays
+                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays, "training_experience" to trainingExperience
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
                 if (under18) {
