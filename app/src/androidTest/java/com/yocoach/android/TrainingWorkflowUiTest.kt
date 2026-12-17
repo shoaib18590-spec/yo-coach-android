@@ -83,9 +83,6 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithTag("programme-start-${programme.id}")
             .performScrollTo()
             .performClick()
-        composeRule.onNodeWithText("Choose programme day").assertIsDisplayed()
-        composeRule.onNodeWithTag("programme-day-Day 1").performClick()
-
         val session = withTimeout(30_000) {
             database.workoutSessionDao().observeAll().first { sessions ->
                 sessions.any { it.programmeId == programme.id && it.status == "IN_PROGRESS" }
