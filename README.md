@@ -45,7 +45,9 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Versioned manual ZIP export and restore for the local database, profile settings and private food/progress photographs, with validation and rollback safeguards.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
-- Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
+- Room database migrations through schema version 13, with no destructive fallback.
+- User-initiated versioned ZIP backup and restore for the Room database, referenced food/progress photographs, profile preferences and explicit coach-sharing preferences. Restore validates checksums and SQLite integrity/foreign keys, migrates a staging database and preserves a rollback copy during installation. AI credentials and Keystore material are excluded.
+- Samsung Health step totals are read through Health Connect with READ_STEPS-only access, Samsung Health data-origin filtering, local-day aggregation, permission refresh on app resume and last-successful-sync time.
 
 ## Still being developed
 
@@ -99,6 +101,9 @@ AI connections are optional. When enabled, the message you send and only the con
 See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft and must be reviewed and published before release.
 
 ## Build and test
+
+Development-only changes are currently being prepared on `work/yo-coach-autonomous-completion-2026-12-17`. No new tests, builds, lint, emulator sessions or CI runs are being started during this implementation phase. The separately authorised verification phase must run against one integrated commit after development is complete.
+
 
 Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
 
