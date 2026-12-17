@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -56,15 +57,15 @@ import kotlinx.coroutines.withContext
 fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val uriHandler = LocalUriHandler.current
-    var height by remember {
+    var height by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "height").toDoubleOrNull()?.let {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
         }.orEmpty())
     }
-    var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
-    var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
-    var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
-    var goal by remember {
+    var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "age")) }
+    var imagery by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
+    var units by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
+    var goal by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness").let { savedGoal ->
             val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
             if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age")) && savedGoal !in youthGoals) {
@@ -72,37 +73,37 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
             } else savedGoal
         })
     }
-    var bodyGoal by remember { mutableStateOf(ProfilePreferences.read(context, "body_goal", "Not set")) }
-    var targetWeight by remember {
+    var bodyGoal by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "body_goal", "Not set")) }
+    var targetWeight by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
         }.orEmpty())
     }
-    var targetSessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
-    var targetCalories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
-    var targetProtein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
-    var targetCarbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
-    var targetFat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
-    var workSituation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
-    var shiftPattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
-    var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
-    var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
-    var shiftStart by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start")) }
-    var shiftEnd by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end")) }
-    var workoutNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications", false)) }
-    var nutritionNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications", false)) }
-    var recoveryNotifications by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications", false)) }
-    var workoutTime by remember { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
-    var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
-    var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
-    var workoutDays by remember { mutableStateOf(ProfilePreferences.read(context, "workout_days")) }
-    var trainingExperience by remember { mutableStateOf(ProfilePreferences.read(context, "training_experience", "NEW")) }
-    var saved by remember { mutableStateOf(false) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-    var notificationPermissionDenied by remember { mutableStateOf(false) }
-    var backupStatus by remember { mutableStateOf<String?>(null) }
-    var backupInProgress by remember { mutableStateOf(false) }
-    var restoreInProgress by remember { mutableStateOf(false) }
+    var targetSessions by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week")) }
+    var targetCalories by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
+    var targetProtein by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
+    var targetCarbs by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
+    var targetFat by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
+    var workSituation by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
+    var shiftPattern by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
+    var availability by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
+    var nextShift by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "next_shift", "Not set")) }
+    var shiftStart by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift_start")) }
+    var shiftEnd by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift_end")) }
+    var workoutNotifications by rememberSaveable { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications", false)) }
+    var nutritionNotifications by rememberSaveable { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications", false)) }
+    var recoveryNotifications by rememberSaveable { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications", false)) }
+    var workoutTime by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
+    var nutritionTime by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
+    var recoveryTime by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
+    var workoutDays by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "workout_days")) }
+    var trainingExperience by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "training_experience", "NEW")) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    var validationError by rememberSaveable { mutableStateOf<String?>(null) }
+    var notificationPermissionDenied by rememberSaveable { mutableStateOf(false) }
+    var backupStatus by rememberSaveable { mutableStateOf<String?>(null) }
+    var backupInProgress by rememberSaveable { mutableStateOf(false) }
+    var restoreInProgress by rememberSaveable { mutableStateOf(false) }
     var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(age)
