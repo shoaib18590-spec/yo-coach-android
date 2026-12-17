@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import android.os.Bundle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.yocoach.android.data.healthconnect.SamsungHealthStepsRepository
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -421,6 +422,8 @@ private fun SamsungHealthStepsCard() {
             } else {
                 stepCount = null
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: SecurityException) {
             permissionGranted = false
             stepCount = null
