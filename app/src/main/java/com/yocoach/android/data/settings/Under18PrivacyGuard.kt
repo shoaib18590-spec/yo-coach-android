@@ -22,8 +22,8 @@ object Under18PrivacyGuard {
         val app = context.applicationContext
         val profile = app.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val editor = profile.edit()
-        restrictedProfileKeys.forEach(editor::remove)
-        profile.all.keys.filter { it.startsWith("routine_feedback_") }.forEach(editor::remove)
+        restrictedProfileKeys.forEach { key -> editor.remove(key) }
+        profile.all.keys.filter { it.startsWith("routine_feedback_") }.forEach { key -> editor.remove(key) }
         editor.putBoolean("workout_notifications", false)
         editor.putBoolean("nutrition_notifications", false)
         editor.putBoolean("recovery_notifications", false)
