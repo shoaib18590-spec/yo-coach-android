@@ -55,6 +55,7 @@ import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
+import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
@@ -204,6 +205,8 @@ fun TrainingScreen() {
     }
     var selectedSessionId by remember { mutableStateOf<String?>(null) }
     var showAllWorkoutHistory by remember { mutableStateOf(false) }
+    var pendingProgrammeStart by remember { mutableStateOf<ProgrammeEntity?>(null) }
+    var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -224,6 +227,94 @@ fun TrainingScreen() {
         ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
         ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
         exerciseCatalogReady = true
+    }
+
+    fun startProgrammeSession(programme: ProgrammeEntity, dayLabel: String?) {
+        scope.launch {
+            runCatching {
+                val allPrescriptions = programmeRepository.getExercises(programme.id)
+                val prescriptions = if (dayLabel == null) allPrescriptions
+                    else allPrescriptions.filter { it.dayLabel == dayLabel }
+                check(prescriptions.isNotEmpty()) { "This programme day has no exercises yet." }
+                if (under18) {
+                    check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
+                        "This programme has an adult-only goal. Edit it to use a youth-appropriate goal before starting."
+                    }
+                    check(prescriptions.all { it.targetWeightKilograms == null }) {
+                        "This programme day has prescribed starting loads. Edit it before starting in under-18 mode."
+                    }
+                }
+                if (programme.trainingLocation == "HOME") {
+                    val incompatible = prescriptions.firstOrNull { prescription ->
+                        database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
+                            ?.let { exercise -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, exercise.equipment) } != false
+                    }
+                    check(incompatible == null) {
+                        "This home programme day includes equipment-based exercises. Edit it before starting."
+                    }
+                }
+                val sessionId = sessionRepository.start(
+                    programmeId = programme.id,
+                    programmeName = programme.name,
+                    sessionName = if (dayLabel.isNullOrBlank()) programme.name else "${programme.name} · $dayLabel",
+                    startedAtEpochMillis = System.currentTimeMillis(),
+                    localDate = today
+                )
+                try {
+                    prescriptions.forEach { prescription ->
+                        exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation, under18)
+                    }
+                    selectedSessionId = sessionId
+                } catch (failure: Throwable) {
+                    sessionRepository.cancel(sessionId)
+                    throw failure
+                }
+            }.onFailure { error = it.message ?: "Couldn't start this workout." }
+        }
+    }
+
+    fun requestProgrammeStart(programme: ProgrammeEntity) {
+        scope.launch {
+            val prescriptions = programmeRepository.getExercises(programme.id)
+            val days = prescriptions.map { it.dayLabel.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (days.size > 1) {
+                pendingProgrammeStart = programme
+                pendingProgrammeDays = days
+            } else {
+                startProgrammeSession(programme, days.firstOrNull())
+            }
+        }
+    }
+
+    if (pendingProgrammeStart != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingProgrammeStart = null
+                pendingProgrammeDays = emptyList()
+            },
+            title = { Text("Choose programme day") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Choose which part of this programme you want to train now.")
+                    pendingProgrammeDays.forEach { day ->
+                        TextButton(onClick = {
+                            val programme = pendingProgrammeStart
+                            pendingProgrammeStart = null
+                            pendingProgrammeDays = emptyList()
+                            programme?.let { startProgrammeSession(it, day) }
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(day)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingProgrammeStart = null
+                    pendingProgrammeDays = emptyList()
+                }) { Text("Cancel") }
+            }
+        )
     }
 
     Column(
@@ -576,47 +667,7 @@ fun TrainingScreen() {
                             Button(
                                 enabled = exerciseCatalogReady &&
                                     (!under18 || ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)),
-                                onClick = {
-                                scope.launch {
-                                    runCatching {
-                                        val prescriptions = programmeRepository.getExercises(programme.id)
-                                        if (under18) {
-                                            check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
-                                                "This programme has an adult-only goal. Edit it to use a youth-appropriate goal before starting."
-                                            }
-                                            check(prescriptions.all { it.targetWeightKilograms == null }) {
-                                                "This programme has prescribed starting loads. Edit it before starting in under-18 mode."
-                                            }
-                                        }
-                                        if (programme.trainingLocation == "HOME") {
-                                            val incompatible = prescriptions.firstOrNull { prescription ->
-                                                database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
-                                                    ?.let { exercise -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, exercise.equipment) } != false
-                                            }
-                                            check(incompatible == null) {
-                                                "This saved home programme includes equipment-based exercises. Edit it before starting."
-                                            }
-                                        }
-                                        val sessionId = sessionRepository.start(
-                                            programmeId = programme.id,
-                                            programmeName = programme.name,
-                                            sessionName = programme.name,
-                                            startedAtEpochMillis = System.currentTimeMillis(),
-                                            localDate = today
-                                        )
-                                        try {
-                                            prescriptions.forEach { prescription ->
-                                                exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation, under18)
-                                            }
-                                            selectedSessionId = sessionId
-                                        } catch (failure: Throwable) {
-                                            // Never leave a partially seeded programme session active.
-                                            sessionRepository.cancel(sessionId)
-                                            throw failure
-                                        }
-                                    }.onFailure { error = it.message ?: "Couldn't start this workout." }
-                                }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
+                                onClick = { requestProgrammeStart(programme) }, modifier = Modifier.fillMaxWidth()) { Text("Start workout") }
                         }
                     }
                 }
