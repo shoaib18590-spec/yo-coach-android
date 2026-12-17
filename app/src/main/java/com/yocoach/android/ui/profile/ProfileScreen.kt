@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val uriHandler = LocalUriHandler.current
     var height by remember {
@@ -618,6 +618,7 @@ fun ProfileScreen() {
                     targetSessions = ""
                     Under18PrivacyGuard.enforce(context)
                 }
+                onAgeSaved(age)
                 saved = true
                 // Alarm scheduling is independent of notification permission. This also
                 // cancels disabled reminders even when Android notifications are denied.
