@@ -14,6 +14,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.settings.ProfilePreferences
+import kotlinx.coroutines.CancellationException
 
 /**
  * Creates a user-directed, local archive of the app's non-secret data.
