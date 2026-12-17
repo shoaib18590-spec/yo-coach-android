@@ -8,6 +8,7 @@ import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Single read model for the Home dashboard. All values are observed from persisted
@@ -40,8 +41,8 @@ private data class PersonalMetrics(
 )
 
 class DashboardRepository(private val database: YoCoachDatabase) {
-    fun observe(date: String): Flow<DashboardSummary> {
-        val personalMetrics = combine(
+    fun observe(date: String, includePersonalMetrics: Boolean = true): Flow<DashboardSummary> {
+        val personalMetrics = if (includePersonalMetrics) combine(
             database.progressDao().observeWeights(),
             database.progressDao().observeMeasurements(),
             database.recoveryCheckInDao().observeLatest()
@@ -51,6 +52,8 @@ class DashboardRepository(private val database: YoCoachDatabase) {
                 latestMeasurement = measurements.firstOrNull(),
                 latestRecovery = recovery
             )
+        } else {
+            flowOf(PersonalMetrics(null, null, null))
         }
 
         return combine(
