@@ -65,6 +65,7 @@ import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -77,7 +78,8 @@ fun TrainingScreen() {
     val sessionRepository = remember { WorkoutSessionRepository(database.workoutSessionDao()) }
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
     val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
-    val latestRecovery by recoveryRepository.observeLatest().collectAsState(initial = null)
+    val latestRecoveryFlow = if (under18) flowOf(null) else recoveryRepository.observeLatest()
+    val latestRecovery by latestRecoveryFlow.collectAsState(initial = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
@@ -100,10 +102,12 @@ fun TrainingScreen() {
     val routineWindowStartEpochMillis = remember(today) {
         System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
     }
-    val recentFoodLogs by database.foodLogDao()
-        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
-    val recentHydrationEntries by database.hydrationEntryDao()
-        .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
+    val recentFoodLogsFlow = if (under18) flowOf(emptyList()) else
+        database.foodLogDao().observeSince(routineWindowStartEpochMillis)
+    val recentHydrationFlow = if (under18) flowOf(emptyList()) else
+        database.hydrationEntryDao().observeSince(routineWindowStartEpochMillis)
+    val recentFoodLogs by recentFoodLogsFlow.collectAsState(initial = emptyList())
+    val recentHydrationEntries by recentHydrationFlow.collectAsState(initial = emptyList())
     val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
     val routineObservations = if (under18) emptyList() else buildList {
         addAll(completedSessionsForPatterns.map {
