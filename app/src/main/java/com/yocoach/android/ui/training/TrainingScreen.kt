@@ -881,7 +881,7 @@ private fun WorkoutExerciseCard(
                 )
                 if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
                     recoveryReadiness == RecoveryReadiness.READY && !currentPainReported &&
-                    !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
+                    !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                 ) {
                     OutlinedTextField(
                         value = proposedLoad,
@@ -913,7 +913,7 @@ private fun WorkoutExerciseCard(
                                         recoveryReadiness = recoveryReadiness,
                                         currentPainReported = currentPainReported,
                                         nowEpochMillis = System.currentTimeMillis(),
-                                        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel, currentSleepHours)
+                                        recoveryConcernReported = RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                                     )
                                 }.onSuccess {
                                     proposedLoad = ""
