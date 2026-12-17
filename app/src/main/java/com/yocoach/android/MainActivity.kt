@@ -17,11 +17,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
@@ -197,7 +199,7 @@ private fun HomeScreen() {
         }
         WeeklyWorkoutDay(date.dayOfWeek.name.take(3), status)
     }
-    val dueWorkoutDays = weeklyWorkoutDays.filterIndexed { index, day ->
+    val dueWorkoutDays = weeklyWorkoutDays.filterIndexed { index, _ ->
         val date = weekStart.plusDays(index.toLong())
         weeklyWorkoutDays.isNotEmpty() && plannedWorkoutDays.isNotEmpty() && !date.isAfter(todayDate) &&
             (when (date.dayOfWeek) {
@@ -292,9 +294,9 @@ private fun WeeklyWorkoutTracker(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 days.forEach { day ->
                     val background = when (day.status) {
-                        "DONE" -> MaterialTheme.colorScheme.primaryContainer
-                        "ACTIVE" -> MaterialTheme.colorScheme.tertiaryContainer
-                        "MISSED" -> MaterialTheme.colorScheme.errorContainer
+                        "DONE" -> Color(0xFF1B5E20)
+                        "ACTIVE" -> Color(0xFFE65100)
+                        "MISSED" -> Color(0xFFB71C1C)
                         else -> MaterialTheme.colorScheme.surface
                     }
                     val symbol = when (day.status) {
