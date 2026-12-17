@@ -947,10 +947,10 @@ private fun WorkoutExerciseCard(
             val activeSet = orderedSets.firstOrNull { !it.isCompleted }
             completedSets.forEach { completed ->
                 val loadLabel = completed.weightKilograms?.let {
-                    "\${"%.1f".format(ProfilePreferences.displayWeight(context, it))} \${ProfilePreferences.weightLabel(context)}"
+                    "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
                 } ?: "No load logged"
                 Text(
-                    "Set \${completed.setNumber} completed · \${completed.completedReps ?: "—"} reps · $loadLabel",
+                    "Set ${completed.setNumber} completed · ${completed.completedReps ?: "—"} reps · $loadLabel",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
