@@ -9,12 +9,13 @@ Review how the completed feature areas behave together across first launch, retu
 ## Integration checklist
 
 ### 1. Application startup and local catalogue readiness
-- [ ] Trace the complete first-launch path from age gate through onboarding into the first database-backed screen.
+- [x] Source trace complete: MainActivity checks saved age and applies youth privacy safeguards before composing the app; otherwise the 14+ age gate is shown. First-run onboarding persists preferences and completion only after the safety acknowledgement. The selected Home screen then lazily opens Room; Training and Nutrition seed their respective catalogues when first entered.
 - [x] Trace catalogue seeding invocation: exercise catalogue and media seed when Training is first composed; food catalogue seeds when Nutrition is first composed. Both are repeatable upserts/refreshes rather than one global startup seed.
 - [x] Exercise catalogue preparation now runs on Dispatchers.IO, propagates cancellation, reports failures and exposes a retry action. Food catalogue seeding already runs on Dispatchers.IO and reports a manual-entry fallback on failure.
+- [x] Exercise media assets and all exercise-to-media links are now published in one Room transaction. A missing exercise link throws and rolls back the inserted media set. Added instrumentation coverage for idempotent seeding and transaction rollback; not run.
+- [x] Food catalogue refresh and exercise catalogue upsert use Room transactions. These are bundled reference catalogues; no user-edit operation exists for their catalogue rows. User programmes, workout history and diary entries are stored in separate tables and are not targeted by catalogue refresh.
+- [x] A failed media publication cannot expose a partial set of approved assets or broken new links. The text exercise catalogue remains available if media preparation fails, and Training presents a retry action.
 - [ ] Verify concurrent/repeated seeding and partial-write recovery under runtime conditions; no runtime verification has been run.
-- [ ] Confirm a failed/partial seed cannot leave the user with a silently empty or misleading library.
-- [ ] Confirm seeding does not overwrite user-edited or historical records.
 - [ ] Confirm the Room v11 schema export is generated and committed during the later controlled verification pass; the missing schema file must not be fabricated.
 
 ### 2. Navigation and state lifecycle
@@ -22,7 +23,8 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Audit which unsaved drafts use plain remember rather than rememberSaveable, and verify process recreation and return-from-background behavior. The holder does not automatically persist non-saveable state or database transactions.
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
 - [x] Home weekly tracker and dashboard daily counts now observe only minimal local-date/status projections instead of loading full workout-session entities and their names/notes/timestamps.
-- [ ] Complete lifecycle-awareness and youth-mode query audit across every screen and verify on device.
+- [x] Source audit hardened youth data reads: Home uses count-only food totals and minimal workout statuses; Nutrition avoids all-time food/hydration history and hides previous-food reuse; Progress uses an aggregate workout count and disables adult metrics streams; Coach omits youth recovery/nutrition/hydration/routine/work context.
+- [ ] Complete remaining lifecycle-awareness audit and verify all screens on device.
 - [x] Saving a Profile age change now notifies the app root; destination state is keyed by the saved age so feature screens are recreated immediately under the new eligibility mode.
 - [ ] Verify adult-to-youth and youth-to-adult transitions on device, including retained historical data policy. The latter remains a release blocker and no data is silently deleted.
 
@@ -41,7 +43,7 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Confirm photo files are removed only when no longer referenced, and that failed writes do not orphan sensitive files indefinitely.
 - [x] Youth Nutrition screen now avoids observing all-time food and hydration histories. The reusable previous-food picker is hidden in youth mode because it could prefill retained adult calorie/macro values into editable fields.
 - [ ] Complete the remaining youth journal review across detail, dashboard, search, charts, backup and Coach context; retained-history policy remains a release blocker.
-- [ ] Confirm halal-friendly wording never implies certification.
+- [x] Nutrition UI and README state that halal-friendly suggestions/reference filters are not halal certification and users must verify meat and packaged ingredients.
 
 ### 5. Recovery, Coach and AI boundaries
 - [ ] Confirm youth mode avoids reading adult-only recovery, nutrition, hydration, routine and work-schedule context.
@@ -74,6 +76,8 @@ Review how the completed feature areas behave together across first launch, retu
 - Catalogue loading is lazy by feature: exercise catalogue and illustration metadata seed on Training composition; food reference data seeds on Nutrition composition. This avoids loading both large catalogues before the user opens those features. Exercise loading now has explicit retry/error UI and runs on IO; food loading already had IO dispatch and a manual-entry fallback. Seed idempotency and partial-write recovery still need runtime verification.
 - The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. The provider key includes the saved age. Profile saves notify the app root, which changes the key and recreates feature screens immediately under the new age eligibility mode. Non-saveable `remember` drafts are intentionally not guaranteed to survive tab removal; process-death behavior remains unverified.
 - Home weekly tracker and the daily dashboard read model subscribe to minimal DAO projections containing only local date and status. They no longer load full workout-session entities and their names, notes and timestamps just to count daily or weekly statuses. Progress uses a SQL aggregate for completed workout count rather than loading all session rows. Youth Home also uses a count-only food-log query; it does not fetch retained calorie/macro values to display a journal-entry count.
+- Food catalogue refresh and exercise catalogue upsert are transaction-wrapped reference-data operations. The app exposes no edit controls for those reference rows; personal programmes, workout sessions and diary records are stored separately. Runtime concurrency and interruption checks remain outstanding.
+- Exercise media seeding now uses a single transaction for media inserts and exercise links. Missing exercise IDs abort and roll back the operation. A new instrumentation test covers successful repeat seeding and rollback on a missing exercise; it has not been run.
 - Youth Nutrition now avoids all-time food and hydration history subscriptions used for routine recognition and previous-food reuse. The previous-food picker is adult-only because it exposes historical macro values for editing; youth mode remains a meal journal.
 - Workout set writes and session finish/cancel are guarded by Room transactions/conditional state updates. A partially-created programme session is cancelled if adding a prescribed exercise fails. Food photo updates/deletes use reference counts before deleting files; orphan cleanup is delayed to avoid deleting a just-written photo before its diary row is committed.
 
