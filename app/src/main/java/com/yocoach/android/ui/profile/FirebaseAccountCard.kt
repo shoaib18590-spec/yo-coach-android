@@ -37,7 +37,7 @@ fun FirebaseAccountCard() {
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val age = ProfilePreferences.read(appContext, "age")
-    val minorSafeguardsRequired = OnboardingRules.requiresMinorSafeguards(age)
+    val cloudFeaturesAllowed = OnboardingRules.canUseCloudFeatures(age)
 
     DisposableEffect(repository) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -54,7 +54,7 @@ fun FirebaseAccountCard() {
         ) {
             Text("Yo! Coach account", style = MaterialTheme.typography.titleLarge)
 
-            if (minorSafeguardsRequired) {
+            if (!cloudFeaturesAllowed) {
                 Text(
                     "Online account features are not available for ages 14–17 until the required age-appropriate privacy, consent and safeguarding controls are completed.",
                     style = MaterialTheme.typography.bodyMedium,
