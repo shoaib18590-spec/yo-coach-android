@@ -73,6 +73,7 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Verify both age-transition directions on device and decide whether a stronger age-assurance process is required before enabling adult features. Self-declared age remains a release blocker.
 - [x] Source implementation covers Room personal records in one transaction, private food photos, profile/onboarding preferences, Coach-sharing preferences, encrypted Gemini credential and Keystore alias, scheduled alarms/visible reminder notifications, and app-owned backup/restore temporary files. Bundled catalogues and media metadata are preserved.
 - [x] Reset cleanup now reports inaccessible temporary-file roots instead of silently treating them as empty; cleanup operations are retryable after the database transaction has succeeded.
+- [x] Reset now propagates coroutine cancellation instead of swallowing it as an ordinary database failure; Profile prevents backup, restore and reset operations from overlapping.
 - [ ] Complete the full preference/file inventory and verify reset success, partial failure, retry, relaunch and catalogue preservation on device.
 
 ### 8. Accessibility, performance and compatibility
