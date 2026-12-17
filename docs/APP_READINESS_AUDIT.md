@@ -420,3 +420,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Disabled ZIP export for under-18 profiles and added an explanation. Adult export continues to warn that the archive is unencrypted and includes diary and coach-note data. Restore remains disabled for all users.
 - The restriction is an interim safeguard. The retention/deletion/export policy for historical records requires a deliberate product and UK child-privacy decision. No claim of legal compliance is made.
 - Source changes only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
+
+
+### Phase 6 privacy and export defence-in-depth update (17 December 2026)
+
+- Moved the under-18 archive export restriction into `BackupExport.export` itself, so direct data-layer callers cannot bypass the Profile UI. It rejects under-18, missing-age and ineligible profiles before snapshot creation and re-checks before writing to the selected destination.
+- Added instrumentation tests for under-18 and missing-age direct export attempts. They have not been run.
+- Reminder scheduling now checks app-level notification availability and cancels alarms when notification access is unavailable. Delivery also stops the repeating alarm chain if permission or app-level notifications have been revoked.
+- Source review identified two unresolved product/privacy matters: changing a self-declared under-18 age to adult can reveal retained adult-only history; and there is no in-app delete-all-data workflow covering Room, photos, preferences, reminders, credentials and temporary files. No destructive deletion was performed.
+- No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
