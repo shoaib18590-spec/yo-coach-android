@@ -45,6 +45,7 @@ object BackupExport {
 
     fun export(context: Context, destination: Uri): Result {
         val appContext = context.applicationContext
+        DatabaseProvider.get(appContext)
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
         val archiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
         databaseFile.delete()
