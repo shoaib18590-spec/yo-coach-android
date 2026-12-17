@@ -153,8 +153,8 @@ object BackupRestore {
             val oldSharing = app.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE).all
             var dbInstalled = false
             var photosInstalled = false
-            try {
-                DatabaseProvider.closeForRestore()
+            DatabaseProvider.withDatabaseClosed(app) {
+                try {
                 File(database.path + "-wal").delete()
                 File(database.path + "-shm").delete()
                 if (hadDb) check(database.renameTo(dbBackup)) { "Couldn't safely stage the existing database." }
@@ -185,6 +185,7 @@ object BackupRestore {
                 writePreferences(app, "yo_coach_profile", oldProfile)
                 writePreferences(app, "yo_coach_ai_sharing", oldSharing)
                 throw IllegalStateException("Restore failed. Yo! Coach has attempted to put your previous data back. Reopen the app and check your records.", failure)
+                }
             }
             return Result(declaredNames.size, db.length())
         } finally {
