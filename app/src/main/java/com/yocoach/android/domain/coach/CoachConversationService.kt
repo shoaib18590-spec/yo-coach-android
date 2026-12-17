@@ -45,6 +45,7 @@ class CoachConversationService(
         // been revoked while local conversation history was being loaded.
         val finalConsent = currentConsent()
         if (!finalConsent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
+        if (!usageLimiter.tryAcquire(createdAtEpochMillis)) return CoachSendResult.UsageLimitReached
 
         val request = CoachAiRequest(
             messages = history.map { CoachPromptMessage(it.role.lowercase(), it.content) },
