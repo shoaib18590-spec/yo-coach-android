@@ -153,3 +153,4 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 
 - Home programme exercise search and active home-workout libraries now show only catalogue exercises marked BODYWEIGHT. Programme create/update validation also rejects equipment-based exercises in a HOME programme, and starting a legacy home programme checks for incompatible exercises before creating a session.
 - Existing home programmes with incompatible exercises must be edited before they can be started. Gym and Both / not sure programmes retain the full catalogue.
+- Approved CC0 exercise start/end illustrations are now shown directly in the exercise library cards rather than being hidden behind the expanded-details control. Exercises without a packaged approved asset continue to show the written guidance and availability note.
