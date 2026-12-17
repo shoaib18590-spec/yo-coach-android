@@ -95,6 +95,14 @@ class WorkoutCoachingEngineTest {
         assertEquals(CoachingGoal.MUSCLE_BUILDING, brief.goal)
     }
 
+    @Test fun specificPrimaryTrainingGoalTakesPriorityOverConflictingBodyGoal() {
+        val brief = WorkoutCoachingEngine.buildBrief(
+            goalValue = "Build strength", bodyGoalValue = "Lose weight",
+            workContext = notWorking, recentSessions = emptyList(), recoveryReadiness = RecoveryReadiness.UNKNOWN
+        )
+        assertEquals(CoachingGoal.STRENGTH, brief.goal)
+    }
+
     @Test fun explicitWeightLossBodyGoalMapsToFatLoss() {
         val brief = WorkoutCoachingEngine.buildBrief(
             goalValue = "General fitness", bodyGoalValue = "Lose weight",
