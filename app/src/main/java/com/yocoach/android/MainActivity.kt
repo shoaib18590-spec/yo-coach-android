@@ -107,8 +107,7 @@ private fun YoCoachApp() {
     var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "age")) }
     var ageEligibilityConfirmed by rememberSaveable {
         mutableStateOf(
-            AgeEligibility.isEligible(age) &&
-                (AgeEligibility.isAdult(age) || ProfilePreferences.readFlag(context, "guardian_review_acknowledged"))
+            AgeEligibility.canEnterApp(age, ProfilePreferences.readFlag(context, "guardian_review_acknowledged"))
         )
     }
     var onboardingCompleted by rememberSaveable {
