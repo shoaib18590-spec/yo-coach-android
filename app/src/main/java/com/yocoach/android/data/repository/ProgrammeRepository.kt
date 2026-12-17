@@ -1,13 +1,17 @@
 package com.yocoach.android.data.repository
 
 import com.yocoach.android.data.local.dao.ProgrammeDao
+import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
-class ProgrammeRepository(private val dao: ProgrammeDao) {
+class ProgrammeRepository(
+    private val dao: ProgrammeDao,
+    private val exerciseCatalogDao: ExerciseCatalogDao
+) {
     fun observeActive(): Flow<List<ProgrammeEntity>> = dao.observeActiveProgrammes()
     fun observeAll(): Flow<List<ProgrammeEntity>> = dao.observeAllProgrammes()
     fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>> =
@@ -31,6 +35,7 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
         require(goal.isNotBlank()) { "Choose a training goal." }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
+        validateHomeEquipment(trainingLocation, prescriptions)
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
@@ -82,6 +87,7 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
                 (it.targetWeightKilograms == null || (it.targetWeightKilograms.isFinite() && it.targetWeightKilograms > 0.0))
         }) { "One or more exercise prescriptions are invalid." }
 
+        validateHomeEquipment(trainingLocation, prescriptions)
         val existing = dao.getById(programmeId)
             ?: throw IllegalArgumentException("This programme no longer exists.")
         val existingPrescriptions = dao.getExercises(programmeId).associateBy { it.id }
@@ -109,6 +115,20 @@ class ProgrammeRepository(private val dao: ProgrammeDao) {
     suspend fun setActive(programmeId: String, active: Boolean, nowEpochMillis: Long) {
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         dao.setActive(programmeId, active, nowEpochMillis)
+    }
+
+    private suspend fun validateHomeEquipment(
+        trainingLocation: String,
+        prescriptions: List<ProgrammeExerciseEntity>
+    ) {
+        if (trainingLocation != "HOME") return
+        prescriptions.forEach { prescription ->
+            val exercise = exerciseCatalogDao.getPublishedById(prescription.exerciseId)
+                ?: throw IllegalArgumentException("A selected exercise is no longer available.")
+            require(exercise.equipment == "BODYWEIGHT") {
+                "Home programmes can only include exercises that need no equipment. Remove ${exercise.name} or change the programme location."
+            }
+        }
     }
 
     suspend fun delete(programmeId: String) = dao.deleteProgramme(programmeId)
