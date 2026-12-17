@@ -45,6 +45,7 @@ import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.onboarding.AdultAgeGate
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import com.yocoach.android.ui.coach.CoachScreen
@@ -76,7 +77,7 @@ class MainActivity : ComponentActivity() {
 private fun YoCoachApp() {
     val context = LocalContext.current
     val age = ProfilePreferences.read(context, "age").toIntOrNull()
-    var adultAccessGranted by rememberSaveable { mutableStateOf(age != null && age in 14..120) }
+    var adultAccessGranted by rememberSaveable { mutableStateOf(AgeEligibility.isEligible(ProfilePreferences.read(context, "age"))) }
     if (!adultAccessGranted) {
         AdultAgeGate(onAgeConfirmed = { confirmedAge ->
             ProfilePreferences.save(context, mapOf("age" to confirmedAge.toString()), emptyMap())
@@ -138,7 +139,7 @@ private fun HomeScreen() {
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
-    val under18 = ProfilePreferences.read(context, "age").toIntOrNull()?.let { it in 14..17 } == true
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
 
