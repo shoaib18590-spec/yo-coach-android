@@ -73,7 +73,7 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithTag("programme-exercise-rest-$exerciseId")
             .performScrollTo()
             .performTextClearance()
-            .performTextInput("30")
+            .performTextInput("300")
         composeRule.onNodeWithTag("programme-name")
             .performScrollTo()
             .performTextClearance()
