@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
+import com.yocoach.android.data.settings.CoachProviderPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,9 +21,11 @@ class Under18PrivacyGuardTest {
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
         val usage = context.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val providers = context.getSharedPreferences(CoachProviderPreferences.PREFERENCES_NAME, Context.MODE_PRIVATE)
         val originalProfile = profile.all
         val originalSharing = sharing.all
         val originalUsage = usage.all
+        val originalProviders = providers.all
         val originalGeminiKey = GeminiApiKeyStore.read(context)
         try {
             profile.edit()
@@ -40,6 +43,7 @@ class Under18PrivacyGuardTest {
                 .putBoolean("recovery_notifications", true)
                 .commit()
             sharing.edit().putBoolean("TRAINING", true).putBoolean("COACH_MESSAGES", true).commit()
+            CoachProviderPreferences.setEnabled(context, CoachProviderPreferences.GEMINI, true)
             usage.edit().putString("day", "2026-12-17").putInt("count", 4).putLong("last_request_at", 100L).commit()
             GeminiApiKeyStore.save(context, "test-gemini-api-key-for-youth-test")
 
@@ -58,12 +62,14 @@ class Under18PrivacyGuardTest {
             assertFalse(profile.getBoolean("recovery_notifications", true))
             assertTrue(sharing.all.isEmpty())
             assertTrue(usage.all.isEmpty())
+            assertTrue(CoachProviderPreferences.enabledProviders(context).isEmpty())
             assertTrue(CoachSharingPreferences.read(context).enabledCategories.isEmpty())
             assertFalse(GeminiApiKeyStore.hasKey(context))
         } finally {
             restorePreferences(profile, originalProfile)
             restorePreferences(sharing, originalSharing)
             restorePreferences(usage, originalUsage)
+            restorePreferences(providers, originalProviders)
             GeminiApiKeyStore.clear(context)
             originalGeminiKey?.let { GeminiApiKeyStore.save(context, it) }
         }
