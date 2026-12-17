@@ -41,6 +41,8 @@ import com.yocoach.android.domain.coach.OnDeviceGeminiNanoCoachAiProvider
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.onboarding.OnboardingRules
 import com.yocoach.android.ui.onboarding.AiConnectionsPanel
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
@@ -60,21 +62,36 @@ fun CoachScreen() {
     var sendStatus by remember { mutableStateOf<String?>(null) }
     val credentialStore = remember { AiCredentialStore(context) }
     val localContextRepository = remember { CoachLocalContextRepository(database, context) }
+    val externalAiAllowed = remember(context) {
+        OnboardingRules.canUseExternalAi(ProfilePreferences.read(context.applicationContext, "age"))
+    }
     val aiProvider = remember {
         MultiProviderCoachAiProvider(
-            providerOrder = { AiConnectionPreferences.providerOrder(context) },
-            credentialAvailable = { id ->
-                val provider = AiProviderId.fromId(id)
-                if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
-                    AiConnectionPreferences.onDeviceAiAvailable(context)
-                } else {
-                    provider != null && credentialStore.read(id) != null &&
-                        (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+            providerOrder = {
+                AiConnectionPreferences.providerOrder(context).filter { id ->
+                    externalAiAllowed || id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID
                 }
             },
-            automaticFallbackEnabled = { AiConnectionPreferences.automaticFallbackEnabled(context) },
+            credentialAvailable = { id ->
+                if (!externalAiAllowed && id != ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                    false
+                } else {
+                    val provider = AiProviderId.fromId(id)
+                    if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                        AiConnectionPreferences.onDeviceAiAvailable(context)
+                    } else {
+                        provider != null && credentialStore.read(id) != null &&
+                            (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+                    }
+                }
+            },
+            automaticFallbackEnabled = {
+                externalAiAllowed && AiConnectionPreferences.automaticFallbackEnabled(context)
+            },
             providerFactory = { id ->
-                if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                if (!externalAiAllowed && id != ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
+                    null
+                } else if (id == ON_DEVICE_GEMINI_NANO_PROVIDER_ID) {
                     OnDeviceGeminiNanoCoachAiProvider()
                 } else {
                     val provider = AiProviderId.fromId(id)
