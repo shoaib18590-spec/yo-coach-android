@@ -16,6 +16,17 @@ This section supersedes the earlier baseline notes below where they conflict.
 - Gemini provider adapters, encrypted key storage and model failover are prepared, but the AI release gate is false and the manifest has no INTERNET permission. Coach is local-notes-only; no provider request can run.
 - No build, tests, lint, emulator or instrumentation have been run on prep/implementation-continuation. One GitHub Actions run was automatically triggered on work/offline-data-safety by earlier branch commits and completed with failure; it was not a deliberate verification run, and its logs have not been reviewed. No runs have been triggered on the continuation branch.
 
+## Seven-phase source readiness alignment (17 December 2026)
+
+- Phase 1 foundations: source checkpoint documented in `docs/PHASE1_FOUNDATIONS_CHECKLIST.md`; awaiting consolidated verification.
+- Phase 2 training/progress: source checklist complete; awaiting consolidated verification. Six exercise entries intentionally remain text-led where no exact reviewed illustration was available.
+- Phase 3 nutrition: source checklist complete; awaiting consolidated verification. Food values and meal suggestions remain estimates/reference data, not guarantees or halal certification.
+- Phase 4 recovery/readiness: source checkpoint complete; awaiting consolidated verification. Recovery is self-reported and non-diagnostic; programme changes remain user-approved.
+- Phase 5 onboarding/safety: source checkpoint complete; awaiting consolidated verification. The 14+ age declaration and safety acknowledgement do not establish identity, guardian consent or safeguarding compliance.
+- Phase 6 privacy/export: source checkpoint complete; awaiting consolidated verification. Export remains unencrypted and adult-only; restore remains disabled.
+- Phase 7 app-wide integration: source review has hardened startup, catalogue atomicity, age-mode screen recreation, youth data minimisation, dashboard projections and reminder isolation. Runtime/device verification remains deferred. The delete-all workflow, historical-data policy on age transition, child-privacy/safeguarding review and full accessibility audit remain release blockers or decisions, not passed features.
+- No builds, tests, lint, emulator, instrumentation, APK installation or GitHub Actions runs were started during this alignment. Existing Actions runs remain untouched.
+
 ## Scope
 
 The release candidate is the existing native Android application. Keep the current Kotlin, Jetpack Compose, Room and local-first architecture. Do not migrate frameworks, merge into the default branch, or trigger GitHub Actions as part of this preparation pass.
