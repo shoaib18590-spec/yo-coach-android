@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
@@ -82,12 +82,12 @@ fun ProgressScreen() {
     val muscleWorkloadSince = remember { System.currentTimeMillis() - 28L * 24L * 60L * 60L * 1000L }
     val muscleWorkloadFlow = if (under18) flowOf(emptyList<MuscleGroupWorkloadRow>())
         else trainingDao.observeMuscleGroupWorkloadSince(muscleWorkloadSince)
-    val muscleWorkload by muscleWorkloadFlow.collectAsState(initial = emptyList())
-    val weights by weightsFlow.collectAsState(initial = emptyList())
-    val measurements by measurementsFlow.collectAsState(initial = emptyList())
-    val completedSessions by sessionDao.observeCompletedCount().collectAsState(initial = 0)
-    val strengthHistory by strengthHistoryFlow.collectAsState(initial = emptyList())
-    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsState(initial = emptyList())
+    val muscleWorkload by muscleWorkloadFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val weights by weightsFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val measurements by measurementsFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val completedSessions by sessionDao.observeCompletedCount().collectAsStateWithLifecycle(initial = 0)
+    val strengthHistory by strengthHistoryFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsStateWithLifecycle(initial = emptyList())
     val exerciseTrendGroups = remember(exerciseStrengthTrends) {
         exerciseStrengthTrends.groupBy { it.exerciseId }.values
             .map { rows -> rows.sortedBy { it.completedAtEpochMillis ?: 0L } }
@@ -97,7 +97,7 @@ fun ProgressScreen() {
             }
             .sortedByDescending { it.lastOrNull()?.completedAtEpochMillis ?: 0L }
     }
-    val dailyTrainingVolume by volumeFlow.collectAsState(initial = emptyList())
+    val dailyTrainingVolume by volumeFlow.collectAsStateWithLifecycle(initial = emptyList())
     val weeklyTrainingVolume = remember(dailyTrainingVolume) {
         TrainingVolumeCalculator.weeklySummaries(dailyTrainingVolume.map {
             DailyTrainingVolume(
