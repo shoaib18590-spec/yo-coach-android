@@ -91,12 +91,14 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US" -noprompt
           fi
-          gradle signingReport --console=plain > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
-          SHA1="$(awk '/Variant: debug/{show=1} show && /SHA1:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/ci-diagnostics/signing-report.txt" 2>&1
+          SHA1="$(awk -F': ' '/SHA1:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
+          SHA256="$(awk -F': ' '/SHA256:/{print $2; exit}' "$RUNNER_TEMP/ci-diagnostics/signing-report.txt")"
           test -n "$SHA1"
           {
             echo "### CI debug signing certificate"
             echo "SHA-1: $SHA1"
+            echo "SHA-256: $SHA256"
             echo "This cached certificate is for development builds only, not release signing."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Run unit tests
