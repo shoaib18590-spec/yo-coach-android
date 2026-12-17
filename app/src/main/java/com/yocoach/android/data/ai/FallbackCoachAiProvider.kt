@@ -1,6 +1,8 @@
 package com.yocoach.android.data.ai
 
 import com.yocoach.android.domain.coach.AiProviderNotConfiguredException
+import com.yocoach.android.domain.coach.AiProviderRateLimitException
+import com.yocoach.android.domain.coach.AiProviderTransientException
 import com.yocoach.android.domain.coach.CoachAiProvider
 import com.yocoach.android.domain.coach.CoachAiReply
 import com.yocoach.android.domain.coach.CoachAiRequest
@@ -24,7 +26,9 @@ class FallbackCoachAiProvider(
                 return provider.reply(request)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (failure: Exception) {
+            } catch (failure: AiProviderRateLimitException) {
+                lastFailure = failure
+            } catch (failure: AiProviderTransientException) {
                 lastFailure = failure
             }
         }
