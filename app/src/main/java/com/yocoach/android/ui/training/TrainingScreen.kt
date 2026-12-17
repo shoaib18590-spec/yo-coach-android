@@ -466,8 +466,10 @@ fun TrainingScreen() {
                 }
             }
         }
-        if (!under18) LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
-                Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
+        if (!under18) {
+            LoadAdjustmentApprovalCard(repository = adjustmentProposalRepository)
+        }
+        Text("Today's workout sessions", style = MaterialTheme.typography.titleLarge)
         sessionActionMessage?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
