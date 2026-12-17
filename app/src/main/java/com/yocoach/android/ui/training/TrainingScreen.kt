@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -1307,7 +1308,7 @@ private fun WorkoutExerciseCard(
     val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
     }
-    var proposedLoad by remember(item.id) { mutableStateOf("") }
+    var proposedLoad by rememberSaveable(item.id) { mutableStateOf("") }
     var proposalError by remember(item.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val progressionEvidence = programmeRows.map { row ->
@@ -1536,10 +1537,10 @@ private fun WorkoutSetEditor(
 ) {
     val context = LocalContext.current
     val imperialUnits = ProfilePreferences.usesImperial(context)
-    var reps by remember(set.id) {
+    var reps by rememberSaveable(set.id) {
         mutableStateOf((set.completedReps ?: set.targetReps).toString())
     }
-    var weight by remember(set.id, imperialUnits, under18) {
+    var weight by rememberSaveable(set.id, imperialUnits, under18) {
         mutableStateOf(
             if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
                 "%.2f".format(ProfilePreferences.displayWeight(context, it))
