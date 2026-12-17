@@ -35,7 +35,7 @@ object CoachProviderPreferences {
     fun disableAll(context: Context) {
         check(context.applicationContext
             .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-            .edit().clear().commit()) {
+            .edit().putStringSet(KEY_ENABLED, emptySet()).commit()) {
             "Could not clear AI provider selection."
         }
     }
