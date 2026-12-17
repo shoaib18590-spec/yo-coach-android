@@ -102,6 +102,25 @@ class CoachPromptBuilderTest {
     }
 
     @Test
+    fun truncatesOlderOversizedLocalMessagesBeforeProviderSharing() {
+        val oversized = "x".repeat(CoachPromptBuilder.MAX_HISTORY_MESSAGE_LENGTH + 250)
+        val built = CoachPromptBuilder.build(
+            CoachAiRequest(
+                messages = listOf(
+                    CoachPromptMessage("user", oversized),
+                    CoachPromptMessage("assistant", "A short reply"),
+                    CoachPromptMessage("user", "Current question")
+                ),
+                context = CoachUserContext(),
+                userApprovedContextSharing = true,
+                sharedCategories = chatConsent
+            )
+        )
+        assertEquals(CoachPromptBuilder.MAX_HISTORY_MESSAGE_LENGTH, built[1].content.length)
+        assertEquals("Current question", built.last().content)
+    }
+
+    @Test
     fun keepsOnlyTheMostRecentBoundedHistory() {
         val history = (1..45).map { CoachPromptMessage("user", "Message $it") }
         val built = CoachPromptBuilder.build(

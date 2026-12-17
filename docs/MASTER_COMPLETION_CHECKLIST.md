@@ -17,6 +17,8 @@ Status key:
 - [x] Fall back when a selected provider reports quota, rate-limit or availability failures.
 - [x] Recheck message and category consent immediately before provider requests.
 - [x] Cap Coach messages at 4,000 characters before local persistence or provider requests.
+- [x] Bound older local conversation history before sharing it with a provider, without rewriting the on-device original.
+- [x] Show a user-facing AI accuracy and non-medical-care disclaimer.
 - [x] Explain that early patterns need about a week of logs and a steadier picture develops over a month.
 - [x] Detect whether Gemini Nano is available on the device.
 - [x] Include home/gym training context in Coach context so home suggestions assume bodyweight only.

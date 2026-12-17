@@ -68,10 +68,10 @@ Keep replies concise and conversational unless the user asks for detail.
             val role = message.role.trim().lowercase()
             require(role == "user" || role == "assistant") { "Conversation contains an unsupported role." }
             val content = message.content.trim()
-            require(content.isNotEmpty() && content.length <= MAX_HISTORY_MESSAGE_LENGTH) {
-                "Conversation contains an invalid message."
-            }
-            CoachPromptMessage(role, content)
+            require(content.isNotEmpty()) { "Conversation contains an empty message." }
+            // Older local notes may predate the current input limit. Bound what leaves
+            // the device without deleting or rewriting the locally stored original.
+            CoachPromptMessage(role, content.take(MAX_HISTORY_MESSAGE_LENGTH))
         }
         require(history.last().role == "user") { "The latest conversation message must be from the user." }
         return listOf(CoachPromptMessage("system", systemContent)) + history

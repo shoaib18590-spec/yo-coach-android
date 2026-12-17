@@ -181,3 +181,7 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 - Added a clear Coach learning-state explanation: early routine signals need consistent logs over about a week, while a month gives a steadier picture.
 - Reworded the Groq billing note to avoid promising free access; account/model pricing and availability must be checked before connection.
 - Updated README implementation status so completed Coach, recovery, meal-photo and restore foundations are not incorrectly described as unimplemented.
+
+
+- Bounded legacy Coach conversation entries to 4,000 characters at prompt construction, preventing older local notes from blocking all future requests while leaving originals untouched.
+- Added an explicit AI accuracy / non-medical-care disclaimer and corrected the invalid-response status copy so it does not imply content moderation that the current structural validator does not perform.

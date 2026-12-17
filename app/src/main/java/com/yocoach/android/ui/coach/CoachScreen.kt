@@ -102,6 +102,11 @@ fun CoachScreen() {
                     "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                Text(
+                    "AI guidance can be inaccurate and is not medical care. Do not train through pain or use Coach to diagnose symptoms. Seek qualified help for concerning health or injury questions. Yo! Coach will not change your programme or settings without your approval.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         Card {
@@ -254,7 +259,7 @@ fun CoachScreen() {
                             }
                             CoachSendResult.ReplyRejected -> {
                                 draft = ""
-                                sendStatus = "Your message was saved, but the AI response did not pass safety checks."
+                                sendStatus = "Your message was saved, but the AI returned an empty or invalid response, so it was not saved."
                             }
                             CoachSendResult.ProviderFailed -> {
                                 draft = ""
