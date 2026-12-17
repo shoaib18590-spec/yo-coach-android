@@ -284,3 +284,13 @@ The first broad source review has inspected the main navigation and screens, Roo
 ### Under-18 activity profiling restriction (17 December 2026)
 
 - Local routine-pattern recognition from workout, food-log and hydration timestamps is disabled for under-18 accounts, and its suggestions are hidden. This avoids generating behavioural routine profiles while youth privacy review is outstanding.
+
+### Backup restore hardening follow-up (17 December 2026)
+
+- Centralised untrusted ZIP resource limits in BackupArchivePolicy: 500 MB total expanded data, 450 MB database, 20 MB per photo, 1 MB per preferences file, 256 KB manifest, 4,096 archive entries and 2,048 photographs.
+- Added strict relative ZIP path checks and maximum entry-name length before extraction. The existing restore allowlist continues to reject unexpected entries, duplicate names and non-JPEG photo paths.
+- Added rollback cleanup for SQLite WAL/SHM sidecars so a failed replacement's sidecars are not paired with the previous database.
+- Moved restore staging into the app's private no-backup directory. If automatic rollback itself fails, recovery copies are retained and Room is not automatically reopened over a potentially incomplete replacement.
+- Added unit tests for path traversal, accepted relative paths and resource-limit policy. Tests are written but deliberately not executed.
+- Important remaining work: integration-level restore tests for corrupt/truncated ZIPs, oversized entries, malformed manifests/preferences, invalid or unsupported Room schema, photo remapping, interrupted replacement, low-storage conditions, rollback failure, process restart and cross-device restore. Restore remains disabled by BackupRestorePolicy.ENABLED = false and in the Profile UI.
+- No build, test, lint, emulator, instrumentation or GitHub Actions workflow was run for this update.
