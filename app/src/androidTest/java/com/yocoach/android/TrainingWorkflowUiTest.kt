@@ -85,6 +85,7 @@ class TrainingWorkflowUiTest {
                 programmes.any { it.name == programmeName }
             }.first { it.name == programmeName }
         }
+        waitForTag("programme-start-${programme.id}")
         composeRule.onNodeWithTag("programme-start-${programme.id}")
             .performScrollTo()
             .performClick()
@@ -105,6 +106,7 @@ class TrainingWorkflowUiTest {
         }
         val firstSet = sets.first { it.setNumber == 1 }
         val secondSet = sets.first { it.setNumber == 2 }
+        waitForTag("workout-set-complete-${firstSet.id}")
 
         composeRule.onNodeWithTag("workout-set-reps-${firstSet.id}")
             .performScrollTo()
@@ -118,9 +120,11 @@ class TrainingWorkflowUiTest {
                 current.any { it.id == firstSet.id && it.isCompleted }
             }
         }
+        waitForText("Rest timer")
         composeRule.onNodeWithText("Rest timer").assertIsDisplayed()
         composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}").assertDoesNotExist()
         composeRule.onNodeWithTag("rest-timer-skip").performClick()
+        waitForTag("workout-set-complete-${secondSet.id}")
 
         composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}")
             .performScrollTo()
@@ -134,6 +138,7 @@ class TrainingWorkflowUiTest {
                 current.any { it.id == secondSet.id && it.isCompleted }
             }
         }
+        waitForText("All sets complete. Exercise finished.")
         composeRule.onNodeWithText("All sets complete. Exercise finished.").assertIsDisplayed()
 
         composeRule.onNodeWithTag("workout-finish-${session.id}")
@@ -148,11 +153,29 @@ class TrainingWorkflowUiTest {
             composeRule.onAllNodesWithText("Achievement unlocked").fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText("Achievements unlocked").fetchSemanticsNodes().isNotEmpty()
         if (achievementDialogVisible) composeRule.onNodeWithText("Continue").performClick()
+        waitForText("Workout history")
         composeRule.onNodeWithText("Workout history").performScrollTo().assertIsDisplayed()
+        waitForTag("workout-history-details-${session.id}")
         composeRule.onNodeWithTag("workout-history-details-${session.id}")
             .performScrollTo()
             .performClick()
+        waitForText("Set 1: 10 reps")
         composeRule.onNodeWithText("Set 1: 10 reps").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Set 2: 10 reps").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun waitForTag(tag: String) {
+        composeRule.waitUntil(30_000) {
+            runCatching {
+                composeRule.onNodeWithTag(tag).fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }
