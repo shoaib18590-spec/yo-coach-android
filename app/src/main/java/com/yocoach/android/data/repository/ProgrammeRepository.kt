@@ -42,6 +42,11 @@ class ProgrammeRepository(
         }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
         validateHomeEquipment(trainingLocation, prescriptions)
+        if (under18) {
+            require(prescriptions.all { it.targetWeightKilograms == null }) {
+                "Under-18 programmes do not prescribe starting loads. Use qualified supervision to choose appropriate resistance."
+            }
+        }
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
@@ -98,6 +103,11 @@ class ProgrammeRepository(
         }) { "One or more exercise prescriptions are invalid." }
 
         validateHomeEquipment(trainingLocation, prescriptions)
+        if (under18) {
+            require(prescriptions.all { it.targetWeightKilograms == null }) {
+                "Under-18 programmes do not prescribe starting loads. Use qualified supervision to choose appropriate resistance."
+            }
+        }
         val existing = dao.getById(programmeId)
             ?: throw IllegalArgumentException("This programme no longer exists.")
         val existingPrescriptions = dao.getExercises(programmeId).associateBy { it.id }
