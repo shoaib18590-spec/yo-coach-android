@@ -48,3 +48,12 @@ This log records observed failures, root causes, fixes and verification status. 
 - Confirm the Kotlin in-process compiler setting does not cause memory pressure.
 - Confirm Room 2.8.5, Firebase BOM 35.3.0, Credential Manager 1.6.0 and target SDK 36 compile and package correctly.
 - Confirm R8/resource shrinking produces a working release App Bundle.
+
+## 2026-12-17 — CI debug signing path/alias mismatch
+
+**Run:** `50132280723`  
+**Result:** stopped before tests.
+
+- Root cause: Gradle resolved its debug keystore to `$HOME/.config/.android/debug.keystore` with alias `AndroidDebugKey`; the first cache/keytool implementation assumed `$HOME/.android/debug.keystore` and alias `androiddebugkey`.
+- Correction: the signing setup now reads the exact debug keystore path and alias from Gradle's `signingReport`, creates the key at that path if missing, then extracts SHA-1/SHA-256 with `keytool`. The cache path was aligned with the observed Android user directory.
+- Verification: pending fresh phase-2 CI run.
