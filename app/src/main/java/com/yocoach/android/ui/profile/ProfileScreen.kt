@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -66,6 +67,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
     }
     val savedAgeAtOpen = remember { ProfilePreferences.read(context, "age") }
     var age by rememberSaveable { mutableStateOf(savedAgeAtOpen) }
+    var guardianReviewConfirmed by rememberSaveable { mutableStateOf(ProfilePreferences.readFlag(context, "guardian_review_acknowledged")) }
     var showAdultHistoryTransitionDialog by rememberSaveable { mutableStateOf(false) }
     var adultHistoryRevealConfirmed by rememberSaveable { mutableStateOf(false) }
     var imagery by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
@@ -271,7 +273,26 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(age, { next -> age = next.filter(Char::isDigit).take(3); adultHistoryRevealConfirmed = false; changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(age, { next ->
+                    val updatedAge = next.filter(Char::isDigit).take(3)
+                    if (updatedAge != age) guardianReviewConfirmed = false
+                    age = updatedAge
+                    adultHistoryRevealConfirmed = false
+                    changed()
+                }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (requestedUnder18) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = guardianReviewConfirmed,
+                            onCheckedChange = { guardianReviewConfirmed = it; changed() }
+                        )
+                        Text(
+                            "A parent or guardian has reviewed Yo! Coach and agrees to my use of it.",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
                 if (!under18) {
                     OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     val heightCm = height.toDoubleOrNull()?.let {
@@ -681,6 +702,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                     "Some profile text is too long. Shorten the relevant field and try again."
                 !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
                 !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
+                requestedUnder18 && !guardianReviewConfirmed -> "Please ask a parent or guardian to review Yo! Coach and confirm before saving this age."
                 !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
                 (!under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0)) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
@@ -702,7 +724,12 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                         "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays, "training_experience" to trainingExperience
                     ),
-                    mapOf("workout_notifications" to (workoutNotifications && !under18), "nutrition_notifications" to (nutritionNotifications && !under18), "recovery_notifications" to (recoveryNotifications && !under18)))
+                    mapOf(
+                        "workout_notifications" to (workoutNotifications && !under18),
+                        "nutrition_notifications" to (nutritionNotifications && !under18),
+                        "recovery_notifications" to (recoveryNotifications && !under18),
+                        "guardian_review_acknowledged" to (requestedUnder18 && guardianReviewConfirmed)
+                    ))
                 if (under18) {
                     workoutNotifications = false
                     nutritionNotifications = false
