@@ -26,17 +26,19 @@ object GoogleSignInManager {
 
     private fun auth(context: Context): FirebaseAuth? {
         if (!isConfigured()) return null
-        val appContext = context.applicationContext
-        val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
-            ?: FirebaseApp.initializeApp(
-                appContext,
-                FirebaseOptions.Builder()
-                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
-                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
-                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
-                    .build()
-            )
-        return FirebaseAuth.getInstance(app)
+        return runCatching {
+            val appContext = context.applicationContext
+            val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+                ?: FirebaseApp.initializeApp(
+                    appContext,
+                    FirebaseOptions.Builder()
+                        .setApiKey(BuildConfig.FIREBASE_API_KEY)
+                        .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+                        .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+                        .build()
+                )
+            FirebaseAuth.getInstance(app)
+        }.getOrNull()
     }
 
     fun currentAccount(context: Context): Account? =
