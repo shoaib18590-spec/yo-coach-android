@@ -241,6 +241,7 @@ class CoachLocalContextRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
             .edit().clear().putString("age", "14")
+            .putString("goal", "Lose weight")
             .putString("target_sessions_per_week", "5")
             .putString("work_situation", "Rotating shifts")
             .putString("shift", "Early / late / nights")
@@ -288,6 +289,7 @@ class CoachLocalContextRepositoryTest {
                 )
             }
             val result = CoachLocalContextRepository(database, context) { today }.build()
+            assertNull(result.goal)
             assertNull(result.nutritionSummary)
             assertNull(result.hydrationSummary)
             assertNull(result.recoverySummary)
