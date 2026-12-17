@@ -963,6 +963,7 @@ private fun WorkoutSessionExerciseList(
                     sets = sets,
                     activeSetId = activeSetId,
                     editingSetId = editingCompletedSetId,
+                    under18 = under18,
                     allowEditCompleted = !restPending && editingCompletedSetId == null,
                     onEditSet = { editingCompletedSetId = it },
                     onEditSaved = { editedId ->
@@ -989,6 +990,7 @@ private fun WorkoutExerciseCard(
     sets: List<WorkoutSetEntity>,
     activeSetId: String?,
     editingSetId: String?,
+    under18: Boolean,
     allowEditCompleted: Boolean,
     onEditSet: (String) -> Unit,
     onEditSaved: (String) -> Unit,
@@ -1000,8 +1002,9 @@ private fun WorkoutExerciseCard(
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
     proposalRepository: TrainingAdjustmentProposalRepository
-) {
+ ) {
     val context = LocalContext.current
+    val safeTargetWeightKilograms = if (under18) null else safeTargetWeightKilograms
     val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsState(initial = null)
     val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsState(initial = emptyList())
     val evidence = programmeRows.map { row ->
@@ -1022,7 +1025,7 @@ private fun WorkoutExerciseCard(
     }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val twoSuccessfulSessions = !under18 && ProgrammeProgressionEligibility.canPrepareProposal(
-        currentWeightKilograms = item.targetWeightKilograms,
+        currentWeightKilograms = safeTargetWeightKilograms,
         recentSessions = progressionEvidence,
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
@@ -1054,7 +1057,7 @@ private fun WorkoutExerciseCard(
             Text(exerciseBrief.recommendationGuidance, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${item.targetSets} sets · ${item.targetMinReps}–${item.targetMaxReps} reps · ${item.restSeconds}s rest",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            item.targetWeightKilograms?.let { load ->
+            safeTargetWeightKilograms?.let { load ->
                 Text(
                     "Programme working load: ${"%.1f".format(ProfilePreferences.displayWeight(context, load))} ${ProfilePreferences.weightLabel(context)}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1067,14 +1070,14 @@ private fun WorkoutExerciseCard(
                         currentPainReported -> "Progression paused because pain has been reported today."
                         RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel) -> "Progression held because today's check-in reports low energy or high soreness."
                         recoveryReadiness != RecoveryReadiness.READY -> "Complete a ready check-in before considering progression."
-                        item.targetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
+                        safeTargetWeightKilograms == null -> "Add a starting working load to this programme exercise before progression can be reviewed."
                         twoSuccessfulSessions -> "Two successful sessions at this programme load. A load change can be prepared for your approval."
                         else -> "Progression review needs two completed sessions meeting every prescribed set and minimum rep target at the current load."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (item.targetWeightKilograms != null && twoSuccessfulSessions &&
+                if (safeTargetWeightKilograms != null && twoSuccessfulSessions &&
                     recoveryReadiness == RecoveryReadiness.READY && !currentPainReported &&
                     !RecoveryReadinessRules.hasProgressionConcern(currentEnergyLevel, currentSorenessLevel)
                 ) {
@@ -1092,8 +1095,8 @@ private fun WorkoutExerciseCard(
                         val value = displayedValue?.takeIf { it.isFinite() }?.let {
                             ProfilePreferences.storeWeight(context, it)
                         }
-                        val currentDisplayedLoad = ProfilePreferences.displayWeight(context, item.targetWeightKilograms)
-                        if (value == null || !value.isFinite() || value <= item.targetWeightKilograms) {
+                        val currentDisplayedLoad = ProfilePreferences.displayWeight(context, safeTargetWeightKilograms)
+                        if (value == null || !value.isFinite() || value <= safeTargetWeightKilograms) {
                             proposalError = "Enter a valid load greater than ${"%.1f".format(currentDisplayedLoad)} ${ProfilePreferences.weightLabel(context)}."
                         } else {
                             scope.launch {
@@ -1101,7 +1104,7 @@ private fun WorkoutExerciseCard(
                                     proposalRepository.proposeLoadIncrease(
                                         programmeExerciseId = item.programmeExerciseId,
                                         exerciseName = item.exerciseNameSnapshot,
-                                        currentWeightKilograms = item.targetWeightKilograms,
+                                        currentWeightKilograms = safeTargetWeightKilograms,
                                         proposedWeightKilograms = value,
                                         reason = "All prescribed sets and minimum reps were completed in the last two sessions at the current programme load.",
                                         recentSessions = evidence,
@@ -1127,7 +1130,7 @@ private fun WorkoutExerciseCard(
                     WorkoutSetEditor(
                         set = completed,
                         repository = repository,
-                        targetWeightKilograms = item.targetWeightKilograms,
+                        targetWeightKilograms = safeTargetWeightKilograms,
                         onSaved = { onEditSaved(completed.id) }
                     )
                 } else {
@@ -1152,7 +1155,7 @@ private fun WorkoutExerciseCard(
                 WorkoutSetEditor(
                     set = nextIncompleteSet,
                     repository = repository,
-                    targetWeightKilograms = item.targetWeightKilograms
+                    targetWeightKilograms = safeTargetWeightKilograms
                 )
             } else if (nextIncompleteSet != null) {
                 val waitingMessage = when {
