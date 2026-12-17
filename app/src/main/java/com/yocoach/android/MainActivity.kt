@@ -138,7 +138,8 @@ private fun HomeScreen() {
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
-    val targetWeight = ProfilePreferences.read(context, "target_weight")
+    val under18 = ProfilePreferences.read(context, "age").toIntOrNull()?.let { it in 14..17 } == true
+    val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
 
     val recoverySummary = dashboard.latestRecovery?.let { checkIn ->
