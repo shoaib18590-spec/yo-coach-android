@@ -60,6 +60,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.Under18PrivacyGuard
 import com.yocoach.android.ui.onboarding.AdultAgeGate
 import com.yocoach.android.ui.onboarding.FirstRunOnboarding
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
@@ -89,6 +90,9 @@ private val destinations = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (AgeEligibility.isUnder18(ProfilePreferences.read(applicationContext, "age"))) {
+            Under18PrivacyGuard.enforce(applicationContext)
+        }
         setContent { YoCoachTheme { YoCoachApp() } }
     }
 }
@@ -105,6 +109,7 @@ private fun YoCoachApp() {
         AdultAgeGate(onAgeConfirmed = { confirmedAge ->
             age = confirmedAge.toString()
             ProfilePreferences.save(context, mapOf("age" to age), emptyMap())
+            if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(context)
             ageEligibilityConfirmed = true
         })
         return
@@ -172,7 +177,7 @@ private fun HomeScreen() {
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
-    val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
+    val targetSessions = if (under18) "" else ProfilePreferences.read(context, "target_sessions_per_week")
     val todayDate = LocalDate.parse(today)
     val weekStart = todayDate.with(DayOfWeek.MONDAY)
     val plannedWorkoutDays = ProfilePreferences.read(context, "workout_days")
@@ -259,9 +264,15 @@ private fun HomeScreen() {
         DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
-        DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
-        Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (under18) {
+            DashboardCard("A safe start", "Focus on enjoyable activity, learning skills and building confidence. Involve a parent or guardian in exercise and wellbeing decisions.")
+            Text("Your coach notes stay on this device. AI coaching and personal-data sharing are unavailable in under-18 mode.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            DashboardCard("Built around real life", "Your training preferences and routines can help you reflect on your progress.")
+            Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
