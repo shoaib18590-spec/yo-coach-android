@@ -1,0 +1,24 @@
+# AI provider integration status
+
+## Current implementation
+
+- The app has a provider-independent `CoachAiProvider` interface and a conversation service that saves messages locally before attempting any network call.
+- Adult users can optionally enter their own Google AI Studio API key in Coach. The key is encrypted using an AES/GCM key held by Android Keystore. The encrypted key is excluded from ZIP backups and can be removed in the UI.
+- The Gemini adapter uses the Gemini Interactions API in stateless mode (`store: false`). It sends a transcript only after the user presses Send and has separately enabled Coach messages sharing. The app includes only the context categories individually enabled by the user.
+- The primary model is `gemini-3.8-flash`; on quota or transient provider failures the adapter chain tries `gemini-3.5-flash-lite`. This is model-level failover within Gemini, not failover to a separate AI company.
+- Under-18 mode clears coach-sharing preferences and the Gemini key, hides AI connection controls, and keeps coach notes local. No provider request is enabled for under-18 accounts.
+- AI credentials are not exported in the local backup.
+
+## Important limitations
+
+- No API key is currently configured in the project or the app's user profile. No live provider call has been made, and no usage or cost has been incurred by this implementation work.
+- Google receives the message and any explicitly selected summaries when an adult user sends a prompt. Data handling is governed by Google's current API terms and account settings. `store: false` avoids creating server-side conversation state through the Interactions API; it is not a promise that Google retains no operational or abuse-monitoring data.
+- Gemini API quotas and pricing depend on Google's current terms, model and account. The app cannot guarantee a permanent free tier or prevent charges associated with the user's own key. Users must review current pricing and quota limits before enabling the provider.
+- Android does not provide a universal interface that lets one app discover arbitrary installed AI apps and use their models as interchangeable providers. A third-party app must expose a documented API or explicit integration. Future adapters can be added for supported providers, but silently invoking another installed AI app is not a safe or general fallback mechanism.
+- Automatic fallback currently switches between two Gemini model endpoints only. A true multi-company provider pool requires additional provider adapters, their own credentials, user selection, and privacy/terms review.
+- This is source implementation only. No build, unit tests, lint, emulator, instrumentation or live Gemini request has been run on the continuation branch.
+
+## Official API references
+
+- Gemini API getting started and Interactions API stateless mode: https://ai.google.dev/gemini-api/docs/get-started
+- Gemini API model catalogue: https://ai.google.dev/gemini-api/docs/models
