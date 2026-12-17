@@ -711,13 +711,18 @@ fun TrainingScreen() {
         }
         Text("Programme goal", style = MaterialTheme.typography.titleMedium)
         if (under18) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ProgrammeGoalRules.youthOptions().forEach { (value, label) ->
-                    FilterChip(
-                        selected = goal == value,
-                        onClick = { goal = value; error = null },
-                        label = { Text(label) }
-                    )
+            val youthGoalOptions = ProgrammeGoalRules.youthOptions()
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                youthGoalOptions.chunked(2).forEach { rowOptions ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowOptions.forEach { (value, label) ->
+                            FilterChip(
+                                selected = goal == value,
+                                onClick = { goal = value; error = null },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                 }
             }
             if (!ProgrammeGoalRules.isAllowed(goal, under18 = true)) {
