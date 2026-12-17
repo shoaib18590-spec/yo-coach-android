@@ -147,9 +147,8 @@ object BackupExport {
      * reopen Room even if snapshot creation fails.
      */
     private fun createConsistentSnapshot(context: Context, snapshotFile: File) {
-        val source = context.getDatabasePath("yo-coach.db")
-        DatabaseProvider.closeForRestore()
-        try {
+        DatabaseProvider.withDatabaseClosed(context) {
+            val source = context.getDatabasePath("yo-coach.db")
             check(source.isFile) { "The local database file is unavailable." }
             val sqlite = SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE)
             try {
@@ -185,8 +184,6 @@ object BackupExport {
             } finally {
                 snapshot.close()
             }
-        } finally {
-            DatabaseProvider.get(context).openHelper.writableDatabase
         }
     }
 
