@@ -67,4 +67,7 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sessions ORDER BY startedAtEpochMillis DESC")
     fun observeAll(): Flow<List<WorkoutSessionEntity>>
+
+    @Query("SELECT COUNT(*) FROM workout_sessions WHERE status = 'COMPLETED'")
+    fun observeCompletedCount(): Flow<Int>
 }
