@@ -31,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -107,8 +108,8 @@ fun ProgressScreen() {
             )
         })
     }
-    var showAllStrengthHistory by remember { mutableStateOf(false) }
-    var showAllExerciseTrends by remember { mutableStateOf(false) }
+    var showAllStrengthHistory by rememberSaveable { mutableStateOf(false) }
+    var showAllExerciseTrends by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -124,11 +125,11 @@ fun ProgressScreen() {
     val heightCentimetres = if (under18) null else ProfilePreferences.heightCentimetres(context)
     val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
 
-    var weightInput by remember { mutableStateOf("") }
-    var weightNote by remember { mutableStateOf("") }
-    var measurementInput by remember { mutableStateOf("") }
-    var measurementNote by remember { mutableStateOf("") }
-    var measurementType by remember { mutableStateOf("WAIST") }
+    var weightInput by rememberSaveable { mutableStateOf("") }
+    var weightNote by rememberSaveable { mutableStateOf("") }
+    var measurementInput by rememberSaveable { mutableStateOf("") }
+    var measurementNote by rememberSaveable { mutableStateOf("") }
+    var measurementType by rememberSaveable { mutableStateOf("WAIST") }
     var error by remember { mutableStateOf<String?>(null) }
 
 
