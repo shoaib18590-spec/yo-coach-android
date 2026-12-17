@@ -20,5 +20,6 @@
 
 ## Official API references
 
-- Gemini API getting started and Interactions API stateless mode: https://ai.google.dev/gemini-api/docs/get-started
-- Gemini API model catalogue: https://ai.google.dev/gemini-api/docs/models
+- Gemini API key creation and REST Interactions API quickstart: https://aistudio.google.com/docs/get-started
+- Current Gemini model catalogue: https://aistudio.google.com/docs
+- Interactions API stateless mode and `store: false` retention behaviour: https://docs.cloud.google.com/gemini/platform/models/capabilities/interactions/developer-guide
