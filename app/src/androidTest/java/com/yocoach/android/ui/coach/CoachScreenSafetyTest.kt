@@ -2,6 +2,7 @@ package com.yocoach.android.ui.coach
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,27 @@ import org.junit.Test
 class CoachScreenSafetyTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun youthProfileCannotSeeProviderSetupOrSendControls() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+        val hadAge = profile.contains("age")
+        val originalAge = profile.getString("age", null)
+        try {
+            profile.edit().putString("age", "17").commit()
+            composeRule.setContent { CoachScreen() }
+
+            composeRule.onNodeWithText("AI coaching is unavailable in under-18 mode").assertIsDisplayed()
+            composeRule.onNodeWithText("Gemini API key").assertDoesNotExist()
+            composeRule.onNodeWithText("Send to Yo! Coach").assertDoesNotExist()
+            composeRule.onNodeWithText("Save note on this device").assertIsDisplayed()
+        } finally {
+            val editor = profile.edit()
+            if (hadAge) editor.putString("age", originalAge) else editor.remove("age")
+            editor.commit()
+        }
+    }
 
     @Test
     fun adultProviderSetupPersistsKeyButKeepsOutboundRequestsLocked() {
