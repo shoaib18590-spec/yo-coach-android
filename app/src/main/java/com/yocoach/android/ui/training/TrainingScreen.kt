@@ -235,7 +235,7 @@ fun TrainingScreen() {
             runCatching {
                 val allPrescriptions = programmeRepository.getExercises(programme.id)
                 val prescriptions = if (dayLabel == null) allPrescriptions
-                    else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel)
+                    else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel) { it.dayLabel }
                 check(prescriptions.isNotEmpty()) { "This programme day has no exercises yet." }
                 if (under18) {
                     check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
@@ -277,7 +277,7 @@ fun TrainingScreen() {
     fun requestProgrammeStart(programme: ProgrammeEntity) {
         scope.launch {
             val prescriptions = programmeRepository.getExercises(programme.id)
-            val days = ProgrammeDayRules.dayLabels(prescriptions)
+            val days = ProgrammeDayRules.dayLabels(prescriptions.map { it.dayLabel })
             if (days.size > 1) {
                 pendingProgrammeStart = programme
                 pendingProgrammeDays = days
