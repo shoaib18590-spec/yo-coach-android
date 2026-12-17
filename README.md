@@ -181,3 +181,5 @@ The Phase 3 source implementation checklist and known limitations are recorded i
 
 - Weekly workout day tiles now expose full weekday names and spoken status descriptions for screen readers, including completion, in-progress, missed, upcoming, due-today and rest states. Visual status cues remain accompanied by a text legend.
 - This focused change is not a full accessibility audit. Large-font reflow, touch targets, contrast, remaining screen semantics, assistive navigation and RTL still need review.
+
+- Profile explains the Android 13+ notification permission prompt before users opt into reminders, including that permission can be denied/revoked without affecting core logging.
