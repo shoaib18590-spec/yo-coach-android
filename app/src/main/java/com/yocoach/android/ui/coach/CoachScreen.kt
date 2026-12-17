@@ -150,7 +150,7 @@ fun CoachScreen() {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Gemini connection", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Connect your own Google AI Studio API key. It is encrypted with Android Keystore and excluded from backups. Requests try Gemini 3.8 Flash first and Gemini 3.5 Flash-Lite if the first provider fails. Google account quotas and pricing apply; check current free-tier limits before enabling. Yo! Coach does not include an API allowance.",
+                        "Connect your own Google AI Studio API key. It is encrypted with Android Keystore and excluded from backups. Requests try Gemini 4 Hydrogen first and Gemini 3.8 Flash if the first model fails. Google account quotas and pricing apply; check current free-tier limits before enabling. Yo! Coach does not include an API allowance.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (geminiConfigured) {
@@ -270,7 +270,7 @@ fun CoachScreen() {
                                 FallbackCoachAiProvider(
                                     listOf(
                                         GeminiCoachAiProvider(key, GeminiCoachAiProvider.DEFAULT_MODEL),
-                                        GeminiCoachAiProvider(key, "gemini-3.5-flash-lite")
+                                        GeminiCoachAiProvider(key, "gemini-3.8-flash")
                                     )
                                 )
                             }
