@@ -1,0 +1,155 @@
+package com.yocoach.android
+
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.repository.WorkoutExerciseRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
+import org.junit.Test
+
+class TrainingWorkflowUiTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun programmeToCompletedHistoryJourneyUnlocksOneSetAtATime() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = DatabaseProvider.get(context)
+        val programmeName = "UI Journey ${System.currentTimeMillis()}"
+
+        val ageGateVisible = composeRule.onAllNodesWithText("Welcome to Yo! Coach")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (ageGateVisible) {
+            composeRule.onNodeWithText("Welcome to Yo! Coach").assertIsDisplayed()
+            composeRule.onNode(hasSetTextAction()).performTextInput("25")
+            composeRule.onNodeWithText("Continue").performClick()
+            composeRule.onNodeWithText("Let's set up Yo! Coach").assertIsDisplayed()
+            composeRule.onNodeWithText("Continue").performClick()
+            composeRule.onNodeWithText("Where will you train?").assertIsDisplayed()
+            composeRule.onNodeWithText("Continue").performClick()
+            composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
+            composeRule.onNode(isToggleable()).performClick()
+            composeRule.onNodeWithText("Finish setup").performClick()
+        }
+
+        composeRule.onNodeWithText("Train").performClick()
+        composeRule.onNodeWithText("Training").assertIsDisplayed()
+        val exerciseId = "chest_machine_press"
+        composeRule.onNodeWithTag("programme-exercise-search")
+            .performScrollTo()
+            .performTextInput("Machine Chest Press")
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithTag("programme-exercise-add-$exerciseId")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("programme-exercise-add-$exerciseId")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithTag("programme-exercise-sets-$exerciseId")
+            .performScrollTo()
+            .performTextClearance()
+            .performTextInput("2")
+        composeRule.onNodeWithTag("programme-exercise-rest-$exerciseId")
+            .performScrollTo()
+            .performTextClearance()
+            .performTextInput("30")
+        composeRule.onNodeWithTag("programme-name")
+            .performScrollTo()
+            .performTextInput(programmeName)
+        composeRule.onNodeWithTag("programme-save").performScrollTo().performClick()
+
+        val programme = withTimeout(30_000) {
+            database.programmeDao().observeAll().first { programmes ->
+                programmes.any { it.name == programmeName }
+            }.first { it.name == programmeName }
+        }
+        composeRule.onNodeWithTag("programme-start-${programme.id}")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Choose programme day").assertIsDisplayed()
+        composeRule.onNodeWithTag("programme-day-Day 1").performClick()
+
+        val session = withTimeout(30_000) {
+            database.workoutSessionDao().observeAll().first { sessions ->
+                sessions.any { it.programmeId == programme.id && it.status == "IN_PROGRESS" }
+            }.first { it.programmeId == programme.id && it.status == "IN_PROGRESS" }
+        }
+        val exerciseRepository = WorkoutExerciseRepository(
+            database.exerciseCatalogDao(),
+            database.trainingSessionDao()
+        )
+        val exercise = withTimeout(30_000) {
+            exerciseRepository.observeExercises(session.id).first { it.isNotEmpty() }.single()
+        }
+        val sets = withTimeout(30_000) {
+            exerciseRepository.observeSets(exercise.id).first { it.size == 2 }
+        }
+        val firstSet = sets.first { it.setNumber == 1 }
+        val secondSet = sets.first { it.setNumber == 2 }
+
+        composeRule.onNodeWithTag("workout-set-reps-${firstSet.id}")
+            .performScrollTo()
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithTag("workout-set-complete-${firstSet.id}")
+            .performScrollTo()
+            .performClick()
+        withTimeout(30_000) {
+            exerciseRepository.observeSets(exercise.id).first { current ->
+                current.any { it.id == firstSet.id && it.isCompleted }
+            }
+        }
+        composeRule.onNodeWithText("Rest timer").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}").assertDoesNotExist()
+        composeRule.onNodeWithTag("rest-timer-skip").performClick()
+
+        composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}")
+            .performScrollTo()
+            .performTextClearance()
+            .performTextInput("10")
+        composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}")
+            .performScrollTo()
+            .performClick()
+        withTimeout(30_000) {
+            exerciseRepository.observeSets(exercise.id).first { current ->
+                current.any { it.id == secondSet.id && it.isCompleted }
+            }
+        }
+        composeRule.onNodeWithText("All sets complete. Exercise finished.").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("workout-finish-${session.id}")
+            .performScrollTo()
+            .performClick()
+        withTimeout(30_000) {
+            database.workoutSessionDao().observeAll().first { sessions ->
+                sessions.any { it.id == session.id && it.status == "COMPLETED" }
+            }
+        }
+        if (composeRule.onAllNodesWithText("Achievement unlocked").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText("Continue").performClick()
+        }
+        composeRule.onNodeWithText("Workout history").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-history-details-${session.id}")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Set 1: 10 reps").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Set 2: 10 reps").performScrollTo().assertIsDisplayed()
+    }
+}
