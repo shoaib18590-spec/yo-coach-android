@@ -1,0 +1,39 @@
+# Yo! Coach 2.0 Security and Privacy Review
+
+**Review date:** 2026-12-17  
+**Candidate branch:** `integration/yo-coach-feature-preservation-2026-12-17`  
+**Status:** Source-level review in progress; not a release approval.
+
+## Positive controls identified
+
+- **Local-first records:** Room database, profile preferences and private food/progress photographs remain on the device. Firebase sign-in does not automatically upload these records. No cloud backup or personal-record sync is enabled.
+- **AI credential storage:** User-supplied API keys are encrypted with AES-GCM using an Android Keystore key. Credentials are excluded from backup archives.
+- **AI data minimisation:** Sharing categories default off. Coach messages require a separate explicit permission from summary categories. Prompt construction reapplies the allow-list.
+- **Per-request permission gate:** The conversation service re-reads consent before sending. Each external provider wrapper also rechecks consent, age eligibility and paid-use approval immediately before its request, including each fallback attempt. Permission-revoked failures do not trigger another provider.
+- **Age-based AI safeguards:** Onboarding accepts age 14+. External AI API providers are unavailable to profiles aged 14–17; only supported on-device Gemini Nano can be selected. Adult BMI references remain 18+ only.
+- **Firebase boundaries:** Google Sign-In is optional authentication. Firestore rules permit access only beneath the authenticated user's own `/users/{uid}` document tree and deny all other paths. No user-record Firestore repository or automatic upload is currently enabled.
+- **Health Connect:** Read-only step permission is requested. The repository filters step records to Samsung Health's origin. No sleep, heart-rate, location or write permission is requested.
+- **Sleep-data minimisation:** Current recovery UI and Coach facts use readiness, energy, soreness and pain only. The legacy nullable `sleepHours` Room column remains for migration compatibility; migration 12→13 clears existing values.
+- **Backup validation:** Manual ZIP archives use SHA-256 checksums, strict entry/size limits, SQLite integrity and foreign-key checks, staging migration, photo validation/path remapping and rollback copies. Archives are not encrypted and must be stored privately.
+- **Deletion:** The Profile deletion workflow removes local records, app-private photographs, preferences and locally stored AI credentials/Keystore material. Exported ZIP files remain outside app control.
+
+## Configuration and disclosure risks
+
+1. The committed `app/google-services.json` is Firebase client configuration, not a service-account secret. Restrict the public API key in Google Cloud to the required Android package/signing certificates and required APIs.
+2. The OAuth Web client ID and debug/release SHA-1 fingerprints are not fully configured in source. Google Sign-In cannot be called verified until the owner completes Firebase Console configuration and supplies protected environment variables.
+3. Firebase App Check is not currently evidenced. Before enabling any Firestore user-data feature, assess App Check, authentication enforcement, rules tests and data minimisation.
+4. The public privacy notice is still a draft with controller/contact placeholders. It must be completed, reviewed and published before release.
+5. The ZIP backup is not encrypted. This is disclosed in the UI/docs, but a future encrypted archive format would materially improve protection for exported health/nutrition data.
+6. UK child privacy and age-appropriate design review is outstanding for ages 14–17. Technical restriction of external AI providers is not a substitute for legal/privacy review or a final decision about parental involvement and transparency.
+7. AI providers receive prompts directly from the device when an eligible adult has enabled message permission and selected a provider. Their retention, regional processing, training use, terms and billing must be reviewed before production use.
+8. Release signing keys, OAuth configuration and any user-supplied provider keys must never be committed or written to CI logs.
+
+## Verification still required
+
+- Automated tests for Keystore encryption/decryption, corrupt credential handling and key revocation.
+- Runtime consent-revocation test during provider fallback.
+- Firebase Authentication sign-in/cancel/sign-out test with configured OAuth credentials.
+- Firestore rules emulator tests before any cloud data feature is enabled.
+- Health Connect grant/deny/revoke and Samsung-origin filtering on a real device.
+- Backup valid round-trip, corrupted archive rejection, rollback and photo reconciliation.
+- Manifest/permission audit and log-redaction review.
