@@ -46,13 +46,13 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Conversational AI coaching, personalised recommendations and habit learning. No AI service is connected yet.
-- On-device backup and restore: Profile can export a local ZIP and restore it after archive validation and explicit confirmation. Restore replaces current local data; archives are unencrypted and must be stored privately.
+- Local ZIP backup export and restore are implemented in Profile, including archive validation, photo-path remapping, and rollback copies. This source implementation has not yet been build- or device-verified; archives are unencrypted and must be stored privately.
 
 
 
 ## Age eligibility and under-18 limitations
 
-Yo! Coach currently accepts a self-declared age of 14 or over; this is not identity verification or parental consent. For users aged 14–17, the profile hides weight-loss/body-weight targets and personal calorie or macro targets; nutrition uses a meal journal without calorie/macro entry or display; body-weight, BMI and body-measurement tracking are hidden; load-progression proposals and Health Connect are disabled. The dashboard shows food-entry counts rather than calorie totals. These are interim safeguards, not a complete youth product review. These are initial safeguards only. The app is not ready for release to under-18 users until UK child-privacy, safeguarding, parental involvement/consent, data minimisation, retention, age-appropriate exercise/nutrition guidance and AI restrictions have been reviewed and implemented.
+Yo! Coach currently accepts a self-declared age of 14 or over; this is not identity verification or parental consent. For users aged 14–17, the profile hides weight-loss/body-weight targets and personal calorie or macro targets; nutrition uses a meal journal without calorie/macro entry or display; body-weight, BMI and body-measurement tracking are hidden; load-progression proposals and Health Connect are disabled. The dashboard shows food-entry counts rather than calorie totals. These are interim safeguards, not a complete youth product review. The app is not ready for release to under-18 users until UK child-privacy, safeguarding, parental involvement/consent, data minimisation, retention, age-appropriate exercise/nutrition guidance and AI restrictions have been reviewed and implemented.
 
 ## Food-photo model attribution and limitations
 
@@ -84,7 +84,7 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not currently backed up or synced to the cloud. Uninstalling the app or clearing its storage removes local records and photographs. A manual ZIP export is available in Profile, but it is export-only and cannot currently be restored by the app. Do not uninstall or clear app storage expecting this archive to restore your records. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
+Core tracking data is stored on the device and works without a network connection. App data is not backed up or synced to the cloud. Profile can export and restore a local ZIP archive; restore replaces current local data after confirmation and validation. The archive is not encrypted, so store it privately. Uninstalling the app or clearing its storage removes local records and photographs unless a valid archive has been saved elsewhere. No personal health or nutrition data is sent to an AI provider. Any future AI connection must retain the £0 service-cost target and pass privacy, UK data-protection and safety review before use.
 
 ## Build and test
 
