@@ -153,8 +153,19 @@ fun TrainingScreen() {
     )
 
     var name by remember { mutableStateOf("") }
-    var goal by remember { mutableStateOf("MUSCLE_BUILDING") }
-    var location by remember { mutableStateOf("GYM") }
+    var goal by remember {
+        mutableStateOf(
+            when (ProfilePreferences.read(context, "goal", "Build strength")) {
+                "General fitness" -> "GENERAL_FITNESS"
+                "Improve endurance" -> "ENDURANCE"
+                "Build healthy habits" -> "HEALTHY_HABITS"
+                else -> "MUSCLE_BUILDING"
+            }
+        )
+    }
+    var location by remember {
+        mutableStateOf(ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+    }
     var editingProgrammeId by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by remember { mutableStateOf("") }
