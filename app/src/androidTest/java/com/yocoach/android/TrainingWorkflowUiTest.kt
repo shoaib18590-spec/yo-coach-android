@@ -52,6 +52,7 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithText("Train").performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
         val exerciseId = "chest_machine_press"
+        composeRule.onNodeWithTag("programme-location-GYM").performScrollTo().performClick()
         composeRule.onNodeWithTag("programme-exercise-search")
             .performScrollTo()
             .performTextClearance()
@@ -71,9 +72,6 @@ class TrainingWorkflowUiTest {
             .performScrollTo()
             .performTextClearance()
             .performTextInput("30")
-        composeRule.onNodeWithTag("programme-location-GYM")
-            .performScrollTo()
-            .performClick()
         composeRule.onNodeWithTag("programme-name")
             .performScrollTo()
             .performTextClearance()
