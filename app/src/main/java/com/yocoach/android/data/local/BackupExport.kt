@@ -51,9 +51,13 @@ object BackupExport {
         requireAdultExportAllowed(appContext)
         DatabaseProvider.get(appContext)
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
-        val archiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
-        databaseFile.delete()
+        var archiveFile: File? = null
         try {
+            // Create the second temporary file inside the protected region. If storage is
+            // exhausted here, the first file is still removed by the finally block.
+            val completeArchiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
+            completeArchiveFile = completeArchiveFile
+            databaseFile.delete()
             createConsistentSnapshot(appContext, databaseFile)
             check(databaseFile.isFile && databaseFile.length() > 0L) {
                 "A consistent database snapshot could not be created."
@@ -118,7 +122,7 @@ object BackupExport {
             // Finish and close the complete ZIP in private cache before opening the
             // user-selected destination. Snapshot/encoding failures therefore cannot
             // leave a half-written file that looks like a completed backup.
-            FileOutputStream(archiveFile).use { raw ->
+            FileOutputStream(completeArchiveFile).use { raw ->
                 ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
                     zip.putNextEntry(ZipEntry("manifest.json"))
                     zip.write(manifestBytes)
@@ -144,10 +148,10 @@ object BackupExport {
                     zip.finish()
                 }
             }
-            check(archiveFile.isFile && archiveFile.length() > 0L) {
+            check(completeArchiveFile.isFile && completeArchiveFile.length() > 0L) {
                 "The backup archive could not be completed."
             }
-            check(archiveFile.length() <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
+            check(completeArchiveFile.length() <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
                 "The completed backup archive is larger than the supported 500 MB limit."
             }
             // Re-check immediately before writing to the user-selected destination. The
@@ -158,7 +162,7 @@ object BackupExport {
                 val output = appContext.contentResolver.openOutputStream(destination, "wt")
                     ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
                 output.use { raw ->
-                    archiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
+                    completeArchiveFile.inputStream().buffered().use { input -> input.copyTo(raw) }
                     raw.flush()
                 }
             } catch (failure: Exception) {
@@ -176,7 +180,7 @@ object BackupExport {
 
         } finally {
             databaseFile.delete()
-            archiveFile.delete()
+            archiveFile?.delete()
         }
     }
 
