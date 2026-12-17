@@ -164,7 +164,6 @@ private fun HomeScreen() {
     val recoverySummary = dashboard.latestRecovery?.let { checkIn ->
         buildString {
             append(checkIn.readiness.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
-            checkIn.sleepHours?.let { append(" · ${"%.1f".format(it)} hours sleep") }
             checkIn.energyLevel?.let { append(" · Energy $it/5") }
             checkIn.sorenessLevel?.let { append(" · Soreness $it/5") }
             if (checkIn.painReported) append(" · Pain reported")
