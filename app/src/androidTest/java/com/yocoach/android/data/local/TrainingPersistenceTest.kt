@@ -42,7 +42,7 @@ class TrainingPersistenceTest {
                 )
             ))
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
-            ExerciseMediaCatalogSeeder.seed(catalogueDao, database.exerciseMediaAssetDao())
+            ExerciseMediaCatalogSeeder.seed(database.exerciseMediaAssetDao())
             val seededCount = catalogueDao.publishedCount()
             assertEquals("The curated exercise catalogue contains 66 entries", 66, seededCount)
             val allExercises = catalogueDao.searchPublished("").first()
