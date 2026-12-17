@@ -39,6 +39,9 @@ object BackupRestore {
     data class Result(val photoCount: Int, val databaseBytes: Long)
 
     fun restore(context: Context, source: Uri): Result {
+        check(BackupRestorePolicy.ENABLED) {
+            "Backup restore is disabled until rollback and device-migration verification is complete."
+        }
         val app = context.applicationContext
         val stage = File.createTempFile("yo-coach-restore-", ".dir", app.cacheDir).apply {
             delete()
