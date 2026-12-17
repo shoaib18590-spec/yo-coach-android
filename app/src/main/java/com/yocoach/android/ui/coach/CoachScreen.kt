@@ -34,6 +34,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.CoachConversationRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.coach.CoachAiReleasePolicy
 import com.yocoach.android.domain.coach.CoachAiUsageRules
@@ -60,12 +61,13 @@ fun CoachScreen() {
     var keyDraft by rememberSaveable(adultEligible) { mutableStateOf("") }
     var hasGeminiKey by remember(adultEligible) { mutableStateOf(adultEligible && GeminiApiKeyStore.read(context) != null) }
     var keyVersion by remember { mutableStateOf(0) }
+    var geminiEnabled by remember(adultEligible) { mutableStateOf(adultEligible && CoachProviderPreferences.isEnabled(context, CoachProviderPreferences.GEMINI)) }
     var consent by remember(adultEligible) { mutableStateOf(if (adultEligible) CoachSharingPreferences.read(context) else CoachDataSharingConsent()) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
 
-    val provider = remember(hasGeminiKey, keyVersion, adultEligible) {
-        if (adultEligible) {
+    val provider = remember(hasGeminiKey, keyVersion, adultEligible, geminiEnabled) {
+        if (adultEligible && geminiEnabled) {
             GeminiApiKeyStore.read(context)?.let { key ->
                 FallbackCoachAiProvider(listOf(GeminiCoachAiProvider(key)))
             }
@@ -116,6 +118,20 @@ fun CoachScreen() {
 
         if (adultEligible) {
             Text("AI provider", style = MaterialTheme.typography.titleMedium)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Gemini", style = MaterialTheme.typography.bodyMedium)
+                    Text("Use the integrated Gemini adapter when it is configured. Other providers will appear here only when their adapters are implemented.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = geminiEnabled,
+                    onCheckedChange = { enabled ->
+                        runCatching { CoachProviderPreferences.setEnabled(context, CoachProviderPreferences.GEMINI, enabled) }
+                            .onSuccess { geminiEnabled = enabled; error = null }
+                            .onFailure { error = it.message ?: "Couldn't save provider selection." }
+                    }
+                )
+            }
             Text(
                 "Gemini is the first integrated provider. Other services can be added through explicit provider adapters. Android has no universal way to grant an app access to every AI app installed on the phone.",
                 style = MaterialTheme.typography.bodySmall,
@@ -291,7 +307,7 @@ fun CoachScreen() {
                         }
                     }
                 },
-                enabled = draft.isNotBlank() && hasGeminiKey && consent.allowsChatMessages && CoachAiReleasePolicy.ENABLED,
+                enabled = draft.isNotBlank() && hasGeminiKey && geminiEnabled && consent.allowsChatMessages && CoachAiReleasePolicy.ENABLED,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Send to Yo! Coach") }
         }
