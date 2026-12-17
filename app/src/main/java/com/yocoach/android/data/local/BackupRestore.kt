@@ -217,14 +217,16 @@ object BackupRestore {
                 // Do not pair SQLite sidecars from the failed replacement with the old database.
                 attemptRollback { deleteFileIfPresent(File(database.path + "-wal")) }
                 attemptRollback { deleteFileIfPresent(File(database.path + "-shm")) }
-                if (photosInstalled) attemptRollback {
+                if (photosBackup.exists()) attemptRollback {
+                    if (photoDirectory.exists()) {
+                        check(photoDirectory.deleteRecursively()) { "Could not remove the incomplete restored photo folder." }
+                    }
+                    check(photosBackup.renameTo(photoDirectory)) { "Could not put the previous food photos back." }
+                } else if (!hadPhotos && photoDirectory.exists()) attemptRollback {
                     check(photoDirectory.deleteRecursively()) { "Could not remove the incomplete restored photo folder." }
                 }
                 if (hadDb && dbBackup.exists()) attemptRollback {
                     check(dbBackup.renameTo(database)) { "Could not put the previous database back." }
-                }
-                if (hadPhotos && photosBackup.exists()) attemptRollback {
-                    check(photosBackup.renameTo(photoDirectory)) { "Could not put the previous food photos back." }
                 }
                 attemptRollback { writePreferences(app, "yo_coach_profile", oldProfile) }
                 attemptRollback { writePreferences(app, "yo_coach_ai_sharing", oldSharing) }
