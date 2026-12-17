@@ -63,11 +63,10 @@ class CoachLocalContextRepository(
             checkIn.readiness == "NOT_READY" ||
                 checkIn.painReported ||
                 checkIn.energyLevel?.let { it <= 2 } == true ||
-                checkIn.sorenessLevel?.let { it >= 4 } == true ||
-                checkIn.sleepHours?.let { it.isFinite() && it < 4.0 } == true
+                checkIn.sorenessLevel?.let { it >= 4 } == true
         }
         val recoveryTrend = if (recentRecovery.size >= 2 && recoveryConcernDays >= 2) {
-            "Low energy, high soreness, very short sleep or pain was self-reported on " + recoveryConcernDays +
+            "Low energy, high soreness or pain was self-reported on " + recoveryConcernDays +
                 " of the last " + recentRecovery.size + " logged days. Treat this as a prompt to check context and recovery, not as a diagnosis or a judgement about effort."
         } else null
 
@@ -113,7 +112,6 @@ class CoachLocalContextRepository(
             recoveryReadiness = recovery?.readiness,
             energyLevel = recovery?.energyLevel,
             sorenessLevel = recovery?.sorenessLevel,
-            sleepHours = recovery?.sleepHours,
             painReported = recovery?.painReported,
             recoveryTrendSummary = recoveryTrend,
             workSituation = ProfilePreferences.read(appContext, "work_situation", "Not set"),
