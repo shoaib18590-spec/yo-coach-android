@@ -35,14 +35,17 @@ class PersonalDataResetRepositoryTest {
             .build()
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
+        val usage = context.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE)
         val originalProfile = profile.all
         val originalSharing = sharing.all
+        val originalUsage = usage.all
         val originalGeminiKey = GeminiApiKeyStore.read(context)
         val photoDirectory = File(context.filesDir, "food_photos")
         val photo = File(photoDirectory, "reset-test.jpg")
         try {
             profile.edit().putString("age", "25").putString("height", "180").commit()
             CoachSharingPreferences.setEnabled(context, CoachContextCategory.TRAINING, true)
+            usage.edit().putString("day", "2026-12-17").putInt("count", 3).putLong("last_request_at", 100L).commit()
             GeminiApiKeyStore.save(context, "test-gemini-api-key-for-reset-test")
             check(photoDirectory.exists() || photoDirectory.mkdirs())
             photo.writeBytes(byteArrayOf(1, 2, 3))
@@ -97,6 +100,7 @@ class PersonalDataResetRepositoryTest {
             assertTrue(database.coachMessageDao().observeConversation("default").first().isEmpty())
             assertTrue(profile.all.isEmpty())
             assertTrue(sharing.all.isEmpty())
+            assertTrue(usage.all.isEmpty())
             assertFalse(GeminiApiKeyStore.hasKey(context))
             assertFalse(photo.exists())
             assertTrue(DashboardRepository(database).observe(today, includePersonalMetrics = false).first().foodEntries.isEmpty())
@@ -115,6 +119,16 @@ class PersonalDataResetRepositoryTest {
             sharing.edit().clear().apply()
             originalSharing.forEach { (key, value) ->
                 if (value is Boolean) sharing.edit().putBoolean(key, value).apply()
+            }
+            usage.edit().clear().apply()
+            originalUsage.forEach { (key, value) ->
+                when (value) {
+                    is String -> usage.edit().putString(key, value).apply()
+                    is Boolean -> usage.edit().putBoolean(key, value).apply()
+                    is Int -> usage.edit().putInt(key, value).apply()
+                    is Long -> usage.edit().putLong(key, value).apply()
+                    is Float -> usage.edit().putFloat(key, value).apply()
+                }
             }
             originalGeminiKey?.let { GeminiApiKeyStore.save(context, it) }
             photo.delete()
