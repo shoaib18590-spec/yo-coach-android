@@ -3,7 +3,6 @@ package com.yocoach.android.ui.onboarding
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -25,7 +24,7 @@ class AdultAgeGateTest {
             AdultAgeGate(onAgeConfirmed = { confirmedAge = it })
         }
 
-        val ageField = composeRule.onAllNodes(hasSetTextAction()).onFirst()
+        val ageField = composeRule.onNode(hasSetTextAction())
         ageField.performTextInput("13")
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.onNodeWithText("Yo! Coach is available to people aged 14 to 120.")
