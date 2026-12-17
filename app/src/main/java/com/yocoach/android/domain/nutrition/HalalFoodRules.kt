@@ -4,8 +4,10 @@ package com.yocoach.android.domain.nutrition
 object HalalFoodRules {
     private val excludedWords = setOf(
         "pork", "bacon", "ham", "prosciutto", "pepperoni", "salami",
-        "lard", "gelatin", "beer", "wine", "vodka", "whiskey", "whisky",
-        "rum", "gin", "sausage", "bologna"
+        "lard", "gelatin", "blood", "boar", "pancetta", "chorizo", "mortadella",
+        "beer", "wine", "vodka", "whiskey", "whisky", "rum", "gin", "brandy",
+        "sherry", "cider", "sake", "liqueur", "champagne", "tequila", "bourbon",
+        "scotch", "sausage", "bologna"
     )
 
     fun isCatalogueItemCompatible(name: String, category: String, description: String): Boolean {
