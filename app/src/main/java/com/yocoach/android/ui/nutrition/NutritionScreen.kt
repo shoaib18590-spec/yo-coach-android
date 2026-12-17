@@ -550,7 +550,7 @@ fun NutritionScreen() {
                         protein = meal.proteinGrams.toInt().toString()
                         carbs = meal.carbohydrateGrams.toInt().toString()
                         fat = meal.fatGrams.toInt().toString()
-                        foodNotes = "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
+                        foodNotes = if (under18) "Meal idea selected. Adjust ingredients and portion to match what you ate." else "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
                         error = null
                     }, modifier = Modifier.testTag("nutrition-use-meal-${meal.id}")) { Text("Use this meal") }
                 }
@@ -817,16 +817,16 @@ fun NutritionScreen() {
             label = { Text("Portion / serving (optional)") },
             supportingText = {
                 Text(
-                    if (selectedCatalogFood != null) {
-                        "The gram amount above controls the nutrition calculation."
-                    } else {
-                        "For example: 150 g, one bowl, or half a packet."
+                    when {
+                        under18 -> "For example: one bowl, one wrap, or half a packet."
+                        selectedCatalogFood != null -> "The gram amount above controls the nutrition calculation."
+                        else -> "For example: 150 g, one bowl, or half a packet."
                     }
                 )
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            enabled = selectedCatalogFood == null
+            enabled = selectedCatalogFood == null || under18
         )
         if (selectedMealSuggestion != null && !under18) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
