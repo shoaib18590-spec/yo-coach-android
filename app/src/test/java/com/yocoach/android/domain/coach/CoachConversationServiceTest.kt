@@ -78,7 +78,7 @@ class CoachConversationServiceTest {
         val result = CoachConversationService(
             repository, provider,
             { CoachDataSharingConsent(setOf(CoachContextCategory.TRAINING)) },
-            aiEnabled = { true }, isAiEligible = { true }
+            aiEnabled = { true }, isAiEligible = { true }, usageLimiter = CoachAiUsageLimiter { true }
         ).send("How should I train?", 1L, localContext = CoachUserContext(goal = "Build muscle"))
 
         assertEquals(CoachSendResult.ContextSharingNotApproved, result)
@@ -100,7 +100,7 @@ class CoachConversationServiceTest {
         val provider = RecordingProvider()
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }, isAiEligible = { true }).send(
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }, isAiEligible = { true }, usageLimiter = CoachAiUsageLimiter { true }).send(
             "Help me plan", 3L,
             localContext = CoachUserContext(goal = "Private goal", trainingSummary = "Private training")
         )
