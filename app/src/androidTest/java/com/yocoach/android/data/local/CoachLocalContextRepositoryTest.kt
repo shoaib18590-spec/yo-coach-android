@@ -201,6 +201,7 @@ class CoachLocalContextRepositoryTest {
             assertTrue(first.routineSummary.orEmpty().contains("food logging"))
             assertTrue(first.routineSummary.orEmpty().contains("4 observations across 4 weeks"))
             assertTrue(first.recoverySummary.orEmpty().contains("2 of the last 2 logged days"))
+            assertTrue("Sleep data must never enter coach context", !first.recoverySummary.orEmpty().contains("sleep"))
             assertTrue(first.recoverySummary.orEmpty().contains("Latest check-in: 2026-12-15"))
             assertTrue(!first.recoverySummary.orEmpty().contains("2026-12-07"))
             assertTrue(!first.toString().contains("Private recovery note"))
