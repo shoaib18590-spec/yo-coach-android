@@ -9,11 +9,13 @@ This file is the working gate for the next full validation run.
 - Backup manifests now derive `restoreSupported` from the actual restore release gate.
 - The saved physique goal informs workout coaching when the primary training goal is general or unset. A specific training goal takes priority.
 - Youth profiles are reset to a youth-appropriate goal; adult body targets and work context are excluded from youth coach context.
-- AI provider calls fail closed unless adult eligibility is explicitly confirmed. Youth resistance loads require an explicit qualified-adult approval in both UI and repository validation.
+- AI provider calls fail closed unless adult eligibility and a local usage allowance are explicitly confirmed. Youth resistance loads require an explicit qualified-adult approval in both UI and repository validation.
+- Adult Coach settings now support encrypted Gemini key setup, explicit sharing categories and a connected conversation service behind the closed release gate. A local 10-request daily cap and five-second minimum gap are enforced.
 - Gemini quota, temporary network and server failures are classified separately from permanent authentication/configuration failures.
 - Programme edits now persist the configured prescription values.
 - Navigation and hydration instrumentation tests use scroll-aware assertions and event-driven Room observation.
-- Added dashboard read-model, full personal-data reset, Samsung Health source/date-window and backup-restore-gate coverage.
+- Added dashboard read-model, full personal-data reset, Samsung Health source/date-window, backup-restore-gate and Coach safety coverage.
+- Added a full programme-to-workout-history UI journey test with sequential set and rest-timer assertions.
 - Added an adaptive Yo! launcher icon and declared the required network permission for the Gemini adapter.
 
 These changes are **not yet test-verified**.
@@ -24,9 +26,8 @@ These changes are **not yet test-verified**.
 - The Coach screen now has adult-only Gemini key setup, encrypted local key storage, category-by-category sharing controls and a connected conversation service. The outbound AI release switch remains disabled.
 - Add a real provider registry and configuration UI as additional provider adapters are implemented. Gemini is currently the only integrated provider.
 - A local cap of 10 requests per local day and a five-second minimum gap is now enforced and cleared on youth transition/full reset. It is an app-side safety limit, not a billing guarantee.
-- Complete provider terms, UK data-protection and safeguarding review before enabling outbound requests; add further provider adapters before claiming multi-provider fallback is available to users.
+- Complete provider terms, UK data-protection, safeguarding and user cost disclosures before enabling outbound requests. Add further provider adapters before claiming multi-provider fallback is available to users.
 - Android has no universal API for discovering arbitrary installed AI apps and granting them model access. Support must be limited to explicitly integrated provider adapters; do not claim that all installed AI apps can be discovered or called.
-- Review provider terms, UK data protection, safeguarding and user cost disclosures before enabling the release switch.
 
 ### Youth safeguards
 - Minimum age remains 14.
