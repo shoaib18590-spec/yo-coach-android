@@ -22,16 +22,21 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Audit which unsaved drafts use plain remember rather than rememberSaveable, and verify process recreation and return-from-background behavior. The holder does not automatically persist non-saveable state or database transactions.
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
 - [ ] Verify screen subscriptions are lifecycle-aware and avoid unnecessary adult-only data queries in youth mode.
-- [ ] Verify profile age changes immediately recompute all screen restrictions, not only after app restart.
+- [x] Saving a Profile age change now notifies the app root; destination state is keyed by the saved age so feature screens are recreated immediately under the new eligibility mode.
+- [ ] Verify adult-to-youth and youth-to-adult transitions on device, including retained historical data policy. The latter remains a release blocker and no data is silently deleted.
 
 ### 3. Training end-to-end
-- [ ] Trace programme creation/editing, gym/home equipment rules, day selection, session start, one-set-at-a-time logging, rest timer, finish/cancel, history and progress summaries.
+- [x] Source trace confirms session start creates a unique session row, adds its exercise prescriptions with active-session checks, and cancels a partially created session if an exercise cannot be added. Finish requires a completed set; finish/cancel use conditional atomic status updates.
+- [x] Set recording checks that the owning session is still IN_PROGRESS inside a Room transaction, validates the set identity and timestamp, and prevents edits after finish/cancel.
+- [ ] Runtime-check programme creation/editing, home/gym rules, day selection, one-set UI, timer, finish/cancel, history and progress summaries together.
 - [ ] Confirm multiple programmes and multiple sessions on one date remain independent.
 - [ ] Confirm completed-set counts, weekly tracker, achievements and charts agree on the same session status rules.
 - [ ] Confirm exercise media missing/unavailable cases retain clear written instructions and never crash the library.
 
 ### 4. Nutrition end-to-end
-- [ ] Trace catalogue search, manual entry, meal suggestion, recipe confirmation, photo import/classification, editing/deletion, hydration and summaries.
+- [x] Source trace confirms food entry add/update share the same validator; updates fail explicitly if the original row disappeared. Photo replacement deletes the old private file only after a successful row update and only when no diary row references it.
+- [x] Photo deletion checks remaining references; orphan cleanup uses a grace period and private-directory checks. Photo import/save cleanup handles decode/write failures.
+- [ ] Runtime-check catalogue search, manual entry, meal suggestion, recipe confirmation, photo import/classification, editing/deletion, hydration and summaries together, including process interruption during photo/row operations.
 - [ ] Confirm photo files are removed only when no longer referenced, and that failed writes do not orphan sensitive files indefinitely.
 - [ ] Confirm youth journal mode never exposes calories/macros through detail, history, dashboard, search, charts, backup or Coach context.
 - [ ] Confirm halal-friendly wording never implies certification.
@@ -64,7 +69,8 @@ Review how the completed feature areas behave together across first launch, retu
 ## Initial source-review observations
 
 - Catalogue loading is lazy by feature: exercise catalogue and illustration metadata seed on Training composition; food reference data seeds on Nutrition composition. This avoids loading both large catalogues before the user opens those features. Exercise loading now has explicit retry/error UI and runs on IO; food loading already had IO dispatch and a manual-entry fallback. Seed idempotency and partial-write recovery still need runtime verification.
-- The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. This is not a substitute for persisting critical drafts or verifying process-death behavior; non-saveable `remember` state is not guaranteed to survive tab removal.
+- The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. The provider key includes the saved age. Profile saves notify the app root, which changes the key and recreates feature screens immediately under the new age eligibility mode. Non-saveable `remember` drafts are intentionally not guaranteed to survive tab removal; process-death behavior remains unverified.
+- Workout set writes and session finish/cancel are guarded by Room transactions/conditional state updates. A partially-created programme session is cancelled if adding a prescribed exercise fails. Food photo updates/deletes use reference counts before deleting files; orphan cleanup is delayed to avoid deleting a just-written photo before its diary row is committed.
 
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
 - The saved under-18 privacy guard runs before the main Compose UI is created, and the entry age gate and Profile save path also invoke it. Profile age is still self-declared and editable; this does not establish age assurance.
