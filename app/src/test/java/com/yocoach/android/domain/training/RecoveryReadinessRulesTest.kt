@@ -19,4 +19,15 @@ class RecoveryReadinessRulesTest {
         assertFalse(RecoveryReadinessRules.hasProgressionConcern(4, 2))
         assertFalse(RecoveryReadinessRules.hasProgressionConcern(null, null))
     }
+
+    @Test
+    fun rejectsRatingsOutsideTheCheckInScale() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            RecoveryReadinessRules.hasProgressionConcern(0, null)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            RecoveryReadinessRules.hasProgressionConcern(null, 6)
+        }
+    }
+
 }
