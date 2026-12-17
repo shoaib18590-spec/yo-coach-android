@@ -93,11 +93,11 @@ fun TrainingScreen() {
     val recoveryRepository = remember { RecoveryCheckInRepository(database.recoveryCheckInDao()) }
     val adjustmentProposalRepository = remember { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
     val latestRecoveryFlow: Flow<RecoveryCheckInEntity?> = if (under18) flowOf(null) else recoveryRepository.observeLatest()
-    val latestRecovery by latestRecoveryFlow.collectAsStateWithLifecycle(initial = null)
+    val latestRecovery by latestRecoveryFlow.collectAsStateWithLifecycle(initialValue = null)
     val exerciseRepository = remember {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
-    val programmes by programmeRepository.observeAll().collectAsStateWithLifecycle(initial = emptyList())
+    val programmes by programmeRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     // Refresh date-scoped data only while the app is visible; resume immediately after backgrounding.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -109,9 +109,9 @@ fun TrainingScreen() {
             }
         }
     }
-    val sessions by sessionRepository.observeForDate(today).collectAsStateWithLifecycle(initial = emptyList())
-    val allSessions by sessionRepository.observeAll().collectAsStateWithLifecycle(initial = emptyList())
-    val inProgressSessions by sessionRepository.observeInProgress().collectAsStateWithLifecycle(initial = emptyList())
+    val sessions by sessionRepository.observeForDate(today).collectAsStateWithLifecycle(initialValue = emptyList())
+    val allSessions by sessionRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val inProgressSessions by sessionRepository.observeInProgress().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
     // Recalculate the rolling observation window when the local day changes.
@@ -123,8 +123,8 @@ fun TrainingScreen() {
         database.foodLogDao().observeSince(routineWindowStartEpochMillis)
     val recentHydrationFlow: Flow<List<HydrationEntryEntity>> = if (under18) flowOf(emptyList()) else
         database.hydrationEntryDao().observeSince(routineWindowStartEpochMillis)
-    val recentFoodLogs by recentFoodLogsFlow.collectAsStateWithLifecycle(initial = emptyList())
-    val recentHydrationEntries by recentHydrationFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val recentFoodLogs by recentFoodLogsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val recentHydrationEntries by recentHydrationFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
     val routineObservations = if (under18) emptyList() else buildList {
         addAll(completedSessionsForPatterns.map {
@@ -221,7 +221,7 @@ fun TrainingScreen() {
     val selectedProgrammeExerciseRest = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseDays = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
-        .collectAsStateWithLifecycle(initial = emptyList())
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
         TrainingLocationRules.allowsExercise(location, it.equipment)
     }
@@ -240,7 +240,7 @@ fun TrainingScreen() {
         ?: ProfilePreferences.read(context, "preferred_training_location", "GYM")
     val homeWorkoutMode = activeWorkoutLocation == TrainingLocationRules.HOME
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
-        .collectAsStateWithLifecycle(initial = emptyList())
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val visibleExercises = exercises.filter {
         (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
             (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
@@ -569,7 +569,8 @@ fun TrainingScreen() {
                 currentPainReported = currentPainReported,
                 currentEnergyLevel = currentRecovery?.energyLevel,
                 currentSorenessLevel = currentRecovery?.sorenessLevel,
-                proposalRepository = adjustmentProposalRepository
+                proposalRepository = adjustmentProposalRepository,
+                under18 = under18
             )
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
             if (homeWorkoutMode) {
@@ -1171,7 +1172,7 @@ private fun WorkoutHistoryDetails(
     repository: WorkoutExerciseRepository,
     under18: Boolean
 ) {
-    val exercises by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initial = emptyList())
+    val exercises by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initialValue = emptyList())
     if (exercises.isEmpty()) {
         Text("No exercise details were recorded for this session.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1190,7 +1191,7 @@ private fun WorkoutHistoryExercise(
     under18: Boolean
 ) {
     val context = LocalContext.current
-    val sets by repository.observeSets(exercise.id).collectAsStateWithLifecycle(initial = emptyList())
+    val sets by repository.observeSets(exercise.id).collectAsStateWithLifecycle(initialValue = emptyList())
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
         if (sets.isEmpty()) {
@@ -1227,9 +1228,10 @@ private fun WorkoutSessionExerciseList(
     currentPainReported: Boolean,
     currentEnergyLevel: Int?,
     currentSorenessLevel: Int?,
-    proposalRepository: TrainingAdjustmentProposalRepository
+    proposalRepository: TrainingAdjustmentProposalRepository,
+    under18: Boolean
 ) {
-    val items by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initial = emptyList())
+    val items by repository.observeExercises(sessionId).collectAsStateWithLifecycle(initialValue = emptyList())
     if (items.isEmpty()) {
         Text("No exercises added to this workout yet.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1238,7 +1240,7 @@ private fun WorkoutSessionExerciseList(
         val setSnapshots = mutableListOf<Pair<WorkoutSessionExerciseEntity, List<WorkoutSetEntity>>>()
         for (item in orderedItems) {
             key(item.id) {
-                val sets by repository.observeSets(item.id).collectAsStateWithLifecycle(initial = emptyList())
+                val sets by repository.observeSets(item.id).collectAsStateWithLifecycle(initialValue = emptyList())
                 setSnapshots += item to sets.sortedBy { it.setNumber }
             }
         }
@@ -1314,8 +1316,8 @@ private fun WorkoutExerciseCard(
  ) {
     val context = LocalContext.current
     val safeTargetWeightKilograms = if (under18) null else item.targetWeightKilograms
-    val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsStateWithLifecycle(initial = null)
-    val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsStateWithLifecycle(initial = emptyList())
+    val exerciseDetails by repository.observeExerciseDetails(item.exerciseId).collectAsStateWithLifecycle(initialValue = null)
+    val programmeRows by repository.observeRecentProgrammePerformance(item.programmeExerciseId ?: "").collectAsStateWithLifecycle(initialValue = emptyList())
     val evidence = programmeRows.map { row ->
         SessionPerformanceEvidence(row.plannedSets, row.completedSets, row.repTargetsMet, currentPainReported)
     }
