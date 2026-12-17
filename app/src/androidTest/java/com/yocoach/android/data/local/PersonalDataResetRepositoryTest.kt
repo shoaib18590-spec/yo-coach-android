@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
 import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
@@ -35,9 +36,11 @@ class PersonalDataResetRepositoryTest {
             .build()
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
+        val providers = context.getSharedPreferences(CoachProviderPreferences.PREFERENCES_NAME, Context.MODE_PRIVATE)
         val usage = context.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE)
         val originalProfile = profile.all
         val originalSharing = sharing.all
+        val originalProviders = providers.all
         val originalUsage = usage.all
         val originalGeminiKey = GeminiApiKeyStore.read(context)
         val photoDirectory = File(context.filesDir, "food_photos")
@@ -45,6 +48,7 @@ class PersonalDataResetRepositoryTest {
         try {
             profile.edit().putString("age", "25").putString("height", "180").commit()
             CoachSharingPreferences.setEnabled(context, CoachContextCategory.TRAINING, true)
+            CoachProviderPreferences.setEnabled(context, CoachProviderPreferences.GEMINI, true)
             usage.edit().putString("day", "2026-12-17").putInt("count", 3).putLong("last_request_at", 100L).commit()
             GeminiApiKeyStore.save(context, "test-gemini-api-key-for-reset-test")
             check(photoDirectory.exists() || photoDirectory.mkdirs())
@@ -100,6 +104,7 @@ class PersonalDataResetRepositoryTest {
             assertTrue(database.coachMessageDao().observeConversation("default").first().isEmpty())
             assertTrue(profile.all.isEmpty())
             assertTrue(sharing.all.isEmpty())
+            assertTrue(CoachProviderPreferences.enabledProviders(context).isEmpty())
             assertTrue(usage.all.isEmpty())
             assertFalse(GeminiApiKeyStore.hasKey(context))
             assertFalse(photo.exists())
@@ -119,6 +124,10 @@ class PersonalDataResetRepositoryTest {
             sharing.edit().clear().apply()
             originalSharing.forEach { (key, value) ->
                 if (value is Boolean) sharing.edit().putBoolean(key, value).apply()
+            }
+            providers.edit().clear().apply()
+            originalProviders.forEach { (key, value) ->
+                if (value is Set<*>) providers.edit().putStringSet(key, value.filterIsInstance<String>().toSet()).apply()
             }
             usage.edit().clear().apply()
             originalUsage.forEach { (key, value) ->
