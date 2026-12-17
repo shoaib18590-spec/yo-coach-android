@@ -89,7 +89,8 @@ class CoachContextPolicyTest {
         val request = CoachAiRequest(
             messages = listOf(
                 CoachPromptMessage("user", "Help me plan"),
-                CoachPromptMessage("assistant", "Let's review your training.")
+                CoachPromptMessage("assistant", "Let's review your training."),
+                CoachPromptMessage("user", "Please use my approved training summary.")
             ),
             context = CoachUserContext(
                 goal = "Private goal",
@@ -110,5 +111,6 @@ class CoachContextPolicyTest {
         assertFalse(prompt.first().content.contains("Private recovery"))
         assertEquals("Help me plan", prompt[1].content)
         assertEquals("Let's review your training.", prompt[2].content)
+        assertEquals("Please use my approved training summary.", prompt[3].content)
     }
 }
