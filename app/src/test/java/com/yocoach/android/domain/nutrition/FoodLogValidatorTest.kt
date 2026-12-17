@@ -67,6 +67,18 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun recipeEstimateRequiresExplicitConfirmationAtTheValidationBoundary() {
+        val estimate = draft().copy(source = "MEAL_SUGGESTION_ESTIMATE")
+        assertEquals(
+            FoodLogValidation.Invalid("Confirm the recipe and serving before saving this estimate."),
+            FoodLogValidator.validate(estimate)
+        )
+        assertEquals(
+            FoodLogValidation.Valid,
+            FoodLogValidator.validate(estimate.copy(mealEstimateConfirmed = true))
+        )
+    }
+
     @Test fun rejectsUnknownFoodLogSources() {
         assertEquals(
             FoodLogValidation.Invalid("The food log source is not recognised."),
