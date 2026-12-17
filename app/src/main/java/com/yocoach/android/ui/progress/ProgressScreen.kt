@@ -84,12 +84,12 @@ fun ProgressScreen() {
     val muscleWorkloadSince = remember { System.currentTimeMillis() - 28L * 24L * 60L * 60L * 1000L }
     val muscleWorkloadFlow = if (under18) flowOf(emptyList<MuscleGroupWorkloadRow>())
         else trainingDao.observeMuscleGroupWorkloadSince(muscleWorkloadSince)
-    val muscleWorkload by muscleWorkloadFlow.collectAsStateWithLifecycle(initial = emptyList())
-    val weights by weightsFlow.collectAsStateWithLifecycle(initial = emptyList())
-    val measurements by measurementsFlow.collectAsStateWithLifecycle(initial = emptyList())
-    val completedSessions by sessionDao.observeCompletedCount().collectAsStateWithLifecycle(initial = 0)
-    val strengthHistory by strengthHistoryFlow.collectAsStateWithLifecycle(initial = emptyList())
-    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val muscleWorkload by muscleWorkloadFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val weights by weightsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val measurements by measurementsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val completedSessions by sessionDao.observeCompletedCount().collectAsStateWithLifecycle(initialValue = 0)
+    val strengthHistory by strengthHistoryFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val exerciseStrengthTrends by exerciseTrendsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val exerciseTrendGroups = remember(exerciseStrengthTrends) {
         exerciseStrengthTrends.groupBy { it.exerciseId }.values
             .map { rows -> rows.sortedBy { it.completedAtEpochMillis ?: 0L } }
@@ -99,7 +99,7 @@ fun ProgressScreen() {
             }
             .sortedByDescending { it.lastOrNull()?.completedAtEpochMillis ?: 0L }
     }
-    val dailyTrainingVolume by volumeFlow.collectAsStateWithLifecycle(initial = emptyList())
+    val dailyTrainingVolume by volumeFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     val weeklyTrainingVolume = remember(dailyTrainingVolume) {
         TrainingVolumeCalculator.weeklySummaries(dailyTrainingVolume.map {
             DailyTrainingVolume(
