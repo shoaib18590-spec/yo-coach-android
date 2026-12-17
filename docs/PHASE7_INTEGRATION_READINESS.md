@@ -52,7 +52,8 @@ Review how the completed feature areas behave together across first launch, retu
 
 ### 6. Notifications and Health Connect
 - [ ] Verify reminder settings, Android 13+ permission grant/deny/revoke, app-level notification disable, reboot, clock/time-zone change and under-18 transition.
-- [ ] Verify notification alarms are not left running silently after permission loss.
+- [x] Reminder receiver now cancels all alarm chains only when app-level notifications are unavailable; disabling one reminder cancels only that reminder and preserves other enabled schedules.
+- [ ] Verify notification alarms are not left running silently after permission loss, reboot and time/time-zone changes on device.
 - [ ] Verify Samsung Health-origin step filtering, permission revocation and provider unavailability, and that youth mode does not request Health Connect access.
 
 ### 7. Backup, restore and privacy
@@ -79,7 +80,7 @@ Review how the completed feature areas behave together across first launch, retu
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
 - The saved under-18 privacy guard runs before the main Compose UI is created, and the entry age gate and Profile save path also invoke it. Profile age is still self-declared and editable; this does not establish age assurance.
 - The Home dashboard independently subscribes to all workout sessions for weekly status while the dashboard repository receives an adult-metrics inclusion flag. Verify that this remains appropriate and that no hidden adult-only values leak through derived summaries.
-- The notification permission callback reschedules reminders after a grant. The scheduler checks app-level notification availability and cancels alarms when notifications are unavailable.
+- The notification permission callback reschedules reminders after a grant. The scheduler checks app-level notification availability and cancels alarms when notifications are unavailable. A receiver edge case was corrected: an individually disabled reminder no longer cancels other enabled reminder schedules; global notification denial still cancels all.
 - Room contains both user data and seeded catalogue tables. A destructive full-table reset would remove built-in catalogues; photo files and preferences are separate stores.
 - Restore is explicitly disabled. Adult ZIP exports remain unencrypted; youth exports are blocked in both UI and data layer.
 - AI network use remains disabled and must stay disabled through this phase.
