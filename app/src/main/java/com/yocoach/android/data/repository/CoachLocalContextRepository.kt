@@ -114,7 +114,6 @@ class CoachLocalContextRepository(
             recoveryReadiness = recovery?.readiness,
             energyLevel = recovery?.energyLevel,
             sorenessLevel = recovery?.sorenessLevel,
-            sleepHours = null,
             painReported = recovery?.painReported,
             recoveryTrendSummary = recoveryTrend,
             workSituation = ProfilePreferences.read(appContext, "work_situation", "Not set"),
