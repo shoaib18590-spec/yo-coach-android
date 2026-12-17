@@ -268,3 +268,13 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_coach_messages_conversationId_createdAtEpochMillis ON coach_messages(conversationId, createdAtEpochMillis)")
     }
 }
+
+/**
+ * Removes legacy sleep-hour values now that sleep tracking is not part of the product.
+ * The nullable column remains solely for schema compatibility with existing databases.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE recovery_check_ins SET sleepHours = NULL WHERE sleepHours IS NOT NULL")
+    }
+}
