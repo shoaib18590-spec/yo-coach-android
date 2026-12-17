@@ -42,6 +42,14 @@ Use a requirements traceability matrix, a dependency map, a defect register and 
 
 Do not advance merely because a stage has been attempted. Advance only when its exit condition is met or the remaining gap is explicitly accepted as a blocker.
 
+## 2A. Live source-audit findings (17 December 2026)
+
+- Lifecycle collection: the Compose lifecycle-runtime dependency is already present. MainActivity dashboard flows and the Training, Nutrition, Progress and Coach screen flows have been moved from ordinary `collectAsState` to `collectAsStateWithLifecycle`. Home/Training minute polling remains bounded by `repeatOnLifecycle(STARTED)`; Nutrition/Progress date refresh and Health Connect refresh use resume events. This is a source change only. Device/process-recreation behavior remains unverified.
+- Draft persistence: the existing saveable-state work preserves selected scalar drafts and tab state. Complex editor selections, bitmap/URI references and active timers remain deliberately outside saveable state pending a safe design. Do not serialize Room entities or assume document URI grants survive recreation.
+- Reset implementation: current source includes a transactional deletion of personal Room records, private food-photo cleanup, profile and sharing preference clearing, AI credential clearing, reminder/notification cancellation and app-owned temporary-file cleanup. It is **not yet signed off**: the full persistent-store inventory, file-root failure handling, retry idempotency and end-to-end reset behavior still require source review and later tests. A collected photo-path list is currently unused and should be removed or made purposeful after confirming the deletion strategy.
+- Age transition: Profile currently saves an edited age and updates the app root; the source path still needs an explicit confirmation/policy for a transition from under-18 to adult before adult-only retained history can become visible. Do not silently erase or reveal historical data.
+- Verification status: no builds, tests, lint, emulator/device sessions or APK generation have been run as part of this audit.
+
 ## 3. Requirement traceability register
 
 This is the initial register. IDs are stable; add rows rather than renumbering existing items. Status definitions:
@@ -233,7 +241,7 @@ The app may be technically buildable while still not being release-ready. Releas
 
 Work in this order, without starting builds/tests:
 
-1. Complete the remaining lifecycle and draft-state audit.
+1. Complete the remaining lifecycle and draft-state audit. The source-flow collection pass is now applied; finish the complex draft and state-transition review, then leave runtime lifecycle checks pending for the authorised campaign.
 2. Finish the delete-all data inventory and implementation, including all stores, files, credentials, reminders and idempotent partial-failure recovery.
 3. Implement an explicit, understandable adult-history age-transition policy. Do not silently reveal or erase retained history.
 4. Complete accessibility and failure-path source reviews; fix straightforward issues and document anything requiring device evidence.
