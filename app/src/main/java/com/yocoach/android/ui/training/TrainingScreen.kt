@@ -399,12 +399,12 @@ fun TrainingScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Choose which part of this programme you want to train now.")
                     pendingProgrammeDays.forEach { day ->
-                        TextButton(modifier = Modifier.testTag("programme-day-$day"), onClick = {
+                        TextButton(onClick = {
                             val programme = pendingProgrammeStart
                             pendingProgrammeStart = null
                             pendingProgrammeDays = emptyList()
                             programme?.let { startProgrammeSession(it, day) }
-                        }, modifier = Modifier.fillMaxWidth()) {
+                        }, modifier = Modifier.fillMaxWidth().testTag("programme-day-$day")) {
                             Text(day)
                         }
                     }
