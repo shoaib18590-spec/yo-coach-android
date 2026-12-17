@@ -29,12 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.ai.FallbackCoachAiProvider
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.GeminiCoachAiProvider
+import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.CoachConversationRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.coach.CoachAiReleasePolicy
+import com.yocoach.android.domain.coach.CoachAiUsageRules
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachConversationService
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
@@ -49,6 +51,7 @@ fun CoachScreen() {
     val repository = remember { CoachConversationRepository(database.coachMessageDao()) }
     val messages by repository.observeConversation().collectAsStateWithLifecycle(initialValue = emptyList())
     val localContextRepository = remember { CoachLocalContextRepository(database, context) }
+    val usageLimiter = remember { LocalCoachAiUsageLimiter(context) }
     val scope = rememberCoroutineScope()
     val savedAge = ProfilePreferences.read(context, "age")
     val under18 = AgeEligibility.isUnder18(savedAge)
@@ -76,7 +79,8 @@ fun CoachScreen() {
             provider = provider,
             currentConsent = { CoachSharingPreferences.read(context) },
             aiEnabled = { CoachAiReleasePolicy.ENABLED },
-            isAiEligible = { AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) }
+            isAiEligible = { AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) },
+            usageLimiter = usageLimiter
         )
     }
 
@@ -188,7 +192,7 @@ fun CoachScreen() {
                 }
             }
             Text(
-                "Google may apply its own Gemini usage limits or charges to your API key. Keep your key private and review your Google account's usage settings.",
+                "Yo! Coach also caps requests at ${CoachAiUsageRules.MAX_REQUESTS_PER_DAY} per local day with a ${CoachAiUsageRules.MIN_INTERVAL_MILLIS / 1_000}-second minimum gap. This is an app safety limit, not a billing guarantee. Google may apply its own Gemini limits or charges.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -267,6 +271,10 @@ fun CoachScreen() {
                             CoachSendResult.RateLimited -> {
                                 draft = ""
                                 error = "The Gemini usage limit was reached. Your message remains saved locally."
+                            }
+                            CoachSendResult.UsageLimitReached -> {
+                                draft = ""
+                                error = "Yo! Coach's local daily request limit or minimum gap was reached. Your message remains saved locally."
                             }
                             CoachSendResult.ContextSharingNotApproved -> {
                                 draft = ""
