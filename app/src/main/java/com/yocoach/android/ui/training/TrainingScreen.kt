@@ -456,7 +456,8 @@ fun TrainingScreen() {
                                             targetSets = 3,
                                             minReps = 8,
                                             maxReps = 12,
-                                            restSeconds = 90
+                                            restSeconds = 90,
+                                            trainingLocation = activeWorkoutLocation
                                         )
                                     }.onFailure { error = it.message ?: "Couldn't add this exercise." }
                                 }
@@ -558,7 +559,7 @@ fun TrainingScreen() {
                                         )
                                         try {
                                             prescriptions.forEach { prescription ->
-                                                exerciseRepository.addProgrammePrescription(sessionId, prescription)
+                                                exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation)
                                             }
                                             selectedSessionId = sessionId
                                         } catch (failure: Throwable) {
