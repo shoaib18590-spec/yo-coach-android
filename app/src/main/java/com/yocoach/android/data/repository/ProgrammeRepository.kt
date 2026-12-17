@@ -6,6 +6,7 @@ import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
 import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.ProgrammeGoalRules
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -27,14 +28,18 @@ class ProgrammeRepository(
         trainingLocation: String,
         goal: String,
         prescriptions: List<ProgrammeExerciseEntity>,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        under18: Boolean = false
     ): String {
         require(name.isNotBlank()) { "A programme needs a name." }
         require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
         require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(origin in setOf("USER_CREATED", "AI_GENERATED")) { "Unknown programme origin." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
-        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(ProgrammeGoalRules.isAllowed(goal, under18)) {
+            if (under18) "Choose a youth-appropriate goal: general fitness, strength, endurance or healthy habits."
+            else "Choose a training goal."
+        }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
         validateHomeEquipment(trainingLocation, prescriptions)
         require(prescriptions.all {
@@ -70,14 +75,18 @@ class ProgrammeRepository(
         trainingLocation: String,
         goal: String,
         prescriptions: List<ProgrammeExerciseEntity>,
-        nowEpochMillis: Long
+        nowEpochMillis: Long,
+        under18: Boolean = false
     ) {
         require(programmeId.isNotBlank()) { "Choose a programme to edit." }
         require(name.isNotBlank()) { "A programme needs a name." }
         require(name.trim().length <= 80) { "Keep programme names to 80 characters or fewer." }
         require((description?.length ?: 0) <= 1000) { "Keep programme descriptions to 1,000 characters or fewer." }
         require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Unknown training location." }
-        require(goal.isNotBlank()) { "Choose a training goal." }
+        require(ProgrammeGoalRules.isAllowed(goal, under18)) {
+            if (under18) "Choose a youth-appropriate goal: general fitness, strength, endurance or healthy habits."
+            else "Choose a training goal."
+        }
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
