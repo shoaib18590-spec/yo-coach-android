@@ -1,8 +1,8 @@
 # Yo! Coach Master Completion Checklist
 
-**Working branch:** `draft/yo-coach-full-integration`  
-**Stable baseline:** `work/offline-data-safety` at `e5670950`  
-**Verification policy:** No full verification run or release build is to be started until the user explicitly agrees. All new integration work remains unverified until that final run.
+**Working branch:** `integration/yo-coach-feature-preservation-2026-12-17`  
+**Release baseline:** `main` (protected; do not update before acceptance gates pass).  
+**Verification policy:** Source review and targeted fixes may proceed on this integration branch. The user authorised staged verification on 2026-12-17; run automated gates only after the source/diff review and schema preparation are complete. Do not install on the user's phone until automated gates pass and the release candidate is approved.
 
 Status key:
 - [x] Implemented in code, not yet fully verified.
@@ -28,15 +28,15 @@ Status key:
 ## Phase 2: Onboarding and account setup
 
 - [x] Add first-run welcome and profile setup.
-- [x] Enforce the 18+ age gate.
+- [x] Enforce the minimum eligible age of 14+; ages 14–17 receive youth safeguards, while adult-only BMI guidance and external AI API providers remain restricted to adults.
 - [x] Collect height, goals and training preferences.
 - [x] Ask whether the user trains at home or in a gym.
 - [x] Set a weekly training target during onboarding.
 - [x] Add basic health screening.
 - [x] Make nutrition setup optional.
 - [x] Follow onboarding with AI provider setup.
-- [ ] Add Google sign-in only after a Firebase project, OAuth client ID and valid app configuration are supplied. No fake sign-in or placeholder credentials.
-- [ ] Verify fresh-install, existing-install and under-18 journeys.
+- [x] Integrate Firebase Authentication and Google sign-in client flow; [ ] complete owner-side Google OAuth Web client ID, SHA-1 registration and protected environment configuration before live sign-in verification. No fake sign-in or placeholder credentials.
+- [ ] Verify fresh-install, existing-install and age-boundary journeys (13 rejected; 14–17 safeguarded; 18+ adult features).
 
 ## Phase 3: Health Connect and Samsung Health
 
@@ -117,9 +117,9 @@ Status key:
 ## Phase 9: Full integration and verification
 
 - [x] Keep integration work separate from the verified baseline.
-- [x] Keep the working draft branch outside automatic push-triggered CI.
+- [x] Keep the integration candidate separate from protected `main`; note that pushes to `integration/**` trigger Android CI.
 - [x] Add API 36 SDK installation to the workflow for the eventual run.
-- [ ] Review all changes together and merge into the integration branch.
+- [ ] Complete the feature-by-feature diff review and consolidate approved changes on the integration branch.
 - [ ] Run unit tests, lint, debug/release compilation and full emulator instrumentation.
 - [ ] Fix failures and rerun affected checks.
 - [ ] Complete one final regression run and inspect artifacts.
@@ -134,8 +134,8 @@ Status key:
 
 ## External dependencies and known limitations
 
-- Google sign-in requires a real Firebase/Google OAuth project configuration.
-- Generic access to arbitrary installed AI apps is not available; only supported provider integrations and on-device model capabilities can be offered.
+- Google sign-in requires owner-side OAuth Web client ID, SHA-1 registration and protected environment values; Firebase client integration/configuration and owner-scoped Firestore rules are present.
+- Under-18 profiles (14–17) are restricted to an explicitly available supported on-device provider; external AI API providers are disabled. Generic discovery/access to arbitrary installed AI apps is not available.
 - Gemini Nano is not listed as supported on the Galaxy S23, so the app must use connected provider fallback there.
 - Health Connect permissions must be granted by the user, and Samsung Health must publish step records to Health Connect.
 - The current ZIP backup is not encrypted; this is disclosed in the app.
