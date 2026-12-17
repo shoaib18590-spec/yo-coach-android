@@ -54,7 +54,11 @@ fun AiConnectionsPanel() {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
         OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged = { revision++ })
         Text(
-            "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
+            if (externalAiAllowed) {
+                "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach."
+            } else {
+                "Gemini Nano runs on this device where supported. External provider connections are disabled for this age group."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
