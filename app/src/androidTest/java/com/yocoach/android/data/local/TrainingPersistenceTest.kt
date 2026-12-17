@@ -402,6 +402,11 @@ class TrainingPersistenceTest {
             assertEquals(3, dailyVolume.completedSets)
             assertEquals(3, dailyVolume.completedSessions)
 
+            val muscleWorkload = database.trainingSessionDao().observeMuscleGroupWorkloadSince(0L).first()
+            assertEquals(1, muscleWorkload.size)
+            assertEquals("CHEST", muscleWorkload.single().muscleGroup)
+            assertEquals(3, muscleWorkload.single().completedSets)
+
             val historicalSets = database.trainingSessionDao().observeSets(firstExerciseId).first()
             assertEquals(2, historicalSets.size)
             assertTrue(historicalSets.first { it.setNumber == 1 }.isCompleted)
