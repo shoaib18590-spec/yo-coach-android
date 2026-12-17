@@ -32,7 +32,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
-- Weight and body-measurement history, BMI calculation and weight trend visualisation.
+- Adult-only weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Read-only daily Samsung Health step totals through Health Connect, with an explicit READ_STEPS permission flow, Samsung Health data-origin filtering and no sleep or background-health access. Step syncing is currently unavailable for under-18 accounts pending child-privacy and consent review.
@@ -52,7 +52,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Age eligibility and under-18 limitations
 
-Yo! Coach currently accepts a self-declared age of 14 or over; this is not identity verification or parental consent. For users aged 14–17, the profile hides weight-loss/body-weight targets and personal calorie or macro targets; nutrition uses a meal journal without calorie/macro entry or display; body-weight, BMI and body-measurement tracking are hidden; load-progression proposals and Health Connect are disabled. The dashboard shows food-entry counts rather than calorie totals. These are interim safeguards, not a complete youth product review. The app is not ready for release to under-18 users until UK child-privacy, safeguarding, parental involvement/consent, data minimisation, retention, age-appropriate exercise/nutrition guidance and AI restrictions have been reviewed and implemented.
+Yo! Coach currently accepts a self-declared age of 14 or over; this is not identity verification or parental consent. For users aged 14–17, the profile hides weight-loss/body-weight targets and personal calorie or macro targets; nutrition uses a meal journal without calorie/macro entry or display; body-weight, BMI and body-measurement tracking are hidden; weight-loss goals are not offered; load-progression proposals, Health Connect and reminder notifications are disabled. The dashboard shows food-entry counts rather than calorie totals. These are interim safeguards, not a complete youth product review. The app is not ready for release to under-18 users until UK child-privacy, safeguarding, parental involvement/consent, data minimisation, retention, age-appropriate exercise/nutrition guidance and AI restrictions have been reviewed and implemented.
 
 ## Food-photo model attribution and limitations
 
