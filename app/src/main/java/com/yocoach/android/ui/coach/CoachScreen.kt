@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,14 +29,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.ai.GeminiApiKeyStore
+import com.yocoach.android.data.ai.GeminiCoachAiProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
+import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
+import com.yocoach.android.domain.coach.CoachConversationService
+import com.yocoach.android.domain.coach.CoachSendResult
+import com.yocoach.android.domain.coach.CoachUserContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun CoachScreen() {
@@ -46,10 +56,17 @@ fun CoachScreen() {
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
+    var geminiKeyDraft by remember { mutableStateOf("") }
+    var geminiConfigured by remember { mutableStateOf(GeminiApiKeyStore.read(context) != null) }
+    var aiStatus by remember { mutableStateOf<String?>(null) }
+    var sendingToAi by remember { mutableStateOf(false) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     LaunchedEffect(under18) {
         if (under18) {
             CoachSharingPreferences.disableAll(context)
+            GeminiApiKeyStore.clear(context)
+            geminiConfigured = false
+            geminiKeyDraft = ""
             sharingConsent = CoachDataSharingConsent()
         }
     }
@@ -125,6 +142,47 @@ fun CoachScreen() {
                 )
             }
         }
+        if (!under18) {
+            Card {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Gemini connection", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Connect your own Google AI Studio API key. It is encrypted with Android Keystore and excluded from backups. Requests use Gemini 3.8 Flash. Google account quotas and pricing apply; check current free-tier limits before enabling. Yo! Coach does not include an API allowance.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (geminiConfigured) {
+                        Text("Gemini API key saved securely on this device.", color = MaterialTheme.colorScheme.primary)
+                        TextButton(onClick = {
+                            GeminiApiKeyStore.clear(context)
+                            geminiConfigured = false
+                            aiStatus = "Gemini key removed from this device."
+                        }) { Text("Remove Gemini key") }
+                    } else {
+                        OutlinedTextField(
+                            value = geminiKeyDraft,
+                            onValueChange = { geminiKeyDraft = it.take(512); aiStatus = null },
+                            label = { Text("Google AI Studio API key") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                runCatching { GeminiApiKeyStore.save(context, geminiKeyDraft) }
+                                    .onSuccess {
+                                        geminiConfigured = true
+                                        geminiKeyDraft = ""
+                                        aiStatus = "Gemini key encrypted and saved. Enable Coach messages sharing before sending a message."
+                                    }
+                                    .onFailure { aiStatus = it.message ?: "Couldn't save the Gemini key." }
+                            },
+                            enabled = geminiKeyDraft.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Save Gemini key securely") }
+                    }
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Conversation notes", style = MaterialTheme.typography.titleMedium)
             if (messages.isNotEmpty()) {
@@ -172,6 +230,7 @@ fun CoachScreen() {
                     }.onSuccess {
                         draft = ""
                         error = null
+                        aiStatus = "Note saved on this device only."
                     }.onFailure {
                         error = it.message ?: "Couldn't save this note."
                     }
@@ -180,6 +239,61 @@ fun CoachScreen() {
             enabled = draft.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) { Text("Save note on this device") }
+        if (!under18) {
+            Text(
+                if (!geminiConfigured) "Add a Gemini key to activate AI. Your notes can still be saved locally."
+                else if (!sharingConsent.allowsChatMessages) "Enable the separate Coach messages permission to send a message. Summary permissions alone do not allow chat messages."
+                else "Sending shares your message and only the summary categories you selected with Google Gemini.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = {
+                    val message = draft.trim()
+                    sendingToAi = true
+                    aiStatus = null
+                    scope.launch {
+                        try {
+                            val currentConsent = CoachSharingPreferences.read(context)
+                            val localContext = if (currentConsent.allowsAnyContext) {
+                                withContext(Dispatchers.IO) {
+                                    CoachLocalContextRepository(database, context).build()
+                                }
+                            } else CoachUserContext()
+                            val provider = GeminiApiKeyStore.read(context)?.let { GeminiCoachAiProvider(it) }
+                            val service = CoachConversationService(
+                                repository = repository,
+                                provider = provider,
+                                currentConsent = { CoachSharingPreferences.read(context) }
+                            )
+                            val result = service.send(
+                                content = message,
+                                createdAtEpochMillis = System.currentTimeMillis(),
+                                localContext = localContext
+                            )
+                            draft = ""
+                            aiStatus = when (result) {
+                                is CoachSendResult.Replied -> "Gemini replied. Your conversation is saved on this device."
+                                CoachSendResult.ProviderUnavailable -> "Your message was saved locally, but Gemini is unavailable. Check your API key."
+                                CoachSendResult.RateLimited -> "Your message was saved locally. Gemini's current rate limit was reached; try again later."
+                                CoachSendResult.ContextSharingNotApproved -> "Your message was saved locally. Enable Coach messages sharing before sending."
+                                CoachSendResult.ReplyRejected -> "Your message was saved locally, but the response did not pass Yo! Coach safety checks."
+                                CoachSendResult.ProviderFailed -> "Your message was saved locally, but the Gemini request failed. Check your connection and try again."
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            aiStatus = failure.message ?: "Couldn't send the message to Gemini. Your draft is still available."
+                        } finally {
+                            sendingToAi = false
+                        }
+                    }
+                },
+                enabled = draft.isNotBlank() && geminiConfigured && sharingConsent.allowsChatMessages && !sendingToAi,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (sendingToAi) "Sending to Gemini…" else "Send to Yo! Coach") }
+        }
+        aiStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
     }
 }
 
