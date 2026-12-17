@@ -270,7 +270,7 @@ fun CoachScreen() {
                             }
                             CoachSendResult.ContextSharingNotApproved -> {
                                 draft = ""
-                                sendStatus = "Your message was saved locally. Enable the separate Coach messages permission to receive an AI reply."
+                                sendStatus = "Your message was saved locally. Coach-message permission is off or was revoked before the AI request. Re-enable it if you want an AI reply."
                             }
                             CoachSendResult.ProviderUnavailable -> {
                                 draft = ""

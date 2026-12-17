@@ -120,6 +120,26 @@ class CoachConversationServiceTest {
     }
 
     @Test
+    fun permissionRevokedDuringProviderFallbackIsReportedAsSharingBlocked() = runBlocking {
+        val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
+        val repository = CoachConversationRepository(FakeCoachMessageDao())
+        val provider = object : CoachAiProvider {
+            override suspend fun reply(request: CoachAiRequest): CoachAiReply {
+                throw AiProviderRequestException(
+                    AiProviderFailure.PERMISSION_REVOKED,
+                    "Sharing permission was revoked."
+                )
+            }
+        }
+
+        val result = CoachConversationService(repository, provider, { consent })
+            .send("Please help", 9L)
+
+        assertEquals(CoachSendResult.ContextSharingNotApproved, result)
+        assertEquals(listOf("USER"), repository.recentContextMessages().map { it.role })
+    }
+
+    @Test
     fun oversizedMessageIsRejectedBeforeLocalPersistence() = runBlocking {
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())

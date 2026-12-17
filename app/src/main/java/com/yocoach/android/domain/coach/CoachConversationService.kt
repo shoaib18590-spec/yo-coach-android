@@ -59,6 +59,12 @@ class CoachConversationService(
             CoachSendResult.Replied(validated)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (failure: AiProviderRequestException) {
+            if (failure.failure == AiProviderFailure.PERMISSION_REVOKED) {
+                CoachSendResult.ContextSharingNotApproved
+            } else {
+                CoachSendResult.ProviderFailed
+            }
         } catch (_: AiProviderNotConfiguredException) {
             CoachSendResult.ProviderUnavailable
         } catch (_: IllegalArgumentException) {
