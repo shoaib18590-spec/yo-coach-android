@@ -445,7 +445,7 @@ fun TrainingScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             visibleCompletedHistory.forEach { completedSession ->
-                WorkoutHistoryCard(session = completedSession, repository = exerciseRepository)
+                WorkoutHistoryCard(session = completedSession, repository = exerciseRepository, under18 = under18)
             }
             if (completedHistory.size > 10) {
                 TextButton(onClick = { showAllWorkoutHistory = !showAllWorkoutHistory }) {
@@ -1012,7 +1012,8 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
 @Composable
 private fun WorkoutHistoryCard(
     session: com.yocoach.android.data.local.entity.WorkoutSessionEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
 ) {
     val exercises by repository.observeExercises(session.id).collectAsState(initial = emptyList())
     val durationMinutes = session.completedAtEpochMillis
@@ -1035,7 +1036,7 @@ private fun WorkoutHistoryCard(
                     style = MaterialTheme.typography.bodySmall)
             } else {
                 exercises.forEach { exercise ->
-                    WorkoutHistoryExercise(exercise = exercise, repository = repository)
+                    WorkoutHistoryExercise(exercise = exercise, repository = repository, under18 = under18)
                 }
             }
         }
@@ -1045,7 +1046,8 @@ private fun WorkoutHistoryCard(
 @Composable
 private fun WorkoutHistoryExercise(
     exercise: WorkoutSessionExerciseEntity,
-    repository: WorkoutExerciseRepository
+    repository: WorkoutExerciseRepository,
+    under18: Boolean
 ) {
     val context = LocalContext.current
     val sets by repository.observeSets(exercise.id).collectAsState(initial = emptyList())
@@ -1058,9 +1060,13 @@ private fun WorkoutHistoryExercise(
             sets.forEach { set ->
                 val result = if (set.isCompleted) {
                     "${set.completedReps ?: 0} reps" +
-                        (set.weightKilograms?.let {
-                            " × ${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
-                        } ?: "")
+                        if (under18) {
+                            if (set.weightKilograms != null) " · load logged" else ""
+                        } else {
+                            set.weightKilograms?.let {
+                                " × ${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                            } ?: ""
+                        }
                 } else {
                     "Not completed"
                 }
