@@ -114,7 +114,9 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
     var resetInProgress by rememberSaveable { mutableStateOf(false) }
     var resetStatus by rememberSaveable { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
-    val under18 = AgeEligibility.isUnder18(age)
+    val requestedUnder18 = AgeEligibility.isUnder18(age)
+    val savedAgeUnder18 = AgeEligibility.isUnder18(savedAgeAtOpen)
+    val under18 = requestedUnder18 || (savedAgeUnder18 && !adultHistoryRevealConfirmed)
     val youthGoals = listOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
@@ -659,7 +661,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
         }
 
         Button(onClick = {
-            if (AgeEligibility.isUnder18(savedAgeAtOpen) && !under18 && !adultHistoryRevealConfirmed) {
+            if (savedAgeUnder18 && !requestedUnder18 && !adultHistoryRevealConfirmed) {
                 showAdultHistoryTransitionDialog = true
             } else {
             val heightValue = height.toDoubleOrNull()
