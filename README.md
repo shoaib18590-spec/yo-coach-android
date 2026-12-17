@@ -112,6 +112,8 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 
 ## Phase 3 nutrition workflow
 
+The Phase 3 source implementation checklist and known limitations are recorded in [docs/PHASE3_NUTRITION_CHECKLIST.md](docs/PHASE3_NUTRITION_CHECKLIST.md). This is not a verification pass; tests and runtime checks remain deferred until final consolidated verification.
+
 - USDA food portions use a shared validator that accepts finite amounts greater than 0 g and up to 5,000 g.
 - Food diary dates are validated as real ISO calendar dates, not merely strings that resemble a date.
 - Hydration volume and drink-type input share tested validation rules; only water contributes to the water total, while other drinks remain separately logged.
