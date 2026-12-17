@@ -65,6 +65,8 @@ object GeminiApiKeyStore {
             context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 .edit().remove(ENTRY).commit()
         ) { "Could not clear the stored Gemini API key." }
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
     }
 
     private fun getOrCreateEncryptionKey(): SecretKey {
