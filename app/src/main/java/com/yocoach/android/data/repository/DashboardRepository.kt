@@ -59,7 +59,7 @@ class DashboardRepository(private val database: YoCoachDatabase) {
         }
 
         return combine(
-            if (includePersonalMetrics) database.foodLogDao().observeForDate(date) else flowOf(emptyList()),
+            if (includePersonalMetrics) database.foodLogDao().observeForDate(date) else flowOf(emptyList<FoodLogEntity>()),
             database.foodLogDao().observeCountForDate(date),
             database.workoutSessionDao().observeDayStatuses(date, date),
             database.hydrationEntryDao().observeWaterMillilitres(date),
