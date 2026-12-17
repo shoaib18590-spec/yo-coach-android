@@ -536,7 +536,7 @@ fun TrainingScreen() {
                                         if (programme.trainingLocation == "HOME") {
                                             val incompatible = prescriptions.firstOrNull { prescription ->
                                                 database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
-                                                    ?.let { equipment -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, equipment) } != false
+                                                    ?.let { exercise -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, exercise.equipment) } != false
                                             }
                                             check(incompatible == null) {
                                                 "This saved home programme includes equipment-based exercises. Edit it before starting."
