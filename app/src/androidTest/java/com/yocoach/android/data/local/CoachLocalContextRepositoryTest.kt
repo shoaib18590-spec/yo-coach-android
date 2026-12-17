@@ -241,6 +241,7 @@ class CoachLocalContextRepositoryTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
             .edit().clear().putString("age", "14")
+            .putString("target_sessions_per_week", "5")
             .putString("work_situation", "Rotating shifts")
             .putString("shift", "Early / late / nights")
             .putString("availability", "Private schedule note").commit()
@@ -293,6 +294,8 @@ class CoachLocalContextRepositoryTest {
             assertNull(result.routineSummary)
             assertNull(result.scheduleSummary)
             assertNull(result.progressSummary)
+            assertTrue(!result.toString().contains("target_sessions_per_week"))
+            assertTrue(!result.toString().contains("5 sessions"))
             assertTrue(!result.toString().contains("Private pain note"))
             assertTrue(!result.toString().contains("Private schedule note"))
         } finally {
