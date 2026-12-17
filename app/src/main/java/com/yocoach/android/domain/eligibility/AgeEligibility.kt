@@ -16,4 +16,15 @@ object AgeEligibility {
 
     fun isAdult(rawAge: String?): Boolean =
         parse(rawAge)?.let { it >= ADULT_AGE } == true
+
+    /** Under-18 profiles may use only an explicitly available on-device provider. */
+    fun allowedProviderIds(
+        rawAge: String?,
+        configuredProviderIds: List<String>,
+        onDeviceProviderId: String
+    ): List<String> = if (isAdult(rawAge)) {
+        configuredProviderIds.distinct()
+    } else {
+        configuredProviderIds.filter { it == onDeviceProviderId }.distinct()
+    }
 }

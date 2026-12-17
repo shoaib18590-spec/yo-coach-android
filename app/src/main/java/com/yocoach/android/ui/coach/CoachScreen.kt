@@ -66,12 +66,11 @@ fun CoachScreen() {
     val aiProvider = remember {
         MultiProviderCoachAiProvider(
             providerOrder = {
-                val configuredOrder = AiConnectionPreferences.providerOrder(context)
-                if (AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))) {
-                    configuredOrder
-                } else {
-                    configuredOrder.filter { it == ON_DEVICE_GEMINI_NANO_PROVIDER_ID }
-                }
+                AgeEligibility.allowedProviderIds(
+                    ProfilePreferences.read(context, "age"),
+                    AiConnectionPreferences.providerOrder(context),
+                    ON_DEVICE_GEMINI_NANO_PROVIDER_ID
+                )
             },
             credentialAvailable = { id ->
                 val provider = AiProviderId.fromId(id)

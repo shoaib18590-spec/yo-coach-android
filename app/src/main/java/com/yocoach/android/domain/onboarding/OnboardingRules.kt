@@ -12,8 +12,8 @@ object OnboardingRules {
         val trimmed = value.trim()
         if (trimmed.isEmpty()) return AgeEligibility.REQUIRED
         val age = trimmed.toIntOrNull() ?: return AgeEligibility.INVALID
-        if (age !in 0..120) return AgeEligibility.INVALID
-        return if (age < 14) AgeEligibility.UNDER_14 else AgeEligibility.ELIGIBLE
+        if (age !in 0..com.yocoach.android.domain.eligibility.AgeEligibility.MAXIMUM_AGE) return AgeEligibility.INVALID
+        return if (age < com.yocoach.android.domain.eligibility.AgeEligibility.MINIMUM_AGE) AgeEligibility.UNDER_14 else AgeEligibility.ELIGIBLE
     }
 
     fun heightCentimetres(value: String, units: String): Double? {

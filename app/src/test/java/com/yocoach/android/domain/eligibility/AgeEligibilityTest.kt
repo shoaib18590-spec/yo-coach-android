@@ -24,4 +24,19 @@ class AgeEligibilityTest {
         assertTrue(AgeEligibility.isAdult("36"))
         assertFalse(AgeEligibility.isAdult(null))
     }
+
+    @Test
+    fun underEighteenProfilesCanSelectOnlyOnDeviceAi() {
+        val configured = listOf("provider-a", "gemini-nano", "provider-b")
+        assertTrue(
+            AgeEligibility.allowedProviderIds("17", configured, "gemini-nano") ==
+                listOf("gemini-nano")
+        )
+        assertTrue(
+            AgeEligibility.allowedProviderIds("18", configured, "gemini-nano") == configured
+        )
+        assertTrue(
+            AgeEligibility.allowedProviderIds(null, configured, "gemini-nano").isEmpty()
+        )
+    }
 }
