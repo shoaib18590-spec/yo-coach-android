@@ -8,7 +8,7 @@ class TrainingLocationRulesTest {
     @Test
     fun homeAllowsOnlyNoEquipmentBodyweightExercises() {
         assertTrue(TrainingLocationRules.allowsExercise("HOME", "BODYWEIGHT"))
-        listOf("DUMBBELL", "BARBELL", "MACHINE", "CABLE", "TREADMILL", "BIKE")
+        listOf("DUMBBELL", "BARBELL", "MACHINE", "CABLE", "BOX", "PULL_UP_BAR", "TREADMILL", "BIKE")
             .forEach { assertFalse(TrainingLocationRules.allowsExercise("HOME", it)) }
     }
 
