@@ -7,6 +7,7 @@ import com.yocoach.android.domain.coach.CoachAiRequest
 import com.yocoach.android.domain.coach.CoachPromptMessage
 import com.yocoach.android.domain.coach.CoachUserContext
 import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -21,6 +22,18 @@ class GeminiCoachAiProviderTest {
         assertTrue(GeminiCoachAiProvider.classifyHttpStatus(408) is AiProviderTransientException)
         assertTrue(GeminiCoachAiProvider.classifyHttpStatus(401) is AiProviderNotConfiguredException)
         assertTrue(GeminiCoachAiProvider.classifyHttpStatus(400) is IllegalStateException)
+    }
+
+    @Test
+    fun responseBodyReaderRejectsOversizedPayloads() {
+        val valid = ByteArrayInputStream("small response".toByteArray())
+        assertEquals("small response", GeminiCoachAiProvider.readBoundedResponse(valid, 32))
+
+        val oversized = ByteArrayInputStream(ByteArray(33) { 65 })
+        val failure = runCatching {
+            GeminiCoachAiProvider.readBoundedResponse(oversized, 32)
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
     }
 
     @Test
