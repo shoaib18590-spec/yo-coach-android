@@ -71,6 +71,7 @@ import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -178,7 +179,8 @@ fun NutritionScreen() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
-    val allFoodEntries by dao.observeAll().collectAsState(initial = emptyList())
+    val allFoodEntriesFlow = if (under18) flowOf(emptyList()) else dao.observeAll()
+    val allFoodEntries by allFoodEntriesFlow.collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val weeklySummary = remember(weeklyEntries, under18) {
@@ -197,7 +199,8 @@ fun NutritionScreen() {
         NutritionProgressCalculator.calculate(totals, nutritionTargets)
     }
     val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
-    val allHydrationEntries by hydrationDao.observeAll().collectAsState(initial = emptyList())
+    val allHydrationEntriesFlow = if (under18) flowOf(emptyList()) else hydrationDao.observeAll()
+    val allHydrationEntries by allHydrationEntriesFlow.collectAsState(initial = emptyList())
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0L)
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
@@ -659,7 +662,7 @@ fun NutritionScreen() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
         }
-        if (allFoodEntries.isNotEmpty()) {
+        if (!under18 && allFoodEntries.isNotEmpty()) {
             Text("Find a food you've logged before", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = foodSearch,
