@@ -256,7 +256,7 @@ private fun HomeScreen() {
         WeeklyWorkoutTracker(days = weeklyWorkoutDays, plannedDayCount = plannedWorkoutDays.size, dueDayCount = dueWorkoutDays.size, completedDayCount = completedPlannedDays, completion = weeklyCompletion)
 
         if (under18) {
-            DashboardCard("Food diary", "${dashboard.foodEntries.size} food entries logged today")
+            DashboardCard("Food diary", "${dashboard.foodEntryCount} food entries logged today")
         } else {
             DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         }
