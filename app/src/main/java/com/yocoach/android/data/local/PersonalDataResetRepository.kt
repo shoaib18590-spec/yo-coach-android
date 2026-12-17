@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import android.content.Context
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
+import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -62,6 +63,7 @@ object PersonalDataResetRepository {
         }
         attempt("Profile settings") { ProfilePreferences.clearAll(app) }
         attempt("Coach sharing permissions") { CoachSharingPreferences.disableAll(app) }
+        attempt("AI provider selections") { CoachProviderPreferences.disableAll(app) }
         attempt("Stored AI credential") { GeminiApiKeyStore.clear(app) }
         attempt("AI usage history") {
             check(app.getSharedPreferences(LocalCoachAiUsageLimiter.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit())
