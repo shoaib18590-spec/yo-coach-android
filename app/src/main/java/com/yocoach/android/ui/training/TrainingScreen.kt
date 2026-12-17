@@ -74,6 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -94,11 +97,14 @@ fun TrainingScreen() {
     }
     val programmes by programmeRepository.observeAll().collectAsState(initial = emptyList())
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
-    // Keep date-scoped workout and recovery data current if the app remains open overnight.
-    LaunchedEffect(Unit) {
-        while (true) {
-            today = LocalDate.now().toString()
-            delay(60_000L)
+    // Refresh date-scoped data only while the app is visible; resume immediately after backgrounding.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                today = LocalDate.now().toString()
+                delay(60_000L)
+            }
         }
     }
     val sessions by sessionRepository.observeForDate(today).collectAsState(initial = emptyList())
