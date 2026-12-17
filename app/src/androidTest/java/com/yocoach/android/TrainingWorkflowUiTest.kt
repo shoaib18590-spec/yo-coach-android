@@ -81,7 +81,7 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithTag("programme-save").performScrollTo().performClick()
 
         val programme = withTimeout(30_000) {
-            database.programmeDao().observeAll().first { programmes ->
+            database.programmeDao().observeAllProgrammes().first { programmes ->
                 programmes.any { it.name == programmeName }
             }.first { it.name == programmeName }
         }
