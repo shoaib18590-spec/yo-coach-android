@@ -6,9 +6,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,7 +42,7 @@ class TrainingWorkflowUiTest {
             .fetchSemanticsNodes().isNotEmpty()
         if (ageGateVisible) {
             composeRule.onNodeWithText("Welcome to Yo! Coach").assertIsDisplayed()
-            composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("25")
+            composeRule.onNode(hasSetTextAction()).performTextInput("25")
             composeRule.onNodeWithText("Continue").performClick()
         }
         val onboardingVisible = composeRule.onAllNodesWithText("Let's set up Yo! Coach")
@@ -60,10 +60,11 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithText("Train").performClick()
         composeRule.onNodeWithText("Training").assertIsDisplayed()
         val exerciseId = "chest_machine_press"
-        composeRule.onNodeWithTag("programme-location-GYM").performScrollTo().performClick()
+        composeRule.onNodeWithTag("programme-location-GYM").performScrollTo()
+        composeRule.onNodeWithTag("programme-location-GYM").performClick()
         composeRule.onNodeWithTag("programme-exercise-search").performScrollTo()
         composeRule.onNodeWithTag("programme-exercise-search").performTextClearance()
-            .performTextInput("Machine Chest Press")
+        composeRule.onNodeWithTag("programme-exercise-search").performTextInput("Machine Chest Press")
         composeRule.waitUntil(30_000) {
             runCatching {
                 composeRule.onNodeWithTag("programme-exercise-add-$exerciseId").assertIsEnabled()
@@ -74,14 +75,13 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithTag("programme-exercise-add-$exerciseId").performClick()
         composeRule.onNodeWithTag("programme-exercise-sets-$exerciseId").performScrollTo()
         composeRule.onNodeWithTag("programme-exercise-sets-$exerciseId").performTextClearance()
-            .performTextInput("2")
+        composeRule.onNodeWithTag("programme-exercise-sets-$exerciseId").performTextInput("2")
         composeRule.onNodeWithTag("programme-exercise-rest-$exerciseId").performScrollTo()
         composeRule.onNodeWithTag("programme-exercise-rest-$exerciseId").performTextClearance()
-            .performTextInput("300")
-        composeRule.onNodeWithTag("programme-name")
-            .performScrollTo()
-            .performTextClearance()
-            .performTextInput(programmeName)
+        composeRule.onNodeWithTag("programme-exercise-rest-$exerciseId").performTextInput("300")
+        composeRule.onNodeWithTag("programme-name").performScrollTo()
+        composeRule.onNodeWithTag("programme-name").performTextClearance()
+        composeRule.onNodeWithTag("programme-name").performTextInput(programmeName)
         composeRule.onNodeWithTag("programme-save").performScrollTo()
         composeRule.onNodeWithTag("programme-save").performClick()
 
@@ -116,7 +116,7 @@ class TrainingWorkflowUiTest {
 
         composeRule.onNodeWithTag("workout-set-reps-${firstSet.id}").performScrollTo()
         composeRule.onNodeWithTag("workout-set-reps-${firstSet.id}").performTextClearance()
-            .performTextInput("10")
+        composeRule.onNodeWithTag("workout-set-reps-${firstSet.id}").performTextInput("10")
         composeRule.onNodeWithTag("workout-set-complete-${firstSet.id}").performScrollTo()
         composeRule.onNodeWithTag("workout-set-complete-${firstSet.id}").performClick()
         withTimeout(30_000) {
@@ -130,13 +130,11 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithTag("rest-timer-skip").performClick()
         waitForTag("workout-set-complete-${secondSet.id}")
 
-        composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}")
-            .performScrollTo()
-            .performTextClearance()
-            .performTextInput("10")
-        composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}")
-            .performScrollTo()
-            .performClick()
+        composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}").performScrollTo()
+        composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}").performTextClearance()
+        composeRule.onNodeWithTag("workout-set-reps-${secondSet.id}").performTextInput("10")
+        composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}").performScrollTo()
+        composeRule.onNodeWithTag("workout-set-complete-${secondSet.id}").performClick()
         withTimeout(30_000) {
             exerciseRepository.observeSets(exercise.id).first { current ->
                 current.any { it.id == secondSet.id && it.isCompleted }
@@ -145,9 +143,8 @@ class TrainingWorkflowUiTest {
         waitForText("All sets complete. Exercise finished.")
         composeRule.onNodeWithText("All sets complete. Exercise finished.").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("workout-finish-${session.id}")
-            .performScrollTo()
-            .performClick()
+        composeRule.onNodeWithTag("workout-finish-${session.id}").performScrollTo()
+        composeRule.onNodeWithTag("workout-finish-${session.id}").performClick()
         withTimeout(30_000) {
             database.workoutSessionDao().observeAll().first { sessions ->
                 sessions.any { it.id == session.id && it.status == "COMPLETED" }
@@ -162,9 +159,8 @@ class TrainingWorkflowUiTest {
         composeRule.onNodeWithText("Workout history").performScrollTo()
         composeRule.onNodeWithText("Workout history").assertIsDisplayed()
         waitForTag("workout-history-details-${session.id}")
-        composeRule.onNodeWithTag("workout-history-details-${session.id}")
-            .performScrollTo()
-            .performClick()
+        composeRule.onNodeWithTag("workout-history-details-${session.id}").performScrollTo()
+        composeRule.onNodeWithTag("workout-history-details-${session.id}").performClick()
         waitForText("Set 1: 10 reps")
         composeRule.onNodeWithText("Set 1: 10 reps").performScrollTo()
         composeRule.onNodeWithText("Set 1: 10 reps").assertIsDisplayed()
