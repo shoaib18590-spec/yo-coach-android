@@ -218,6 +218,7 @@ fun CoachScreen() {
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it.take(CoachConversationRepository.MAX_MESSAGE_LENGTH); error = null },
+            enabled = !sendingToAi,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Write a message for Yo! Coach") },
             supportingText = { Text("${draft.length}/4,000 characters · saved locally unless you choose Send and have enabled Coach messages sharing") }
@@ -237,7 +238,7 @@ fun CoachScreen() {
                     }
                 }
             },
-            enabled = draft.isNotBlank(),
+            enabled = draft.isNotBlank() && !sendingToAi,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Save note on this device") }
         if (!under18) {
@@ -261,7 +262,9 @@ fun CoachScreen() {
                                     CoachLocalContextRepository(database, context).build()
                                 }
                             } else CoachUserContext()
-                            val provider = GeminiApiKeyStore.read(context)?.let { key ->
+                            val savedKey = GeminiApiKeyStore.read(context)
+                            geminiConfigured = savedKey != null
+                            val provider = savedKey?.let { key ->
                                 FallbackCoachAiProvider(
                                     listOf(
                                         GeminiCoachAiProvider(key, GeminiCoachAiProvider.DEFAULT_MODEL),
