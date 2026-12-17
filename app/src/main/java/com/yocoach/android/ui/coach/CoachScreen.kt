@@ -50,7 +50,9 @@ fun CoachScreen() {
     val messages by repository.observeConversation().collectAsStateWithLifecycle(initialValue = emptyList())
     val localContextRepository = remember { CoachLocalContextRepository(database, context) }
     val scope = rememberCoroutineScope()
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val savedAge = ProfilePreferences.read(context, "age")
+    val under18 = AgeEligibility.isUnder18(savedAge)
+    val adultEligible = AgeEligibility.isAdult(savedAge)
     var draft by rememberSaveable { mutableStateOf("") }
     var keyDraft by rememberSaveable { mutableStateOf("") }
     var hasGeminiKey by remember { mutableStateOf(GeminiApiKeyStore.read(context) != null) }
@@ -82,6 +84,7 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     if (under18) "AI coaching is unavailable in under-18 mode"
+                    else if (!adultEligible) "Confirm an eligible adult profile first"
                     else if (CoachAiReleasePolicy.ENABLED) "AI coaching is available when configured"
                     else "AI connection is not enabled yet",
                     style = MaterialTheme.typography.titleMedium
@@ -89,6 +92,8 @@ fun CoachScreen() {
                 Text(
                     if (under18) {
                         "AI sharing is disabled for under-18 accounts. Your coach notes stay on this device. Involve a parent or guardian in exercise and wellbeing decisions."
+                    } else if (!adultEligible) {
+                        "AI setup is hidden until an eligible adult age is confirmed in your profile. Your notes remain on this device."
                     } else if (CoachAiReleasePolicy.ENABLED) {
                         "Gemini requests use your own API key. Only the categories you explicitly enable and your message are sent. Workout changes remain proposals and require your approval."
                     } else {
@@ -100,7 +105,7 @@ fun CoachScreen() {
             }
         }
 
-        if (!under18) {
+        if (adultEligible) {
             Text("AI provider", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Gemini is the first integrated provider. Other services can be added through explicit provider adapters. Android has no universal way to grant an app access to every AI app installed on the phone.",
@@ -234,7 +239,7 @@ fun CoachScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Save note on this device") }
 
-        if (!under18) {
+        if (adultEligible) {
             Button(
                 onClick = {
                     scope.launch {
