@@ -329,3 +329,4 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Enforced the same rule inside ProgrammeRepository create/update, not only in the UI. Starting an older saved HOME programme checks its prescriptions and blocks session creation if any exercise requires equipment.
 - The active workout's location is resolved from its linked programme, falling back to the user's preferred training location for standalone sessions. Runtime verification remains outstanding; no build or tests were run.
 - Moved approved CC0 start/end movement illustrations into the main exercise-library cards so available pictures are visible without opening each exercise's detail panel. Exercises without a packaged asset remain text-led and are explicitly identified; no unlicensed imagery is substituted.
+- Centralised the HOME/BODYWEIGHT rule in `TrainingLocationRules` and added unit tests for HOME versus GYM/OTHER eligibility. Tests were written but not executed.
