@@ -410,3 +410,13 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Added an upfront Profile explanation that reminders are optional and Android 13+ requests notification permission when an enabled reminder is saved. It clarifies denial/revocation and that core tracking remains usable.
 - Added a navigation instrumentation assertion for the disclosure. It has not been run. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
+
+
+### Phase 6 privacy and data-export hardening update (17 December 2026)
+
+- Reviewed the under-18 profile privacy guard, local preference persistence, reminder scheduler and Profile's backup export/restore controls.
+- Confirmed that the under-18 guard clears adult-only profile context, reminder flags, routine feedback, AI sharing choices and the encrypted Gemini key, then cancels scheduled and visible reminders. It does not delete historical weight, measurement, recovery or food records.
+- Found that the whole-database ZIP export could include those retained historical records even though the under-18 interface hides them. This was a privacy disclosure path not addressed by the UI visibility restrictions.
+- Disabled ZIP export for under-18 profiles and added an explanation. Adult export continues to warn that the archive is unencrypted and includes diary and coach-note data. Restore remains disabled for all users.
+- The restriction is an interim safeguard. The retention/deletion/export policy for historical records requires a deliberate product and UK child-privacy decision. No claim of legal compliance is made.
+- Source changes only. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
