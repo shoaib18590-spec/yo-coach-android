@@ -10,6 +10,8 @@ import com.yocoach.android.data.notifications.CoachReminderScheduler
  * retention decision; this guard removes adult profile context and disables sharing.
  */
 object Under18PrivacyGuard {
+    private val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
+
     private val restrictedProfileKeys = setOf(
         "height", "sex", "body_goal", "target_weight",
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
@@ -24,6 +26,8 @@ object Under18PrivacyGuard {
         val editor = profile.edit()
         restrictedProfileKeys.forEach { key -> editor.remove(key) }
         profile.all.keys.filter { it.startsWith("routine_feedback_") }.forEach { key -> editor.remove(key) }
+        val savedGoal = profile.getString("goal", null)
+        if (savedGoal !in youthGoals) editor.putString("goal", "Build healthy habits")
         editor.putBoolean("workout_notifications", false)
         editor.putBoolean("nutrition_notifications", false)
         editor.putBoolean("recovery_notifications", false)
