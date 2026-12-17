@@ -2,6 +2,7 @@ package com.yocoach.android.data.local
 
 import android.content.Context
 import com.yocoach.android.data.ai.GeminiApiKeyStore
+import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
