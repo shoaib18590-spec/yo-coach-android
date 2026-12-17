@@ -33,7 +33,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "com.yocoach.android.YoCoachAndroidTestRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
         buildConfigField("String", "FIREBASE_API_KEY", buildConfigString("YOCOACH_FIREBASE_API_KEY"))
         buildConfigField("String", "FIREBASE_APP_ID", buildConfigString("YOCOACH_FIREBASE_APP_ID"))
