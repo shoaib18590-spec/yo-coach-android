@@ -584,8 +584,11 @@ fun ProfileScreen() {
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays, "training_experience" to trainingExperience
                     ),
-                    mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
+                    mapOf("workout_notifications" to (workoutNotifications && !under18), "nutrition_notifications" to (nutritionNotifications && !under18), "recovery_notifications" to (recoveryNotifications && !under18)))
                 if (under18) {
+                    workoutNotifications = false
+                    nutritionNotifications = false
+                    recoveryNotifications = false
                     CoachSharingPreferences.disableAll(context)
                     GeminiApiKeyStore.clear(context)
                 }
