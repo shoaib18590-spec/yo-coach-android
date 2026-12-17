@@ -7,8 +7,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
 - Intended user eligibility: age 14 and over (self-declared; under-18 safeguards and UK child-privacy review remain release blockers)
-- Compile / target SDK: 35
-- JDK 17 and Gradle 8.9
+- Compile SDK: 36; target SDK: 35
+- JDK 17, Android Gradle Plugin 8.9.1 and Gradle 8.11.1
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - No AI provider credentials, paid services or billing are configured
@@ -33,6 +33,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
+- Read-only daily Samsung Health step totals through Health Connect, with an explicit READ_STEPS permission flow, Samsung Health data-origin filtering and no sleep or background-health access. Step syncing is currently unavailable for under-18 accounts pending child-privacy and consent review.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations with an emulator test that opens a real version-1 database through Room and verifies the migrated schema.
 
