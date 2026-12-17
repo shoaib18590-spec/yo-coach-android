@@ -61,6 +61,7 @@ import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
 import com.yocoach.android.domain.nutrition.MealEstimateNutritionCalculator
+import com.yocoach.android.domain.nutrition.HalalFoodRules
 import com.yocoach.android.domain.nutrition.HydrationEntryRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
@@ -231,6 +232,9 @@ fun NutritionScreen() {
     var showAllMealSuggestions by remember { mutableStateOf(false) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
+    val halalCompatibleCatalogResults = catalogResults.filter {
+        HalalFoodRules.isCatalogueItemCompatible(it.name, it.category, it.sourceDescription)
+    }
 
     var description by remember { mutableStateOf("") }
     var portionDescription by remember { mutableStateOf("") }
@@ -570,13 +574,17 @@ fun NutritionScreen() {
         OutlinedTextField(
             value = catalogSearch,
             onValueChange = { catalogSearch = it },
-            label = { Text("Search 461 reference foods") },
-            supportingText = { Text("Search works offline after the first catalogue load.") },
+            label = { Text("Search halal-friendly reference foods") },
+            supportingText = { Text("Pork, alcohol and obvious non-halal ingredients are filtered. Meat entries are generic nutrition references, not halal certification.") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+        if (catalogSearch.trim().length >= 2 && catalogResults.isNotEmpty() && halalCompatibleCatalogResults.isEmpty()) {
+            Text("No halal-friendly catalogue matches this search. You can still enter your own verified food details.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (catalogSearch.trim().length >= 2) {
-            catalogResults.take(8).forEach { food ->
+            halalCompatibleCatalogResults.take(8).forEach { food ->
                 TextButton(
                     onClick = {
                         editingFoodEntryId = null
