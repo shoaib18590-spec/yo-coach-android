@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.IOException
 
 /**
  * First-party Gemini REST adapter. The key is supplied at runtime and never embedded
@@ -71,13 +72,7 @@ class GeminiCoachAiProvider(
                 ?.bufferedReader(Charsets.UTF_8)
                 ?.use { it.readText() }
                 .orEmpty()
-            if (status == 429) throw AiProviderRateLimitException()
-            if (status == 401 || status == 403) {
-                throw AiProviderNotConfiguredException("Gemini rejected the API key or its access permissions.")
-            }
-            if (status !in 200..299) {
-                throw IllegalStateException("Gemini request failed with HTTP $status.")
-            }
+            classifyHttpStatus(status)?.let { throw it }
 
             val response = JSONObject(responseText)
             if (response.optString("status") != "completed") {
@@ -100,12 +95,29 @@ class GeminiCoachAiProvider(
             }.trim()
             if (reply.isBlank()) throw IllegalArgumentException("Gemini returned an empty response.")
             CoachAiReply(content = reply)
+        } catch (_: IOException) {
+            throw com.yocoach.android.domain.coach.AiProviderTransientException(
+                "Gemini is temporarily unreachable. Check your connection and try again."
+            )
         } finally {
             connection.disconnect()
         }
     }
 
     companion object {
+        internal fun classifyHttpStatus(status: Int): Exception? = when {
+            status in 200..299 -> null
+            status == 429 -> AiProviderRateLimitException()
+            status == 401 || status == 403 -> AiProviderNotConfiguredException(
+                "Gemini rejected the API key or its access permissions."
+            )
+            status == 408 || status == 425 || status in 500..599 ->
+                com.yocoach.android.domain.coach.AiProviderTransientException(
+                    "Gemini is temporarily unavailable (HTTP $status)."
+                )
+            else -> IllegalStateException("Gemini request failed with HTTP $status.")
+        }
+
         const val DEFAULT_MODEL = "gemini-4-hydrogen"
         private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
         private const val CONNECT_TIMEOUT_MS = 15_000
