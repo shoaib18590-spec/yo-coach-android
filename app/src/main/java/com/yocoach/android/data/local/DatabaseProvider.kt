@@ -33,7 +33,8 @@ object DatabaseProvider {
     /**
      * Holds the provider lock while the database file is inspected or replaced. Other
      * components cannot reopen Room in the middle of a backup snapshot or restore swap.
-     * Room is always reopened before this method returns, including after failures.
+     * By default Room is reopened after success and failure. Restore may opt out of reopening
+     * after failure so an incomplete rollback is not opened as if it were a valid database.
      */
     fun <T> withDatabaseClosed(
         context: Context,
