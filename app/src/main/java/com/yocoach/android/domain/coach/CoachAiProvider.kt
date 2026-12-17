@@ -1,6 +1,6 @@
 package com.yocoach.android.domain.coach
 
-/** Provider boundary for a future secure backend integration. */
+/** Provider boundary for explicitly configured AI services and model adapters. */
 interface CoachAiProvider {
     suspend fun reply(request: CoachAiRequest): CoachAiReply
 }
