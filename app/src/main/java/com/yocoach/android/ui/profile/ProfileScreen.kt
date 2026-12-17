@@ -178,29 +178,44 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
                 OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
-                Text("Body goal", style = MaterialTheme.typography.titleMedium)
-                listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { bodyGoal = option; changed() },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        RadioButton(selected = bodyGoal == option, onClick = { bodyGoal = option; changed() })
-                        Text(option, modifier = Modifier.padding(top = 12.dp))
+                val under18 = age.toIntOrNull()?.let { it in 14..17 } == true
+                if (under18) {
+                    Text(
+                        "For users under 18, Yo! Coach focuses on fitness, strength and balanced habits. Weight-loss goals, target weights and calorie or macro targets are unavailable. If you have concerns about growth, food or weight, speak with a parent or guardian and a qualified health professional.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    bodyGoal = "Not set"
+                    targetWeight = ""
+                    targetCalories = ""
+                    targetProtein = ""
+                    targetCarbs = ""
+                    targetFat = ""
+                } else {
+                    Text("Body goal", style = MaterialTheme.typography.titleMedium)
+                    listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { bodyGoal = option; changed() },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            RadioButton(selected = bodyGoal == option, onClick = { bodyGoal = option; changed() })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
                     }
+                    OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(targetProtein, { targetProtein = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(targetCarbs, { targetCarbs = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(targetFat, { targetFat = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                    Text("Targets are optional and user-controlled. Leave any field blank if you don't want to track it. Your coach must not silently change them.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workouts per week (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(targetProtein, { targetProtein = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(targetCarbs, { targetCarbs = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(targetFat, { targetFat = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                }
-                Text("Targets are optional and user-controlled. Leave any field blank if you don't want to track it. Your coach must not silently change them.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -432,10 +447,10 @@ fun ProfileScreen() {
                 ageValue == null || ageValue !in 14..120 -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
                 targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
                 targetSessions.isNotBlank() && (targetSessionsValue == null || targetSessionsValue !in 0..14) -> "Enter a weekly workout target from 0 to 14."
-                !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
-                !validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
+                (!under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0)) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
+                !under18 && (!validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
                     !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
-                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
+                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0)) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
                 !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
                 !validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
                 shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
@@ -445,9 +460,9 @@ fun ProfileScreen() {
                 ProfilePreferences.save(context,
                     mapOf(
                         "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
-                        "goal" to goal, "body_goal" to bodyGoal, "target_weight" to (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
-                        "target_calories_kcal" to targetCalories, "target_protein_grams" to targetProtein,
-                        "target_carbs_grams" to targetCarbs, "target_fat_grams" to targetFat,
+                        "goal" to goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
+                        "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
+                        "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
                     ),
