@@ -80,12 +80,14 @@ fun CoachScreen() {
         Text("Your coach", style = MaterialTheme.typography.headlineMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (under18) "AI coaching is unavailable in under-18 mode" else "AI connection not active yet", style = MaterialTheme.typography.titleSmall)
+                Text(when { under18 -> "AI coaching is unavailable in under-18 mode"; geminiConfigured -> "Gemini key is ready"; else -> "AI connection not active yet" }, style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (under18) {
                         "Your notes stay on this device. AI sharing permissions are disabled for under-18 accounts while youth privacy and safeguarding requirements are reviewed. Nothing is sent to an AI provider."
+                    } else if (geminiConfigured) {
+                        "Your Gemini key is encrypted on this device. No message is sent until you enable Coach messages sharing and press Send. Only the summary categories you select can accompany the message."
                     } else {
-                        "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control what could be shared if a secure connection is added later."
+                        "Your notes stay on this device. No AI provider is configured yet. Add your own Gemini key and explicitly enable message sharing before sending anything."
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
