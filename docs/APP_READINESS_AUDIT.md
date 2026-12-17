@@ -279,3 +279,8 @@ The first broad source review has inspected the main navigation and screens, Roo
 
 - Recovery check-in entry is hidden in under-18 Training mode. Historical recovery check-ins are not used to calculate current under-18 readiness or displayed on the Home dashboard.
 - Under-18 users see safety guidance to stop if they experience pain, dizziness or unusual symptoms and involve a parent or guardian.
+
+
+### Under-18 activity profiling restriction (17 December 2026)
+
+- Local routine-pattern recognition from workout, food-log and hydration timestamps is disabled for under-18 accounts, and its suggestions are hidden. This avoids generating behavioural routine profiles while youth privacy review is outstanding.
