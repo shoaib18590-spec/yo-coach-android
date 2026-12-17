@@ -10,13 +10,16 @@ Review how the completed feature areas behave together across first launch, retu
 
 ### 1. Application startup and local catalogue readiness
 - [ ] Trace the complete first-launch path from age gate through onboarding into the first database-backed screen.
-- [ ] Confirm the food catalogue, exercise catalogue and exercise-media metadata are seeded exactly once or refreshed idempotently, with failures visible and retryable.
+- [x] Trace catalogue seeding invocation: exercise catalogue and media seed when Training is first composed; food catalogue seeds when Nutrition is first composed. Both are repeatable upserts/refreshes rather than one global startup seed.
+- [x] Exercise catalogue preparation now runs on Dispatchers.IO, propagates cancellation, reports failures and exposes a retry action. Food catalogue seeding already runs on Dispatchers.IO and reports a manual-entry fallback on failure.
+- [ ] Verify concurrent/repeated seeding and partial-write recovery under runtime conditions; no runtime verification has been run.
 - [ ] Confirm a failed/partial seed cannot leave the user with a silently empty or misleading library.
 - [ ] Confirm seeding does not overwrite user-edited or historical records.
 - [ ] Confirm the Room v11 schema export is generated and committed during the later controlled verification pass; the missing schema file must not be fabricated.
 
 ### 2. Navigation and state lifecycle
-- [ ] Verify tab switching preserves in-progress workout, food-entry and profile edits where expected.
+- [x] Add a SaveableStateHolder around the six destination screens so Compose saveable state is retained when switching tabs.
+- [ ] Audit which unsaved drafts use plain remember rather than rememberSaveable, and verify process recreation and return-from-background behavior. The holder does not automatically persist non-saveable state or database transactions.
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
 - [ ] Verify screen subscriptions are lifecycle-aware and avoid unnecessary adult-only data queries in youth mode.
 - [ ] Verify profile age changes immediately recompute all screen restrictions, not only after app restart.
@@ -59,6 +62,9 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Check app behavior under low storage, denied permissions, missing providers and interrupted file operations.
 
 ## Initial source-review observations
+
+- Catalogue loading is lazy by feature: exercise catalogue and illustration metadata seed on Training composition; food reference data seeds on Nutrition composition. This avoids loading both large catalogues before the user opens those features. Exercise loading now has explicit retry/error UI and runs on IO; food loading already had IO dispatch and a manual-entry fallback. Seed idempotency and partial-write recovery still need runtime verification.
+- The six-destination switch now uses `rememberSaveableStateHolder` to preserve saveable screen state while moving between tabs. This is not a substitute for persisting critical drafts or verifying process-death behavior; non-saveable `remember` state is not guaranteed to survive tab removal.
 
 - Main navigation is a compact six-destination state switch in `MainActivity`; feature screens are composed directly rather than through a navigation back stack. The integration review must check state retention and process recreation against that architecture.
 - The saved under-18 privacy guard runs before the main Compose UI is created, and the entry age gate and Profile save path also invoke it. Profile age is still self-declared and editable; this does not establish age assurance.
