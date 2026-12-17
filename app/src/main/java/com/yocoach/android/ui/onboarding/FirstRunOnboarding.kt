@@ -37,8 +37,15 @@ fun FirstRunOnboarding(
     var goal by rememberSaveable { mutableStateOf("General fitness") }
     var location by rememberSaveable { mutableStateOf("GYM") }
     var experience by rememberSaveable { mutableStateOf("NEW") }
+    var workoutDays by rememberSaveable { mutableStateOf("") }
     var safetyGuidanceRead by rememberSaveable { mutableStateOf(false) }
     val under18 = AgeEligibility.isUnder18(age.toString())
+    fun toggleWorkoutDay(day: String) {
+        val selected = workoutDays.split(",").filter { it.isNotBlank() }.toMutableSet()
+        if (!selected.add(day)) selected.remove(day)
+        workoutDays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+            .filter { it in selected }.joinToString(",")
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -75,6 +82,21 @@ fun FirstRunOnboarding(
                         onClick = { experience = value },
                         label = { Text(label) }
                     )
+                }
+                Text("Which days usually suit you? (optional)", style = MaterialTheme.typography.titleMedium)
+                listOf(
+                    listOf("MON" to "Mon", "TUE" to "Tue", "WED" to "Wed", "THU" to "Thu"),
+                    listOf("FRI" to "Fri", "SAT" to "Sat", "SUN" to "Sun")
+                ).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { (value, label) ->
+                            FilterChip(
+                                selected = value in workoutDays.split(","),
+                                onClick = { toggleWorkoutDay(value) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                 }
             }
             else -> {
@@ -113,6 +135,7 @@ fun FirstRunOnboarding(
                                 "goal" to goal,
                                 "preferred_training_location" to location,
                                 "training_experience" to experience,
+                                "workout_days" to workoutDays,
                                 "onboarding_completed" to "true"
                             ),
                             emptyMap()
