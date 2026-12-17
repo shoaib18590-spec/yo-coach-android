@@ -366,3 +366,13 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Under-18 Home and Progress now avoid subscribing to adult-only weight, measurement and recovery data flows; Progress also skips strength-history, exercise-trend and weighted-volume queries and retains only workout-consistency totals. Completed workout history hides numeric recorded loads and displays only whether a load was logged.
 - Updated the training persistence instrumentation source for the expanded media catalogue, current repository constructor, complete strength-history query and daily weighted-volume totals.
 - These are source changes and test additions only. No build, unit tests, lint, emulator, instrumentation or GitHub Actions workflow has been run on this branch.
+
+
+### Phase 3 nutrition source-review update (17 December 2026)
+
+- Reviewed the current Nutrition screen, food and hydration DAOs/entities, food-log repository and validation, food catalogue seeding, USDA portion calculator, recipe estimate calculator and confirmation rules, meal suggestion catalogue, halal-friendly catalogue filter, weekly summary, nutrition progress calculations, and the associated unit/UI test sources.
+- Closed a validation-boundary gap: recipe-estimate confirmation was previously enforced only by the Compose screen. The transient confirmation flag now travels with the food-log draft and the shared validator rejects any unconfirmed MEAL_SUGGESTION_ESTIMATE add or update. Editing an already-confirmed estimate retains its confirmed state. Added a unit test for rejection and acceptance.
+- Added docs/PHASE3_NUTRITION_CHECKLIST.md with the reviewed scope, limitations and deferred verification status. README now links to it.
+- Nutrition source review is not a test result. No build, unit tests, lint, emulator, instrumentation, APK installation or GitHub Actions run was started. Existing Actions runs remain untouched.
+- Halal-friendly meal ideas and catalogue filtering are not halal certification. Users must verify meat certification and packaged ingredients. Generic USDA nutrition values and recipe estimates are references, not guarantees.
+- Under-18 nutrition restrictions remain interim safeguards; UK child-privacy, safeguarding, retention and age-appropriate nutrition review remains a release blocker.
