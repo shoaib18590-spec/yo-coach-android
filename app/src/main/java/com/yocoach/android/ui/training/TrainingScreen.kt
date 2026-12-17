@@ -45,6 +45,7 @@ import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.ProgrammeDayRules
 import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
@@ -234,7 +235,7 @@ fun TrainingScreen() {
             runCatching {
                 val allPrescriptions = programmeRepository.getExercises(programme.id)
                 val prescriptions = if (dayLabel == null) allPrescriptions
-                    else allPrescriptions.filter { it.dayLabel == dayLabel }
+                    else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel)
                 check(prescriptions.isNotEmpty()) { "This programme day has no exercises yet." }
                 if (under18) {
                     check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
@@ -276,7 +277,7 @@ fun TrainingScreen() {
     fun requestProgrammeStart(programme: ProgrammeEntity) {
         scope.launch {
             val prescriptions = programmeRepository.getExercises(programme.id)
-            val days = prescriptions.map { it.dayLabel.trim() }.filter { it.isNotEmpty() }.distinct()
+            val days = ProgrammeDayRules.dayLabels(prescriptions)
             if (days.size > 1) {
                 pendingProgrammeStart = programme
                 pendingProgrammeDays = days
