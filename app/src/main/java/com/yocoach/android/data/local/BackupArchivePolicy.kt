@@ -18,7 +18,7 @@ internal object BackupArchivePolicy {
         !isDirectory &&
             name.length in 1..MAX_ENTRY_NAME_LENGTH &&
             !name.startsWith("/") &&
-            !name.contains('\\\\') &&
+            !name.contains('\\') &&
             name.split('/').none { it.isEmpty() || it == "." || it == ".." }
 
     fun maxBytesFor(name: String): Long = when (name) {
