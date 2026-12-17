@@ -54,6 +54,7 @@ class TrainingWorkflowUiTest {
         val exerciseId = "chest_machine_press"
         composeRule.onNodeWithTag("programme-exercise-search")
             .performScrollTo()
+            .performTextClearance()
             .performTextInput("Machine Chest Press")
         composeRule.waitUntil(30_000) {
             composeRule.onAllNodesWithTag("programme-exercise-add-$exerciseId")
@@ -72,6 +73,7 @@ class TrainingWorkflowUiTest {
             .performTextInput("30")
         composeRule.onNodeWithTag("programme-name")
             .performScrollTo()
+            .performTextClearance()
             .performTextInput(programmeName)
         composeRule.onNodeWithTag("programme-save").performScrollTo().performClick()
 
