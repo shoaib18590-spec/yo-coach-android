@@ -192,6 +192,11 @@ fun TrainingScreen() {
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseEquipment = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseLoads = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseSets = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseMinReps = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseMaxReps = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseRest = remember { mutableStateMapOf<String, String>() }
+    val selectedProgrammeExerciseDays = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
         .collectAsState(initial = emptyList())
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
@@ -520,6 +525,11 @@ fun TrainingScreen() {
                                     selectedProgrammeExerciseNames.clear()
                                     selectedProgrammeExerciseEquipment.clear()
                                     selectedProgrammeExerciseLoads.clear()
+                                    selectedProgrammeExerciseSets.clear()
+                                    selectedProgrammeExerciseMinReps.clear()
+                                    selectedProgrammeExerciseMaxReps.clear()
+                                    selectedProgrammeExerciseRest.clear()
+                                    selectedProgrammeExerciseDays.clear()
                                     prescriptions.forEach { prescription ->
                                         val editablePrescription = if (under18) {
                                             prescription.copy(targetWeightKilograms = null)
@@ -529,6 +539,11 @@ fun TrainingScreen() {
                                         selectedProgrammeExercises.add(editablePrescription)
                                         selectedProgrammeExerciseLoads[prescription.exerciseId] =
                                             editablePrescription.targetWeightKilograms?.toString() ?: ""
+                                        selectedProgrammeExerciseSets[prescription.exerciseId] = prescription.targetSets.toString()
+                                        selectedProgrammeExerciseMinReps[prescription.exerciseId] = prescription.minReps.toString()
+                                        selectedProgrammeExerciseMaxReps[prescription.exerciseId] = prescription.maxReps.toString()
+                                        selectedProgrammeExerciseRest[prescription.exerciseId] = prescription.restSeconds.toString()
+                                        selectedProgrammeExerciseDays[prescription.exerciseId] = prescription.dayLabel
                                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
                                             ?.let {
                                                 selectedProgrammeExerciseNames[prescription.exerciseId] = it.name
@@ -655,6 +670,11 @@ fun TrainingScreen() {
                     selectedProgrammeExerciseNames[exercise.id] = exercise.name
                     selectedProgrammeExerciseEquipment[exercise.id] = exercise.equipment
                     selectedProgrammeExerciseLoads[exercise.id] = ""
+                    selectedProgrammeExerciseSets[exercise.id] = "3"
+                    selectedProgrammeExerciseMinReps[exercise.id] = "8"
+                    selectedProgrammeExerciseMaxReps[exercise.id] = "12"
+                    selectedProgrammeExerciseRest[exercise.id] = "90"
+                    selectedProgrammeExerciseDays[exercise.id] = "Day 1"
                 }) { Text("Add") }
             }
         }
@@ -682,7 +702,48 @@ fun TrainingScreen() {
                 val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${selectedName} · ${prescription.targetSets} × ${prescription.minReps}–${prescription.maxReps}")
+                        Text(selectedName, style = MaterialTheme.typography.bodyMedium)
+                        OutlinedTextField(
+                            value = selectedProgrammeExerciseDays[prescription.exerciseId] ?: prescription.dayLabel,
+                            onValueChange = { selectedProgrammeExerciseDays[prescription.exerciseId] = it.take(40) },
+                            label = { Text("Programme day") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseSets[prescription.exerciseId] ?: prescription.targetSets.toString(),
+                                onValueChange = { selectedProgrammeExerciseSets[prescription.exerciseId] = it.filter(Char::isDigit).take(2) },
+                                label = { Text("Sets") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseMinReps[prescription.exerciseId] ?: prescription.minReps.toString(),
+                                onValueChange = { selectedProgrammeExerciseMinReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
+                                label = { Text("Min reps") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = selectedProgrammeExerciseMaxReps[prescription.exerciseId] ?: prescription.maxReps.toString(),
+                                onValueChange = { selectedProgrammeExerciseMaxReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
+                                label = { Text("Max reps") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = selectedProgrammeExerciseRest[prescription.exerciseId] ?: prescription.restSeconds.toString(),
+                            onValueChange = { selectedProgrammeExerciseRest[prescription.exerciseId] = it.filter(Char::isDigit).take(4) },
+                            label = { Text("Rest seconds") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
                         if (!under18) {
                             OutlinedTextField(
                                 value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
@@ -705,6 +766,11 @@ fun TrainingScreen() {
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
                         selectedProgrammeExerciseEquipment.remove(prescription.exerciseId)
                         selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseSets.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseMinReps.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseMaxReps.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseRest.remove(prescription.exerciseId)
+                        selectedProgrammeExerciseDays.remove(prescription.exerciseId)
                         selectedProgrammeExercises.removeAt(index)
                     }) { Text("Remove") }
                 }
@@ -775,6 +841,15 @@ fun TrainingScreen() {
                 scope.launch {
                     runCatching {
                         val editingId = editingProgrammeId
+                        val configuredPrescriptions = selectedProgrammeExercises.map { prescription ->
+                            prescription.copy(
+                                targetSets = selectedProgrammeExerciseSets[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                minReps = selectedProgrammeExerciseMinReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                maxReps = selectedProgrammeExerciseMaxReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                                restSeconds = selectedProgrammeExerciseRest[prescription.exerciseId]?.toIntOrNull() ?: -1,
+                                dayLabel = selectedProgrammeExerciseDays[prescription.exerciseId]?.trim().orEmpty()
+                            )
+                        }
                         if (editingId == null) {
                             programmeRepository.create(
                                 name = name,
@@ -782,7 +857,7 @@ fun TrainingScreen() {
                                 origin = "USER_CREATED",
                                 trainingLocation = location,
                                 goal = goal,
-                                prescriptions = selectedProgrammeExercises.toList(),
+                                prescriptions = configuredPrescriptions,
                                 nowEpochMillis = System.currentTimeMillis(),
                                 under18 = under18
                             )
@@ -805,6 +880,11 @@ fun TrainingScreen() {
                         selectedProgrammeExerciseNames.clear()
                         selectedProgrammeExerciseEquipment.clear()
                         selectedProgrammeExerciseLoads.clear()
+                        selectedProgrammeExerciseSets.clear()
+                        selectedProgrammeExerciseMinReps.clear()
+                        selectedProgrammeExerciseMaxReps.clear()
+                        selectedProgrammeExerciseRest.clear()
+                        selectedProgrammeExerciseDays.clear()
                         programmeExerciseSearch = ""
                         error = null
                     }.onFailure {
@@ -822,6 +902,11 @@ fun TrainingScreen() {
                 selectedProgrammeExerciseNames.clear()
                 selectedProgrammeExerciseEquipment.clear()
                 selectedProgrammeExerciseLoads.clear()
+                selectedProgrammeExerciseSets.clear()
+                selectedProgrammeExerciseMinReps.clear()
+                selectedProgrammeExerciseMaxReps.clear()
+                selectedProgrammeExerciseRest.clear()
+                selectedProgrammeExerciseDays.clear()
                 error = null
             }) { Text("Cancel editing") }
         }
