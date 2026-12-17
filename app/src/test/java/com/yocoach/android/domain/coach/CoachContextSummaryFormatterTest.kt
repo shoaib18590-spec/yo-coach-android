@@ -1,6 +1,7 @@
 package com.yocoach.android.domain.coach
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,7 +16,7 @@ class CoachContextSummaryFormatterTest {
             latestWeightKilograms = 86.0, latestWeightDate = "2026-12-15",
             previousWeightKilograms = 87.0, previousWeightDate = "2026-12-08",
             recoveryDate = "2026-12-15", recoveryReadiness = "READY",
-            energyLevel = 4, sorenessLevel = 2, sleepHours = 7.5, painReported = false,
+            energyLevel = 4, sorenessLevel = 2, painReported = false,
             workSituation = "Rotating shifts", shiftPattern = "Early / late / nights", nextShift = "Late"
         ))
         assertTrue(context.goal!!.contains("Build strength"))
@@ -23,7 +24,7 @@ class CoachContextSummaryFormatterTest {
         assertTrue(context.trainingSummary!!.contains("3 completed"))
         assertTrue(context.nutritionSummary!!.contains("150.0 g protein"))
         assertEquals("Water logged today: 1800 ml.", context.hydrationSummary)
-        assertTrue(context.recoverySummary!!.contains("Sleep: 7.5 hours"))
+        assertFalse(context.recoverySummary!!.contains("Sleep"))
         assertTrue(context.scheduleSummary!!.contains("Rotating shifts"))
     }
 
@@ -54,7 +55,7 @@ class CoachContextSummaryFormatterTest {
         val context = CoachContextSummaryFormatter.format(CoachContextFacts(
             targetWeightKilograms = Double.NaN, targetSessionsPerWeek = 99,
             todayCaloriesKcal = Double.NaN, todayWaterMillilitres = -10,
-            energyLevel = 8, sleepHours = 30.0
+            energyLevel = 8
         ))
         assertNull(context.goal)
         assertNull(context.progressSummary)
