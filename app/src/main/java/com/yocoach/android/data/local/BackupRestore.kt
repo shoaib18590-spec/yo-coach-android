@@ -155,6 +155,7 @@ object BackupRestore {
             var photosInstalled = false
             DatabaseProvider.withDatabaseClosed(app) {
                 try {
+                if (hadDb) checkpointExistingDatabase(database)
                 File(database.path + "-wal").delete()
                 File(database.path + "-shm").delete()
                 if (hadDb) check(database.renameTo(dbBackup)) { "Couldn't safely stage the existing database." }
@@ -190,6 +191,28 @@ object BackupRestore {
             return Result(declaredNames.size, db.length())
         } finally {
             stage.deleteRecursively()
+        }
+    }
+
+    private fun checkpointExistingDatabase(file: File) {
+        val sqlite = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
+        try {
+            sqlite.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+                require(cursor.moveToFirst() && cursor.getInt(0) == 0) {
+                    "The current database is busy. Close other app screens and try restoring again."
+                }
+            }
+            sqlite.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                require(cursor.moveToFirst() && cursor.getString(0) == "ok") {
+                    "The current database failed its integrity check. Restore was stopped before replacing it."
+                }
+            }
+        } finally {
+            sqlite.close()
+        }
+        val walFile = File(file.path + "-wal")
+        require(!walFile.exists() || walFile.length() == 0L) {
+            "The current database write-ahead log could not be safely checkpointed."
         }
     }
 
