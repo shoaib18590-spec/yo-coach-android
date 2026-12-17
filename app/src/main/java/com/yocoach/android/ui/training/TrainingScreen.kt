@@ -45,6 +45,8 @@ import com.yocoach.android.domain.routine.RoutinePatternFeedback
 import com.yocoach.android.domain.routine.RoutinePatternRecognizer
 import com.yocoach.android.domain.schedule.WorkContextRules
 import com.yocoach.android.domain.training.WorkoutCoachingEngine
+import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.ProgrammeGoalRules
 import com.yocoach.android.domain.training.WorkoutAchievement
 import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.domain.training.ProgrammeDayRules
