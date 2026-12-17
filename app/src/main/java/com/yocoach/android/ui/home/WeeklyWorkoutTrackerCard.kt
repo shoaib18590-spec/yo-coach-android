@@ -117,16 +117,24 @@ fun WeeklyWorkoutTrackerCard(
             } else {
                 Text(progressLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LegendItem(Color(0xFF2E7D32), "Done")
-                LegendItem(Color(0xFFF57C00), "Incomplete")
-                LegendItem(Color(0xFFC62828), "Missed")
-                LegendItem(Color(0xFF1565C0), "Planned")
-                LegendItem(MaterialTheme.colorScheme.surfaceVariant, "Rest")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LegendItem(Color(0xFF2E7D32), "Done")
+                    LegendItem(Color(0xFFF57C00), "Incomplete")
+                    LegendItem(Color(0xFFC62828), "Missed")
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LegendItem(Color(0xFF1565C0), "Planned")
+                    LegendItem(MaterialTheme.colorScheme.surfaceVariant, "Rest")
+                }
             }
         }
     }
