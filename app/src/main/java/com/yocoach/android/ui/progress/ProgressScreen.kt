@@ -72,7 +72,7 @@ fun ProgressScreen() {
     val weights by progressDao.observeWeights().collectAsState(initial = emptyList())
     val measurements by progressDao.observeMeasurements().collectAsState(initial = emptyList())
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
-    val strengthHistory by database.trainingSessionDao().observeRecentStrengthHistory(limit = 200)
+    val strengthHistory by database.trainingSessionDao().observeAllStrengthHistory()
         .collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var showAllStrength by remember { mutableStateOf(false) }

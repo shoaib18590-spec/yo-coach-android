@@ -9,6 +9,7 @@ data class CoachContextFacts(
     val targetSessionsPerWeek: Int? = null,
     val completedWorkoutsLastSevenDays: Int? = null,
     val activeProgrammeNames: List<String> = emptyList(),
+    val trainingLocation: String? = null,
     val todayCaloriesKcal: Double? = null,
     val todayProteinGrams: Double? = null,
     val todayCarbohydrateGrams: Double? = null,
@@ -61,6 +62,11 @@ object CoachContextSummaryFormatter {
             val names = facts.activeProgrammeNames.map { it.trim().take(80) }
                 .filter { it.isNotBlank() }.distinct().take(4)
             if (names.isNotEmpty()) add("Active programmes: ${names.joinToString(", ")}.")
+            when (facts.trainingLocation?.uppercase(Locale.ROOT)) {
+                "HOME" -> add("Training environment: home workouts with no equipment assumed; recommend bodyweight movements only.")
+                "GYM" -> add("Training environment: gym equipment is available.")
+                "OTHER" -> add("Training environment: other; check available equipment before recommending exercises.")
+            }
             facts.targetSessionsPerWeek?.takeIf { it in 0..14 }
                 ?.let { add("Weekly target: $it session(s).") }
         }.joinToString(" ").ifBlank { null }

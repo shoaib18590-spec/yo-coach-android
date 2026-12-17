@@ -42,12 +42,19 @@ jobs:
             ls -la "$ANDROID_HOME/build-tools"
             SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit 2>/dev/null || true)"
             if [ -n "$SDKMANAGER" ]; then
+              yes | "$SDKMANAGER" --licenses >/dev/null
+              yes | "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
               "$SDKMANAGER" --list_installed
             elif command -v sdkmanager >/dev/null 2>&1; then
+              yes | sdkmanager --licenses >/dev/null
+              yes | sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
               sdkmanager --list_installed
             else
-              echo "sdkmanager executable not found in the Android SDK command-line tools; SDK paths and ADB were still checked."
+              echo "sdkmanager executable not found in the Android SDK command-line tools."
+              exit 1
             fi
+            test -d "$ANDROID_HOME/platforms/android-36"
+            test -d "$ANDROID_HOME/build-tools/36.0.0"
           } 2>&1 | tee "$RUNNER_TEMP/ci-diagnostics/environment.txt"
           test -d "$ANDROID_HOME/platforms"
           test -x "$ANDROID_HOME/platform-tools/adb"

@@ -183,6 +183,32 @@ interface TrainingSessionDao {
     """)
     fun observeRecentStrengthHistory(limit: Int = 20): Flow<List<WorkoutStrengthHistoryRow>>
 
+    /** Complete strength history for progress reporting without an arbitrary row cap. */
+    @Query("""
+        SELECT ws.id AS sessionId,
+               ws.sessionName AS sessionName,
+               ws.localDate AS localDate,
+               ws.completedAtEpochMillis AS completedAtEpochMillis,
+               wse.exerciseNameSnapshot AS exerciseName,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets,
+               wse.targetSets AS plannedSets,
+               MIN(CASE WHEN wset.isCompleted = 1 THEN wset.completedReps ELSE NULL END) AS minimumCompletedReps,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.completedReps ELSE NULL END) AS maximumCompletedReps,
+               MIN(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS minimumLoadKilograms,
+               MAX(CASE WHEN wset.isCompleted = 1 THEN wset.weightKilograms ELSE NULL END) AS maximumLoadKilograms
+        FROM workout_session_exercises AS wse
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED'
+          AND EXISTS (
+              SELECT 1 FROM workout_sets AS completed_set
+              WHERE completed_set.sessionExerciseId = wse.id AND completed_set.isCompleted = 1
+          )
+        GROUP BY wse.id
+        ORDER BY ws.completedAtEpochMillis DESC
+    """)
+    fun observeAllStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
+
     /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
     @Query("""
         SELECT wse.programmeExerciseId AS programmeExerciseId,

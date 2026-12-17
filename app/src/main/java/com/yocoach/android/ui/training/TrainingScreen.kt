@@ -51,6 +51,7 @@ import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
 import com.yocoach.android.domain.training.ProgrammeProgressionEligibility
 import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.WorkoutSetSequenceRules
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
@@ -945,12 +946,23 @@ private fun WorkoutExerciseCard(
                     }, modifier = Modifier.fillMaxWidth()) { Text("Send for approval") }
                 }
             }
-            val orderedSets = sets.sortedBy { it.setNumber }
-            val nextSet = orderedSets.firstOrNull { !it.isCompleted }
+            val orderedSets = WorkoutSetSequenceRules.ordered(sets)
+            val completedSets = orderedSets.filter { it.isCompleted }
+            val nextSet = WorkoutSetSequenceRules.nextIncomplete(sets)
             val latestCompletedSet = orderedSets
                 .filter { it.isCompleted && it.completedAtEpochMillis != null }
                 .maxByOrNull { it.completedAtEpochMillis ?: 0L }
             var dismissedRestCompletion by remember(item.id) { mutableStateOf<Long?>(null) }
+
+            if (completedSets.isNotEmpty()) {
+                Text("Completed sets", style = MaterialTheme.typography.labelLarge)
+                completedSets.forEach { completed ->
+                    val load = completed.weightKilograms?.let { "${"%.1f".format(it)} kg" } ?: "Bodyweight"
+                    Text("Set ${completed.setNumber}: $load × ${completed.completedReps ?: completed.targetReps} reps",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
 
             if (nextSet != null) {
                 Text(

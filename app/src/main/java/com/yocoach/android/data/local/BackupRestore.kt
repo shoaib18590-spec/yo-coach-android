@@ -28,7 +28,9 @@ object BackupRestore {
     private const val PROGRESS_DIRECTORY = "progress_photos"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
     private const val MAX_SETTINGS_BYTES = 1024L * 1024L
-    private const val MAX_MANIFEST_BYTES = 64L * 1024L
+    private const val MAX_MANIFEST_BYTES = 1024L * 1024L
+    private const val MAX_PHOTO_COUNT = 5_000
+    private const val MAX_SINGLE_PHOTO_BYTES = 25L * 1024L * 1024L
 
     private val profileKeys = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
@@ -97,8 +99,8 @@ object BackupRestore {
 
                 val foodHashes = parsePhotoHashes(manifest.getJSONObject("photoSha256"))
                 val progressHashes = parsePhotoHashes(manifest.getJSONObject("progressPhotoSha256"))
-                require(foodHashes.size == manifest.getInt("photoCount"))
-                require(progressHashes.size == manifest.getInt("progressPhotoCount"))
+                require(foodHashes.size == manifest.getInt("photoCount") && foodHashes.size <= MAX_PHOTO_COUNT)
+                require(progressHashes.size == manifest.getInt("progressPhotoCount") && progressHashes.size <= MAX_PHOTO_COUNT)
 
                 val expectedNames = buildSet {
                     add("manifest.json")
@@ -115,18 +117,25 @@ object BackupRestore {
                 val databaseEntry = zip.getEntry(DATABASE_ENTRY)
                     ?: throw IllegalArgumentException("The backup database is missing.")
                 val expectedDatabaseBytes = manifest.getLong("databaseBytes")
+                val expectedFoodBytes = manifest.getLong("photoBytes")
+                val expectedProgressBytes = manifest.getLong("progressPhotoBytes")
                 require(expectedDatabaseBytes in 1..MAX_ARCHIVE_BYTES)
+                require(expectedFoodBytes in 0..MAX_ARCHIVE_BYTES)
+                require(expectedProgressBytes in 0..MAX_ARCHIVE_BYTES)
+                require(expectedDatabaseBytes + expectedFoodBytes + expectedProgressBytes <= MAX_ARCHIVE_BYTES) {
+                    "The uncompressed backup exceeds the supported 500 MB limit."
+                }
                 copyEntryToFile(zip, databaseEntry, sourceDatabase, expectedDatabaseBytes)
                 require(sha256(sourceDatabase) == manifest.getString("databaseSha256")) {
                     "The database checksum doesn't match. The backup may be damaged."
                 }
 
                 verifyAndExtractPhotos(
-                    zip, FOOD_DIRECTORY, foodHashes, manifest.getLong("photoBytes"), foodStage
+                    zip, FOOD_DIRECTORY, foodHashes, expectedFoodBytes, foodStage
                 )
                 verifyAndExtractPhotos(
                     zip, PROGRESS_DIRECTORY, progressHashes,
-                    manifest.getLong("progressPhotoBytes"), progressStage
+                    expectedProgressBytes, progressStage
                 )
 
                 val profileJson = JSONObject(readText(
@@ -215,7 +224,7 @@ object BackupRestore {
             val entry = zip.getEntry("$directory/$name")
                 ?: throw IllegalArgumentException("A photo listed in the backup is missing.")
             val output = File(destination, name)
-            val copied = copyEntryToFile(zip, entry, output, MAX_ARCHIVE_BYTES - totalBytes)
+            val copied = copyEntryToFile(zip, entry, output, minOf(MAX_SINGLE_PHOTO_BYTES, MAX_ARCHIVE_BYTES - totalBytes))
             totalBytes += copied
             require(sha256(output) == expectedHash) {
                 "A photo checksum doesn't match. The backup may be damaged."
@@ -352,6 +361,7 @@ object BackupRestore {
         val coachPreferences = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
         val originalProfile = profilePreferences.all.toMap()
         val originalCoach = coachPreferences.all.toMap()
+        var rollbackFailed = false
 
         DatabaseProvider.closeForRestore()
         try {
@@ -390,6 +400,7 @@ object BackupRestore {
                 restorePreferencesSnapshot(coachPreferences, originalCoach)
                 DatabaseProvider.get(context).openHelper.writableDatabase
             }.onFailure { rollbackFailure ->
+                rollbackFailed = true
                 failure.addSuppressed(rollbackFailure)
             }
             throw IllegalStateException(
@@ -397,7 +408,7 @@ object BackupRestore {
                 failure
             )
         } finally {
-            rollbackRoot.deleteRecursively()
+            if (!rollbackFailed) rollbackRoot.deleteRecursively()
         }
     }
 

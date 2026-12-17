@@ -71,4 +71,21 @@ class CoachContextSummaryFormatterTest {
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         assertEquals(CoachUserContext(), CoachContextPolicy.buildShareableContext(consent, local))
     }
+
+    @Test
+    fun homeTrainingContextRequiresBodyweightRecommendations() {
+        val summary = CoachContextSummaryFormatter.format(
+            CoachContextFacts(trainingLocation = "HOME")
+        )
+        assertTrue(summary.trainingSummary.orEmpty().contains("bodyweight movements only"))
+        assertTrue(summary.trainingSummary.orEmpty().contains("no equipment assumed"))
+    }
+
+    @Test
+    fun gymTrainingContextAllowsEquipmentBasedRecommendations() {
+        val summary = CoachContextSummaryFormatter.format(
+            CoachContextFacts(trainingLocation = "GYM")
+        )
+        assertTrue(summary.trainingSummary.orEmpty().contains("gym equipment is available"))
+    }
 }

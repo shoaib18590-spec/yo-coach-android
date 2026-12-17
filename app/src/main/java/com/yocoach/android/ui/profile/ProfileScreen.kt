@@ -158,6 +158,9 @@ fun ProfileScreen() {
                             style = MaterialTheme.typography.bodyMedium)
                         Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/main/docs/PRIVACY_POLICY.md") }) {
+            Text("Read the Yo! Coach privacy policy")
+        }
                     }
                 } else {
                     Text(
@@ -501,7 +504,7 @@ fun ProfileScreen() {
 
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
-        Text("Your profile stays on this device. No personal profile information is sent to an AI service.",
+        Text("Your profile is stored locally. If you enable sharing categories in Coach, selected context may be sent to your connected AI provider when you send a message. Provider credentials remain encrypted on this device.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
         if (showRestoreConfirmation && restoreUri != null) {

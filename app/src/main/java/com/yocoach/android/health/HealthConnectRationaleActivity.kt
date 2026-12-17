@@ -11,6 +11,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -18,6 +20,7 @@ class HealthConnectRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val uriHandler = LocalUriHandler.current
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
@@ -28,6 +31,9 @@ class HealthConnectRationaleActivity : ComponentActivity() {
                         Text("Yo! Coach requests read-only access to step records in Health Connect.")
                         Text("Step totals are filtered to records written by Samsung Health. The app uses the total for today's dashboard and does not request permission to write health records.")
                         Text("Yo! Coach does not request sleep, heart rate, location, or other Health Connect data in this integration. You can revoke access at any time in Health Connect settings.")
+                        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/main/docs/PRIVACY_POLICY.md") }) {
+                            Text("Read the full privacy policy")
+                        }
                         Button(onClick = { finish() }) { Text("Close") }
                     }
                 }

@@ -24,6 +24,8 @@ object BackupExport {
     private const val PHOTO_DIRECTORY = "food_photos"
     private const val PROGRESS_PHOTO_DIRECTORY = "progress_photos"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
+    private const val MAX_PHOTO_COUNT = 5_000
+    private const val MAX_SINGLE_PHOTO_BYTES = 25L * 1024L * 1024L
     private val PROFILE_KEYS = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
@@ -100,6 +102,13 @@ object BackupExport {
                 }
                 ?.sortedBy { it.name }
                 .orEmpty()
+
+            check(photos.size <= MAX_PHOTO_COUNT && progressPhotos.size <= MAX_PHOTO_COUNT) {
+                "The backup contains more photos than the supported limit."
+            }
+            check((photos + progressPhotos).all { it.length() <= MAX_SINGLE_PHOTO_BYTES }) {
+                "A photo is larger than the supported 25 MB limit. Remove or resize it before exporting."
+            }
 
             val databaseBytes = databaseFile.length()
             val photoBytes = photos.sumOf { it.length() }

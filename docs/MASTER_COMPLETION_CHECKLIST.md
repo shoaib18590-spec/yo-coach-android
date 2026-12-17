@@ -1,0 +1,129 @@
+# Yo! Coach Master Completion Checklist
+
+**Working branch:** `draft/yo-coach-full-integration`  
+**Stable baseline:** `work/offline-data-safety` at `e5670950`  
+**Verification policy:** No full verification run or release build is to be started until the user explicitly agrees. All new integration work remains unverified until that final run.
+
+Status key:
+- [x] Implemented in code, not yet fully verified.
+- [ ] Outstanding implementation, external configuration or verification.
+
+## Phase 1: AI Coach integration
+
+- [x] Integrate the provider-independent AI routing layer.
+- [x] Add Gemini, OpenAI, Groq and OpenRouter provider adapters.
+- [x] Encrypt provider credentials with Android Keystore-backed encryption.
+- [x] Allow users to choose supported providers and enable automatic fallback.
+- [x] Fall back when a selected provider reports quota, rate-limit or availability failures.
+- [x] Recheck message and category consent immediately before provider requests.
+- [x] Detect whether Gemini Nano is available on the device.
+- [x] Include home/gym training context in Coach context so home suggestions assume bodyweight only.
+- [ ] Verify provider endpoints, quota fallback and consent-revocation edge cases in the final test run.
+- [ ] Do not claim generic discovery of every AI app installed on Android. Third-party apps need explicit supported APIs or intents; the current design lists supported providers and checks on-device model availability.
+
+## Phase 2: Onboarding and account setup
+
+- [x] Add first-run welcome and profile setup.
+- [x] Enforce the 18+ age gate.
+- [x] Collect height, goals and training preferences.
+- [x] Ask whether the user trains at home or in a gym.
+- [x] Add basic health screening.
+- [x] Make nutrition setup optional.
+- [x] Follow onboarding with AI provider setup.
+- [ ] Add Google sign-in only after a Firebase project, OAuth client ID and valid app configuration are supplied. No fake sign-in or placeholder credentials.
+- [ ] Verify fresh-install, existing-install and under-18 journeys.
+
+## Phase 3: Health Connect and Samsung Health
+
+- [x] Integrate Health Connect client 1.1.0 and compile SDK 36.
+- [x] Request read-only step access.
+- [x] Filter step totals to Samsung Health data origin.
+- [x] Refresh permission state when the app resumes.
+- [x] Show step status on Home and Profile.
+- [x] Add a Health Connect rationale and privacy-policy link.
+- [ ] Verify permission grant, revoke, unavailable-provider and empty-data states.
+- [ ] Verify Samsung Health is sharing steps with Health Connect on the Galaxy S23.
+- [ ] Complete Play Console health-data declarations before release.
+
+## Phase 4: Training and workout experience
+
+- [x] Keep gym and home programmes independently selectable.
+- [x] Default the programme location from onboarding.
+- [x] Filter home exercise choices to bodyweight-only movements.
+- [x] Prevent starting a home programme that contains equipment-based exercises.
+- [x] Pass home/no-equipment context to the AI Coach.
+- [x] Show one incomplete set editor at a time.
+- [x] Show completed-set summaries without reopening all set editors.
+- [x] Open a rest-timer dialog after each completed set.
+- [x] Expand workout history beyond the initial recent list.
+- [ ] Verify interrupted sessions, rest-timer resume and programme edits.
+
+## Phase 5: Nutrition and food tracking
+
+- [x] Review existing food diary and manual-entry implementation.
+- [x] Retain food catalogue and photo-based local classification.
+- [x] Require explicit confirmation before saving meal estimates.
+- [x] Keep hydration separate from food entries.
+- [x] Retain edit/delete and persistence workflows.
+- [ ] Verify meal estimates, photo import/deletion, hydration and database persistence in the final run.
+
+## Phase 6: Progress and recovery
+
+- [x] Retain weight and body-measurement tracking.
+- [x] Add expandable full weight, measurement and strength histories.
+- [x] Show training consistency by week, month and year.
+- [x] Add optional progress photos stored in app-private storage.
+- [x] Include progress photos in the local backup format.
+- [x] Retain recovery check-ins and shift-aware context.
+- [ ] Verify photo lifecycle, charts, recovery check-ins and period summaries.
+
+## Phase 7: Data safety and restore
+
+- [x] Keep core data local-first.
+- [x] Upgrade manual ZIP backup to version 2.
+- [x] Include database, profile settings, food photos and progress photos.
+- [x] Exclude AI provider credentials and secrets.
+- [x] Validate ZIP entries, size limits and SHA-256 checksums.
+- [x] Validate/migrate the staged Room database before replacing app data.
+- [x] Remap stored photo paths for device-to-device restore.
+- [x] Keep rollback copies until the restored database opens successfully.
+- [x] Add an explicit restore confirmation flow.
+- [ ] Verify export, restore, damaged archive rejection and rollback in the final run.
+- [ ] Review whether encrypted backups should replace the current unencrypted ZIP format. The app warns users to store archives privately.
+
+## Phase 8: Design and polish
+
+- [x] Retain the premium dark theme and gold accent palette.
+- [x] Improve one-set workout interaction and progress-photo presentation.
+- [ ] Review every screen for consistent spacing, typography and component states.
+- [ ] Review loading, empty, offline and error states.
+- [ ] Review accessibility labels, touch targets and text scaling.
+- [ ] Review performance, battery use and photo memory handling.
+- [ ] Remove any remaining placeholder or misleading copy.
+
+## Phase 9: Full integration and verification
+
+- [x] Keep integration work separate from the verified baseline.
+- [x] Keep the working draft branch outside automatic push-triggered CI.
+- [x] Add API 36 SDK installation to the workflow for the eventual run.
+- [ ] Review all changes together and merge into the integration branch.
+- [ ] Run unit tests, lint, debug/release compilation and full emulator instrumentation.
+- [ ] Fix failures and rerun affected checks.
+- [ ] Complete one final regression run and inspect artifacts.
+- [ ] Produce the integrated APK only after verification passes.
+
+## Phase 10: Real-device testing and release
+
+- [ ] Install the integrated build on the Samsung Galaxy S23 after Phase 9 passes.
+- [ ] Test onboarding, AI connections, Health Connect, workouts, nutrition, progress photos, recovery and backup/restore.
+- [ ] Resolve real-device issues.
+- [ ] Prepare the release APK and store-ready privacy declarations.
+
+## External dependencies and known limitations
+
+- Google sign-in requires a real Firebase/Google OAuth project configuration.
+- Generic access to arbitrary installed AI apps is not available; only supported provider integrations and on-device model capabilities can be offered.
+- Gemini Nano is not listed as supported on the Galaxy S23, so the app must use connected provider fallback there.
+- Health Connect permissions must be granted by the user, and Samsung Health must publish step records to Health Connect.
+- The current ZIP backup is not encrypted; this is disclosed in the app.
+- The privacy policy is a draft and must be reviewed and published before release.

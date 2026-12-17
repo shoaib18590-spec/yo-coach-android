@@ -44,7 +44,7 @@ class CoachLocalContextRepository(
         val routineFood = database.foodLogDao().observeSince(routineStart).first()
         val routineHydration = database.hydrationEntryDao().observeSince(routineStart).first()
         val activeProgrammes = database.programmeDao().observeActiveProgrammes().first()
-            .map { it.name }.take(4)
+            .map { "${it.name} (${it.trainingLocation.lowercase()})" }.take(4)
         val food = database.foodLogDao().observeForDate(todayString).first()
         val waterEntries = database.hydrationEntryDao().observeForDate(todayString).first()
             .filter { it.drinkType == "WATER" }
@@ -100,6 +100,7 @@ class CoachLocalContextRepository(
             targetSessionsPerWeek = targetSessions,
             completedWorkoutsLastSevenDays = workouts.size,
             activeProgrammeNames = activeProgrammes,
+            trainingLocation = ProfilePreferences.read(appContext, "training_location", "GYM"),
             todayCaloriesKcal = food.takeIf { it.isNotEmpty() }?.sumOf { it.energyKcal },
             todayProteinGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.proteinGrams },
             todayCarbohydrateGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.carbohydrateGrams },
