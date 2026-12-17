@@ -12,16 +12,32 @@ class OnboardingRulesTest {
         assertEquals(AgeEligibility.REQUIRED, OnboardingRules.ageEligibility("   "))
     }
 
-    @Test fun underEighteenIsBlocked() {
-        assertEquals(AgeEligibility.UNDER_18, OnboardingRules.ageEligibility("17"))
-        assertEquals(AgeEligibility.UNDER_18, OnboardingRules.ageEligibility("0"))
+    @Test fun underFourteenIsBlocked() {
+        assertEquals(AgeEligibility.UNDER_14, OnboardingRules.ageEligibility("13"))
+        assertEquals(AgeEligibility.UNDER_14, OnboardingRules.ageEligibility("0"))
     }
 
-    @Test fun adultAgeIsAcceptedAndInvalidValuesAreRejected() {
+    @Test fun fourteenAndOlderAreEligibleForTheAgeGate() {
+        assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("14"))
+        assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("17"))
         assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("18"))
         assertEquals(AgeEligibility.ELIGIBLE, OnboardingRules.ageEligibility("36"))
+    }
+
+    @Test fun invalidAgeValuesAreRejected() {
         assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("abc"))
+        assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("-1"))
         assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("121"))
+        assertEquals(AgeEligibility.INVALID, OnboardingRules.ageEligibility("14.5"))
+    }
+
+    @Test fun agesFourteenToSeventeenRequireAdditionalSafeguards() {
+        assertTrue(OnboardingRules.requiresMinorSafeguards("14"))
+        assertTrue(OnboardingRules.requiresMinorSafeguards("17"))
+        assertFalse(OnboardingRules.requiresMinorSafeguards("13"))
+        assertFalse(OnboardingRules.requiresMinorSafeguards("18"))
+        assertFalse(OnboardingRules.requiresMinorSafeguards(""))
+        assertFalse(OnboardingRules.requiresMinorSafeguards("unknown"))
     }
 
     @Test fun metricAndImperialHeightAreStoredAsCentimetres() {
