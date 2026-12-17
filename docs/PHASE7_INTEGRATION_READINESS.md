@@ -26,6 +26,7 @@ Review how the completed feature areas behave together across first launch, retu
 - [x] Home and Training date refresh loops now run inside lifecycle repeatOnLifecycle(STARTED), so their minute polling pauses in background and restarts on foreground.
 - [ ] Complex programme-editor exercise/entity selections and mutable maps/lists remain transient and need a deliberate state-restoration design; do not serialize Room entities or active timers blindly.
 - [ ] Verify process recreation, tab switching, background/foreground and duplicate-save/timer behavior on device.
+- [x] Workout-duration and rest-timer tickers now run only while the lifecycle is STARTED; both derive elapsed/remaining time from persisted epoch timestamps so background time is accounted for on resume.
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
 - [x] Home weekly tracker and dashboard daily counts now observe only minimal local-date/status projections instead of loading full workout-session entities and their names/notes/timestamps.
 - [x] Source audit hardened youth data reads: Home uses count-only food totals and minimal workout statuses; Nutrition avoids all-time food/hydration history and hides previous-food reuse; Progress uses an aggregate workout count and disables adult metrics streams; Coach omits youth recovery/nutrition/hydration/routine/work context.
@@ -68,8 +69,11 @@ Review how the completed feature areas behave together across first launch, retu
 - [x] Source audit confirms export rejects under-18, missing-age and ineligible profiles in the repository, excludes the separate encrypted credential store, and includes the full local database for eligible adults. The UI warns that this archive is unencrypted and may contain historical diary/Coach data.
 - [ ] Runtime-verify export temporary-file cleanup after success, cancellation and failure.
 - [ ] Keep restore disabled until the full rollback, interruption, low-storage, process-death and cross-device matrix passes.
-- [ ] Resolve the retained-history policy for self-declared age transitions before release.
-- [ ] Implement and verify a complete delete-all workflow before claiming user-controlled deletion; it must cover Room personal records, food photos, preferences, credentials, alarms/notifications and app-owned temporary files while preserving or reseeding bundled catalogues.
+- [x] Source policy: when an under-18 profile is edited to age 18+, the Profile screen first keeps adult-only fields masked, then requires an explicit acknowledgement that retained adult-only history may become visible. No history is deleted. The saved age changes only after the user acknowledges and presses Save again.
+- [ ] Verify both age-transition directions on device and decide whether a stronger age-assurance process is required before enabling adult features. Self-declared age remains a release blocker.
+- [x] Source implementation covers Room personal records in one transaction, private food photos, profile/onboarding preferences, Coach-sharing preferences, encrypted Gemini credential and Keystore alias, scheduled alarms/visible reminder notifications, and app-owned backup/restore temporary files. Bundled catalogues and media metadata are preserved.
+- [x] Reset cleanup now reports inaccessible temporary-file roots instead of silently treating them as empty; cleanup operations are retryable after the database transaction has succeeded.
+- [ ] Complete the full preference/file inventory and verify reset success, partial failure, retry, relaunch and catalogue preservation on device.
 
 ### 8. Accessibility, performance and compatibility
 - [ ] Complete TalkBack semantics, large-font reflow, touch-target, contrast, keyboard/switch access and RTL review.
