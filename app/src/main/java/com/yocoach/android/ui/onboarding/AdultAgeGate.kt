@@ -42,6 +42,7 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
             value = ageText,
             onValueChange = {
                 ageText = it.filter(Char::isDigit).take(3)
+                guardianConfirmed = false
                 error = null
             },
             modifier = Modifier.fillMaxWidth(),
@@ -53,9 +54,6 @@ fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
                 Checkbox(checked = guardianConfirmed, onCheckedChange = { guardianConfirmed = it })
                 Text("A parent or guardian has reviewed Yo! Coach and agrees to my use of it.", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             }
-        } else if (declaredAge == null || declaredAge >= AgeEligibility.ADULT_AGE) {
-            guardianConfirmed = false
-        }
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
         }
