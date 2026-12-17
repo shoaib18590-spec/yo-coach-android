@@ -43,11 +43,14 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.ui.onboarding.AiConnectionSetupScreen
 import com.yocoach.android.ui.onboarding.OnboardingScreen
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import java.time.LocalDate
+import java.time.DayOfWeek
+import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.delay
 import com.yocoach.android.ui.coach.CoachScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
@@ -55,6 +58,7 @@ import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.profile.ProfileScreen
 import com.yocoach.android.ui.training.TrainingScreen
 import com.yocoach.android.ui.health.HealthConnectStepsCard
+import com.yocoach.android.ui.home.WeeklyWorkoutTrackerCard
 import com.yocoach.android.ui.theme.YoCoachTheme
 
 private data class AppDestination(val label: String, val icon: ImageVector)
@@ -154,6 +158,18 @@ private fun HomeScreen() {
 
     val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
+    val currentDate = remember(today) { LocalDate.parse(today) }
+    val weekStart = remember(currentDate) {
+        currentDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    }
+    val weekEnd = weekStart.plusDays(6)
+    val weeklySessionsFlow = remember(database, weekStart) {
+        database.workoutSessionDao().observeBetweenDates(weekStart.toString(), weekEnd.toString())
+    }
+    val weeklySessions by weeklySessionsFlow.collectAsState(initial = emptyList())
+    var plannedWorkoutDates by remember(context) {
+        mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
+    }
     val nutrition = DailyNutritionCalculator.calculate(dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
@@ -183,6 +199,17 @@ private fun HomeScreen() {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        WeeklyWorkoutTrackerCard(
+            today = currentDate,
+            weekStart = weekStart,
+            sessions = weeklySessions,
+            plannedDates = plannedWorkoutDates,
+            targetSessions = targetSessions.toIntOrNull(),
+            onTogglePlan = { date ->
+                plannedWorkoutDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
+            }
+        )
 
         DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
