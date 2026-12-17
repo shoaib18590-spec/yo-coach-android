@@ -36,8 +36,8 @@ object WorkoutCoachingEngine {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
             "FAT_LOSS", "WEIGHT_LOSS" -> CoachingGoal.FAT_LOSS
             "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
-            "CARDIO_FITNESS", "CARDIO" -> CoachingGoal.CARDIO_FITNESS
-            "GENERAL_FITNESS", "FITNESS" -> CoachingGoal.GENERAL_FITNESS
+            "CARDIO_FITNESS", "CARDIO", "IMPROVE_ENDURANCE", "ENDURANCE" -> CoachingGoal.CARDIO_FITNESS
+            "GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "MAINTAIN", "RECOMPOSITION" -> CoachingGoal.GENERAL_FITNESS
             else -> CoachingGoal.UNSPECIFIED
         }
         val goalGuidance = when (goal) {
