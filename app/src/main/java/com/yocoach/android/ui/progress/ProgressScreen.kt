@@ -244,7 +244,7 @@ fun ProgressScreen() {
             val latestWeek = recentWeeks.last()
             val latestVolume = ProfilePreferences.displayWeight(context, latestWeek.weightedVolumeKilograms)
             SummaryCard(
-                "Latest week weighted volume",
+                "Most recent recorded week",
                 "${"%.0f".format(latestVolume)} ${ProfilePreferences.weightLabel(context)}·reps",
                 Modifier.fillMaxWidth()
             )
