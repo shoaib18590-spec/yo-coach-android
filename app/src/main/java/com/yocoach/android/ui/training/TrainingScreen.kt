@@ -180,8 +180,8 @@ fun TrainingScreen() {
         }
     }
 
-    var name by remember { mutableStateOf("") }
-    var goal by remember {
+    var name by rememberSaveable { mutableStateOf("") }
+    var goal by rememberSaveable {
         mutableStateOf(
             when (ProfilePreferences.read(context, "goal", "General fitness")) {
                 "Build strength" -> "STRENGTH"
@@ -194,15 +194,15 @@ fun TrainingScreen() {
             }
         )
     }
-    var location by remember {
+    var location by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "preferred_training_location", "GYM"))
     }
-    var editingProgrammeId by remember { mutableStateOf<String?>(null) }
+    var editingProgrammeId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var exerciseSearch by remember { mutableStateOf("") }
-    var exerciseMuscleFilter by remember { mutableStateOf("ALL") }
+    var exerciseSearch by rememberSaveable { mutableStateOf("") }
+    var exerciseMuscleFilter by rememberSaveable { mutableStateOf("ALL") }
     var expandedExerciseDetailsId by remember { mutableStateOf<String?>(null) }
-    var programmeExerciseSearch by remember { mutableStateOf("") }
+    var programmeExerciseSearch by rememberSaveable { mutableStateOf("") }
     val selectedProgrammeExercises = remember { mutableStateListOf<ProgrammeExerciseEntity>() }
     val selectedProgrammeExerciseNames = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseEquipment = remember { mutableStateMapOf<String, String>() }
@@ -217,8 +217,8 @@ fun TrainingScreen() {
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
         TrainingLocationRules.allowsExercise(location, it.equipment)
     }
-    var selectedSessionId by remember { mutableStateOf<String?>(null) }
-    var showAllWorkoutHistory by remember { mutableStateOf(false) }
+    var selectedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAllWorkoutHistory by rememberSaveable { mutableStateOf(false) }
     var pendingProgrammeStart by remember { mutableStateOf<ProgrammeEntity?>(null) }
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
