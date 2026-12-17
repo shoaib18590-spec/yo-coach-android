@@ -14,8 +14,8 @@ import java.util.zip.ZipOutputStream
 /**
  * Creates a user-directed, local archive of the app's non-secret data.
  *
- * Credentials and AI provider secrets are deliberately excluded. This is export-only:
- * restore must be implemented separately with database validation and path remapping.
+ * Credentials and AI provider secrets are deliberately excluded. Archives are validated
+ * before restore and local photo paths are remapped to the receiving installation.
  */
 object BackupExport {
     private const val DATABASE_ENTRY = "database/yo-coach.db"
@@ -111,7 +111,7 @@ object BackupExport {
                 .put("photoSha256", JSONObject(photoHashes))
                 .put("profileSettingsEntry", PROFILE_ENTRY)
                 .put("coachSharingSettingsEntry", COACH_SHARING_ENTRY)
-                .put("restoreSupported", false)
+                .put("restoreSupported", true)
 
             // Finish and close the complete ZIP in private cache before opening the
             // user-selected destination. Snapshot/encoding failures therefore cannot
