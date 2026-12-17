@@ -46,7 +46,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
 - Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and habit learning remain in development.
-- Local ZIP backup export and restore are implemented in Profile, including archive validation, photo-path remapping, and rollback copies. This source implementation has not yet been build- or device-verified; archives are unencrypted and must be stored privately.
+- Local ZIP backup export is available. Restore code includes archive validation, photo-path remapping and rollback copies, but the restore button and data-layer operation are deliberately disabled until rollback and cross-device recovery tests pass. Archives are unencrypted and must be stored privately.
 
 
 
