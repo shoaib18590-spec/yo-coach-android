@@ -292,62 +292,75 @@ fun ProfileScreen() {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Work and availability", style = MaterialTheme.typography.titleLarge)
-                Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            workSituation = option
-                            if (option == "Not set" || option == "Not working") {
-                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
-                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
-                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
-                            }
-                            changed()
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        RadioButton(selected = workSituation == option, onClick = {
-                            workSituation = option
-                            if (option == "Not set" || option == "Not working") {
-                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
-                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
-                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
-                            }
-                            changed()
-                        })
-                        Text(option, modifier = Modifier.padding(top = 12.dp))
+        if (!under18) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Work and availability", style = MaterialTheme.typography.titleLarge)
+                    Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                workSituation = option
+                                if (option == "Not set" || option == "Not working") {
+                                    shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                                } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                    nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                                }
+                                changed()
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            RadioButton(selected = workSituation == option, onClick = {
+                                workSituation = option
+                                if (option == "Not set" || option == "Not working") {
+                                    shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                                } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                    nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                                }
+                                changed()
+                            })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    if (workSituation == "Fixed working hours" || workSituation == "Rotating shifts") {
+                        OutlinedTextField(shiftPattern, { shiftPattern = it; changed() },
+                            label = { Text(if (workSituation == "Rotating shifts") "Usual rotation (e.g. early / late / nights)" else "Usual working days / pattern") },
+                            modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(nextShift, { nextShift = it; changed() },
+                            label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        }
+                        Text("Only enter times when they are useful. For overnight shifts, the end time may be earlier than the start time.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (workSituation == "Self-employed") {
+                        OutlinedTextField(availability, { availability = it; changed() },
+                            label = { Text("Usual availability (optional)") },
+                            supportingText = { Text("For example: mornings, school hours, or varies day to day.") },
+                            modifier = Modifier.fillMaxWidth())
+                    } else if (workSituation == "Flexible / variable hours") {
+                        OutlinedTextField(availability, { availability = it; changed() },
+                            label = { Text("Usual availability (optional)") },
+                            supportingText = { Text("Describe any regular windows, or leave blank if it changes.") },
+                            modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("No work schedule is needed. Your coach can plan around the availability you choose to share elsewhere.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (workSituation == "Fixed working hours" || workSituation == "Rotating shifts") {
-                    OutlinedTextField(shiftPattern, { shiftPattern = it; changed() },
-                        label = { Text(if (workSituation == "Rotating shifts") "Usual rotation (e.g. early / late / nights)" else "Usual working days / pattern") },
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(nextShift, { nextShift = it; changed() },
-                        label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    }
-                    Text("Only enter times when they are useful. For overnight shifts, the end time may be earlier than the start time.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (workSituation == "Self-employed") {
-                    OutlinedTextField(availability, { availability = it; changed() },
-                        label = { Text("Usual availability (optional)") },
-                        supportingText = { Text("For example: mornings, school hours, or varies day to day.") },
-                        modifier = Modifier.fillMaxWidth())
-                } else if (workSituation == "Flexible / variable hours") {
-                    OutlinedTextField(availability, { availability = it; changed() },
-                        label = { Text("Usual availability (optional)") },
-                        supportingText = { Text("Describe any regular windows, or leave blank if it changes.") },
-                        modifier = Modifier.fillMaxWidth())
-                } else {
-                    Text("No work schedule is needed. Your coach can plan around the availability you choose to share elsewhere.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            }
+    
+    
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    "Work and availability details are not collected in under-18 mode.",
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -558,8 +571,8 @@ fun ProfileScreen() {
             fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
             fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
             validationError = when {
-                imagery.length > 40 || goal.length > 80 || workSituation.length > 40 ||
-                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250 ->
+                imagery.length > 40 || goal.length > 80 || (!under18 && (workSituation.length > 40 ||
+                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250)) ->
                     "Some profile text is too long. Shorten the relevant field and try again."
                 !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
                 !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120. Enter a valid age to continue."
@@ -569,9 +582,9 @@ fun ProfileScreen() {
                 !under18 && (!validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
                     !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
                     !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0)) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
-                !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
-                !validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
-                shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
+                (!under18 && (!validTime(shiftStart) || !validTime(shiftEnd))) -> "Enter shift times in 24-hour HH:mm format."
+                (!under18 && (!validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime))) -> "Enter reminder times in 24-hour HH:mm format."
+                (!under18 && shiftStart.isBlank() != shiftEnd.isBlank()) -> "Enter both shift start and end times, or leave both blank."
                 else -> null
             }
             if (validationError == null) {
@@ -581,7 +594,7 @@ fun ProfileScreen() {
                         "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
-                        "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
+                        "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays, "training_experience" to trainingExperience
                     ),
                     mapOf("workout_notifications" to (workoutNotifications && !under18), "nutrition_notifications" to (nutritionNotifications && !under18), "recovery_notifications" to (recoveryNotifications && !under18)))
