@@ -159,7 +159,19 @@ jobs:
           heap-size: 512
           disk-size: 4G
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
-          script: gradle connectedDebugAndroidTest --stacktrace
+          script: |
+            set +e
+            set -o pipefail
+            mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
+            adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-before-tests.txt" 2>&1
+            adb shell getprop sys.boot_completed > "$RUNNER_TEMP/emulator-diagnostics/boot-completed-before-tests.txt" 2>&1
+            adb logcat -c
+            gradle connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/connected-tests.log"
+            test_status=${PIPESTATUS[0]}
+            adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-after-tests.txt" 2>&1
+            adb logcat -d -t 5000 > "$RUNNER_TEMP/emulator-diagnostics/logcat-after-tests.txt" 2>&1
+            adb shell dumpsys meminfo > "$RUNNER_TEMP/emulator-diagnostics/memory-after-tests.txt" 2>&1
+            exit "$test_status"
 
       - name: Capture emulator provisioning diagnostics
         if: always()
