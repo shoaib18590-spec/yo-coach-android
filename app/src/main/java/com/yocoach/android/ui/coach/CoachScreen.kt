@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,10 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.CoachConversationRepository
-import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import kotlinx.coroutines.launch
@@ -44,12 +41,7 @@ fun CoachScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
 
-    // AI release is deliberately disabled until privacy, safeguarding, terms and cost
-    // controls are reviewed. Remove any previous local key or sharing permissions.
-    LaunchedEffect(Unit) {
-        CoachSharingPreferences.disableAll(context)
-        GeminiApiKeyStore.clear(context)
-    }
+    // The release gate remains closed until privacy, safeguarding, terms and cost controls are reviewed.
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
