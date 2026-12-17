@@ -38,6 +38,7 @@ class CoachConversationService(
 
         // Re-read immediately before constructing the provider request. Consent may have
         // been revoked while local conversation history was being loaded.
+        if (!CoachAiReleasePolicy.ENABLED) return CoachSendResult.ProviderUnavailable
         val finalConsent = currentConsent()
         if (!finalConsent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
 
