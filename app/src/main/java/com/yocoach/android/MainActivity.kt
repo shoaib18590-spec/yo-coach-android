@@ -55,6 +55,7 @@ import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.onboarding.AdultAgeGate
+import com.yocoach.android.ui.onboarding.FirstRunOnboarding
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import java.time.LocalDate
@@ -87,12 +88,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun YoCoachApp() {
     val context = LocalContext.current
-    var adultAccessGranted by rememberSaveable { mutableStateOf(AgeEligibility.isEligible(ProfilePreferences.read(context, "age"))) }
-    if (!adultAccessGranted) {
+    var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "age")) }
+    var ageEligibilityConfirmed by rememberSaveable { mutableStateOf(AgeEligibility.isEligible(age)) }
+    var onboardingCompleted by rememberSaveable {
+        mutableStateOf(ProfilePreferences.read(context, "onboarding_completed") == "true")
+    }
+    if (!ageEligibilityConfirmed) {
         AdultAgeGate(onAgeConfirmed = { confirmedAge ->
-            ProfilePreferences.save(context, mapOf("age" to confirmedAge.toString()), emptyMap())
-            adultAccessGranted = true
+            age = confirmedAge.toString()
+            ProfilePreferences.save(context, mapOf("age" to age), emptyMap())
+            ageEligibilityConfirmed = true
         })
+        return
+    }
+    if (!onboardingCompleted) {
+        FirstRunOnboarding(age = age.toIntOrNull() ?: AgeEligibility.MINIMUM_AGE) {
+            onboardingCompleted = true
+        }
         return
     }
 
