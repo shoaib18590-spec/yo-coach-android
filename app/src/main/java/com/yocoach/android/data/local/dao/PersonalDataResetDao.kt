@@ -9,9 +9,6 @@ import androidx.room.Query
  */
 @Dao
 interface PersonalDataResetDao {
-    @Query("SELECT photoPath FROM food_logs WHERE photoPath IS NOT NULL")
-    suspend fun referencedFoodPhotoPaths(): List<String>
-
     @Query("DELETE FROM workout_sets")
     suspend fun deleteWorkoutSets()
 
