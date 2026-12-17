@@ -29,6 +29,7 @@ class CoachConversationService(
         conversationId: String = CoachConversationRepository.DEFAULT_CONVERSATION_ID
     ): CoachSendResult {
         repository.saveUserMessage(content, createdAtEpochMillis, conversationId)
+        if (!CoachAiReleasePolicy.ENABLED) return CoachSendResult.ProviderUnavailable
 
         val consent = currentConsent()
         if (!consent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
@@ -38,7 +39,6 @@ class CoachConversationService(
 
         // Re-read immediately before constructing the provider request. Consent may have
         // been revoked while local conversation history was being loaded.
-        if (!CoachAiReleasePolicy.ENABLED) return CoachSendResult.ProviderUnavailable
         val finalConsent = currentConsent()
         if (!finalConsent.allowsChatMessages) return CoachSendResult.ContextSharingNotApproved
 
