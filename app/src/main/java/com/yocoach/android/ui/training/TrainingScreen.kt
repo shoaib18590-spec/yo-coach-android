@@ -654,6 +654,13 @@ fun TrainingScreen() {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+            if (under18) {
+                Text(
+                    "Starting loads are not prescribed in under-18 mode. Choose resistance with qualified supervision.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             selectedProgrammeExercises.forEachIndexed { index, prescription ->
                 val selectedName = selectedProgrammeExerciseNames[prescription.exerciseId] ?: "Selected exercise"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -674,12 +681,6 @@ fun TrainingScreen() {
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                            )
-                        } else {
-                            Text(
-                                "Starting loads are not prescribed in under-18 mode. Choose resistance with qualified supervision.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
