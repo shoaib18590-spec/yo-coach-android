@@ -34,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -569,7 +571,9 @@ private fun ExerciseStrengthTrendChart(values: List<Double>) {
     val minimum = values.minOrNull() ?: 0.0
     val maximum = values.maxOrNull() ?: minimum
     val range = max(0.5, maximum - minimum)
-    Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+    val direction = trendDirection(values.first(), values.last())
+    val description = "Exercise strength trend chart. ${values.size} recorded sessions. First value ${values.first()}, latest value ${values.last()}. Trend $direction."
+    Canvas(Modifier.fillMaxWidth().height(90.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 10.dp.toPx()
@@ -593,7 +597,9 @@ private fun ExerciseStrengthTrendChart(values: List<Double>) {
 private fun TrainingVolumeChart(labels: List<String>, values: List<Double>) {
     val barColor = MaterialTheme.colorScheme.primary
     val maximum = values.maxOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+    val totalVolume = values.filter { it.isFinite() && it > 0.0 }.sum()
+    val description = "Training volume chart. ${values.size} days shown. Total recorded volume ${"%.1f".format(totalVolume)} kilograms."
+    Canvas(Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = description }) {
         if (values.isNotEmpty()) {
             val left = 14.dp.toPx()
             val right = size.width - 14.dp.toPx()
@@ -636,7 +642,10 @@ private fun WeightTrendChart(weights: List<BodyWeightEntryEntity>) {
     val minValue = values.minOrNull() ?: 0.0
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
-    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+    val unit = if (ProfilePreferences.usesImperial(LocalContext.current)) "pounds" else "kilograms"
+    val displayValues = values.map { if (unit == "pounds") ProfilePreferences.displayWeight(LocalContext.current, it) else it }
+    val description = "Weight trend chart. ${values.size} records. First ${"%.1f".format(displayValues.first())} $unit, latest ${"%.1f".format(displayValues.last())} $unit. Trend ${trendDirection(displayValues.first(), displayValues.last())}."
+    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 12.dp.toPx()
@@ -664,7 +673,8 @@ private fun MeasurementTrendChart(measurements: List<BodyMeasurementEntity>) {
     val minValue = values.minOrNull() ?: 0.0
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+    val description = "Body measurement trend chart. ${values.size} records. First ${"%.1f".format(values.first())} centimetres, latest ${"%.1f".format(values.last())} centimetres. Trend ${trendDirection(values.first(), values.last())}."
+    Canvas(Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
         val right = size.width - 12.dp.toPx()
         val top = 12.dp.toPx()
@@ -682,4 +692,11 @@ private fun MeasurementTrendChart(measurements: List<BodyMeasurementEntity>) {
             drawCircle(pointColor, radius = 5.dp.toPx(), center = point)
         }
     }
+}
+
+
+private fun trendDirection(first: Double, last: Double): String = when {
+    last > first + 0.05 -> "increasing"
+    last < first - 0.05 -> "decreasing"
+    else -> "roughly unchanged"
 }
