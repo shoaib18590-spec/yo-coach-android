@@ -1,6 +1,8 @@
 package com.yocoach.android.ui.profile
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,7 +69,7 @@ fun GoogleAccountCard() {
                 }
                 Button(
                     onClick = {
-                        val activity = context as? Activity
+                        val activity = context.findActivity()
                         if (activity == null) {
                             message = "Open Yo! Coach from its normal app screen to sign in."
                         } else {
@@ -104,4 +106,10 @@ fun GoogleAccountCard() {
             )
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
