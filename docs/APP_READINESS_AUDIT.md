@@ -37,7 +37,7 @@ The release candidate is the existing native Android application. Keep the curre
 - Automated tests for nutrition calculations and training progression guardrails.
 
 ### Explicitly incomplete or limited
-- Backup restore is not complete. Export must not be described as a complete device-migration solution until restore is implemented and verified.
+- Backup restore code is implemented but deliberately disabled by a release policy until rollback, interruption and cross-device recovery tests pass. Export is available; do not describe the archive as a verified device-migration solution yet.
 - Additional exercise-media coverage is incomplete; the existing 14 illustrations are not professional coaching validation.
 - Strength timeline, longer-term strength trends and volume summaries remain in development.
 - Recovery check-in experience and shift-aware readiness coaching remain incomplete.
@@ -239,3 +239,9 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added a provider-level database lock held across snapshot creation and restore file replacement, preventing another component from reopening Room in the middle of a file swap.
 - Snapshot and restored database copies are checked with SQLite integrity checks. Restore retains rollback copies until Room successfully opens the replacement.
 - This remains unverified source code. Android 9, Android 14+ and low-storage/interrupt scenarios still require the eventual verification run.
+
+
+### Backup restore safety gate (17 December 2026)
+
+- Added a release policy with restore disabled by default. Profile shows the restore action as disabled, and the data-layer restore method rejects calls while the policy is false.
+- Export remains available. Restore code must not be enabled until the dedicated verification phase proves rollback and recovery behaviour on supported Android versions and failure scenarios.
