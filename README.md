@@ -41,7 +41,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
+- Additional exercise-image coverage across the full catalogue. The current 58 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
