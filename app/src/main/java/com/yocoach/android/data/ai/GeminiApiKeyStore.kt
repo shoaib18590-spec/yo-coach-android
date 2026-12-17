@@ -47,7 +47,7 @@ object GeminiApiKeyStore {
     fun read(context: Context): String? {
         val encoded = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getString(ENTRY, null) ?: return null
-        return runCatching {
+        val decrypted = runCatching {
             val payload = Base64.decode(encoded, Base64.NO_WRAP)
             require(payload.size > 12) { "Stored key data is incomplete." }
             val iv = payload.copyOfRange(0, 12)
@@ -56,6 +56,8 @@ object GeminiApiKeyStore {
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateEncryptionKey(), GCMParameterSpec(128, iv))
             String(cipher.doFinal(encrypted), Charsets.UTF_8)
         }.getOrNull()
+        if (decrypted == null) clear(context)
+        return decrypted
     }
 
     fun clear(context: Context) {
