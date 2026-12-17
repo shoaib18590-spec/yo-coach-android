@@ -4,8 +4,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -26,7 +24,7 @@ class MainNavigationTest {
             .fetchSemanticsNodes().isNotEmpty()
         if (ageGateVisible) {
             composeRule.onNodeWithText("Welcome to Yo! Coach").assertIsDisplayed()
-            composeRule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("25")
+            composeRule.onNode(hasSetTextAction()).performTextInput("25")
             composeRule.onNodeWithText("Continue").performClick()
 
             composeRule.onNodeWithText("Let's set up Yo! Coach").assertIsDisplayed()
@@ -34,7 +32,7 @@ class MainNavigationTest {
             composeRule.onNodeWithText("Where will you train?").assertIsDisplayed()
             composeRule.onNodeWithText("Continue").performClick()
             composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
-            composeRule.onAllNodes(isToggleable()).onFirst().performClick()
+            composeRule.onNode(isToggleable()).performClick()
             composeRule.onNodeWithText("Finish setup").performClick()
         }
 
