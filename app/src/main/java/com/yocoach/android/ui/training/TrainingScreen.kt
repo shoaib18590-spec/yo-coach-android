@@ -218,6 +218,7 @@ fun TrainingScreen() {
     var pendingProgrammeStart by remember { mutableStateOf<ProgrammeEntity?>(null) }
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
+    var pendingCancelSessionId by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -334,6 +335,31 @@ fun TrainingScreen() {
         )
     }
 
+    if (pendingCancelSessionId != null) {
+        AlertDialog(
+            onDismissRequest = { pendingCancelSessionId = null },
+            title = { Text("Cancel this workout?") },
+            text = {
+                Text("The session will be marked as cancelled and won't count toward completed workouts or achievements.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val sessionId = pendingCancelSessionId
+                    pendingCancelSessionId = null
+                    if (sessionId != null) {
+                        scope.launch {
+                            runCatching { sessionRepository.cancel(sessionId) }
+                                .onFailure { error = it.message ?: "Couldn't cancel this workout." }
+                        }
+                    }
+                }) { Text("Cancel workout") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancelSessionId = null }) { Text("Keep workout") }
+            }
+        )
+    }
+
     if (pendingProgrammeStart != null) {
         AlertDialog(
             onDismissRequest = {
@@ -436,6 +462,9 @@ fun TrainingScreen() {
                                 TextButton(onClick = {
                                     finishWorkout(session.id)
                                 }) { Text("Finish") }
+                                TextButton(onClick = { pendingCancelSessionId = session.id }) {
+                                    Text("Cancel")
+                                }
                             }
                         }
                     }
