@@ -150,8 +150,7 @@ fun TrainingScreen() {
         recoveryReadiness = recoveryReadiness,
         currentPainReported = currentPainReported,
         currentEnergyLevel = currentRecovery?.energyLevel,
-        currentSorenessLevel = currentRecovery?.sorenessLevel,
-        currentSleepHours = null
+        currentSorenessLevel = currentRecovery?.sorenessLevel
     )
     val experienceGuidance = when (ProfilePreferences.read(context, "training_experience", "NEW")) {
         "SOME" -> "Build consistency with controlled repetitions. Increase difficulty gradually only when technique remains sound."
