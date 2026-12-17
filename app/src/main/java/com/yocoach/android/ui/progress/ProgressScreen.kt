@@ -642,8 +642,9 @@ private fun WeightTrendChart(weights: List<BodyWeightEntryEntity>) {
     val minValue = values.minOrNull() ?: 0.0
     val maxValue = values.maxOrNull() ?: minValue
     val range = max(0.5, maxValue - minValue)
-    val unit = if (ProfilePreferences.usesImperial(LocalContext.current)) "pounds" else "kilograms"
-    val displayValues = values.map { if (unit == "pounds") ProfilePreferences.displayWeight(LocalContext.current, it) else it }
+    val context = LocalContext.current
+    val unit = if (ProfilePreferences.usesImperial(context)) "pounds" else "kilograms"
+    val displayValues = values.map { if (unit == "pounds") ProfilePreferences.displayWeight(context, it) else it }
     val description = "Weight trend chart. ${values.size} records. First ${"%.1f".format(displayValues.first())} $unit, latest ${"%.1f".format(displayValues.last())} $unit. Trend ${trendDirection(displayValues.first(), displayValues.last())}."
     Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = description }) {
         val left = 12.dp.toPx()
