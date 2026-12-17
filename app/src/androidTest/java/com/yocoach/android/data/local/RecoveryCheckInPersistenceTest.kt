@@ -75,11 +75,12 @@ class RecoveryCheckInPersistenceTest {
             .build()
         try {
             val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
-            repository.save("2026-12-15", 1_000L, "UNKNOWN", null, null, false, null)
+            repository.save("2026-12-15", 1_000L, "UNKNOWN", null, null, false, "stale note from an unchecked pain field")
             val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
             assertEquals(null, saved.energyLevel)
             assertEquals(null, saved.sorenessLevel)
             assertFalse(saved.painReported)
+            assertEquals(null, saved.painNotes)
             assertEquals(null, saved.sleepHours)
 
             val invalidEnergy = runCatching {
