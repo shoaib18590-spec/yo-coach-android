@@ -24,9 +24,11 @@ These later changes and added tests are **not yet test-verified**.
 
 ## Remaining implementation and release blockers
 
+- A privacy data-flow inventory is now recorded in `docs/PRIVACY_DATA_FLOW.md`. It is an engineering record, not a published privacy policy or legal certification.
+
 ### AI Coach
 - The Coach screen now has adult-only Gemini key setup, encrypted local key storage, category-by-category sharing controls and a connected conversation service. The outbound AI release switch remains disabled.
-- Adult Coach settings now include an explicit selection switch for the integrated Gemini adapter. The provider selection layer accepts only adapters actually implemented in the app. Gemini is currently the only integrated provider; automatic cross-provider fallback is not yet available.
+- Adult Coach settings now include an explicit selection switch backed by a provider registry that only returns integrated adapters. Gemini is currently the only integrated provider; automatic cross-provider fallback is not yet available until at least one more provider adapter is implemented and configured.
 - A local cap of 10 requests per local day and a five-second minimum gap is enforced immediately before provider requests and cleared on youth transition/full reset. It is an app-side safety limit, not a billing guarantee.
 - Complete provider terms, UK data-protection, safeguarding and user cost disclosures before enabling outbound requests. Add further provider adapters before claiming multi-provider fallback is available to users.
 - Android has no universal API for discovering arbitrary installed AI apps and granting them model access. Support must be limited to explicitly integrated provider adapters; do not claim that all installed AI apps can be discovered or called.
