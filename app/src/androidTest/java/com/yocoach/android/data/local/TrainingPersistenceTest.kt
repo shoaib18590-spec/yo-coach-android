@@ -44,7 +44,12 @@ class TrainingPersistenceTest {
             ExerciseCatalogSeeder.seedCatalog(catalogueDao)
             ExerciseMediaCatalogSeeder.seed(catalogueDao, database.exerciseMediaAssetDao())
             val seededCount = catalogueDao.publishedCount()
-            assertTrue("Starter catalogue should contain a useful range of exercises", seededCount >= 60)
+            assertEquals("The curated exercise catalogue contains 66 entries", 66, seededCount)
+            val allExercises = catalogueDao.searchPublished("").first()
+            assertTrue("Every catalogue entry must include written instructions",
+                allExercises.all { it.instructions.isNotBlank() })
+            assertEquals("60 catalogue exercises should have a visually matched illustration",
+                60, allExercises.count { it.demonstrationMediaAssetId != null })
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
             assertTrue("Machine press should include ordered instructions", machinePress.instructions.lines().size >= 4)
             assertNotEquals("Old catalogue description", machinePress.description)
