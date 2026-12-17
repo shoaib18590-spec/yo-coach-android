@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
 import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
@@ -43,6 +46,13 @@ fun CoachScreen() {
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    LaunchedEffect(under18) {
+        if (under18) {
+            CoachSharingPreferences.disableAll(context)
+            sharingConsent = CoachDataSharingConsent()
+        }
+    }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -52,14 +62,18 @@ fun CoachScreen() {
         Text("Your coach", style = MaterialTheme.typography.headlineMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("AI connection not active yet", style = MaterialTheme.typography.titleSmall)
+                Text(if (under18) "AI coaching is unavailable in under-18 mode" else "AI connection not active yet", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control what could be shared if a secure connection is added later.",
+                    if (under18) {
+                        "Your notes stay on this device. AI sharing permissions are disabled for under-18 accounts while youth privacy and safeguarding requirements are reviewed. Nothing is sent to an AI provider."
+                    } else {
+                        "Your notes stay on this device. The secure AI connection is not active, so nothing is currently sent to an AI provider. These optional permissions control what could be shared if a secure connection is added later."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
-        Card {
+        if (!under18) Card {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI data-sharing permissions", style = MaterialTheme.typography.titleMedium)
                 Text(
