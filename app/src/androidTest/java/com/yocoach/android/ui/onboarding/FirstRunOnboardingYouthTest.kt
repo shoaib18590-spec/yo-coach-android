@@ -33,3 +33,25 @@ class FirstRunOnboardingYouthTest {
         composeRule.onNodeWithText("Finish setup").assertIsEnabled()
     }
 }
+
+
+class FirstRunOnboardingAdultSafetyTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun skippingOptionalPreferencesStillRequiresSafetyAcknowledgement() {
+        var finished = false
+        composeRule.setContent {
+            FirstRunOnboarding(age = 18, onFinished = { finished = true })
+        }
+
+        composeRule.onNodeWithText("Skip preferences").performClick()
+        composeRule.onNodeWithText("A safe start matters").assertIsDisplayed()
+        composeRule.onNodeWithText("Finish setup").assertIsNotEnabled()
+        composeRule.onNode(isToggleable()).performClick()
+        composeRule.onNodeWithText("Finish setup").assertIsEnabled()
+        composeRule.onNodeWithText("Finish setup").performClick()
+        assert(finished)
+    }
+}
