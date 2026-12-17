@@ -9,6 +9,11 @@ import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
+import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.DashboardRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -63,12 +68,32 @@ class PersonalDataResetRepositoryTest {
                     drinkType = "WATER"
                 )
             )
+            database.workoutSessionDao().insert(
+                WorkoutSessionEntity("reset-workout", null, null, "Private workout", 3_000L, 4_000L, today, "COMPLETED")
+            )
+            database.progressDao().insertWeight(
+                BodyWeightEntryEntity("reset-weight", 80.0, 5_000L, today)
+            )
+            database.progressDao().insertMeasurement(
+                BodyMeasurementEntity("reset-waist", "WAIST", 90.0, 6_000L, today)
+            )
+            database.recoveryCheckInDao().insert(
+                RecoveryCheckInEntity("reset-recovery", today, 7_000L, "READY", 4, 2, false)
+            )
+            database.coachMessageDao().insert(
+                CoachMessageEntity("reset-message", "default", "USER", "Private coach note", 8_000L)
+            )
 
             val result = PersonalDataResetRepository.deleteAll(context, database)
 
             assertTrue("Reset should report complete cleanup: ${result.cleanupFailures}", result.complete)
             assertTrue(database.foodLogDao().observeAll().first().isEmpty())
             assertTrue(database.hydrationEntryDao().observeAll().first().isEmpty())
+            assertTrue(database.workoutSessionDao().observeAll().first().isEmpty())
+            assertTrue(database.progressDao().observeWeights().first().isEmpty())
+            assertTrue(database.progressDao().observeMeasurements().first().isEmpty())
+            assertTrue(database.recoveryCheckInDao().observeRecentDaily().first().isEmpty())
+            assertTrue(database.coachMessageDao().observeConversation("default").first().isEmpty())
             assertTrue(profile.all.isEmpty())
             assertTrue(sharing.all.isEmpty())
             assertFalse(GeminiApiKeyStore.hasKey(context))
