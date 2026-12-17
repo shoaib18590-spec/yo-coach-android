@@ -156,3 +156,7 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - Approved CC0 exercise start/end illustrations are now shown directly in the exercise library cards rather than being hidden behind the expanded-details control. Exercises without a packaged approved asset continue to show the written guidance and availability note.
 - Under-18 programme creation/editing now offers only general fitness, strength, endurance and healthy-habit goals. Repository validation rejects adult body-composition goals for youth profiles, including when editing a legacy programme.
 - Under-18 programmes cannot prescribe starting resistance loads. The starting-load input is hidden, repository validation rejects non-null target loads, and legacy programmes with adult-only goals or prescribed loads must be corrected before a minor can start them. Actual set logging remains available with the existing qualified-supervision guidance.
+
+### Halal-friendly nutrition catalogue filtering (17 December 2026)
+
+- Nutrition catalogue search now filters obvious pork products, alcohol, lard and gelatin-containing references. Meal ideas already carry halal-friendly guidance; the screen reminds users that generic meat entries are not halal certification and that packaged sauces, stocks, seasonings and cheese rennet need checking.
