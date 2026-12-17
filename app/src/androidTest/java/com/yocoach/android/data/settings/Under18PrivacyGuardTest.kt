@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
-import com.yocoach.android.data.settings.CoachProviderPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
