@@ -112,7 +112,7 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 ## Non-negotiable project rules
 
 1. This repository is separate from the existing Operation-80 repository.
-2. Keep the total service-cost target at £0. Never enable billing, paid fallback or surprise upgrades.
+2. Keep the app's own service-cost target at £0 by default. Never enable billing or paid providers automatically. A paid provider requires explicit per-provider approval, and fallback is limited to providers the user selected and approved. No surprise upgrades.
 3. Never commit API keys, service credentials, signing keys or personal health data.
 4. Do not send health, nutrition, injury or other personal data to an AI provider until terms, privacy arrangements and UK data-protection design have been reviewed.
 5. AI outputs are suggestions. Enforce safety constraints and perform deterministic calculations in application code.
