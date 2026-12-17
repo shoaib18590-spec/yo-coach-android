@@ -177,3 +177,13 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Restored ages must be blank or 14–120. For ages 14–17, adult body-weight and calorie/macro targets are cleared during restore as well as during Profile save.
 - The archive remains unencrypted and should be kept private. Restore supports the current v1 archive format only when its manifest marks restore as supported; older export-only archives are rejected safely.
 - This is source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started. Restore still needs real-device validation, especially process restart, low-storage failure, interrupted file operations and cross-device photo recovery.
+
+
+### First-run onboarding implementation update (17 December 2026)
+
+- Added a first-run wizard after age eligibility is confirmed. It collects a broad fitness focus, preferred training location (gym, home or both/not sure), and self-described training experience.
+- The selected goal and location now seed the first programme-creation defaults in Training. These preferences are included in local backup export and restore.
+- Added a safety-guidance page covering injury, pain, health conditions, clinician advice, stopping when symptoms occur, and the need for parent/guardian involvement for users aged 14–17. The user can acknowledge the guidance or skip setup.
+- Nutrition is described as optional. No calorie or macro target is requested during onboarding, and the existing under-18 target restrictions remain in place.
+- This is a lightweight first-run setup, not a clinical health screen, verified parental consent flow or complete safeguarding system. UK child-privacy and safeguarding review remains a release blocker.
+- Source implementation only. No build, unit test, lint, emulator, instrumentation or GitHub Actions run has been started on the continuation branch.
