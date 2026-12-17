@@ -948,6 +948,7 @@ fun NutritionScreen() {
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
+                                mealEstimateConfirmed = mealEstimateConfirmed,
                                 source = when {
                                     selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                     selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
@@ -1086,7 +1087,7 @@ fun NutritionScreen() {
                                 editingFoodEntrySource = entry.source
                                 selectedCatalogFood = null
                                 selectedMealSuggestion = null
-                                mealEstimateConfirmed = false
+                                mealEstimateConfirmed = entry.source == "MEAL_SUGGESTION_ESTIMATE"
                                 description = entry.description
                                 portionDescription = entry.portionDescription.orEmpty()
                                 foodNotes = entry.notes.orEmpty()
