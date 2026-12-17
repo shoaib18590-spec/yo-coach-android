@@ -92,6 +92,19 @@ class NutritionWorkflowUiTest {
     }
 
     @Test
+    fun tappingMealPhotoRevealsIngredientsAndDishName() {
+        openNutrition()
+        val photoTag = "nutrition-meal-photo-chicken-karahi"
+        composeRule.waitUntil(10_000) {
+            runCatching { composeRule.onNodeWithTag(photoTag).assertIsDisplayed() }.isSuccess
+        }
+        composeRule.onNodeWithTag(photoTag).performScrollTo().performClick()
+        composeRule.onNodeWithTag("nutrition-meal-ingredients-chicken-karahi")
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Chicken karahi").assertIsDisplayed()
+    }
+
+    @Test
     fun recipeEstimateCannotBeSavedUntilUserConfirmsTheServing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dao = DatabaseProvider.get(context).foodLogDao()

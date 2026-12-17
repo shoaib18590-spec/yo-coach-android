@@ -59,6 +59,7 @@ Status key:
 - [x] Pass home/no-equipment context to the AI Coach.
 - [x] Show one incomplete set editor at a time.
 - [x] Show completed-set summaries without reopening all set editors.
+- [x] Show available exercise illustrations directly in the library cards, not only after expanding details.
 - [x] Open a rest-timer dialog after each completed set.
 - [x] Expand workout history beyond the initial recent list.
 - [x] Add a Monday-to-Sunday dashboard checklist with green, orange and red statuses.
@@ -80,6 +81,7 @@ Status key:
 - [x] Add expandable full weight, measurement and strength histories.
 - [x] Show training consistency by week, month and year.
 - [x] Add optional progress photos stored in app-private storage.
+- [x] Unlock and display workout milestone achievements only after the corresponding completed-session count is reached.
 - [x] Include progress photos in the local backup format.
 - [x] Retain recovery check-ins and shift-aware context.
 - [ ] Verify photo lifecycle, charts, recovery check-ins and period summaries.

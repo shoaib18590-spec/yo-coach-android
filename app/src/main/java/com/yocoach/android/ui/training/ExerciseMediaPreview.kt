@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.onDispose
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,6 +69,12 @@ private fun ExerciseMediaFrames(
 
     val start = frames.first
     val end = frames.second
+    DisposableEffect(frames) {
+        onDispose {
+            start?.recycle()
+            if (end !== start) end?.recycle()
+        }
+    }
     if (start == null) {
         Text("Exercise illustration unavailable.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         return

@@ -41,7 +41,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
 - A conversational Coach workflow with local message history, a safety-focused prompt, response validation and a learning-your-routine explanation.
 - Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
-- Weekly, monthly and yearly training consistency, full weight/measurement history, strength history and private progress photographs.
+- Weekly, monthly and yearly training consistency, full weight/measurement history, strength history, earned workout milestones and private progress photographs.
 - Versioned manual ZIP export and restore for the local database, profile settings and private food/progress photographs, with validation and rollback safeguards.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
@@ -49,7 +49,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Still being developed
 
-- Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations.
+- Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations. Available demonstrations now appear directly in the exercise library cards.
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
 - A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
 - End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows. No CI/build/emulator/device run has been started for the current integration branch.

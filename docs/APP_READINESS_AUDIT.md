@@ -185,3 +185,8 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 
 - Bounded legacy Coach conversation entries to 4,000 characters at prompt construction, preventing older local notes from blocking all future requests while leaving originals untouched.
 - Added an explicit AI accuracy / non-medical-care disclaimer and corrected the invalid-response status copy so it does not imply content moderation that the current structural validator does not perform.
+
+
+- Changed meal idea photos into interactive details toggles: tapping a photo reveals the dish ingredients and keeps the dish name visible without opening an image-only popup; added an instrumentation test.
+- Moved available exercise demonstrations onto the exercise-library cards so the visual reference is visible before expanding written details, and added bitmap disposal to reduce retained image memory.
+- Added completed-workout milestone achievements (1, 5, 10, 25, 50 and 100 sessions) with unit coverage. Achievements appear only after the milestone is reached.

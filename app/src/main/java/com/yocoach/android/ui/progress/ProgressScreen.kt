@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.progress.BodyMetricsCalculator
+import com.yocoach.android.domain.progress.WorkoutMilestoneRules
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import kotlinx.coroutines.launch
@@ -181,6 +182,33 @@ fun ProgressScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)}" } ?: "Not logged", Modifier.weight(1f))
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
+        }
+        Text("Achievements", style = MaterialTheme.typography.titleLarge)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val unlockedMilestones = WorkoutMilestoneRules.unlocked(completedSessions)
+                val nextMilestone = WorkoutMilestoneRules.next(completedSessions)
+                if (unlockedMilestones.isEmpty()) {
+                    Text("Your first completed workout unlocks your first milestone.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    unlockedMilestones.forEach { milestone ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("🏆", style = MaterialTheme.typography.titleMedium)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(milestone.title, style = MaterialTheme.typography.titleSmall)
+                                Text(milestone.description, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                nextMilestone?.let {
+                    Text("Next: ${it.title} at ${it.completedWorkoutCount} completed workouts.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
         Text("Training consistency", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

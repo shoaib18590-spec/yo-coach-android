@@ -3,6 +3,7 @@ package com.yocoach.android.ui.nutrition
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,7 +107,7 @@ private object MealSuggestionPhotoCache {
 }
 
 @Composable
-private fun MealSuggestionPhoto(assetName: String, mealName: String) {
+private fun MealSuggestionPhoto(assetName: String, mealName: String, testTag: String, onClick: () -> Unit) {
     val context = LocalContext.current
     val bitmapState = remember(assetName) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(assetName) {
@@ -118,8 +119,8 @@ private fun MealSuggestionPhoto(assetName: String, mealName: String) {
     bitmap?.let {
         Image(
             bitmap = it.asImageBitmap(),
-            contentDescription = "Illustrative food photograph for $mealName",
-            modifier = Modifier.fillMaxWidth().height(150.dp),
+            contentDescription = "Tap to show ingredients and details for $mealName",
+            modifier = Modifier.fillMaxWidth().height(150.dp).clickable(onClick = onClick).testTag(testTag),
             contentScale = ContentScale.Crop
         )
         Text(
@@ -226,6 +227,7 @@ fun NutritionScreen() {
     var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
     var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
     var showAllMealSuggestions by remember { mutableStateOf(false) }
+    var expandedMealSuggestionId by remember { mutableStateOf<String?>(null) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
         .collectAsState(initial = emptyList())
 
@@ -509,7 +511,14 @@ fun NutritionScreen() {
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    meal.photoAssetName?.let { MealSuggestionPhoto(it, meal.name) }
+                    meal.photoAssetName?.let { asset ->
+                        MealSuggestionPhoto(
+                            assetName = asset,
+                            mealName = meal.name,
+                            testTag = "nutrition-meal-photo-${meal.id}",
+                            onClick = { expandedMealSuggestionId = if (expandedMealSuggestionId == meal.id) null else meal.id }
+                        )
+                    }
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Text(meal.description, style = MaterialTheme.typography.bodySmall)
                     Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
@@ -517,7 +526,16 @@ fun NutritionScreen() {
                     Text("${meal.preparationMinutes} min · ${meal.portionDescription}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Ingredients: ${meal.ingredients.joinToString()}", style = MaterialTheme.typography.bodySmall)
+                    if (expandedMealSuggestionId == meal.id) {
+                        Text(
+                            "Ingredients: ${meal.ingredients.joinToString()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("nutrition-meal-ingredients-${meal.id}")
+                        )
+                    } else {
+                        Text("Tap the photo to see ingredients.", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     TextButton(onClick = {
                         editingFoodEntryId = null
                         editingFoodEntrySource = null
