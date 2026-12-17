@@ -56,7 +56,7 @@ object BackupExport {
             // Create the second temporary file inside the protected region. If storage is
             // exhausted here, the first file is still removed by the finally block.
             val completeArchiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
-            completeArchiveFile = completeArchiveFile
+            archiveFile = completeArchiveFile
             databaseFile.delete()
             createConsistentSnapshot(appContext, databaseFile)
             check(databaseFile.isFile && databaseFile.length() > 0L) {
