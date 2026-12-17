@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RecoveryCheckInPersistenceTest {
     @Test
-    fun checkInPersistsEnergySorenessPainAndSleepLocally() = runBlocking {
+    fun checkInPersistsEnergySorenessAndPainWithoutSleepTracking() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
             .allowMainThreadQueries()
@@ -30,8 +30,7 @@ class RecoveryCheckInPersistenceTest {
                 energyLevel = 4,
                 sorenessLevel = 2,
                 painReported = true,
-                painNotes = "Mild shoulder tightness",
-                sleepHours = 6.5
+                painNotes = "Mild shoulder tightness"
             )
             val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
             assertEquals("READY", saved.readiness)
@@ -39,7 +38,7 @@ class RecoveryCheckInPersistenceTest {
             assertEquals(2, saved.sorenessLevel)
             assertTrue(saved.painReported)
             assertEquals("Mild shoulder tightness", saved.painNotes)
-            assertEquals(6.5, saved.sleepHours!!, 0.001)
+            assertEquals(null, saved.sleepHours)
             assertEquals(saved.id, repository.observeLatest().first()?.id)
         } finally {
             database.close()
@@ -54,9 +53,9 @@ class RecoveryCheckInPersistenceTest {
             .build()
         try {
             val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
-            repository.save("2026-12-14", 1_000L, "READY", 4, 2, false, null, 7.0)
-            repository.save("2026-12-14", 2_000L, "NOT_READY", 2, 4, false, null, 5.0)
-            repository.save("2026-12-15", 3_000L, "READY", 5, 1, false, null, 8.0)
+            repository.save("2026-12-14", 1_000L, "READY", 4, 2, false, null)
+            repository.save("2026-12-14", 2_000L, "NOT_READY", 2, 4, false, null)
+            repository.save("2026-12-15", 3_000L, "READY", 5, 1, false, null)
             val history = repository.observeRecentDaily().first()
             assertEquals(2, history.size)
             assertEquals("2026-12-15", history[0].localDate)
@@ -76,7 +75,7 @@ class RecoveryCheckInPersistenceTest {
             .build()
         try {
             val repository = RecoveryCheckInRepository(database.recoveryCheckInDao())
-            repository.save("2026-12-15", 1_000L, "UNKNOWN", null, null, false, null, null)
+            repository.save("2026-12-15", 1_000L, "UNKNOWN", null, null, false, null)
             val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
             assertEquals(null, saved.energyLevel)
             assertEquals(null, saved.sorenessLevel)
@@ -84,7 +83,7 @@ class RecoveryCheckInPersistenceTest {
             assertEquals(null, saved.sleepHours)
 
             val invalidEnergy = runCatching {
-                repository.save("2026-12-16", 2_000L, "READY", 6, null, false, null, null)
+                repository.save("2026-12-16", 2_000L, "READY", 6, null, false, null)
             }
             assertTrue(invalidEnergy.isFailure)
             val invalidSoreness = runCatching {
@@ -96,7 +95,7 @@ class RecoveryCheckInPersistenceTest {
             }
             assertTrue(impossibleDate.isFailure)
             val oversizedNotes = runCatching {
-                repository.save("2026-12-16", 2_000L, "READY", null, null, true, "x".repeat(501), null)
+                repository.save("2026-12-16", 2_000L, "READY", null, null, true, "x".repeat(501))
             }
             assertTrue(oversizedNotes.isFailure)
             assertEquals(null, database.recoveryCheckInDao().forDate("2026-12-16"))
