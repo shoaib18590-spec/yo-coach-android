@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.AiCredentialStore
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.onboarding.OnboardingRules
 import com.yocoach.android.domain.coach.AiProviderId
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.google.mlkit.genai.common.DownloadStatus
@@ -43,6 +45,8 @@ import kotlinx.coroutines.flow.collect
 fun AiConnectionsPanel() {
     val context = LocalContext.current
     val credentialStore = remember { AiCredentialStore(context) }
+    val appContext = context.applicationContext
+    val externalAiAllowed = OnboardingRules.canUseExternalAi(ProfilePreferences.read(appContext, "age"))
     var revision by remember { mutableIntStateOf(0) }
     val providerOrder = remember(revision) { AiConnectionPreferences.providerOrder(context) }
 
@@ -54,6 +58,7 @@ fun AiConnectionsPanel() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (externalAiAllowed) {
         AiProviderId.entries.forEach { provider ->
             val hasSavedKey = credentialStore.read(provider.id) != null
             val isConnected = provider.id in providerOrder && hasSavedKey &&
@@ -84,6 +89,13 @@ fun AiConnectionsPanel() {
                     AiConnectionPreferences.moveProvider(context, provider.id, 1)
                     revision++
                 }
+            )
+        }
+        } else {
+            Text(
+                "External AI services are unavailable for ages 14–17 until age-appropriate consent, provider and safeguarding requirements are completed. Compatible on-device AI remains available where supported.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
