@@ -750,7 +750,7 @@ fun NutritionScreen() {
                             Text(prediction.label)
                         }
                         val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
-                        if (mealMatch != null) {
+                        if (mealMatch != null && !under18) {
                             TextButton(onClick = {
                                 editingFoodEntryId = null
                                 editingFoodEntrySource = null
@@ -768,6 +768,12 @@ fun NutritionScreen() {
                                 fat = mealMatch.fatGrams.toInt().toString()
                                 foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate, scaled by the servings count above. Confirm the recipe and portion; all values are editable."
                             }) { Text("Use one-serving recipe estimate") }
+                        } else if (mealMatch != null && under18) {
+                            Text(
+                                "Recipe nutrition estimates are unavailable in under-18 meal-journal mode. You can still log the dish name.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         } else {
                             Text(
                                 "No exact meal estimate matches this label. Search the food catalogue or enter the nutrition values yourself; no similar recipe will be substituted.",
