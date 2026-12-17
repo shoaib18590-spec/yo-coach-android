@@ -99,3 +99,9 @@ object CoachPromptBuilder {
         }
     }
 }
+
+
+/** Signals that the provider's current request quota or rate limit was reached. */
+class AiProviderRateLimitException(
+    message: String = "The AI provider rate limit was reached."
+) : Exception(message)
