@@ -22,7 +22,7 @@ object BackupRestore {
     private const val SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_PREFIX = "food_photos/"
     private const val MAX_ARCHIVE_BYTES = BackupArchivePolicy.MAX_TOTAL_BYTES
-    private const val DATABASE_VERSION = 11
+    private const val DATABASE_VERSION = YO_COACH_DATABASE_VERSION
     private val profileKeys = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
