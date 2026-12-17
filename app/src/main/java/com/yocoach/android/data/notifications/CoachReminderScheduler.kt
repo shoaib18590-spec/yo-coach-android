@@ -35,6 +35,12 @@ object CoachReminderScheduler {
         }
     }
 
+    /** Cancels every scheduled reminder and any already-visible reminder notification. */
+    fun cancelAll(context: Context) {
+        reminders.forEach { cancel(context, it) }
+        listOf(8201, 8202, 8203).forEach { NotificationManagerCompat.from(context).cancel(it) }
+    }
+
     private fun schedule(context: Context, reminder: Reminder) {
         val time = ProfilePreferences.read(context, reminder.timeKey, defaultTime(reminder.kind))
         val triggerAt = ReminderSchedulePlanner.nextTriggerAtMillis(true, System.currentTimeMillis(), time)
