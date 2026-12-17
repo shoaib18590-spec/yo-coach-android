@@ -1,0 +1,62 @@
+# Autonomous development status
+
+Updated: 17 December 2026
+
+## Active development branch
+
+`work/yo-coach-autonomous-completion-2026-12-17`
+
+The branch is based on the repository's full-integration development baseline `draft/yo-coach-full-integration` (base commit `b736f8e1e32f1eb883e2cb11fc01bcc33d932bc7`). The default `main` branch has not been changed. Existing feature and draft branches remain recoverable.
+
+## No-testing boundary
+
+No tests, Gradle builds, compilation checks, lint, emulator sessions, CI workflows or APK/AAB verification have been run or initiated during this mission. Source files and existing repository history were inspected to make implementation decisions. Every newly changed implementation remains unverified.
+
+## Implementation register
+
+| Workstream | Status | Implementation record |
+|---|---|---|
+| Full integration baseline | IMPLEMENTED | Used the full-integration branch containing the Phase 1–5 application foundation, training, nutrition, progress, recovery and Coach features. |
+| Database schema | IMPLEMENTED | Room schema 13 and explicit migration chain retained; no destructive fallback. |
+| Backup export | IMPLEMENTED | Versioned ZIP archive, consistent database snapshot, photo hashes, settings allow-lists and no credentials/Keystore secrets. |
+| Backup restore | IMPLEMENTED | Staged archive extraction, strict entry allow-list, checksums, database integrity and foreign-key validation, Room migration on staging, rollback copy and path remapping. |
+| Backup UI | IMPLEMENTED | Profile export/restore actions, destructive restore confirmation, status reporting and app restart after restore. |
+| Health Connect / Samsung Health | IMPLEMENTED | Read-only step integration, Samsung Health data-origin filter, local-day aggregation, permission refresh on app resume and persisted last-sync timestamp. |
+| Google Sign-In | IMPLEMENTED | Firebase Auth + Credential Manager integration, session persistence via Firebase Auth and Profile sign-in/sign-out controls. |
+| Age eligibility | IMPLEMENTED | Onboarding and profile minimum age changed to 14; adult BMI reference guidance remains 18+. |
+| AI provider foundation | IMPLEMENTED | Existing on-device Gemini Nano and user-key multi-provider routing retained, with consent re-read immediately before provider request. |
+| Release SDK | IMPLEMENTED | Compile SDK 36, target SDK 36, minimum SDK 28, version 0.2.0. |
+| Release signing | IMPLEMENTED | Conditional release signing configuration reads protected environment variables; no signing material is committed. |
+| Release shrinking | IMPLEMENTED | Release minification/resource shrinking enabled and ProGuard rules added for Room, TensorFlow Lite, Firebase and Credential Manager. |
+| Test isolation | IMPLEMENTED | Android Test Orchestrator configured with per-test data clearing. Not executed. |
+| CI failure reporting | IMPLEMENTED | Emulator failure propagation uses pipefail; diagnostic capture, KVM/TCG handling, runner disk cleanup and connected-test report collection configured. Not executed. |
+| Android backup exclusions | IMPLEMENTED | Android cloud backup and device-transfer exclusions explicitly cover app-private databases, files and preferences. |
+| Privacy notice | IMPLEMENTED | Draft policy created; controller identity/contact and legal review remain external. |
+| External configuration guide | IMPLEMENTED | Firebase/OAuth, signing, Health Connect, privacy and artwork handover documented. |
+| Exact supplied app icon | BLOCKED | The uploaded PNG is identified as the required source, but the available GitHub text-file writer cannot transfer binary uploads. No substitute icon has been used. |
+| Exact supplied splash image | BLOCKED | The uploaded portrait file is identified; its bytes are WebP despite the .jpg filename. Binary installation into Android resources remains blocked by the available GitHub writer. |
+| Public privacy-policy URL | BLOCKED | Requires the owner's controller name, monitored privacy email, review and publication destination. |
+| Firebase account configuration | BLOCKED | Requires project API key, Firebase app ID, project ID, Google Web client ID, Google provider enablement and signing-certificate SHA-1 fingerprints. |
+| Release keystore | BLOCKED | Requires owner-generated keystore and protected signing values. |
+| Play Console declarations | BLOCKED | Requires owner-controlled Health apps/Data safety declarations and final privacy-policy URL. |
+
+## Remaining implementation work
+
+- Complete final branch reconciliation of any remaining approved fixes that are not already represented in the full-integration baseline.
+- Complete the exact PNG and portrait image binary installation when a binary-capable Git upload path is available.
+- Add a final in-app privacy-policy destination after the public URL exists.
+- Review any remaining placeholder UI or incomplete agreed feature from the original Yo! Coach specification using source inspection only.
+- Complete release-specific documentation and owner handover.
+
+## External inputs
+
+1. Firebase project and OAuth Web client configuration.
+2. Debug/release signing certificate fingerprints.
+3. Release keystore and protected signing values.
+4. Exact owner-supplied PNG and splash image uploaded into repository binary resources.
+5. Controller name, privacy contact and published privacy-policy URL.
+6. Play Console Health apps and Data safety declarations.
+
+## Explicitly deferred
+
+All testing and verification remain deferred until the owner separately authorises the testing phase. No claim is made that the current branch compiles, passes lint, passes tests, starts an emulator, or produces a verified release package.
