@@ -72,7 +72,6 @@ fun ProgressScreen() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val heightCentimetres = ProfilePreferences.heightCentimetres(context)
-    val ageYears = ProfilePreferences.read(context, "age").toIntOrNull()
     val adultBmiReferenceApplies = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
 
     var weightInput by remember { mutableStateOf("") }
