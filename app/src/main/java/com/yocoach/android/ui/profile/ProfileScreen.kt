@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
@@ -543,6 +545,10 @@ fun ProfileScreen() {
                         "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
+                if (under18) {
+                    CoachSharingPreferences.disableAll(context)
+                    GeminiApiKeyStore.clear(context)
+                }
                 saved = true
                 // Alarm scheduling is independent of notification permission. This also
                 // cancels disabled reminders even when Android notifications are denied.
