@@ -164,6 +164,7 @@ fun NutritionScreen() {
     val foodCatalogDao = remember { database.foodCatalogDao() }
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     var weekStart by remember { mutableStateOf(LocalDate.now().minusDays(6).toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -182,7 +183,6 @@ fun NutritionScreen() {
     val allFoodEntriesFlow = if (under18) flowOf(emptyList()) else dao.observeAll()
     val allFoodEntries by allFoodEntriesFlow.collectAsState(initial = emptyList())
     val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val weeklySummary = remember(weeklyEntries, under18) {
         NutritionWeeklySummaryCalculator.calculate(if (under18) emptyList() else weeklyEntries)
     }
