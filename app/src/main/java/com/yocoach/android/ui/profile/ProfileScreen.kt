@@ -67,7 +67,7 @@ fun ProfileScreen() {
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by remember {
         mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness").let { savedGoal ->
-            val youthGoals = setOf("Build strength", "Improve endurance", "Build healthy habits")
+            val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
             if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age")) && savedGoal !in youthGoals) {
                 "Build healthy habits"
             } else savedGoal
@@ -107,7 +107,7 @@ fun ProfileScreen() {
     var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(age)
-    val youthGoals = listOf("Build strength", "Improve endurance", "Build healthy habits")
+    val youthGoals = listOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     fun toggleWorkoutDay(day: String) {
