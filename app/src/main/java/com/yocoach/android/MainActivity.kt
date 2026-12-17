@@ -255,7 +255,7 @@ private fun HomeScreen() {
             DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
             DashboardCard("Latest body measurement", measurementSummary)
         }
-        DashboardCard("Latest recovery check-in", recoverySummary)
+        if (!under18) DashboardCard("Latest recovery check-in", recoverySummary)
         DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
