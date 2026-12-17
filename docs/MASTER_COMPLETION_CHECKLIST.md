@@ -101,6 +101,16 @@ Status key:
 - [ ] Verify export, restore, damaged archive rejection and rollback in the final run.
 - [ ] Review whether encrypted backups should replace the current unencrypted ZIP format. The app warns users to store archives privately.
 
+## Brand identity preservation lock (user-approved, do not redesign)
+
+The following existing Yo! Coach identity is a release acceptance requirement. Feature integration, dependency upgrades, manifest/theme changes and resource cleanup must preserve it unless the user explicitly approves a change.
+
+- Preserve the existing launcher icon byte-for-byte: `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (Git blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`). Do not replace it with a generated or placeholder icon.
+- Preserve the premium near-black background/surfaces and signature gold brand accent defined in `ui/theme/Theme.kt`.
+- Preserve the current category navigation accents: Dashboard metallic gold `#E0B34F`; Training electric blue `#08BFFF`; Coach royal purple `#C34BFF`; Nutrition emerald green `#24D968`; Recovery ruby red `#FF454F`; Profile ice cyan `#35DCEB`.
+- Preserve the selected splash-screen artwork, composition, logo and background. Do not substitute Android's default splash branding or introduce a different visual identity. The current integration resource tree does not expose a clearly named splash resource; locate and compare the user's approved splash artwork in the retained source branches/assets before any splash-related edits. If the approved source cannot be identified, leave splash resources untouched and record the blocker rather than inventing a replacement.
+- Add resource/hash and visual-regression checks to final acceptance. Confirm launcher icon, splash screen, dark/gold palette and all category accents on the installed build.
+
 ## Phase 8: Design and polish
 
 - [x] Retain the premium dark theme and gold accent palette.
