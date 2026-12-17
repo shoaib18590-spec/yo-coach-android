@@ -1,6 +1,5 @@
 package com.yocoach.android.data.local
 
-import com.yocoach.android.data.local.dao.ExerciseCatalogDao
 import com.yocoach.android.data.local.dao.ExerciseMediaAssetDao
 import com.yocoach.android.data.local.entity.ExerciseMediaAssetEntity
 
@@ -160,10 +159,7 @@ object ExerciseMediaCatalogSeeder {
         "cardio_incline_walk" to "media_cardio_treadmill_walk"
     )
 
-    suspend fun seed(
-        exerciseDao: ExerciseCatalogDao,
-        mediaDao: ExerciseMediaAssetDao
-    ) {
+    suspend fun seed(mediaDao: ExerciseMediaAssetDao) {
         mediaDao.saveAllAndLink(assets, exerciseLinks)
     }
 }
