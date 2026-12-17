@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.PersonalDataResetRepository
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.BackupRestorePolicy
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -54,7 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
+fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val uriHandler = LocalUriHandler.current
     var height by rememberSaveable {
@@ -105,6 +107,9 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
     var backupInProgress by rememberSaveable { mutableStateOf(false) }
     var restoreInProgress by rememberSaveable { mutableStateOf(false) }
     var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
+    var showResetConfirmation by rememberSaveable { mutableStateOf(false) }
+    var resetInProgress by rememberSaveable { mutableStateOf(false) }
+    var resetStatus by rememberSaveable { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val under18 = AgeEligibility.isUnder18(age)
     val youthGoals = listOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
