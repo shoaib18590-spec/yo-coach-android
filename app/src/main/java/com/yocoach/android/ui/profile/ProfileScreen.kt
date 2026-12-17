@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -85,6 +86,7 @@ fun ProfileScreen() {
     var workoutTime by remember { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
     var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
     var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
+    var workoutDays by remember { mutableStateOf(ProfilePreferences.read(context, "workout_days")) }
     var saved by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var notificationPermissionDenied by remember { mutableStateOf(false) }
@@ -96,6 +98,13 @@ fun ProfileScreen() {
     val under18 = AgeEligibility.isUnder18(age)
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
+    fun toggleWorkoutDay(day: String) {
+        val selected = workoutDays.split(",").filter { it.isNotBlank() }.toMutableSet()
+        if (!selected.add(day)) selected.remove(day)
+        workoutDays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+            .filter { it in selected }.joinToString(",")
+        changed()
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationPermissionDenied = !granted
         if (granted) CoachReminderScheduler.scheduleAll(context)
@@ -321,6 +330,28 @@ fun ProfileScreen() {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Planned workout days", style = MaterialTheme.typography.titleLarge)
+                Text("Choose the days you usually aim to train. You can leave this blank if your shifts or routine change week to week.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf(
+                    listOf("MON" to "Mon", "TUE" to "Tue", "WED" to "Wed", "THU" to "Thu"),
+                    listOf("FRI" to "Fri", "SAT" to "Sat", "SUN" to "Sun")
+                ).forEach { dayRow ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        dayRow.forEach { (value, label) ->
+                            FilterChip(
+                                selected = value in workoutDays.split(","),
+                                onClick = { toggleWorkoutDay(value) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
                 PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
                 PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
@@ -509,7 +540,7 @@ fun ProfileScreen() {
                         "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
                         "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
                         "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
-                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
+                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime, "workout_days" to workoutDays
                     ),
                     mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
                 saved = true
