@@ -54,6 +54,10 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
+    /** Full session records for the weekly checklist, including each workout session. */
+    @Query("SELECT * FROM workout_sessions WHERE localDate BETWEEN :startDate AND :endDate ORDER BY startedAtEpochMillis ASC")
+    fun observeBetweenDates(startDate: String, endDate: String): Flow<List<WorkoutSessionEntity>>
+
     /** Minimal projection for the Home weekly tracker; avoids loading names, notes or timestamps. */
     @Query("SELECT localDate, status FROM workout_sessions WHERE localDate BETWEEN :startDate AND :endDate")
     fun observeDayStatuses(startDate: String, endDate: String): Flow<List<WorkoutDayStatusRow>>
