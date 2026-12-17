@@ -179,9 +179,8 @@ interface TrainingSessionDao {
           )
         GROUP BY wse.id
         ORDER BY ws.completedAtEpochMillis DESC
-        LIMIT :limit
     """)
-    fun observeRecentStrengthHistory(limit: Int = 20): Flow<List<WorkoutStrengthHistoryRow>>
+    fun observeRecentStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
 
     /** Evidence is scoped to one saved programme prescription, not just a matching exercise. */
     @Query("""
