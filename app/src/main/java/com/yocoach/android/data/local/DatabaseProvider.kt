@@ -35,13 +35,23 @@ object DatabaseProvider {
      * components cannot reopen Room in the middle of a backup snapshot or restore swap.
      * Room is always reopened before this method returns, including after failures.
      */
-    fun <T> withDatabaseClosed(context: Context, operation: () -> T): T = synchronized(this) {
+    fun <T> withDatabaseClosed(
+        context: Context,
+        reopenOnFailure: Boolean = true,
+        operation: () -> T
+    ): T = synchronized(this) {
         instance?.close()
         instance = null
+        var operationFailed = false
         try {
             operation()
+        } catch (failure: Throwable) {
+            operationFailed = true
+            throw failure
         } finally {
-            get(context).openHelper.writableDatabase
+            if (!operationFailed || reopenOnFailure) {
+                get(context).openHelper.writableDatabase
+            }
         }
     }
 
