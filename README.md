@@ -86,7 +86,7 @@ Core tracking data is stored on the device and works without a network connectio
 
 ## Build and test
 
-Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.9 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
+Open the repository in Android Studio with JDK 17. The CI workflow can generate the Gradle 8.11.1 wrapper inside its temporary runner workspace if it is missing; it does not commit generated wrapper files to the repository. Once present, build with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
