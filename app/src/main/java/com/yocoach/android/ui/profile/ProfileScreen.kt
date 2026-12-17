@@ -147,6 +147,8 @@ fun ProfileScreen() {
             }
         }
 
+        SamsungHealthStepsCard()
+
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Work and availability", style = MaterialTheme.typography.titleLarge)
