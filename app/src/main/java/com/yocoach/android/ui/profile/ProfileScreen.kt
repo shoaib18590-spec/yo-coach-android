@@ -158,7 +158,7 @@ fun ProfileScreen() {
                             style = MaterialTheme.typography.bodyMedium)
                         Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/main/docs/PRIVACY_POLICY.md") }) {
+        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/draft/yo-coach-full-integration/docs/PRIVACY_POLICY.md") }) {
             Text("Read the Yo! Coach privacy policy")
         }
                     }

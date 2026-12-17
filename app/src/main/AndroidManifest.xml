@@ -8,6 +8,8 @@
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
     <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:label="Yo! Coach"
         android:supportsRtl="true"
