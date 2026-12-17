@@ -22,7 +22,7 @@ All are draft/unmerged in the reviewed repository state. Do not assume that fixe
 - The production database builder registers the explicit migration chain from version 1 through version 11.
 - No destructive migration fallback is configured. This is the correct default for personal training, nutrition, progress, recovery and conversation records.
 - Existing instrumentation coverage includes a real version-1 database opened through Room, a fresh-install version-11 schema check, intermediate migration checks for versions 7–11, and foreign-key checks.
-- The current app disables Android automatic backup with `android:allowBackup="false"`. This avoids silently copying sensitive local records, but also means users have no system backup path.
+- The current app disables Android automatic backup with `android:allowBackup="false"`. This review branch also adds explicit Android 12+ `dataExtractionRules` exclusions for cloud backup and device transfer across app files, databases, shared preferences and external app storage. This keeps the local-only privacy choice explicit on newer Android versions, but means users have no system backup path.
 - Manual export and restore are not implemented. README documentation identifies them as planned work.
 
 Before release, add a versioned, user-initiated backup format and test at least: interrupted export, insufficient storage, corrupted/truncated archive, wrong app/schema version, duplicate restore, partial photo files, missing photo references, path traversal entries, database integrity/foreign-key checks, and rollback when restore fails. The archive must include the Room database, referenced private food photos and required local preferences; it must not include Android Keystore private key material. Restore should validate fully before replacing live data and preserve a recoverable pre-restore state until the replacement is confirmed.
@@ -83,10 +83,11 @@ Current reviewed configuration:
 
 - Minimum SDK 28 (Android 9), compile/target SDK 35.
 - Version code 1 and version name 0.1.0.
+- Compile/target SDK are currently 35. For a new Google Play app or app update submitted after 31 August 2026, target API 36 is required; migrate to API 36 and test its behaviour changes before release.
 - Release minification is disabled.
 - No release signing configuration is present.
 - The ProGuard rules file is only a placeholder.
-- Lint reported a missing application icon.
+- Historical lint reported 17 warnings and 4 informational notices: 13 dependency-update suggestions, target API age, backup extraction rules, an obsolete SDK guard, a missing app icon, and four Compose primitive-state boxing notices. This review branch addresses the explicit backup extraction rules and obsolete SDK guard; those fixes are not yet lint-verified. The missing app icon and target API 36 migration remain release blockers. Dependency suggestions should be upgraded deliberately with compatibility tests, not blindly.
 
 Before a distributable release, add the final app icon, establish versioning, configure release signing from a user-controlled keystore and CI secrets (never commit the keystore or passwords), verify the signed APK/AAB, and exercise a minified release build with narrowly scoped keep rules. The app also needs a public, app-specific privacy policy and completed Play Console declarations before publication.
 
