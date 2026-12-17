@@ -56,7 +56,7 @@ private fun ExerciseMediaFrames(
     var frames by remember(asset.assetId, asset.startAssetPath, asset.endAssetPath, compact) {
         mutableStateOf<Pair<Bitmap?, Bitmap?>>(null to null)
     }
-    LaunchedEffect(asset.assetId, asset.startAssetPath, asset.endAssetPath) {
+    LaunchedEffect(asset.assetId, asset.startAssetPath, asset.endAssetPath, compact) {
         frames = withContext(Dispatchers.IO) {
             fun decode(path: String?, targetPixels: Int): Bitmap? {
                 if (path == null) return null
