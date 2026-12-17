@@ -26,6 +26,14 @@ object OnboardingRules {
         return age in 14..17
     }
 
+    fun canUseCloudFeatures(value: String): Boolean =
+        ageEligibility(value) == AgeEligibility.ELIGIBLE && !requiresMinorSafeguards(value)
+
+    fun canUseExternalAi(value: String): Boolean = canUseCloudFeatures(value)
+
+    fun canUseOnDeviceAi(value: String): Boolean =
+        ageEligibility(value) == AgeEligibility.ELIGIBLE
+
     fun heightCentimetres(value: String, units: String): Double? {
         if (value.isBlank()) return null
         val entered = value.trim().toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
