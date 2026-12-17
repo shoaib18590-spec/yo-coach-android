@@ -175,11 +175,15 @@ private fun HomeScreen() {
     }
 
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val todayDate = LocalDate.parse(today)
+    val weekStart = todayDate.with(DayOfWeek.MONDAY)
     val dashboardFlow = remember(database, today, under18) {
         DashboardRepository(database).observe(today, includePersonalMetrics = !under18)
     }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
-    val allWorkoutSessions by database.workoutSessionDao().observeAll().collectAsState(initial = emptyList())
+    val workoutDayStatuses by remember(database, weekStart) {
+        database.workoutSessionDao().observeDayStatuses(weekStart.toString(), weekStart.plusDays(6).toString())
+    }.collectAsState(initial = emptyList())
     val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
@@ -187,8 +191,6 @@ private fun HomeScreen() {
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = if (under18) "" else ProfilePreferences.read(context, "target_sessions_per_week")
-    val todayDate = LocalDate.parse(today)
-    val weekStart = todayDate.with(DayOfWeek.MONDAY)
     val plannedWorkoutDays = ProfilePreferences.read(context, "workout_days")
         .split(",").map { it.trim() }.filter { it in setOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN") }.toSet()
     val weeklyWorkoutDays = (0..6).map { offset ->
@@ -202,7 +204,7 @@ private fun HomeScreen() {
             DayOfWeek.SATURDAY -> "SAT"
             DayOfWeek.SUNDAY -> "SUN"
         }
-        val daySessions = allWorkoutSessions.filter { it.localDate == date.toString() }
+        val daySessions = workoutDayStatuses.filter { it.localDate == date.toString() }
         val status = when {
             daySessions.any { it.status == "COMPLETED" } -> "DONE"
             daySessions.any { it.status == "IN_PROGRESS" } -> "ACTIVE"
