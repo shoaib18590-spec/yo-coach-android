@@ -2,6 +2,21 @@
 
 Status: implementation and preparation phase. This document is not a verification report.
 
+## Current authoritative status (2026-12-17)
+
+The following summary supersedes older readiness snapshots and dated notes below. Older entries are retained as engineering history, not as current-state claims.
+
+- Current candidate branch: `integration/yo-coach-feature-preservation-2026-12-17`.
+- Current candidate commit at the time of this report: `6e7aeb41edbf14767824d6f620ff15528627aceb` (subsequent documentation commits may advance it).
+- Android configuration: min API 28, compile/target SDK 36, AGP 8.10.1, Kotlin 2.0.21, JDK 17, Gradle wrapper 8.11.1.
+- First-run onboarding enforces age 14+. Adult BMI references remain 18+ only. External AI API providers are disabled for profiles under 18; only supported on-device Gemini Nano is eligible.
+- Backup export/restore is implemented for completed eligible profiles aged 14+, including the local Room database, selected profile settings, planned workout dates, food photos and progress photos. AI credentials are excluded and the ZIP is not encrypted. Restore is implemented but still needs end-to-end verification.
+- Firebase Authentication client integration, Firebase Android configuration and owner-scoped Firestore rules are present. Google OAuth Web client ID, SHA-1 registration and protected environment values remain owner dependencies. No personal data sync or cloud backup is enabled.
+- Weekly dashboard checklist and red-to-green progress ring are integrated. Category-specific navigation accents are present.
+- Health Connect is read-only for Samsung Health step records. No sleep data is collected; a legacy nullable Room column is retained for migration compatibility and cleared by migration 12→13.
+- The feature-preservation register is the authoritative map of implementation and verification status.
+- The current candidate has not yet passed the complete staged test programme. CI results must be tied to the exact commit SHA. Physical-phone installation remains deferred.
+
 ## Scope
 
 The release candidate is the existing native Android application. Keep the current Kotlin, Jetpack Compose, Room and local-first architecture. Do not migrate frameworks, merge into the default branch, or trigger GitHub Actions as part of this preparation pass.

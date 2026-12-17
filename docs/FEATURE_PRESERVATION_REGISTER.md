@@ -119,3 +119,38 @@ Every row is initially **Identified** where an implementation path is present. A
 ## Change log
 
 - 2026-12-17: Created initial feature-preservation register from repository tree, branch inventory and requirement mapping. All statuses deliberately remain **Identified** pending candidate-specific verification.
+
+
+## Integration decisions and implementation updates (2026-12-17)
+
+### Selected and integrated work
+
+- Selected the visual implementation from `work/yo-coach-gold-category-colours-progress-ring` and integrated its weekly tracker, local plan preferences, red-to-green HSV progress ring, category accent palette and corresponding tests. Integration commit: `e60fcae5305f51fa30a4f45538c36da89675fa9a`.
+- Added a shared 14+ age eligibility policy and enforced an adult-only gate for external AI providers. Under-18 profiles may use supported on-device Gemini Nano only. Unit tests cover the age boundaries and allowed provider set.
+- Added a per-provider consent gate that rechecks message consent, adult eligibility and paid-use approval immediately before each external API attempt, including fallback. Permission revocation is surfaced as a blocked-sharing result rather than a generic provider failure.
+- Selectively integrated Firebase Android client configuration, the Google Services plugin version, Firebase CLI config and owner-scoped Firestore rules from the main branch. The simpler main-branch training screen and stub navigation were deliberately not transplanted over the richer integration implementation.
+- Backup restore now accepts completed eligible profiles aged 14+ rather than requiring age 18+, matching the app's minimum eligible age. Backup export and restore both preserve the planned workout-date preference.
+- Repaired a malformed trailing boolean operator in CoachLocalContextRepository and removed stale sleep wording from the recovery sharing category.
+- Added a dashboard repository instrumentation test and unit tests for age policy, consent gating and red-to-green progress colour.
+
+### Updated implementation locations
+
+| ID | Current implementation evidence | Status |
+|---|---|---|
+| CORE-02 | `ui/theme/Theme.kt` (`YoCoachCategoryColors`), `MainActivity.kt`, `ui/home/ProgressRingColor.kt` | Integrated |
+| AGE-01 | `domain/onboarding/OnboardingRules.kt`, `domain/eligibility/AgeEligibility.kt`, `ui/onboarding/OnboardingScreen.kt` | Integrated |
+| TRAIN-07 | `domain/training/WeeklyWorkoutTracker.kt`, `ui/home/WeeklyWorkoutTrackerCard.kt`, `data/settings/WeeklyWorkoutPlanPreferences.kt` | Integrated |
+| DASH-01 | `MainActivity.kt`, `ui/home/WeeklyWorkoutTrackerCard.kt`, `ProgressRingColor.kt` | Integrated |
+| COACH-03 | `domain/coach/MultiProviderCoachAiProvider.kt`, `domain/eligibility/AgeEligibility.kt`, `ui/coach/CoachScreen.kt` | Integrated |
+| COACH-04 | `domain/coach/CoachConversationService.kt`, `domain/coach/ConsentGatedCoachAiProvider.kt`, `ui/coach/CoachScreen.kt` | Integrated |
+| AUTH-01 | `data/auth/GoogleSignInManager.kt`, `ui/profile/GoogleAccountCard.kt`, `app/google-services.json`, `firebase.json`, `firestore.rules` | Integrated; OAuth setup blocked on owner |
+| BACKUP-01 | `data/local/BackupExport.kt`, `data/local/BackupRestore.kt` | Integrated; end-to-end verification pending |
+| BACKUP-02 | `BackupExport.kt`, `BackupRestore.kt`, `FoodPhotoStorage.kt`, `ProgressPhotoStorage.kt` | Integrated; media round-trip verification pending |
+
+### Migration and verification findings
+
+- Room database version is 13 and the production migration chain contains 1→2 through 12→13. The version 12→13 migration clears legacy `sleepHours` values; the nullable column remains only for schema compatibility and is not populated by current UI or Coach context.
+- Committed Room schema snapshots currently include versions 7, 9 and 10. The phase-5 branch contains version 11, but snapshots 12 and 13 are not yet committed. Generate the authoritative snapshots through Room/KSP during the build; never hand-author them.
+- Current backup implementation is preferred over the draft backup branch because it includes both food and progress photos, SHA-256 manifests, staging migration and rollback handling. The draft branch is retained unchanged as a historical reference.
+- The latest complete test result must be attached to the exact current candidate commit. The statuses above mean implementation is integrated, not yet verified.
+
