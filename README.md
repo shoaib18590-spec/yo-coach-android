@@ -30,7 +30,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Photo-recognised dish labels never populate calories, macros or portion sizes. Exact recipe-name matches only offer a separately labelled estimate, with explicit serving confirmation; otherwise users must choose a food reference or enter nutrition manually.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states, editable programme-day labels, set counts, rep ranges and rest intervals; multi-day programmes start only the selected day.
-- Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
+- Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme. A workout needs at least one completed set before it can be finished; empty sessions can be cancelled and do not count toward weekly progress.
 - Consistency achievements appear after completed-workout milestones (1, 5, 10, 25 and 50 sessions); empty sessions do not count.
 - Expandable complete workout history, full exercise-by-session strength history and a weekly weighted-volume trend based on completed sets with logged loads.
 - Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 60 catalogue exercises using 58 unique CC0 assets.
