@@ -64,7 +64,10 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
         }.orEmpty())
     }
-    var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "age")) }
+    val savedAgeAtOpen = remember { ProfilePreferences.read(context, "age") }
+    var age by rememberSaveable { mutableStateOf(savedAgeAtOpen) }
+    var showAdultHistoryTransitionDialog by rememberSaveable { mutableStateOf(false) }
+    var adultHistoryRevealConfirmed by rememberSaveable { mutableStateOf(false) }
     var imagery by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by rememberSaveable {
@@ -146,6 +149,27 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         restoreCandidate = uri
     }
+    if (showAdultHistoryTransitionDialog) {
+        AlertDialog(
+            onDismissRequest = { showAdultHistoryTransitionDialog = false },
+            title = { Text("Adult-only history may become visible") },
+            text = {
+                Text("Changing your saved age from under 18 to 18 or over changes which parts of this device's existing history are available. Previously hidden adult-only records may become visible, including body measurements, weight history and nutrition values. Nothing is deleted by this change. Only continue if this is your own profile and you understand that the age is self-declared.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    adultHistoryRevealConfirmed = true
+                    showAdultHistoryTransitionDialog = false
+                    validationError = "Review the age change, then select Save profile again to apply it."
+                    saved = false
+                }) { Text("I understand") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdultHistoryTransitionDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showResetConfirmation) {
         AlertDialog(
             onDismissRequest = { if (!resetInProgress) showResetConfirmation = false },
@@ -245,7 +269,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(age, { next -> age = next.filter(Char::isDigit).take(3); adultHistoryRevealConfirmed = false; changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 if (!under18) {
                     OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     val heightCm = height.toDoubleOrNull()?.let {
@@ -635,6 +659,9 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
         }
 
         Button(onClick = {
+            if (AgeEligibility.isUnder18(savedAgeAtOpen) && !under18 && !adultHistoryRevealConfirmed) {
+                showAdultHistoryTransitionDialog = true
+            } else {
             val heightValue = height.toDoubleOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
@@ -693,6 +720,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             } else saved = false
+            }
         }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
 
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
