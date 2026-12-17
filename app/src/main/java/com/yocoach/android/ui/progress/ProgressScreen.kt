@@ -280,7 +280,7 @@ fun ProgressScreen() {
                         .map { ProfilePreferences.displayWeight(context, it) }
                 } else {
                     history.mapNotNull { it.maximumCompletedReps?.toDouble() }
-                }.takeLast(8)
+                }.takeLast(12)
                 val latest = values.lastOrNull()
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(
@@ -309,14 +309,14 @@ fun ProgressScreen() {
             }
         }
 
-        Text("Weekly training volume", style = MaterialTheme.typography.titleLarge)
+        Text("Weekly training volume · last 12 weeks", style = MaterialTheme.typography.titleLarge)
         if (weeklyTrainingVolume.isEmpty()) {
             Text(
                 "Complete workouts to build a weekly training history. Weighted volume appears when you record a load and repetitions for a set.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            val recentWeeks = weeklyTrainingVolume.takeLast(8)
+            val recentWeeks = weeklyTrainingVolume.takeLast(12)
             val latestWeek = recentWeeks.last()
             val latestVolume = ProfilePreferences.displayWeight(context, latestWeek.weightedVolumeKilograms)
             SummaryCard(
@@ -330,8 +330,10 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             TrainingVolumeChart(
-                labels = recentWeeks.map {
-                    LocalDate.parse(it.weekStarting).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
+                labels = recentWeeks.mapIndexed { index, week ->
+                    if (index % 2 == 0 || index == recentWeeks.lastIndex) {
+                        LocalDate.parse(week.weekStarting).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK))
+                    } else ""
                 },
                 values = recentWeeks.map {
                     ProfilePreferences.displayWeight(context, it.weightedVolumeKilograms)
