@@ -29,7 +29,8 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Verify process recreation and returning from background restore only safe state, never duplicate saves or rest timers.
 - [x] Home weekly tracker and dashboard daily counts now observe only minimal local-date/status projections instead of loading full workout-session entities and their names/notes/timestamps.
 - [x] Source audit hardened youth data reads: Home uses count-only food totals and minimal workout statuses; Nutrition avoids all-time food/hydration history and hides previous-food reuse; Progress uses an aggregate workout count and disables adult metrics streams; Coach omits youth recovery/nutrition/hydration/routine/work context.
-- [ ] Complete remaining lifecycle-awareness audit and verify all screens on device.
+- [x] Source lifecycle audit: dashboard, Training, Nutrition, Progress and Coach Room/StateFlow collectors now use collectAsStateWithLifecycle; Home and Training polling remain inside repeatOnLifecycle(STARTED), while Nutrition/Progress date refresh and Health Connect refresh on resume. This prevents off-screen/background collection from continuing unnecessarily.
+- [ ] Runtime-verify lifecycle stop/start, process recreation, returning from background and no duplicate saves/timers on device.
 - [x] Saving a Profile age change now notifies the app root; destination state is keyed by the saved age so feature screens are recreated immediately under the new eligibility mode.
 - [ ] Verify adult-to-youth and youth-to-adult transitions on device, including retained historical data policy. The latter remains a release blocker and no data is silently deleted.
 
