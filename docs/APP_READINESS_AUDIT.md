@@ -294,3 +294,12 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Added unit tests for path traversal, accepted relative paths and resource-limit policy. Tests are written but deliberately not executed.
 - Important remaining work: integration-level restore tests for corrupt/truncated ZIPs, oversized entries, malformed manifests/preferences, invalid or unsupported Room schema, photo remapping, interrupted replacement, low-storage conditions, rollback failure, process restart and cross-device restore. Restore remains disabled by BackupRestorePolicy.ENABLED = false and in the Profile UI.
 - No build, test, lint, emulator, instrumentation or GitHub Actions workflow was run for this update.
+
+### Under-18 app-entry privacy guard follow-up (17 December 2026)
+
+- Added a shared local privacy guard that runs before the app UI for a saved age of 14–17, immediately after a minor confirms age at the entry gate, and when a minor saves Profile.
+- The guard removes adult-only profile context and routine-feedback preferences, clears AI data-sharing permissions and the encrypted Gemini key, sets reminder flags off, and cancels scheduled alarms plus visible reminder notifications. Failure to persist the profile cleanup or clear the AI key now fails closed rather than silently continuing.
+- Removed the under-18 weekly workout target field. The dashboard now avoids calculating nutrition totals in youth mode, and Nutrition avoids daily/weekly calorie-macro aggregation and routine-pattern processing in that mode.
+- Corrected Home and Profile privacy copy so under-18 users are not told that AI or adult work/recovery context is being used.
+- Historical weight, measurement, recovery and food records are still retained locally and hidden where restricted. A documented retention/deletion decision is still required. The app has no verified guardian-consent flow or identity/age assurance; the onboarding acknowledgement is not consent. UK child-privacy and safeguarding review remains a release blocker.
+- Source changes only. No build, tests, lint, emulator, instrumentation or GitHub Actions workflow was run.
