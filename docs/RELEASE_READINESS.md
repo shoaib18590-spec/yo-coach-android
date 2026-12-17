@@ -33,8 +33,8 @@ These changes are **not yet test-verified**.
 - Verify the full adult-to-youth transition across preferences, reminders, coach context, credentials, dashboard and workout history.
 
 ### Workout experience
-- Add one full UI journey covering programme creation, day selection, session start, set completion, rest timer, finish and history.
-- Existing Room/repository persistence coverage is not a substitute for this UI journey.
+- Added a full UI journey test covering programme creation, session start, sequential set completion, rest timer, finish and saved history. It is not yet run.
+- Existing Room/repository persistence coverage remains complementary to the UI journey.
 
 ### Health Connect
 - Unit coverage now checks Samsung Health-only source filtering and local-day boundaries across UK daylight-saving time.
