@@ -32,7 +32,14 @@ object WorkoutCoachingEngine {
         currentSorenessLevel: Int? = null,
         bodyGoalValue: String? = null
     ): WorkoutCoachingBrief {
-        val selectedGoal = bodyGoalValue?.trim()?.takeIf { it.isNotEmpty() && !it.equals("Not set", ignoreCase = true) } ?: goalValue
+        val normalizedPrimaryGoal = goalValue?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')
+        val primaryGoalIsGeneral = normalizedPrimaryGoal.isNullOrBlank() || normalizedPrimaryGoal in setOf(
+            "GENERAL_FITNESS", "FITNESS", "MAINTAIN", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "NOT_SET"
+        )
+        val selectedBodyGoal = bodyGoalValue?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals("Not set", ignoreCase = true)
+        }
+        val selectedGoal = if (primaryGoalIsGeneral) selectedBodyGoal ?: goalValue else goalValue
         val goal = when (selectedGoal?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
             "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT" -> CoachingGoal.FAT_LOSS
