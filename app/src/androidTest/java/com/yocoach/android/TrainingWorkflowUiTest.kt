@@ -149,6 +149,7 @@ class TrainingWorkflowUiTest {
                 sessions.any { it.id == session.id && it.status == "COMPLETED" }
             }
         }
+        waitForAnyText("Achievement unlocked", "Achievements unlocked", "Workout history")
         val achievementDialogVisible =
             composeRule.onAllNodesWithText("Achievement unlocked").fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText("Achievements unlocked").fetchSemanticsNodes().isNotEmpty()
@@ -176,6 +177,12 @@ class TrainingWorkflowUiTest {
     private fun waitForText(text: String) {
         composeRule.waitUntil(30_000) {
             composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForAnyText(vararg texts: String) {
+        composeRule.waitUntil(30_000) {
+            texts.any { composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 }
