@@ -55,8 +55,8 @@ class MainNavigationTest {
         ).assertIsDisplayed()
 
         composeRule.onNodeWithText("Coach").performClick()
-        composeRule.onNodeWithText("Your coach").assertIsDisplayed()
-        composeRule.onNodeWithText("AI connection not active yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Yo! Coach").assertIsDisplayed()
+        composeRule.onNodeWithText("AI connection is not enabled yet").assertIsDisplayed()
 
         composeRule.onNodeWithText("Home").performClick()
         composeRule.onNodeWithText("YO! COACH").assertIsDisplayed()
