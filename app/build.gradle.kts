@@ -452,6 +452,7 @@ dependencies {
 }
 }{System.getenv("YOCOACH_FIREBASE_API_KEY") ?: ""}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${'        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     buildTypes {
