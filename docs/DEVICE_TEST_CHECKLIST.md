@@ -1,0 +1,105 @@
+# Yo! Coach real-device acceptance checklist
+
+**Target device:** Samsung Galaxy S23 (Android version as installed at test time)  
+**Build:** Integrated debug APK produced only after the agreed final verification run  
+**Purpose:** Validate real Android behavior that an emulator cannot fully prove.
+
+Do not start this checklist until the integrated build has passed the final automated verification.
+
+## 1. Install and first launch
+
+- [ ] Install the APK on a clean test profile or after uninstalling the previous test build.
+- [ ] Confirm the Yo! Coach icon, app name and dark theme appear correctly.
+- [ ] Confirm the first-run age gate requires an age of 18 or over.
+- [ ] Confirm under-18 and invalid ages cannot complete onboarding.
+- [ ] Complete profile, goal, height/units, home-or-gym, weekly target and basic health-screening steps.
+- [ ] Skip optional nutrition targets and confirm onboarding still completes.
+- [ ] Confirm AI provider setup can be skipped without blocking the rest of the app.
+
+## 2. AI Coach
+
+- [ ] Confirm no provider is connected by default.
+- [ ] Connect one supported provider using a test API key and verify the first response.
+- [ ] Confirm message sharing must be enabled before any provider request is sent.
+- [ ] Confirm every context category starts off and only selected categories are included.
+- [ ] Revoke message or category consent while a request is being prepared and confirm no provider call occurs.
+- [ ] Connect two providers and test automatic fallback using a deliberately unavailable/quota-limited first provider.
+- [ ] Confirm fallback never uses a provider the user did not select.
+- [ ] Confirm paid providers are skipped unless their explicit paid-use approval is enabled.
+- [ ] Confirm API credentials are not shown in plaintext after saving and are not included in exported backups.
+- [ ] Confirm a provider failure leaves the user's message in local history and shows a clear retry/error state.
+- [ ] Confirm oversized messages are capped at 4,000 characters.
+- [ ] Confirm the Coach explains that it learns from accumulated logs and that its advice is not medical care.
+- [ ] Confirm Coach cannot directly change programmes, settings or logged data.
+
+Use only free-tier provider credentials for the first pass unless paid use is deliberately approved. Provider pricing and quotas are controlled by the provider, not Yo! Coach.
+
+## 3. Health Connect and Samsung Health
+
+- [ ] Confirm the Health Connect connection card reports unavailable/update-required states correctly.
+- [ ] Grant read-only step permission.
+- [ ] Confirm today's step total matches Samsung Health records shared to Health Connect.
+- [ ] Confirm non-Samsung step records are not included.
+- [ ] Revoke step permission and confirm the app stops displaying stale totals.
+- [ ] Confirm refresh and resume correctly detect permission changes.
+- [ ] Confirm no sleep, heart-rate, location or write permissions are requested.
+- [ ] Confirm no sleep tracking or sleep-hours field appears in recovery check-ins.
+
+## 4. Training
+
+- [ ] Create or activate a gym programme and a home programme independently.
+- [ ] Confirm the home library filters to bodyweight exercises and blocks a home programme containing equipment-based exercises.
+- [ ] Confirm available exercise illustrations appear on library cards and details expand on demand.
+- [ ] Start two separate sessions and verify their set records remain independent.
+- [ ] Confirm only the next incomplete set editor is shown.
+- [ ] Record reps and load for a set and confirm the set completes.
+- [ ] Confirm the rest-timer dialog opens after set completion and counts down.
+- [ ] Background/close and reopen the app during a session; confirm the active session and timer state recover correctly.
+- [ ] Complete a session and confirm it appears in history and updates the weekly checklist.
+- [ ] Confirm manual completed/incomplete/missed day statuses persist.
+- [ ] Confirm the weekly percentage uses the selected target days.
+- [ ] Confirm progression proposals require explicit user approval and pain/poor recovery blocks increases.
+
+## 5. Nutrition
+
+- [ ] Add, edit and delete a manual food entry.
+- [ ] Open a meal photo and confirm it reveals the dish name and ingredients rather than opening an image-only popup.
+- [ ] Confirm meal estimates cannot be saved until the user confirms the serving.
+- [ ] Add water and confirm hydration remains separate from food diary entries.
+- [ ] Import a food photo, verify classification/manual correction and delete the photo.
+- [ ] Confirm food photos remain private to app storage and work offline after assets have been installed.
+
+## 6. Progress, recovery and achievements
+
+- [ ] Add and edit a weight entry and confirm unit conversion.
+- [ ] Add and delete a body measurement.
+- [ ] Confirm weight and measurement charts update from saved records.
+- [ ] Add a progress photo using camera and photo picker; verify it displays without cropping away the subject.
+- [ ] Delete a progress photo and confirm its private file is removed.
+- [ ] Complete a recovery check-in using readiness, energy, soreness and pain only. Confirm there is no sleep-tracking field.
+- [ ] Confirm the first workout achievement appears only after the first completed session.
+- [ ] Confirm later milestones unlock at the displayed completed-session thresholds.
+
+## 7. Profile, notifications and data safety
+
+- [ ] Change profile and weekly workout target settings.
+- [ ] Enable a reminder and grant Android notification permission; confirm it fires at the selected time.
+- [ ] Deny notification permission and confirm the app explains that reminders are blocked.
+- [ ] Export a manual backup and confirm the unencrypted-archive warning is shown.
+- [ ] Add a new test record after export, restore the backup, and confirm the later record is removed while backed-up records return.
+- [ ] Confirm food and progress photographs restore and database photo paths resolve.
+- [ ] Attempt to restore a damaged or modified archive and confirm it is rejected without losing current data.
+- [ ] Confirm restore rollback retains the original database if installation of the backup fails.
+- [ ] Confirm AI credentials are not restored and must be connected again.
+- [ ] Confirm Health Connect permission must be granted again where Android does not preserve it.
+
+## 8. Offline and lifecycle
+
+- [ ] Turn on airplane mode and confirm local workout, nutrition, progress and recovery records remain usable.
+- [ ] Confirm AI requests fail gracefully without internet and do not lose local messages.
+- [ ] Rotate the device and switch between tabs during a workout.
+- [ ] Background and resume the app.
+- [ ] Restart the device and confirm local data remains intact.
+- [ ] Check text scaling, TalkBack labels, touch targets and contrast on the device.
+
+Record screenshots or exact error messages for every failed step. Do not delete app data or reinstall during a restore test until the exported backup has been verified.

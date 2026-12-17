@@ -140,3 +140,9 @@ Status key:
 - Health Connect permissions must be granted by the user, and Samsung Health must publish step records to Health Connect.
 - The current ZIP backup is not encrypted; this is disclosed in the app.
 - The privacy policy is a draft and must be reviewed and published before release.
+
+
+## Companion acceptance documents
+
+- docs/DEVICE_TEST_CHECKLIST.md: real-device acceptance sequence for the Samsung Galaxy S23.
+- docs/FINAL_VERIFICATION_PLAN.md: automated verification gates and required artifacts. No run is started until the user agrees.

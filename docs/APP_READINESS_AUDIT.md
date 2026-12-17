@@ -193,3 +193,6 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 
 
 - Removed sleep-hours collection from recovery check-ins, dashboard summaries, training progression rules and Coach context. Existing legacy values are cleared by the version 12→13 database migration, and a regression test confirms they are not shared with Coach.
+
+
+- Added a structured Galaxy S23 acceptance checklist and a final automated verification plan. These documents are preparatory only; no device or CI run has been started.
