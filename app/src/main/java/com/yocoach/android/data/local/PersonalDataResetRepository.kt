@@ -7,6 +7,7 @@ import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import androidx.room.withTransaction
 import java.io.File
+import kotlinx.coroutines.CancellationException
 
 data class PersonalDataResetResult(
     val databaseCleared: Boolean,
@@ -39,6 +40,8 @@ object PersonalDataResetRepository {
                 dao.deleteRecoveryCheckIns()
                 dao.deleteCoachMessages()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             return PersonalDataResetResult(
                 databaseCleared = false,
