@@ -1,6 +1,7 @@
 package com.yocoach.android.ui.health
 
 import android.content.Context
+import android.content.Context.MODE_PRIVATE
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,6 +35,10 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import com.yocoach.android.data.health.HealthConnectStepsRepository
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun HealthConnectStepsCard(compact: Boolean = false) {
@@ -44,6 +49,8 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
     var availability by remember { mutableIntStateOf(repository.availabilityStatus()) }
     var permissionGranted by remember { mutableStateOf(false) }
     var steps by remember { mutableStateOf<Long?>(null) }
+    val syncPreferences = remember(context) { context.getSharedPreferences("yo_coach_health_sync", MODE_PRIVATE) }
+    var lastSyncAt by remember { mutableStateOf(syncPreferences.getLong("last_steps_sync_epoch_ms", 0L).takeIf { it > 0L }) }
     var statusText by remember { mutableStateOf("Checking Health Connect…") }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -79,6 +86,7 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
                     statusText = "Allow read access to steps from Samsung Health."
                 } else {
                     steps = repository.readTodaySteps()
+                    lastSyncAt = System.currentTimeMillis().also { syncPreferences.edit().putLong("last_steps_sync_epoch_ms", it).apply() }
                     statusText = if (steps == 0L) {
                         "No Samsung Health steps received today. Check that Samsung Health is sharing steps with Health Connect."
                     } else {
@@ -110,6 +118,12 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
                 )
             }
             Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            lastSyncAt?.let { syncedAt ->
+                val formatted = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault())
+                    .format(Instant.ofEpochMilli(syncedAt))
+                Text("Last synced: $formatted", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(
                 "Yo! Coach reads step totals only, filtered to Samsung Health. It does not write health records or read sleep data.",
                 style = MaterialTheme.typography.bodySmall,
