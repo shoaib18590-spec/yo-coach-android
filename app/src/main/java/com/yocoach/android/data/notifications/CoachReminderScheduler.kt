@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.yocoach.android.MainActivity
@@ -88,15 +87,13 @@ object CoachReminderScheduler {
         when (kind) {
             "workout" -> { title = "A moment for movement"; message = "Your workout reminder is here. Check in with your energy and plan your session." }
             "nutrition" -> { title = "Nutrition check-in"; message = "Log what you've eaten whenever it suits you. No meal categories needed." }
-            "recovery" -> { title = "Recovery check-in"; message = "How are your energy, sleep and recovery today?" }
+            "recovery" -> { title = "Recovery check-in"; message = "How are your energy, soreness and recovery today?" }
             else -> return
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Yo! Coach reminders", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Yo! Coach reminders", NotificationManager.IMPORTANCE_DEFAULT)
+        )
         val openApp = PendingIntent.getActivity(
             context, 8200, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
