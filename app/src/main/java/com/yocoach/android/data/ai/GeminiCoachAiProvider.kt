@@ -3,6 +3,7 @@ package com.yocoach.android.data.ai
 import com.yocoach.android.domain.coach.AiProviderNotConfiguredException
 import com.yocoach.android.domain.coach.AiProviderRateLimitException
 import com.yocoach.android.domain.coach.CoachAiProvider
+import com.yocoach.android.domain.coach.CoachAiReleasePolicy
 import com.yocoach.android.domain.coach.CoachAiReply
 import com.yocoach.android.domain.coach.CoachAiRequest
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,9 @@ class GeminiCoachAiProvider(
     private val model: String = DEFAULT_MODEL
 ) : CoachAiProvider {
     override suspend fun reply(request: CoachAiRequest): CoachAiReply = withContext(Dispatchers.IO) {
+        if (!CoachAiReleasePolicy.ENABLED) {
+            throw AiProviderNotConfiguredException("AI requests are disabled in this build.")
+        }
         if (apiKey.isBlank()) throw AiProviderNotConfiguredException("Add a Gemini API key in Coach settings.")
         require(model.matches(Regex("[A-Za-z0-9._-]{3,80}"))) { "The selected Gemini model is invalid." }
 
