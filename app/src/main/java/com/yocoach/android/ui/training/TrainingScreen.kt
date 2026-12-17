@@ -596,7 +596,7 @@ fun TrainingScreen() {
                 FilterChip(
                     selected = location == option,
                     onClick = { location = option },
-                    label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) }
+                    label = { Text(if (option == "OTHER") "Both / not sure" else option.lowercase().replaceFirstChar { it.uppercase() }) }
                 )
             }
         }
