@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,9 +21,10 @@ class AdultAgeGateTest {
     @Test
     fun rejectsAgeBelowFourteenAndAcceptsFourteen() {
         var confirmedAge: Int? = null
+        var guardianAcknowledged = false
 
         composeRule.setContent {
-            AdultAgeGate(onAgeConfirmed = { confirmed, _ -> confirmedAge = confirmed })
+            AdultAgeGate(onAgeConfirmed = { confirmed, guardian -> confirmedAge = confirmed; guardianAcknowledged = guardian })
         }
 
         val ageField = composeRule.onNode(hasSetTextAction())
@@ -40,7 +42,10 @@ class AdultAgeGateTest {
         composeRule.runOnIdle { assertNull(confirmedAge) }
         composeRule.onNode(isToggleable()).performClick()
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.runOnIdle { assertEquals(14, confirmedAge) }
+        composeRule.runOnIdle {
+            assertEquals(14, confirmedAge)
+            assertTrue(guardianAcknowledged)
+        }
     }
 
     @Test
