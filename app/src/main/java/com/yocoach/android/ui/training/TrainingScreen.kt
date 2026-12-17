@@ -136,7 +136,7 @@ fun TrainingScreen() {
         startTime = ProfilePreferences.read(context, "shift_start", ""),
         endTime = ProfilePreferences.read(context, "shift_end", "")
     )
-    val currentRecovery = latestRecovery?.takeIf { it.localDate == today }
+    val currentRecovery = latestRecovery?.takeIf { it.localDate == today && !under18 }
     val recoveryReadiness = when (currentRecovery?.readiness) {
         "READY" -> RecoveryReadiness.READY
         "NOT_READY" -> RecoveryReadiness.NOT_READY
@@ -209,7 +209,18 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
-        RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
+        if (!under18) {
+            RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    "Recovery check-ins are unavailable in under-18 mode. If you feel pain, dizziness or unusual symptoms, stop exercising and involve a parent or guardian.",
+                    modifier = Modifier.padding(14.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
