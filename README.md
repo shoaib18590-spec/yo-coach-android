@@ -31,7 +31,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
-- Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 14 common exercises.
+- Searchable exercise catalogue with muscle-group filters, movement and difficulty metadata, safety notes, primary and secondary muscle targets, step-by-step instructions and offline start/end demonstration illustrations for 58 common exercises.
 - Adult-only weight and body-measurement history, BMI calculation and weight trend visualisation.
 - Profile preferences for metric/imperial units, optional work situation and schedule, goals and notification controls.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
