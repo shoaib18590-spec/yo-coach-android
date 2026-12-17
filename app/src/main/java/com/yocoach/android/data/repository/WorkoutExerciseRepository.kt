@@ -32,7 +32,8 @@ class WorkoutExerciseRepository(
     suspend fun addProgrammePrescription(
         sessionId: String,
         prescription: ProgrammeExerciseEntity,
-        trainingLocation: String? = null
+        trainingLocation: String? = null,
+        under18: Boolean = false
     ): String = addExercise(
         sessionId = sessionId,
         exerciseId = prescription.exerciseId,
@@ -42,7 +43,8 @@ class WorkoutExerciseRepository(
         restSeconds = prescription.restSeconds,
         programmeExerciseId = prescription.id,
         targetWeightKilograms = prescription.targetWeightKilograms,
-        trainingLocation = trainingLocation
+        trainingLocation = trainingLocation,
+        under18 = under18
     )
 
     suspend fun addExercise(
@@ -54,7 +56,8 @@ class WorkoutExerciseRepository(
         restSeconds: Int,
         programmeExerciseId: String? = null,
         targetWeightKilograms: Double? = null,
-        trainingLocation: String? = null
+        trainingLocation: String? = null,
+        under18: Boolean = false
     ): String {
         require(sessionId.isNotBlank()) { "A workout session is required." }
         require(targetWeightKilograms == null || (targetWeightKilograms.isFinite() && targetWeightKilograms > 0.0)) {
@@ -69,6 +72,11 @@ class WorkoutExerciseRepository(
         if (trainingLocation != null) {
             require(TrainingLocationRules.allowsExercise(trainingLocation, exercise.equipment)) {
                 "This exercise requires equipment and cannot be added to a no-equipment home workout."
+            }
+        }
+        if (under18) {
+            require(targetWeightKilograms == null) {
+                "Under-18 workouts do not use programme-prescribed starting loads. Choose resistance with qualified supervision."
             }
         }
         val exerciseSessionId = UUID.randomUUID().toString()
