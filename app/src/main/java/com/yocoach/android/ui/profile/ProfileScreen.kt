@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,10 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
+import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
@@ -92,6 +96,7 @@ fun ProfileScreen() {
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var restoreInProgress by remember { mutableStateOf(false) }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
@@ -112,23 +117,57 @@ fun ProfileScreen() {
                 }
                 backupInProgress = false
                 backupStatus = result.fold(
-                    onSuccess = { archive -> "Backup exported: ${archive.photoCount} food photos and ${archive.progressPhotoCount} progress photos included. AI credentials are excluded." },
+                    onSuccess = { archive ->
+                        "Backup created: ${archive.photoCount} food photos and ${archive.progressPhotoCount} progress photos included."
+                    },
                     onFailure = { failure -> "Backup export failed: ${failure.message ?: "unknown error"}" }
                 )
             }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching {
-                activityContext.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            restoreUri = uri
-            showRestoreConfirmation = true
+        if (uri != null) pendingRestoreUri = uri
+    }
+    suspend fun restoreSelectedBackup(uri: Uri) {
+        backupInProgress = true
+        backupStatus = "Validating backup and preparing safe restore…"
+        val result = runCatching {
+            withContext(Dispatchers.IO) { BackupRestore.restore(context, uri) }
         }
+        backupInProgress = false
+        backupStatus = result.fold(
+            onSuccess = { restored ->
+                "Restore complete: ${restored.foodPhotoCount} food photos and ${restored.progressPhotoCount} progress photos restored. Restart Yo! Coach to refresh every screen."
+            },
+            onFailure = { failure ->
+                "Backup restore failed: ${failure.message ?: "unknown error"}. Your previous data is retained where rollback was possible."
+            }
+        )
+    }
+
+    pendingRestoreUri?.let { selectedUri ->
+        AlertDialog(
+            onDismissRequest = { if (!backupInProgress) pendingRestoreUri = null },
+            title = { Text("Replace this device's Yo! Coach data?") },
+            text = {
+                Text("Restoring replaces the current workouts, nutrition logs, progress, coach history, preferences and photos with the selected backup. The app validates the archive first and attempts rollback if installation fails. Create a backup of your current data first if you may need it.")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupInProgress,
+                    onClick = {
+                        pendingRestoreUri = null
+                        coroutineScope.launch { restoreSelectedBackup(selectedUri) }
+                    }
+                ) { Text("Restore and replace") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !backupInProgress,
+                    onClick = { pendingRestoreUri = null }
+                ) { Text("Cancel") }
+            }
+        )
     }
 
     Column(
@@ -313,35 +352,31 @@ fun ProfileScreen() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Your data and privacy", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Your training, nutrition, progress records and photographs are stored locally on this device. The app does not use cloud sync or automatic backups.",
+                    "Your training, nutrition, progress, coach conversations, profile preferences and private photographs are stored locally. Yo! Coach does not upload backups to a cloud service.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Uninstalling Yo! Coach or clearing its app storage permanently removes local records and photographs unless you have exported a backup. You can restore a version-2 backup to this or another installation.",
+                    "Create a backup before changing phones or uninstalling the app. Restoring replaces the current local records with the selected archive. Keep a separate copy of the backup in a private location.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = !backupInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress) "Creating backup…" else "Export data archive to ZIP") }
-                Button(
+                ) { Text(if (backupInProgress) "Working…" else "Create local backup") }
+                OutlinedButton(
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !backupInProgress && !restoreInProgress,
+                    enabled = !backupInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (restoreInProgress) "Restoring backup…" else "Restore from ZIP backup") }
+                ) { Text("Restore from backup") }
                 Text(
-                    "The archive includes your local database, food photos, progress photos and profile settings. AI provider credentials and secrets are excluded and must be reconnected on a new device. ZIP backups are not encrypted: store them somewhere private. Restoring replaces the current app data, so export a fresh backup first.",
+                    "The archive includes the local Room database, referenced food and progress photos, profile preferences and explicit coach-sharing choices. Provider credentials and Android Keystore secrets are excluded. The ZIP is not encrypted; store it privately. Restore validates the archive and database before replacing existing data, and keeps a rollback copy during installation.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 backupStatus?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (it.startsWith("Backup export failed") || it.startsWith("Backup restore failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                    )
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.contains("failed", ignoreCase = true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                 }
             }
         }
