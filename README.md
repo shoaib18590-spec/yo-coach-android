@@ -28,7 +28,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Private food-photo storage with sampled image imports and bounded previews.
 - Offline on-device dish suggestions using Google AIY Food Classifier (2,023 dish labels plus background); users confirm or correct the dish, and the model is never used to infer ingredients, allergens or nutrition.
 - Photo-recognised dish labels never populate calories, macros or portion sizes. Exact recipe-name matches only offer a separately labelled estimate, with explicit serving confirmation; otherwise users must choose a food reference or enter nutrition manually.
-- Hydration logging and daily water totals.
+- Hydration logging and daily water totals.\n- Adult daily recovery check-ins with freshness-bounded summaries; reported pain, low energy or high soreness conservatively hold progression without automatically cancelling workouts.\n- Shift-aware coaching uses only supplied work details and never treats shift timing as evidence of poor fitness or effort.\n- Local routine recognition looks for repeated activity across at least three separate weeks, labels unreviewed patterns as emerging, and lets adults confirm or dismiss them.
 - User-created training programmes with independent active states, editable programme-day labels, set counts, rep ranges and rest intervals; multi-day programmes start only the selected day.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme. A workout needs at least one completed set before it can be finished; empty sessions can be cancelled and do not count toward weekly progress.
 - Consistency achievements appear after completed-workout milestones (1, 5, 10, 25 and 50 sessions); empty sessions do not count.
@@ -46,8 +46,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Additional exercise-image coverage across the full catalogue. The current 60 illustrated exercise entries use 58 unique reviewed CC0 illustrations; related variations may share an image. They are not photographs or professionally validated coaching demonstrations.
 - Per-exercise strength trends (up to 12 recent sessions), a 12-week weighted-volume chart and 28-day primary muscle-group workload breakdowns are available; monthly/yearly reports remain in development.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
-- Recovery check-in experience and more complete shift-aware readiness coaching.
-- Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and habit learning remain in development.
+- More advanced recovery guidance and provider-connected adaptive coaching remain in development; current recovery context is self-reported and non-diagnostic.
+- Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and provider-connected coaching remain in development. Local routine-pattern recognition is implemented and remains user-correctable.
 - Local ZIP backup export is available. Restore code includes archive validation, photo-path remapping and rollback copies, but the restore button and data-layer operation are deliberately disabled until rollback and cross-device recovery tests pass. Archives are unencrypted and must be stored privately.
 
 
