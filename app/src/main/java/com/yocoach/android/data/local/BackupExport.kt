@@ -12,6 +12,8 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.data.settings.ProfilePreferences
 
 /**
  * Creates a user-directed, local archive of the app's non-secret data.
@@ -45,6 +47,7 @@ object BackupExport {
 
     fun export(context: Context, destination: Uri): Result {
         val appContext = context.applicationContext
+        requireAdultExportAllowed(appContext)
         DatabaseProvider.get(appContext)
         val databaseFile = File.createTempFile("yo-coach-backup-", ".db", appContext.cacheDir)
         val archiveFile = File.createTempFile("yo-coach-backup-", ".zip", appContext.cacheDir)
@@ -146,6 +149,10 @@ object BackupExport {
             check(archiveFile.length() <= BackupArchivePolicy.MAX_TOTAL_BYTES) {
                 "The completed backup archive is larger than the supported 500 MB limit."
             }
+            // Re-check immediately before writing to the user-selected destination. The
+            // Profile UI restriction is not a security boundary: callers can invoke this
+            // repository directly, and the age may have changed during snapshot creation.
+            requireAdultExportAllowed(appContext)
             try {
                 val output = appContext.contentResolver.openOutputStream(destination, "wt")
                     ?: throw IllegalStateException("The selected backup destination couldn't be opened.")
@@ -172,6 +179,14 @@ object BackupExport {
         }
     }
 
+
+
+    private fun requireAdultExportAllowed(context: Context) {
+        val age = ProfilePreferences.read(context, "age")
+        check(AgeEligibility.isEligible(age) && !AgeEligibility.isUnder18(age)) {
+            "Data archive export is unavailable until an eligible adult profile is set."
+        }
+    }
 
     /**
      * Android 9 devices may ship SQLite versions without VACUUM INTO. Close Room,
