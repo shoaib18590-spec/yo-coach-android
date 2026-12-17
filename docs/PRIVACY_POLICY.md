@@ -16,7 +16,7 @@ Yo! Coach is designed to keep core fitness records on your Android device. Depen
 
 Core records are stored in the app's private local database and private app storage. The app does not automatically upload these records to a Yo! Coach cloud account.
 
-A user-initiated ZIP backup can include the local database, referenced food and progress photographs, selected profile preferences and explicit coach-sharing preferences. AI provider credentials and Android Keystore secrets are excluded. The ZIP archive is not encrypted by the app; store it privately and do not share it casually. Restore replaces local app data after archive validation and should be preceded by a separate backup of current data.
+A user-initiated ZIP backup for a completed eligible profile aged 14 or over can include the local database, referenced food and progress photographs, selected profile preferences (including planned workout dates) and explicit coach-sharing preferences. AI provider credentials and Android Keystore secrets are excluded. The ZIP archive is not encrypted by the app; store it privately and do not share it casually. Restore replaces local app data after archive validation and should be preceded by a separate backup of current data.
 
 Android automatic cloud backup and device-transfer backup are disabled for app-private records.
 
@@ -30,9 +30,9 @@ Health Connect data is used to show your step total in Yo! Coach. The app does n
 
 ## AI providers
 
-AI coaching is optional and requires the user to configure a supported provider. Provider API keys are stored locally using Android Keystore-backed encryption and are not included in backup archives.
+AI coaching is optional. Profiles aged 18 or over may configure supported external providers; profiles aged 14–17 are restricted to supported on-device Gemini Nano and cannot use external provider APIs. Provider API keys are stored locally using Android Keystore-backed encryption and are not included in backup archives.
 
-When you send a coach message, only context categories you have explicitly enabled may be included in the request. The selected provider receives the prompt and information included in it to generate a response. The provider's own privacy policy, retention rules, regional processing and terms apply. Review those terms before connecting a provider.
+When an eligible adult sends a coach message to an external provider, only context categories explicitly enabled by the user may be included. Permission is checked before each provider request, including automatic fallback. Under-18 profiles cannot send messages to external AI providers; supported on-device processing remains local to the device. The selected external provider receives the prompt and information included in it to generate a response. The provider's own privacy policy, retention rules, regional processing and terms apply. Review those terms before connecting a provider.
 
 The app's on-device food-dish classifier runs locally. It is a dish-label suggestion only and must not be treated as ingredient, allergen or nutrition detection.
 

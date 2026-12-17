@@ -10,8 +10,9 @@ Do not start this checklist until the integrated build has passed the final auto
 
 - [ ] Install the APK on a clean test profile or after uninstalling the previous test build.
 - [ ] Confirm the Yo! Coach icon, app name and dark theme appear correctly.
-- [ ] Confirm the first-run age gate requires an age of 18 or over.
-- [ ] Confirm under-18 and invalid ages cannot complete onboarding.
+- [ ] Confirm the first-run age gate accepts ages 14–120 and rejects ages below 14 or invalid values.
+- [ ] Confirm ages 14–17 can complete onboarding, receive no adult BMI reference guidance, and cannot configure or use external AI API providers.
+- [ ] Confirm supported on-device Gemini Nano is the only AI provider eligible for under-18 profiles.
 - [ ] Complete profile, goal, height/units, home-or-gym, weekly target and basic health-screening steps.
 - [ ] Skip optional nutrition targets and confirm onboarding still completes.
 - [ ] Confirm AI provider setup can be skipped without blocking the rest of the app.
@@ -57,7 +58,7 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Background/close and reopen the app during a session; confirm the active session and timer state recover correctly.
 - [ ] Complete a session and confirm it appears in history and updates the weekly checklist.
 - [ ] Confirm manual completed/incomplete/missed day statuses persist.
-- [ ] Confirm the weekly percentage uses the selected target days.
+- [ ] Confirm the weekly percentage uses the selected target days and its ring transitions red at 0%, amber around 50%, and green at 100%.
 - [ ] Confirm progression proposals require explicit user approval and pain/poor recovery blocks increases.
 
 ## 5. Nutrition
@@ -91,6 +92,8 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Attempt to restore a damaged or modified archive and confirm it is rejected without losing current data.
 - [ ] Confirm restore rollback retains the original database if installation of the backup fails.
 - [ ] Confirm AI credentials are not restored and must be connected again.
+- [ ] Confirm a completed 14–17 profile can export and restore its own local backup without an adult-only age mismatch.
+- [ ] Confirm planned workout dates survive backup/restore.
 - [ ] Confirm Health Connect permission must be granted again where Android does not preserve it.
 
 ## 8. Offline and lifecycle
