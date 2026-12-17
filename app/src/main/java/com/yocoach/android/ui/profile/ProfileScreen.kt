@@ -564,7 +564,7 @@ fun ProfileScreen() {
 
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
-        Text("Your profile stays on this device. No personal profile information is sent to an AI service.",
+        Text("Your profile stays on this device. Selected summaries are sent to Gemini only if you enable their sharing permissions, enable Coach messages, and press Send.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
     }
