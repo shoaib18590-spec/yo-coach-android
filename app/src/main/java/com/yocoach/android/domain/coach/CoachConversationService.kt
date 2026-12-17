@@ -22,7 +22,7 @@ class CoachConversationService(
     private val provider: CoachAiProvider?,
     private val currentConsent: () -> CoachDataSharingConsent = { CoachDataSharingConsent() },
     private val aiEnabled: () -> Boolean = { CoachAiReleasePolicy.ENABLED },
-    private val isAiEligible: () -> Boolean = { true }
+    private val isAiEligible: () -> Boolean = { false }
 ) {
     suspend fun send(
         content: String,
