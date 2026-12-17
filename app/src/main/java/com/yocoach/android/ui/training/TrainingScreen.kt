@@ -276,14 +276,17 @@ fun TrainingScreen() {
 
     fun requestProgrammeStart(programme: ProgrammeEntity) {
         scope.launch {
-            val prescriptions = programmeRepository.getExercises(programme.id)
-            val days = ProgrammeDayRules.dayLabels(prescriptions.map { it.dayLabel })
-            if (days.size > 1) {
-                pendingProgrammeStart = programme
-                pendingProgrammeDays = days
-            } else {
-                startProgrammeSession(programme, days.firstOrNull())
-            }
+            runCatching { programmeRepository.getExercises(programme.id) }
+                .onSuccess { prescriptions ->
+                    val days = ProgrammeDayRules.dayLabels(prescriptions.map { it.dayLabel })
+                    if (days.size > 1) {
+                        pendingProgrammeStart = programme
+                        pendingProgrammeDays = days
+                    } else {
+                        startProgrammeSession(programme, days.firstOrNull())
+                    }
+                }
+                .onFailure { error = it.message ?: "Couldn't load this programme." }
         }
     }
 
