@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import com.yocoach.android.data.healthconnect.SamsungHealthStepsRepository
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,11 +167,14 @@ private fun HomeScreen() {
     // Refresh the local date periodically so an app left open across midnight or a
     // device time-zone change stops observing yesterday's daily records.
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val currentDate = LocalDate.now().toString()
-            if (today != currentDate) today = currentDate
-            delay(60_000L)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val currentDate = LocalDate.now().toString()
+                if (today != currentDate) today = currentDate
+                delay(60_000L)
+            }
         }
     }
 
