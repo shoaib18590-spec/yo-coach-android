@@ -144,9 +144,10 @@ class TrainingWorkflowUiTest {
                 sessions.any { it.id == session.id && it.status == "COMPLETED" }
             }
         }
-        if (composeRule.onAllNodesWithText("Achievement unlocked").fetchSemanticsNodes().isNotEmpty()) {
-            composeRule.onNodeWithText("Continue").performClick()
-        }
+        val achievementDialogVisible =
+            composeRule.onAllNodesWithText("Achievement unlocked").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText("Achievements unlocked").fetchSemanticsNodes().isNotEmpty()
+        if (achievementDialogVisible) composeRule.onNodeWithText("Continue").performClick()
         composeRule.onNodeWithText("Workout history").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("workout-history-details-${session.id}")
             .performScrollTo()
