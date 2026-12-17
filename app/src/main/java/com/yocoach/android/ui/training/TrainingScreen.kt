@@ -762,7 +762,7 @@ fun TrainingScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = selectedProgrammeExerciseSets[prescription.exerciseId] ?: prescription.targetSets.toString(),
                                 onValueChange = { selectedProgrammeExerciseSets[prescription.exerciseId] = it.filter(Char::isDigit).take(2) },
@@ -772,9 +772,19 @@ fun TrainingScreen() {
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                             OutlinedTextField(
+                                value = selectedProgrammeExerciseRest[prescription.exerciseId] ?: prescription.restSeconds.toString(),
+                                onValueChange = { selectedProgrammeExerciseRest[prescription.exerciseId] = it.filter(Char::isDigit).take(4) },
+                                label = { Text("Rest seconds") },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
                                 value = selectedProgrammeExerciseMinReps[prescription.exerciseId] ?: prescription.minReps.toString(),
                                 onValueChange = { selectedProgrammeExerciseMinReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
-                                label = { Text("Min reps") },
+                                label = { Text("Minimum reps") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -782,20 +792,12 @@ fun TrainingScreen() {
                             OutlinedTextField(
                                 value = selectedProgrammeExerciseMaxReps[prescription.exerciseId] ?: prescription.maxReps.toString(),
                                 onValueChange = { selectedProgrammeExerciseMaxReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
-                                label = { Text("Max reps") },
+                                label = { Text("Maximum reps") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                         }
-                        OutlinedTextField(
-                            value = selectedProgrammeExerciseRest[prescription.exerciseId] ?: prescription.restSeconds.toString(),
-                            onValueChange = { selectedProgrammeExerciseRest[prescription.exerciseId] = it.filter(Char::isDigit).take(4) },
-                            label = { Text("Rest seconds") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
                         if (!under18) {
                             OutlinedTextField(
                                 value = selectedProgrammeExerciseLoads[prescription.exerciseId] ?: prescription.targetWeightKilograms?.toString() ?: "",
