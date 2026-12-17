@@ -977,7 +977,8 @@ fun NutritionScreen() {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
+                    if (under18) "Drink volume is tracked separately. You can add other drinks to your meal journal by name if you wish."
+                    else "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
