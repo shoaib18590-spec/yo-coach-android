@@ -1140,12 +1140,17 @@ private fun WorkoutExerciseCard(
                         set = completed,
                         repository = repository,
                         targetWeightKilograms = safeTargetWeightKilograms,
+                        under18 = under18,
                         onSaved = { onEditSaved(completed.id) }
                     )
                 } else {
-                    val loadLabel = completed.weightKilograms?.let {
-                        "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
-                    } ?: "No load logged"
+                    val loadLabel = if (under18) {
+                        if (completed.weightKilograms != null) "Load logged" else "No load logged"
+                    } else {
+                        completed.weightKilograms?.let {
+                            "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}"
+                        } ?: "No load logged"
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             "Set ${completed.setNumber} completed · ${completed.completedReps ?: "—"} reps · $loadLabel",
@@ -1164,7 +1169,8 @@ private fun WorkoutExerciseCard(
                 WorkoutSetEditor(
                     set = nextIncompleteSet,
                     repository = repository,
-                    targetWeightKilograms = safeTargetWeightKilograms
+                    targetWeightKilograms = safeTargetWeightKilograms,
+                    under18 = under18
                 )
             } else if (nextIncompleteSet != null) {
                 val waitingMessage = when {
