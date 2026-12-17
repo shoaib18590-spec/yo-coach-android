@@ -59,6 +59,7 @@ fun ProgressScreen() {
     val sessions by sessionDao.observeAll().collectAsState(initial = emptyList())
     val strengthHistory by database.trainingSessionDao().observeRecentStrengthHistory()
         .collectAsState(initial = emptyList())
+    var showAllStrengthHistory by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -171,7 +172,7 @@ fun ProgressScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            strengthHistory.take(10).forEach { entry ->
+            strengthHistory.let { if (showAllStrengthHistory) it else it.take(10) }.forEach { entry ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(
                         Modifier.fillMaxWidth().padding(12.dp),
@@ -207,6 +208,11 @@ fun ProgressScreen() {
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+                }
+            }
+            if (strengthHistory.size > 10) {
+                TextButton(onClick = { showAllStrengthHistory = !showAllStrengthHistory }) {
+                    Text(if (showAllStrengthHistory) "Show less" else "Show all ${strengthHistory.size} records")
                 }
             }
         }
