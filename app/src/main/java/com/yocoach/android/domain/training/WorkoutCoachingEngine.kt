@@ -33,9 +33,9 @@ object WorkoutCoachingEngine {
         bodyGoalValue: String? = null
     ): WorkoutCoachingBrief {
         val normalizedPrimaryGoal = goalValue?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')
-        val primaryGoalIsGeneral = normalizedPrimaryGoal.isNullOrBlank() || normalizedPrimaryGoal in setOf(
+        val primaryGoalIsGeneral = normalizedPrimaryGoal.isNullOrBlank() || normalizedPrimaryGoal?.let { it in setOf(
             "GENERAL_FITNESS", "FITNESS", "MAINTAIN", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "NOT_SET"
-        )
+        ) } == true
         val selectedBodyGoal = bodyGoalValue?.trim()?.takeIf {
             it.isNotEmpty() && !it.equals("Not set", ignoreCase = true)
         }
