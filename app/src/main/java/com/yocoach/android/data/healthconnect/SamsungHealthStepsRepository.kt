@@ -34,18 +34,23 @@ object SamsungHealthStepsRepository {
      * Aggregate only Samsung Health-origin steps for the current local calendar day.
      * Aggregation avoids summing overlapping records from multiple providers.
      */
+    internal fun samsungHealthOriginFilter(): Set<DataOrigin> =
+        setOf(DataOrigin(SAMSUNG_HEALTH_PACKAGE))
+
+    internal fun localDayBounds(date: LocalDate, zoneId: ZoneId): Pair<java.time.Instant, java.time.Instant> =
+        date.atStartOfDay(zoneId).toInstant() to date.plusDays(1).atStartOfDay(zoneId).toInstant()
+
     suspend fun readTodaySteps(
         client: HealthConnectClient,
         date: LocalDate = LocalDate.now(),
         zoneId: ZoneId = ZoneId.systemDefault()
     ): Long {
-        val start = date.atStartOfDay(zoneId).toInstant()
-        val end = date.plusDays(1).atStartOfDay(zoneId).toInstant()
+        val (start, end) = localDayBounds(date, zoneId)
         val response = client.aggregate(
             AggregateRequest(
                 metrics = setOf(StepsRecord.COUNT_TOTAL),
                 timeRangeFilter = TimeRangeFilter.between(start, end),
-                dataOriginFilter = setOf(DataOrigin(SAMSUNG_HEALTH_PACKAGE))
+                dataOriginFilter = samsungHealthOriginFilter()
             )
         )
         return (response[StepsRecord.COUNT_TOTAL] ?: 0L).coerceAtLeast(0L)
