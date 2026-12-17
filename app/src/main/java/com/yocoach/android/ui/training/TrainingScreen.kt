@@ -827,8 +827,9 @@ private fun WorkoutSessionExerciseList(
 
         for ((item, sets) in setSnapshots) {
             key(item.id) {
-                val activeSetId = activePair?.second?.id
-                    ?.takeIf { !restPending && activePair.first.id == item.id }
+                val activeSetId = activePair
+                    ?.takeIf { !restPending && it.first.id == item.id }
+                    ?.second?.id
                 WorkoutExerciseCard(
                     item = item,
                     sets = sets,
