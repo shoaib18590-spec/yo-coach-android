@@ -441,3 +441,10 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Source review identified two unresolved product/privacy matters: changing a self-declared under-18 age to adult can reveal retained adult-only history; and there is no in-app delete-all-data workflow covering Room, photos, preferences, reminders, credentials and temporary files. No destructive deletion was performed.
 - No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
 - Further reviewed the engineering boundary for a delete-all control. Room contains both user records and seeded exercise/food catalogues; food photos, profile and sharing preferences, credentials, alarms, notifications and temporary files are outside or separate from Room. A blind `clearAllTables()` would both leave personal files/settings behind and remove catalogue data. The deletion UI is deliberately deferred until a coordinated, instrumented reset can preserve/reseed catalogues and clear every app-owned personal-data store with truthful partial-failure handling. No destructive reset control was added.
+
+
+### Reset and cancellation source-review follow-up (17 December 2026)
+
+- Personal-data reset now treats a cache or no-backup directory that does not exist as an empty cleanup target; an existing non-directory or unreadable root is still reported as a cleanup failure. This avoids a false reset failure when there are no app-owned temporary files to remove.
+- Cleanup attempts now rethrow coroutine cancellation rather than recording cancellation as an ordinary filesystem failure. The Profile export, reset and restore coroutine wrappers also preserve cancellation instead of swallowing it through `runCatching`.
+- These are source-level corrections only. Reset idempotency, cancellation at each cleanup boundary, export interruption and restore rollback remain pending automated verification. No test, build, lint, emulator or APK run was started.
