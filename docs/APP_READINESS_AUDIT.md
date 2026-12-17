@@ -358,6 +358,8 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Programme editing now exposes programme-day labels, set counts, minimum and maximum reps, and rest seconds. Repository validation remains authoritative for valid ranges.
 - Multi-day programme start now offers a day selector and seeds only the selected day's exercises into the workout. The day grouping rule has dedicated unit tests.
 - Training history can expand beyond the ten most recent sessions. Strength history is no longer truncated by the DAO and can be expanded to show all recorded exercise/session rows.
+- Added full per-exercise strength trend data and charts, using the highest logged load per completed session or completed reps when load is unavailable. Same-day sessions remain separate.
 - Added a weekly weighted-volume summary and chart, grouped into Monday-starting weeks. It calculates logged external load multiplied by completed reps; bodyweight-only sets contribute to completed-set and session counts but not weighted volume. Domain tests and Room instrumentation assertions have been added.
+- Under-18 Progress mode now avoids subscribing to adult-only weight, measurement, strength-history and weighted-volume flows; it retains only workout-consistency totals.
 - Updated the training persistence instrumentation source for the expanded media catalogue, current repository constructor, complete strength-history query and daily weighted-volume totals.
 - These are source changes and test additions only. No build, unit tests, lint, emulator, instrumentation or GitHub Actions workflow has been run on this branch.
