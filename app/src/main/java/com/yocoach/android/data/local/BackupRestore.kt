@@ -22,6 +22,13 @@ object BackupRestore {
     private const val SHARING_ENTRY = "settings/coach-sharing.json"
     private const val PHOTO_PREFIX = "food_photos/"
     private const val MAX_ARCHIVE_BYTES = 500L * 1024L * 1024L
+    private const val MAX_DATABASE_BYTES = 450L * 1024L * 1024L
+    private const val MAX_PHOTO_BYTES = 20L * 1024L * 1024L
+    private const val MAX_METADATA_BYTES = 1024L * 1024L
+    private const val MAX_MANIFEST_BYTES = 256L * 1024L
+    private const val MAX_ARCHIVE_ENTRIES = 4096
+    private const val MAX_PHOTO_COUNT = 2048
+    private const val MAX_ENTRY_NAME_LENGTH = 240
     private const val DATABASE_VERSION = 11
     private val profileKeys = setOf(
         "height", "age", "sex", "units", "goal", "body_goal", "target_weight",
@@ -51,14 +58,18 @@ object BackupRestore {
         val stagedPhotos = File(stage, "food_photos")
         val extracted = mutableMapOf<String, File>()
         var totalBytes = 0L
+        var entryCount = 0
         try {
             app.contentResolver.openInputStream(source)?.use { raw ->
                 ZipInputStream(raw.buffered()).use { zip ->
                     while (true) {
                         val entry = zip.nextEntry ?: break
+                        entryCount += 1
+                        require(entryCount <= MAX_ARCHIVE_ENTRIES) { "The backup contains too many files." }
                         val name = entry.name
-                        require(!entry.isDirectory && !name.startsWith("/") &&
-                            !name.contains("\\") && name.split("/").none { it == "." || it == ".." }) {
+                        require(name.length in 1..MAX_ENTRY_NAME_LENGTH &&
+                            !entry.isDirectory && !name.startsWith("/") &&
+                            !name.contains("\\") && name.split("/").none { it == "." || it == ".." || it.isEmpty() }) {
                             "The backup contains an unsafe file path."
                         }
                         val allowed = name == "manifest.json" || name == DATABASE_ENTRY ||
@@ -77,15 +88,31 @@ object BackupRestore {
                                 check(stagedPhotos.exists() || stagedPhotos.mkdirs())
                             }).also { check(it.canonicalFile.parentFile == stagedPhotos.canonicalFile) }
                         }
+                        val entryLimit = when (name) {
+                            "manifest.json" -> MAX_MANIFEST_BYTES
+                            PROFILE_ENTRY, SHARING_ENTRY -> MAX_METADATA_BYTES
+                            DATABASE_ENTRY -> MAX_DATABASE_BYTES
+                            else -> MAX_PHOTO_BYTES
+                        }
+                        var entryBytes = 0L
                         FileOutputStream(output).use { sink ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             while (true) {
                                 val count = zip.read(buffer)
                                 if (count < 0) break
+                                entryBytes += count
                                 totalBytes += count
-                                require(totalBytes <= MAX_ARCHIVE_BYTES) { "The expanded backup exceeds the 500 MB safety limit." }
+                                require(entryBytes <= entryLimit) {
+                                    "A file inside the backup exceeds its individual size limit."
+                                }
+                                require(totalBytes <= MAX_ARCHIVE_BYTES) {
+                                    "The expanded backup exceeds the 500 MB safety limit."
+                                }
                                 sink.write(buffer, 0, count)
                             }
+                        }
+                        if (name.startsWith(PHOTO_PREFIX)) {
+                            require(entryBytes > 0L) { "The backup contains an empty food photograph." }
                         }
                         extracted[name] = output
                         zip.closeEntry()
@@ -117,7 +144,9 @@ object BackupRestore {
             val declaredNames = photoHashes.keys().asSequence().toSet()
             val archiveNames = extracted.keys.filter { it.startsWith(PHOTO_PREFIX) }
                 .map { it.removePrefix(PHOTO_PREFIX) }.toSet()
-            require(declaredNames == archiveNames && declaredNames.size == manifest.optInt("photoCount")) {
+            require(declaredNames.size <= MAX_PHOTO_COUNT &&
+                declaredNames == archiveNames &&
+                declaredNames.size == manifest.optInt("photoCount")) {
                 "The food-photo list doesn't match the backup manifest."
             }
             var photoBytes = 0L
@@ -186,6 +215,9 @@ object BackupRestore {
             } catch (failure: Exception) {
                 DatabaseProvider.closeForRestore()
                 if (dbInstalled) database.delete()
+                // Do not pair SQLite sidecars from the failed replacement with the old database.
+                File(database.path + "-wal").delete()
+                File(database.path + "-shm").delete()
                 if (photosInstalled) photoDirectory.deleteRecursively()
                 if (hadDb && dbBackup.exists()) dbBackup.renameTo(database)
                 if (hadPhotos && photosBackup.exists()) photosBackup.renameTo(photoDirectory)
