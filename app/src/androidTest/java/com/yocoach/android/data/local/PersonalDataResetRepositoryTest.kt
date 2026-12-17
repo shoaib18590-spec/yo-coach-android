@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yocoach.android.data.ai.GeminiApiKeyStore
 import com.yocoach.android.data.ai.LocalCoachAiUsageLimiter
 import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.settings.CoachProviderPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
 import com.yocoach.android.data.local.entity.FoodLogEntity
@@ -25,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.LocalDate
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class PersonalDataResetRepositoryTest {
@@ -44,7 +46,13 @@ class PersonalDataResetRepositoryTest {
         val originalUsage = usage.all
         val originalGeminiKey = GeminiApiKeyStore.read(context)
         val photoDirectory = File(context.filesDir, "food_photos")
-        val photo = File(photoDirectory, "reset-test.jpg")
+        val photo = File(photoDirectory, "reset-test-${UUID.randomUUID()}.jpg")
+        val preservedPhotos = File(context.cacheDir, "reset-test-preserved-${UUID.randomUUID()}")
+        val existingPhotos = photoDirectory.listFiles()?.filter { it.isFile }.orEmpty()
+        if (existingPhotos.isNotEmpty()) {
+            check(preservedPhotos.mkdirs())
+            existingPhotos.forEach { it.copyTo(File(preservedPhotos, it.name), overwrite = true) }
+        }
         try {
             profile.edit().putString("age", "25").putString("height", "180").commit()
             CoachSharingPreferences.setEnabled(context, CoachContextCategory.TRAINING, true)
@@ -140,8 +148,15 @@ class PersonalDataResetRepositoryTest {
                 }
             }
             originalGeminiKey?.let { GeminiApiKeyStore.save(context, it) }
+            // The reset repository deliberately deletes every private food photo. Preserve
+            // pre-existing app photos around this test so instrumentation never destroys
+            // unrelated user/test fixtures.
+            photoDirectory.mkdirs()
+            preservedPhotos.listFiles()?.forEach { it.copyTo(File(photoDirectory, it.name), overwrite = true) }
+            preservedPhotos.deleteRecursively()
             photo.delete()
             if (photoDirectory.listFiles()?.isEmpty() == true) photoDirectory.delete()
+            CoachReminderScheduler.scheduleAll(context)
         }
     }
 }
