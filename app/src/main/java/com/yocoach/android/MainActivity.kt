@@ -171,11 +171,11 @@ private fun HomeScreen() {
     val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
     val allWorkoutSessions by database.workoutSessionDao().observeAll().collectAsState(initial = emptyList())
-    val nutrition = DailyNutritionCalculator.calculate(dashboard.foodEntries)
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
-    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
     val targetSessions = if (under18) "" else ProfilePreferences.read(context, "target_sessions_per_week")
     val todayDate = LocalDate.parse(today)
