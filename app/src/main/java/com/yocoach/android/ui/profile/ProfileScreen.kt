@@ -181,7 +181,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}, onDataReset: () -> Unit = {
             },
             confirmButton = {
                 TextButton(
-                    enabled = !resetInProgress,
+                    enabled = !resetInProgress && !backupInProgress && !restoreInProgress,
                     onClick = {
                         resetInProgress = true
                         resetStatus = "Deleting personal data…"
