@@ -235,4 +235,71 @@ class CoachLocalContextRepositoryTest {
                 .edit().clear().commit()
         }
     }
+
+    @Test
+    fun under18LocalCoachContextOmitsRecoveryHydrationRoutinesAndWorkSchedule() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+            .edit().clear().putString("age", "14")
+            .putString("work_situation", "Rotating shifts")
+            .putString("shift", "Early / late / nights")
+            .putString("availability", "Private schedule note").commit()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val today = LocalDate.of(2026, 12, 16)
+            val zone = ZoneId.systemDefault()
+            database.recoveryCheckInDao().insert(
+                RecoveryCheckInEntity(
+                    id = "youth-recovery",
+                    localDate = today.toString(),
+                    loggedAtEpochMillis = today.atTime(20, 0).atZone(zone).toInstant().toEpochMilli(),
+                    readiness = "NOT_READY",
+                    energyLevel = 1,
+                    sorenessLevel = 5,
+                    painReported = true,
+                    painNotes = "Private pain note"
+                )
+            )
+            database.hydrationEntryDao().upsert(
+                HydrationEntryEntity(
+                    id = "youth-water",
+                    loggedAtEpochMillis = today.atTime(19, 0).atZone(zone).toInstant().toEpochMilli(),
+                    localDate = today.toString(),
+                    volumeMillilitres = 900,
+                    drinkType = "WATER"
+                )
+            )
+            val dates = listOf(today.minusDays(14), today.minusDays(7), today)
+            dates.forEachIndexed { index, date ->
+                database.foodLogDao().upsert(
+                    FoodLogEntity(
+                        id = "youth-food-$index",
+                        description = "Meal",
+                        loggedAtEpochMillis = date.atTime(18, 0).atZone(zone).toInstant().toEpochMilli(),
+                        localDate = date.toString(),
+                        energyKcal = 0.0,
+                        proteinGrams = 0.0,
+                        carbohydrateGrams = 0.0,
+                        fatGrams = 0.0
+                    )
+                )
+            }
+            val result = CoachLocalContextRepository(database, context) { today }.build()
+            assertNull(result.nutritionSummary)
+            assertNull(result.hydrationSummary)
+            assertNull(result.recoverySummary)
+            assertNull(result.routineSummary)
+            assertNull(result.scheduleSummary)
+            assertNull(result.progressSummary)
+            assertTrue(!result.toString().contains("Private pain note"))
+            assertTrue(!result.toString().contains("Private schedule note"))
+        } finally {
+            database.close()
+            context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+    }
+
 }
