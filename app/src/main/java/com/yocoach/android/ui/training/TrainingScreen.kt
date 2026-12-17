@@ -211,9 +211,12 @@ fun TrainingScreen() {
             (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
     }
 
+    var exerciseCatalogReady by remember { mutableStateOf(false) }
     LaunchedEffect(database) {
+        exerciseCatalogReady = false
         ExerciseCatalogSeeder.seedCatalog(database.exerciseCatalogDao())
         ExerciseMediaCatalogSeeder.seed(database.exerciseCatalogDao(), database.exerciseMediaAssetDao())
+        exerciseCatalogReady = true
     }
 
     Column(
@@ -221,6 +224,10 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium)
+        if (!exerciseCatalogReady) {
+            Text("Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (!under18) {
             RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
         } else {
@@ -440,7 +447,7 @@ fun TrainingScreen() {
                                     )
                                 }
                             }
-                            Button(onClick = {
+                            Button(enabled = exerciseCatalogReady, onClick = {
                                 scope.launch {
                                     runCatching {
                                         exerciseRepository.addExercise(
@@ -453,7 +460,7 @@ fun TrainingScreen() {
                                         )
                                     }.onFailure { error = it.message ?: "Couldn't add this exercise." }
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Add to workout · 3 × 8–12") }
+                            }, enabled = exerciseCatalogReady, modifier = Modifier.fillMaxWidth()) { Text("Add to workout · 3 × 8–12") }
                         }
                     }
                 }
@@ -597,7 +604,7 @@ fun TrainingScreen() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(
-                    enabled = selectedProgrammeExercises.none { it.exerciseId == exercise.id },
+                    enabled = exerciseCatalogReady && selectedProgrammeExercises.none { it.exerciseId == exercise.id },
                     onClick = {
                     selectedProgrammeExercises.add(
                         ProgrammeExerciseEntity(
@@ -686,7 +693,7 @@ fun TrainingScreen() {
             singleLine = true
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = {
+        Button(enabled = exerciseCatalogReady, onClick = {
             if (name.isBlank()) {
                 error = "Give your programme a name."
             } else if (goal.isBlank()) {
