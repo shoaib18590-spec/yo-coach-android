@@ -37,7 +37,7 @@ class CoachLocalContextRepository(
         val profileGoal = ProfilePreferences.read(appContext, "goal").takeIf { it.isNotBlank() }
         val targetWeight = if (under18) null else ProfilePreferences.read(appContext, "target_weight").toDoubleOrNull()
             ?.takeIf { it.isFinite() && it in 20.0..500.0 }
-        val targetSessions = ProfilePreferences.read(appContext, "target_sessions_per_week").toIntOrNull()
+        val targetSessions = if (under18) null else ProfilePreferences.read(appContext, "target_sessions_per_week").toIntOrNull()
             ?.takeIf { it in 0..14 }
 
         val allWorkouts = database.workoutSessionDao().observeAll().first()
