@@ -15,7 +15,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Implemented foundations
 
-- First-run onboarding after the 14+ age gate: fitness focus, gym/home preference, training experience and a safety-guidance acknowledgement. Profile remains editable later; nutrition is optional.
+- First-run onboarding after the 14+ age gate: fitness focus, gym/home preference, training experience, optional workout days and a safety-guidance acknowledgement. Profile remains editable later; nutrition is optional.
+- Home dashboard: a Monday–Sunday workout checklist with green completed days, orange in-progress sessions, red missed planned days, and a weekly completion percentage/progress bar. Planned days are editable in Profile.
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach.
 - Local food diary with manual calories and macros for adults; under-18 accounts use meal-journal mode with food descriptions and optional photographs, without calorie/macro entry or display.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
