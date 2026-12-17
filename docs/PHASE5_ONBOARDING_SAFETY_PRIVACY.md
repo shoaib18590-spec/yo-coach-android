@@ -2,6 +2,8 @@
 
 Date: 17 December 2026
 
+Status: source implementation prepared for consolidated verification. This is not a build or verification report.
+
 ## Scope
 
 This source checkpoint takes the next concrete items from the release-preparation register: onboarding completion, safety acknowledgement, age-aware boundaries and privacy/release disclosures. It does not activate AI, enable backup restore, change the minimum age, or perform final verification.
