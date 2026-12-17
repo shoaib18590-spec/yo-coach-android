@@ -17,7 +17,8 @@ class CoachConversationServiceTest {
         val repository = CoachConversationRepository(FakeCoachMessageDao())
         val result = CoachConversationService(
             repository, provider,
-            { CoachDataSharingConsent(setOf(CoachContextCategory.TRAINING)) }
+            { CoachDataSharingConsent(setOf(CoachContextCategory.TRAINING)) },
+            aiEnabled = { true }
         ).send("How should I train?", 1L, localContext = CoachUserContext(goal = "Build muscle"))
 
         assertEquals(CoachSendResult.ContextSharingNotApproved, result)
@@ -29,7 +30,7 @@ class CoachConversationServiceTest {
     fun providerIsNeverCalledWhenNotConfigured() = runBlocking {
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, null, { consent }).send("Hello", 2L)
+        val result = CoachConversationService(repository, null, { consent }, aiEnabled = { true }).send("Hello", 2L)
         assertEquals(CoachSendResult.ProviderUnavailable, result)
         assertEquals(1, repository.recentContextMessages().size)
     }
@@ -39,7 +40,7 @@ class CoachConversationServiceTest {
         val provider = RecordingProvider()
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider, { consent }).send(
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send(
             "Help me plan", 3L,
             localContext = CoachUserContext(goal = "Private goal", trainingSummary = "Private training")
         )
@@ -61,7 +62,7 @@ class CoachConversationServiceTest {
             CoachContextCategory.COACH_MESSAGES
         ))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider, { consent }).send(
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send(
             "Help me plan", 30L,
             localContext = CoachUserContext(
                 goal = "Private goal",
@@ -86,7 +87,7 @@ class CoachConversationServiceTest {
         var consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL, CoachContextCategory.COACH_MESSAGES))
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val service = CoachConversationService(repository, provider, { consent })
+        val service = CoachConversationService(repository, provider, { consent }, aiEnabled = { true })
 
         assertTrue(service.send("First", 4L, CoachUserContext(goal = "Goal")) is CoachSendResult.Replied)
         consent = CoachDataSharingConsent(setOf(CoachContextCategory.GOAL))
@@ -108,7 +109,7 @@ class CoachConversationServiceTest {
         }
         val provider = RecordingProvider()
         val repository = CoachConversationRepository(dao)
-        val result = CoachConversationService(repository, provider, { consent }).send(
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send(
             "Please review my training.", 7L,
             localContext = CoachUserContext(goal = "Private goal")
         )
@@ -123,7 +124,7 @@ class CoachConversationServiceTest {
         val provider = RecordingProvider(reply = CoachAiReply(" "))
         val consent = CoachDataSharingConsent(setOf(CoachContextCategory.COACH_MESSAGES))
         val repository = CoachConversationRepository(FakeCoachMessageDao())
-        val result = CoachConversationService(repository, provider, { consent }).send("Question", 6L)
+        val result = CoachConversationService(repository, provider, { consent }, aiEnabled = { true }).send("Question", 6L)
         assertEquals(CoachSendResult.ReplyRejected, result)
         assertEquals(listOf("USER"), repository.recentContextMessages().map { it.role })
     }
