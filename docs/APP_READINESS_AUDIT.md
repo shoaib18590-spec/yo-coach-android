@@ -133,3 +133,11 @@ The first broad source review has inspected the main navigation and screens, Roo
 - Users under 18 are prompted to involve a parent or guardian before using fitness, nutrition or wellbeing features. This prompt is not proof of parental consent and does not establish legal compliance.
 - Because this changes the intended audience to include children, release remains blocked on a dedicated UK child-privacy and safeguarding review, age-appropriate UX, data minimisation/retention, consent and escalation design, and a decision about which features must be unavailable to under-18 users. No live AI provider is connected, and none should be enabled for minors until this review is complete.
 - The previous 18+ implementation note above is historical and is superseded by this decision.
+
+### Under-18 product safeguards added (17 December 2026)
+
+- Profile hides weight-loss/body-weight targets and personal calorie/macro targets for ages 14–17. Saving an under-18 profile writes these target preferences as blank, preventing previously saved adult targets from remaining active.
+- Nutrition target calculations and the daily target display suppress personal calorie/macro targets for ages 14–17. Food diary logging remains available.
+- Progress continues to withhold adult BMI calculations and adult reference interpretation for ages 14–17.
+- These are initial product safeguards, not a complete child-safety implementation. The wider nutrition diary still stores energy/macronutrient values, and the programme, reminder, data-export and privacy experiences still require a dedicated age-appropriate review before release to minors.
+- Source review only. No build, test, lint, emulator, instrumentation or GitHub Actions run was started.
