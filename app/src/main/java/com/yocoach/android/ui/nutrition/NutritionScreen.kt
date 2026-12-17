@@ -619,7 +619,7 @@ fun NutritionScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        selectedCatalogFood?.let { selected ->
+        if (!under18) selectedCatalogFood?.let { selected ->
             OutlinedTextField(
                 value = foodPortionGrams,
                 onValueChange = { value ->
@@ -828,7 +828,7 @@ fun NutritionScreen() {
             singleLine = true,
             enabled = selectedCatalogFood == null
         )
-        if (selectedMealSuggestion != null) {
+        if (selectedMealSuggestion != null && !under18) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated one-serving recipe", style = MaterialTheme.typography.titleSmall)
@@ -879,11 +879,13 @@ fun NutritionScreen() {
                 }
             }
         }
-        OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth().testTag("nutrition-calories"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-protein"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-carbs"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-fat"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        if (!under18) {
+            OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth().testTag("nutrition-calories"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-protein"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-carbs"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-fat"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            }
         }
         OutlinedTextField(
             value = foodNotes,
@@ -895,15 +897,15 @@ fun NutritionScreen() {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
             onClick = {
-                val kcalValue = calories.toDoubleOrNull()
-                val proteinValue = protein.toDoubleOrNull()
-                val carbsValue = carbs.toDoubleOrNull()
-                val fatValue = fat.toDoubleOrNull()
+                val kcalValue = if (under18) 0.0 else calories.toDoubleOrNull()
+                val proteinValue = if (under18) 0.0 else protein.toDoubleOrNull()
+                val carbsValue = if (under18) 0.0 else carbs.toDoubleOrNull()
+                val fatValue = if (under18) 0.0 else fat.toDoubleOrNull()
                 if (description.isBlank()) {
                     error = "Add a food or drink description."
                 } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
                     error = "The selected photo is no longer available. Remove it or choose another photo."
-                } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                } else if (!under18 && selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
                 } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
                     error = "Enter between 0.1 and 10 servings for this recipe estimate."
@@ -924,10 +926,10 @@ fun NutritionScreen() {
                                 description = description.trim(),
                                 loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
                                 localDate = existingEntry?.localDate ?: today,
-                                energyKcal = kcalValue,
-                                proteinGrams = proteinValue,
-                                carbohydrateGrams = carbsValue,
-                                fatGrams = fatValue,
+                                energyKcal = kcalValue ?: 0.0,
+                                proteinGrams = proteinValue ?: 0.0,
+                                carbohydrateGrams = carbsValue ?: 0.0,
+                                fatGrams = fatValue ?: 0.0,
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
