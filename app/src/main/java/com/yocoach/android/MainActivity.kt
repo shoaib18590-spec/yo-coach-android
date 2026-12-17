@@ -51,6 +51,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -327,8 +329,28 @@ private fun WeeklyWorkoutTracker(
                         "PLANNED", "DUE" -> "○"
                         else -> "·"
                     }
+                    val spokenDay = when (day.label) {
+                        "MON" -> "Monday"
+                        "TUE" -> "Tuesday"
+                        "WED" -> "Wednesday"
+                        "THU" -> "Thursday"
+                        "FRI" -> "Friday"
+                        "SAT" -> "Saturday"
+                        "SUN" -> "Sunday"
+                        else -> day.label
+                    }
+                    val spokenStatus = when (day.status) {
+                        "DONE" -> "completed workout"
+                        "ACTIVE" -> "workout in progress"
+                        "MISSED" -> "missed planned workout"
+                        "PLANNED" -> "planned workout day, upcoming"
+                        "DUE" -> "planned workout day, due today"
+                        else -> "rest day"
+                    }
                     Card(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).semantics {
+                            contentDescription = "$spokenDay, $spokenStatus"
+                        },
                         colors = CardDefaults.cardColors(containerColor = background)
                     ) {
                         Column(
