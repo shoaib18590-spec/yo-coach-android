@@ -37,6 +37,12 @@ data class ExerciseStrengthTrendRow(
     val maximumLoadKilograms: Double?
 )
 
+/** Completed set counts grouped by each exercise's primary muscle group. */
+data class MuscleGroupWorkloadRow(
+    val muscleGroup: String,
+    val completedSets: Int
+)
+
 /** Daily completed-set volume; weighted volume includes only sets with a logged external load. */
 data class WorkoutVolumeDayRow(
     val localDate: String,
@@ -201,6 +207,22 @@ interface TrainingSessionDao {
         ORDER BY ws.completedAtEpochMillis DESC
     """)
     fun observeStrengthHistory(): Flow<List<WorkoutStrengthHistoryRow>>
+
+    /** Completed sets by primary muscle group within a rolling time window. */
+    @Query("""
+        SELECT exercise.primaryMuscleGroup AS muscleGroup,
+               COALESCE(SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END), 0) AS completedSets
+        FROM workout_session_exercises AS wse
+        INNER JOIN exercises AS exercise ON exercise.id = wse.exerciseId
+        INNER JOIN workout_sessions AS ws ON ws.id = wse.sessionId
+        LEFT JOIN workout_sets AS wset ON wset.sessionExerciseId = wse.id
+        WHERE ws.status = 'COMPLETED'
+          AND ws.completedAtEpochMillis >= :sinceEpochMillis
+        GROUP BY exercise.primaryMuscleGroup
+        HAVING SUM(CASE WHEN wset.isCompleted = 1 THEN 1 ELSE 0 END) > 0
+        ORDER BY completedSets DESC, muscleGroup ASC
+    """)
+    fun observeMuscleGroupWorkloadSince(sinceEpochMillis: Long): Flow<List<MuscleGroupWorkloadRow>>
 
     /** Full per-exercise performance timeline, retaining separate sessions on the same day. */
     @Query("""
