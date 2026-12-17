@@ -14,6 +14,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+fun buildConfigString(environmentName: String): String {
+    val escaped = System.getenv(environmentName).orEmpty()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+    return "\"${escaped}\""
+}
+
 android {
     namespace = "com.yocoach.android"
     compileSdk = 36
@@ -24,7 +31,10 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
-        buildConfigField("String", "FIREBASE_API_KEY", "\"${'        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "FIREBASE_API_KEY", buildConfigString("YOCOACH_FIREBASE_API_KEY"))
+        buildConfigField("String", "FIREBASE_APP_ID", buildConfigString("YOCOACH_FIREBASE_APP_ID"))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString("YOCOACH_FIREBASE_PROJECT_ID"))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", buildConfigString("YOCOACH_GOOGLE_WEB_CLIENT_ID"))
     }
 
     signingConfigs {
