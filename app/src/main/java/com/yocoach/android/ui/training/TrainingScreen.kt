@@ -285,12 +285,11 @@ fun TrainingScreen() {
     fun finishWorkout(sessionId: String) {
         scope.launch {
             runCatching {
-                val previousCount = sessionRepository.observeAll().first()
-                    .count { it.status == "COMPLETED" }
+                val trainingDao = database.trainingSessionDao()
+                val previousCount = trainingDao.completedWorkoutCountWithSets()
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
                 if (finished) {
-                    val currentCount = sessionRepository.observeAll().first()
-                        .count { it.status == "COMPLETED" }
+                    val currentCount = trainingDao.completedWorkoutCountWithSets()
                     unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
                 }
             }.onFailure { error = it.message ?: "Couldn't finish this workout." }
