@@ -1,0 +1,60 @@
+package com.yocoach.android.ui.onboarding
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun AdultAgeGate(onAgeConfirmed: (Int) -> Unit) {
+    var ageText by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Welcome to Yo! Coach", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Yo! Coach is designed for adults aged 18 and over. Enter your age to continue. This is a self-declaration, not identity verification.",
+            modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        OutlinedTextField(
+            value = ageText,
+            onValueChange = {
+                ageText = it.filter(Char::isDigit).take(3)
+                error = null
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Your age") },
+            singleLine = true
+        )
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+        }
+        Button(
+            onClick = {
+                val age = ageText.toIntOrNull()
+                if (age == null || age !in 18..120) {
+                    error = "Yo! Coach is available to adults aged 18 to 120."
+                } else {
+                    onAgeConfirmed(age)
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+        ) { Text("Continue") }
+    }
+}
