@@ -479,6 +479,13 @@ fun TrainingScreen() {
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (activeSessions.any { it.programmeId == programme.id }) {
+                            Text(
+                                "This programme is locked while its workout is in progress. Finish or cancel the workout before editing or deleting it.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(
                                 enabled = activeSessions.none { it.programmeId == programme.id },
