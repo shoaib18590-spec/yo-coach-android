@@ -901,7 +901,7 @@ fun TrainingScreen() {
                                 value = selectedProgrammeExerciseSets[prescription.exerciseId] ?: prescription.targetSets.toString(),
                                 onValueChange = { selectedProgrammeExerciseSets[prescription.exerciseId] = it.filter(Char::isDigit).take(2) },
                                 label = { Text("Sets") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-sets-${prescription.exerciseId}"),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
@@ -909,7 +909,7 @@ fun TrainingScreen() {
                                 value = selectedProgrammeExerciseRest[prescription.exerciseId] ?: prescription.restSeconds.toString(),
                                 onValueChange = { selectedProgrammeExerciseRest[prescription.exerciseId] = it.filter(Char::isDigit).take(4) },
                                 label = { Text("Rest seconds") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-rest-${prescription.exerciseId}"),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
@@ -919,7 +919,7 @@ fun TrainingScreen() {
                                 value = selectedProgrammeExerciseMinReps[prescription.exerciseId] ?: prescription.minReps.toString(),
                                 onValueChange = { selectedProgrammeExerciseMinReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
                                 label = { Text("Minimum reps") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-min-reps-${prescription.exerciseId}"),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
@@ -927,7 +927,7 @@ fun TrainingScreen() {
                                 value = selectedProgrammeExerciseMaxReps[prescription.exerciseId] ?: prescription.maxReps.toString(),
                                 onValueChange = { selectedProgrammeExerciseMaxReps[prescription.exerciseId] = it.filter(Char::isDigit).take(3) },
                                 label = { Text("Maximum reps") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).testTag("programme-exercise-max-reps-${prescription.exerciseId}"),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
