@@ -45,7 +45,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Recent workout history and a strength-performance timeline with completed sets, rep ranges and logged loads; longer-term strength trends and volume summaries remain in development.
 - All thirty meal suggestions include an offline illustrative photograph. Sixteen distinct rights-cleared photos are reused across related meal types; each is labelled illustrative and is not presented as an exact depiction of the recipe or portion.
 - Recovery check-in experience and more complete shift-aware readiness coaching.
-- Gemini AI coaching is implemented as an opt-in, user-keyed connection with Android Keystore encryption, per-category context consent and Gemini model fallback. No API key is configured or live request verified. Additional independent AI-provider adapters and habit learning remain in development.
+- Gemini provider adapters, encrypted key storage and model fallback are prepared, but outbound AI requests are deliberately disabled behind a release gate until privacy, safeguarding, data-protection and cost reviews are complete. Additional independent AI-provider adapters and habit learning remain in development.
 - Local ZIP backup export and restore are implemented in Profile, including archive validation, photo-path remapping, and rollback copies. This source implementation has not yet been build- or device-verified; archives are unencrypted and must be stored privately.
 
 
@@ -84,7 +84,7 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 ## Local data and privacy
 
-Core tracking data is stored on the device and works without a network connection. App data is not backed up or synced to the cloud. Profile can export and restore a local ZIP archive; restore replaces current local data after confirmation and validation. The archive is not encrypted, so store it privately. Uninstalling the app or clearing its storage removes local records and photographs unless a valid archive has been saved elsewhere. No AI data is sent unless an adult user adds their own Gemini API key, enables the separate Coach messages permission, selects any context categories to share and presses Send. Google receives the message and selected summaries under its API terms. The app cannot guarantee a free API tier; users must check current quotas and pricing. AI sharing is disabled for under-18 accounts. Any wider provider integration must pass privacy, UK data-protection and safety review.
+Core tracking data is stored on the device and works without a network connection. App data is not backed up or synced to the cloud. Profile can export and restore a local ZIP archive; restore replaces current local data after confirmation and validation. The archive is not encrypted, so store it privately. Uninstalling the app or clearing its storage removes local records and photographs unless a valid archive has been saved elsewhere. No AI data is sent in this build. The provider code is present but the release gate is disabled, the Gemini key is cleared from Coach settings, and the app has no runtime internet permission. Future activation requires privacy, UK data-protection, safeguarding and cost review, plus explicit user consent. The app cannot guarantee a free API tier.
 
 ## Build and test
 
