@@ -199,8 +199,8 @@ fun NutritionScreen() {
     val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0L)
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
-    val routineObservations = remember(allFoodEntries, allHydrationEntries) {
-        buildList {
+    val routineObservations = remember(allFoodEntries, allHydrationEntries, under18) {
+        if (under18) emptyList() else buildList {
             allFoodEntries.forEach { add(RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis)) }
             allHydrationEntries.forEach { add(RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)) }
         }
