@@ -2,7 +2,7 @@
 
 This file is the working gate for the next full validation run.
 
-**Rule:** do not trigger another CI/test run until every code-fix item below is implemented and reviewed. The already-running run `50087795513` is a baseline only; do not start a replacement run from it.
+**Rule:** do not trigger another CI/test run until every code-fix item below is implemented and reviewed. The baseline run `50087795513` has completed and failed only in emulator instrumentation; do not treat its result as validation of later commits.
 
 ## Corrections implemented on the validation branch
 
@@ -18,7 +18,9 @@ This file is the working gate for the next full validation run.
 - Added a full programme-to-workout-history UI journey test with sequential set and rest-timer assertions.
 - Added an adaptive Yo! launcher icon and declared the required network permission for the Gemini adapter.
 
-These changes are **not yet test-verified**.
+The baseline `50087795513` completed unit tests, lint and debug/test APK compilation successfully, then ran all 42 instrumentation tests with two failures: the navigation test matched a long off-screen notification paragraph, and hydration deletion was still waiting after a 10-second timeout. The emulator also intermittently reported ADB offline during boot, but eventually ran the full suite. Navigation now targets a stable tagged section; hydration deletion now uses an event-driven Room flow wait with a longer timeout.
+
+These later changes and added tests are **not yet test-verified**.
 
 ## Remaining implementation and release blockers
 
