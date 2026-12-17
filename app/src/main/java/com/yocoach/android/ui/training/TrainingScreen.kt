@@ -100,7 +100,7 @@ fun TrainingScreen() {
     val recentHydrationEntries by database.hydrationEntryDao()
         .observeSince(routineWindowStartEpochMillis).collectAsState(initial = emptyList())
     val completedSessionsForPatterns = allSessions.filter { it.status == "COMPLETED" }
-    val routineObservations = buildList {
+    val routineObservations = if (under18) emptyList() else buildList {
         addAll(completedSessionsForPatterns.map {
             RoutineObservation(RoutineActivityType.WORKOUT, it.startedAtEpochMillis)
         })
@@ -278,7 +278,7 @@ fun TrainingScreen() {
             }
         }
 
-        if (routinePatterns.isNotEmpty()) {
+        if (!under18 && routinePatterns.isNotEmpty()) {
             Text("Your emerging routine", style = MaterialTheme.typography.titleLarge)
             routinePatterns.forEach { pattern ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
