@@ -52,7 +52,7 @@ The release candidate is the existing native Android application. Keep the curre
 
 ### Explicitly incomplete or limited
 - Backup restore code is implemented but deliberately disabled by a release policy until rollback, interruption and cross-device recovery tests pass. Export is available; do not describe the archive as a verified device-migration solution yet.
-- Additional exercise-media coverage is incomplete; the existing 58 illustrations are not professional coaching validation.
+- Additional exercise-media coverage is incomplete; 58 unique CC0 illustrations are mapped across 60 of the 66 catalogue entries; they are not professional coaching validation.
 - Strength timeline, longer-term strength trends and volume summaries remain in development.
 - Recovery check-in experience and shift-aware readiness coaching remain incomplete.
 - Conversational AI coaching, personalised recommendations and habit learning are not connected.
