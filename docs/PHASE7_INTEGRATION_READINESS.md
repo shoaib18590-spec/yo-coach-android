@@ -76,6 +76,7 @@ Review how the completed feature areas behave together across first launch, retu
 - [ ] Complete the full preference/file inventory and verify reset success, partial failure, retry, relaunch and catalogue preservation on device.
 
 ### 8. Accessibility, performance and compatibility
+- [x] Source accessibility improvement: custom Canvas charts now expose spoken summaries including record counts, first/latest values and trend direction; the volume chart announces its total. This supplements rather than replaces the visible chart labels and text summaries.
 - [ ] Complete TalkBack semantics, large-font reflow, touch-target, contrast, keyboard/switch access and RTL review.
 - [x] Source audit confirms food-photo preview/import work and exercise/food catalogue seeding use Dispatchers.IO; Room operations use suspend/Flow APIs. Runtime profiling is still required to catch regressions.
 - [x] Project configuration targets Android 9/API 28 minimum and declares compile/target SDK versions; notification permission is requested only on Android 13+ and Health Connect access is permission-gated. Device/provider behavior remains for runtime verification.
