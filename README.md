@@ -167,3 +167,11 @@ The Phase 3 source implementation checklist and known limitations are recorded i
 ### Halal-friendly nutrition catalogue filtering (17 December 2026)
 
 - Nutrition catalogue search now filters obvious pork products, alcohol, lard and gelatin-containing references. Meal ideas already carry halal-friendly guidance; the screen reminds users that generic meat entries are not halal certification and that packaged sauces, stocks, seasonings and cheese rennet need checking.
+
+
+### Phase 5 onboarding and safety source-review update (17 December 2026)
+
+- Corrected the adult onboarding “Skip for now” path: skipping optional profile preferences now moves to the safety-guidance page instead of marking onboarding complete and bypassing acknowledgement.
+- Added adult UI instrumentation coverage for the skip-preferences path. Existing youth onboarding coverage continues to require safety acknowledgement.
+- See [Phase 5 onboarding, safety and privacy hardening](docs/PHASE5_ONBOARDING_SAFETY_PRIVACY.md).
+- Source changes and test additions only. No build, tests, lint, emulator, instrumentation, APK installation or GitHub Actions workflow was run. Existing Actions runs remain untouched.
