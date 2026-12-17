@@ -401,10 +401,15 @@ fun NutritionScreen() {
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
-                Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (under18) {
+                    Text("${entries.size} food entries today", style = MaterialTheme.typography.headlineSmall)
+                    Text("This diary is in meal-journal mode. Calorie and macro totals are not collected or displayed for under-18 accounts.")
+                } else {
+                    Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
+                    Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         Text("Daily targets", style = MaterialTheme.typography.titleLarge)
@@ -439,30 +444,36 @@ fun NutritionScreen() {
         Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
-                        "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
-                        "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
-                        "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (under18) {
+                    Text("${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("This summary tracks meal-journal consistency only, not calories or macros.")
+                } else {
+                    Text(
+                        "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
+                            "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
+                            "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
+                            "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -507,7 +518,7 @@ fun NutritionScreen() {
                 Text("Choose grilled chicken or lean meat, add plenty of salad, go lighter on creamy sauce, and consider a wholemeal wrap. You can still enjoy the kebab; these are optional swaps, not rules.", style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
+        Text(if (under18) "Meal ideas are here for inspiration. Nutrition estimates are hidden in meal-journal mode. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet." else "Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
@@ -516,8 +527,10 @@ fun NutritionScreen() {
                     meal.photoAssetName?.let { MealSuggestionPhoto(it, meal.name) }
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Text(meal.description, style = MaterialTheme.typography.bodySmall)
-                    Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
-                        style = MaterialTheme.typography.bodySmall)
+                    if (!under18) {
+                        Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                     Text("${meal.preparationMinutes} min · ${meal.portionDescription}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -525,7 +538,7 @@ fun NutritionScreen() {
                     TextButton(onClick = {
                         editingFoodEntryId = null
                         editingFoodEntrySource = null
-                        selectedMealSuggestion = meal
+                        selectedMealSuggestion = if (under18) null else meal
                         mealEstimateConfirmed = false
                         mealEstimateServings = "1"
                         selectedCatalogFood = null
@@ -587,11 +600,13 @@ fun NutritionScreen() {
                 ) {
                     Column(Modifier.fillMaxWidth()) {
                         Text(food.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "${food.energyKcalPer100g.toInt()} kcal · ${food.proteinGramsPer100g.toInt()} g protein per 100 g",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!under18) {
+                            Text(
+                                "${food.energyKcalPer100g.toInt()} kcal · ${food.proteinGramsPer100g.toInt()} g protein per 100 g",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -675,7 +690,7 @@ fun NutritionScreen() {
                     confirmedPhotoLabel = null
                     error = null
                 }) {
-                    Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
+                    Text(if (under18) previous.description else "${previous.description} · ${previous.energyKcal.toInt()} kcal")
                 }
             }
         }
@@ -890,13 +905,13 @@ fun NutritionScreen() {
                     error = "The selected photo is no longer available. Remove it or choose another photo."
                 } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
-                } else if (selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
                     error = "Enter between 0.1 and 10 servings for this recipe estimate."
-                } else if (!MealEstimateConfirmationRules.canSave(selectedMealSuggestion != null, mealEstimateConfirmed)) {
+                } else if (!MealEstimateConfirmationRules.canSave(!under18 && selectedMealSuggestion != null, mealEstimateConfirmed)) {
                     error = "Confirm that the recipe and serving match what you ate before saving this estimate."
-                } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
+                } else if (!under18 && (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null)) {
                     error = "Enter a valid number for each nutrition value."
-                } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
+                } else if (!under18 && listOf(kcalValue, proteinValue, carbsValue, fatValue).any { it == null || !it.isFinite() || it < 0.0 }) {
                     error = "Nutrition values must be zero or higher."
                 } else if (savingFoodEntry) {
                     Unit
@@ -1041,11 +1056,13 @@ fun NutritionScreen() {
                             entry.notes?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!under18) {
+                                Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                         Column {
-                            Text("${formatNutritionValue(entry.energyKcal)} kcal")
+                            if (!under18) Text("${formatNutritionValue(entry.energyKcal)} kcal")
                             TextButton(onClick = {
                                 editingFoodEntryId = entry.id
                                 editingFoodEntrySource = entry.source
