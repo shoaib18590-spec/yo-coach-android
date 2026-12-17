@@ -151,7 +151,18 @@ private fun YoCoachApp() {
                     1 -> TrainingScreen()
                     2 -> NutritionScreen()
                     3 -> ProgressScreen()
-                    4 -> ProfileScreen(onAgeSaved = { updatedAge -> age = updatedAge })
+                    4 -> ProfileScreen(
+                        onAgeSaved = { updatedAge -> age = updatedAge },
+                        onDataReset = {
+                            listOf(0, 1, 2, 3, 4, 5).forEach { index ->
+                                destinationStateHolder.removeState("$age:$index")
+                            }
+                            age = ""
+                            ageEligibilityConfirmed = false
+                            onboardingCompleted = false
+                            selectedDestination = 0
+                        }
+                    )
                     else -> CoachScreen()
                 }
             }
