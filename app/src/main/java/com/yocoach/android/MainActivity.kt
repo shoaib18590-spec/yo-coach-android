@@ -76,17 +76,6 @@ import com.yocoach.android.ui.home.WeeklyWorkoutTrackerCard
 import com.yocoach.android.ui.theme.YoCoachTheme
 import com.yocoach.android.ui.theme.YoCoachCategoryColors
 
-private data class AppDestination(val label: String, val icon: ImageVector, val accent: androidx.compose.ui.graphics.Color)
-
-private val destinations = listOf(
-    AppDestination("Home", Icons.Filled.Home, YoCoachCategoryColors.dashboard),
-    AppDestination("Train", Icons.Filled.FitnessCenter, YoCoachCategoryColors.training),
-    AppDestination("Nutrition", Icons.Filled.Restaurant, YoCoachCategoryColors.nutrition),
-    AppDestination("Progress", Icons.Filled.Assessment, YoCoachCategoryColors.dashboard),
-    AppDestination("Profile", Icons.Filled.Person, YoCoachCategoryColors.profile),
-    AppDestination("Coach", Icons.Filled.Chat, YoCoachCategoryColors.coach)
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,67 +167,26 @@ private fun YoCoachApp() {
         return
     }
 
-    var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold(
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 0.dp
-            ) {
-                destinations.forEachIndexed { index, destination ->
-                    NavigationBarItem(
-                        selected = selectedDestination == index,
-                        onClick = { selectedDestination = index },
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = destination.accent,
-                            selectedTextColor = destination.accent,
-                            indicatorColor = destination.accent.copy(alpha = 0.14f),
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+    AppNavigation(
+        homeContent = { HomeScreen() },
+        trainContent = { TrainingScreen() },
+        nutritionContent = { NutritionScreen() },
+        progressContent = { ProgressScreen() },
+        profileContent = {
+            ProfileScreen(onAgeSaved = { updatedAge ->
+                if (updatedAge != age) {
+                    guardianReviewAcknowledged = false
+                    ProfilePreferences.save(
+                        appContext,
+                        emptyMap(),
+                        mapOf("guardian_review_acknowledged" to false)
                     )
                 }
-            }
-        }
-    ) { innerPadding ->
-        Surface(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                // A quiet destination marker carries the section identity into
-                // every screen while the shared gold brand remains dominant.
-                Box(
-                    Modifier.fillMaxWidth()
-                        .height(3.dp)
-                        .background(destinations[selectedDestination].accent)
-                )
-                Box(Modifier.weight(1f)) {
-                    when (selectedDestination) {
-                        0 -> HomeScreen()
-                        1 -> TrainingScreen()
-                        2 -> NutritionScreen()
-                        3 -> ProgressScreen()
-                        4 -> ProfileScreen(onAgeSaved = { updatedAge ->
-                            if (updatedAge != age) {
-                                guardianReviewAcknowledged = false
-                                ProfilePreferences.save(
-                                    appContext,
-                                    emptyMap(),
-                                    mapOf("guardian_review_acknowledged" to false)
-                                )
-                            }
-                            age = updatedAge
-                        })
-                        else -> CoachScreen()
-                    }
-                }
-            }
-        }
-    }
+                age = updatedAge
+            })
+        },
+        coachContent = { CoachScreen() }
+    )
 }
 
 @Composable
