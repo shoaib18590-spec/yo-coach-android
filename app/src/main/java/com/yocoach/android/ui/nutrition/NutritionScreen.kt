@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -49,6 +50,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.nutrition.BarcodeFoodProduct
+import com.yocoach.android.data.nutrition.OpenFoodFactsRepository
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.yocoach.android.data.local.FoodPhotoStorage
 import com.yocoach.android.data.local.FoodCatalogSeeder
 import com.yocoach.android.data.local.entity.FoodCatalogEntity
@@ -95,6 +101,7 @@ private fun formatNutritionValue(value: Double): String =
 
 private fun foodLogSourceLabel(source: String): String = when (source) {
     "USDA_FOOD_DATABASE" -> "USDA reference values (editable)"
+    "BARCODE_PRODUCT_LOOKUP" -> "Open Food Facts community product record (check package label)"
     "MEAL_SUGGESTION_ESTIMATE" -> "Estimated one-serving recipe values"
     "PHOTO_RECOGNITION_CONFIRMED" -> "Dish name confirmed from photo; nutrition entered separately"
     "PHOTO_REVIEWED_MANUAL" -> "Photo reviewed; nutrition entered manually"
@@ -288,6 +295,21 @@ fun NutritionScreen() {
     var catalogError by remember { mutableStateOf<String?>(null) }
     var savingFoodEntry by remember { mutableStateOf(false) }
     var savingHydrationEntry by remember { mutableStateOf(false) }
+    var barcodeInput by rememberSaveable { mutableStateOf("") }
+    var barcodeLookupInProgress by remember { mutableStateOf(false) }
+    var barcodeLookupMessage by remember { mutableStateOf<String?>(null) }
+    var barcodeCandidate by remember { mutableStateOf<BarcodeFoodProduct?>(null) }
+    var selectedBarcodeProduct by remember { mutableStateOf<BarcodeFoodProduct?>(null) }
+    val barcodeRepository = remember { OpenFoodFactsRepository() }
+    val barcodeScanner = remember(context) {
+        GmsBarcodeScanning.getClient(
+            context,
+            GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+                .enableAutoZoom()
+                .build()
+        )
+    }
 
     fun clearFoodForm() {
         editingFoodEntryId = null
@@ -304,6 +326,10 @@ fun NutritionScreen() {
         confirmedPhotoLabel = null
         selectedCatalogFood = null
         selectedMealSuggestion = null
+        barcodeCandidate = null
+        selectedBarcodeProduct = null
+        barcodeLookupMessage = null
+        barcodeInput = ""
         mealEstimateConfirmed = false
         mealEstimateServings = "1"
         foodPortionGrams = "100"
@@ -313,6 +339,35 @@ fun NutritionScreen() {
         carbs = ""
         fat = ""
         error = null
+    }
+
+    fun lookupBarcode(value: String) {
+        if (under18) {
+            barcodeLookupMessage = "Barcode nutrition lookup is unavailable in under-18 meal-journal mode."
+            return
+        }
+        val normalized = value.filter(Char::isDigit)
+        if (!normalized.matches(Regex("\\d{8,14}"))) {
+            barcodeLookupMessage = "Enter a valid 8–14 digit barcode."
+            return
+        }
+        barcodeInput = normalized
+        barcodeLookupInProgress = true
+        barcodeLookupMessage = null
+        barcodeCandidate = null
+        scope.launch {
+            try {
+                barcodeCandidate = barcodeRepository.lookup(normalized)
+                barcodeLookupMessage = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                barcodeLookupMessage = failure.message
+                    ?: "Product lookup failed. You can still enter the package values manually."
+            } finally {
+                barcodeLookupInProgress = false
+            }
+        }
     }
 
     LaunchedEffect(foodCatalogDao) {
@@ -622,6 +677,84 @@ fun NutritionScreen() {
         Text("Log it whenever you like. You don't need to choose a meal category.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        Text("Scan a packaged product", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Scan a product barcode or enter it manually. Product details come from Open Food Facts community records, not a guaranteed verified label. Always compare the result with the package.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedTextField(
+            value = barcodeInput,
+            onValueChange = { barcodeInput = it.filter(Char::isDigit).take(14); barcodeLookupMessage = null },
+            label = { Text("EAN / UPC barcode") },
+            modifier = Modifier.fillMaxWidth().testTag("nutrition-barcode-input"),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                enabled = !under18 && !barcodeLookupInProgress,
+                onClick = {
+                    barcodeScanner.startScan()
+                        .addOnSuccessListener { result ->
+                            result.rawValue?.let { lookupBarcode(it) }
+                                ?: run { barcodeLookupMessage = "The scanner did not return a barcode. Try again or enter it manually." }
+                        }
+                        .addOnCanceledListener { }
+                        .addOnFailureListener {
+                            barcodeLookupMessage = "Barcode scanning is unavailable on this device right now. Enter the barcode manually."
+                        }
+                }
+            ) { Text("Scan barcode") }
+            Button(
+                enabled = !under18 && !barcodeLookupInProgress && barcodeInput.isNotBlank(),
+                onClick = { lookupBarcode(barcodeInput) },
+                modifier = Modifier.weight(1f).testTag("nutrition-barcode-lookup")
+            ) { Text(if (barcodeLookupInProgress) "Looking up…" else "Look up product") }
+        }
+        barcodeLookupMessage?.let {
+            Text(it, color = if (barcodeCandidate == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        barcodeCandidate?.let { product ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(product.name, style = MaterialTheme.typography.titleMedium)
+                    product.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    product.packageQuantity?.let { Text("Pack: $it", style = MaterialTheme.typography.bodySmall) }
+                    Text(
+                        "Per 100 g: \${formatNutritionValue(product.energyKcalPer100g)} kcal · " +
+                            "\${formatNutritionValue(product.proteinGramsPer100g)} g protein · " +
+                            "\${formatNutritionValue(product.carbohydrateGramsPer100g)} g carbs · " +
+                            "\${formatNutritionValue(product.fatGramsPer100g)} g fat",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "Community-sourced record. Check every value against the product label. Values remain editable and are not halal certification.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            selectedBarcodeProduct = product
+                            selectedCatalogFood = null
+                            selectedMealSuggestion = null
+                            editingFoodEntrySource = null
+                            description = product.name
+                            foodPortionGrams = "100"
+                            portionDescription = "100 g"
+                            calories = formatNutritionValue(product.energyKcalPer100g)
+                            protein = formatNutritionValue(product.proteinGramsPer100g)
+                            carbs = formatNutritionValue(product.carbohydrateGramsPer100g)
+                            fat = formatNutritionValue(product.fatGramsPer100g)
+                            foodNotes = "Barcode \${product.barcode}. Open Food Facts community product record. Compare with the package label; values can be corrected."
+                            error = null
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("nutrition-barcode-use-product")
+                    ) { Text("Use product record and review values") }
+                }
+            }
+        }
+
         Text("Search food database", style = MaterialTheme.typography.titleMedium)
         catalogError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         OutlinedTextField(
@@ -867,6 +1000,7 @@ fun NutritionScreen() {
                     recognitionMessage = null
                     confirmedPhotoLabel = null
                     selectedCatalogFood = null
+                    selectedBarcodeProduct = null
                     selectedMealSuggestion = null
                     mealEstimateServings = "1"
                     mealEstimateConfirmed = false
@@ -1004,6 +1138,7 @@ fun NutritionScreen() {
                                 mealEstimateConfirmed = mealEstimateConfirmed,
                                 source = when {
                                     selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                    selectedBarcodeProduct != null -> "BARCODE_PRODUCT_LOOKUP"
                                     selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
                                     confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
                                     editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
