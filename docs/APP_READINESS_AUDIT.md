@@ -1,5 +1,20 @@
 # Yo! Coach app readiness register
 
+## Trial 2 authoritative update (18 December 2026)
+
+This section supersedes the earlier candidate-branch and no-CI instructions below. Those entries are retained as dated engineering history.
+
+- Active development branch: `work/device-trial-feedback-2026-12-18`.
+- Protected branch: `yo-coach-master`. No Trial 2 changes are to be merged into it during device-trial preparation.
+- Trial 2 implementation now includes deterministic, editable 1–7-day adult programme generation from the offline published exercise catalogue, with gym/home equipment filtering and youth safeguards.
+- Nutrition now includes Google Play services barcode scanning and exact-code Open Food Facts product lookup. The product record must match the requested barcode and contain plausible per-100 g energy and macro values. Product records are community-sourced, editable, not guaranteed package-label truth and not halal certification. No nutrition values are invented when data is missing.
+- Paid AI remains OFF by default. The master switch requires explicit confirmation, displays provider/model billing notes and is enforced in provider eligibility and request-time consent gates.
+- Category accents have been softened to a restrained palette while preserving the premium black background, gold brand accent, supplied launcher icon and splash artwork.
+- The previous completed CI run #974 failed three coaching-goal assertions. The goal-mapping fix, programme generator and tests, barcode parser and scanner integration, paid-AI disclosure and regression tests are new source changes and require verification on the final Trial 2 commit.
+- Do not call this candidate release-ready until unit tests, lint, debug/release compilation, instrumentation, database migrations and APK artifact inspection all pass on the exact final SHA.
+- Known owner-side release dependencies remain Google OAuth Web client ID and SHA-1 configuration, privacy-policy controller contact/review, Health Connect permissions and Samsung Health data sharing, and release signing credentials. Trial 2 debug APK testing does not require release signing.
+
+
 Status: implementation and preparation phase. This document is not a verification report.
 
 ## Current authoritative status (2026-12-18)
@@ -21,7 +36,7 @@ The following summary supersedes older readiness snapshots and dated notes below
 
 ## Scope
 
-The release candidate is the existing native Android application. Keep the current Kotlin, Jetpack Compose, Room and local-first architecture. Do not migrate frameworks, merge into the default branch, or trigger GitHub Actions as part of this preparation pass.
+The release candidate is the existing native Android application. Keep the current Kotlin, Jetpack Compose, Room and local-first architecture. Do not migrate frameworks or merge into the protected branch. The owner has authorised a single consolidated GitHub Actions verification run after implementation and source review are complete.
 
 ## Confirmed project configuration
 
@@ -87,7 +102,7 @@ The following are required before calling the app ready. A checked item means im
 3. Do not claim AI functionality is connected while no provider is configured.
 4. Do not present illustrative media or classifier output as validated exercise instruction, ingredients, allergens or nutrition.
 5. Keep all implementation work on the working branch. Do not merge to the default branch.
-6. Do not trigger GitHub Actions until the user explicitly moves the project into the final verification phase.
+6. The owner explicitly moved the project into autonomous Trial 2 implementation and consolidated verification on 2026-12-18. Trigger verification only after the implementation batch is complete.
 
 ## Current status
 
