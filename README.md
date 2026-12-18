@@ -7,7 +7,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
 - Compile SDK 36 / target SDK 36
-- JDK 17, Android Gradle Plugin 8.10.1 and Gradle 8.11.1
+- JDK 17, Android Gradle Plugin 8.13.2, Kotlin 2.4.10, KSP 2.3.15 and Gradle 8.13
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - Firebase Authentication and owner-scoped Firestore rules are integrated. Google Sign-In still requires the owner's OAuth Web client ID and signing-certificate fingerprints; no Firestore user-data sync or cloud backup is enabled
@@ -55,7 +55,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations. Available demonstrations now appear directly in the exercise library cards.
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
 - A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
-- End-to-end verification of the AI provider workflow, consent revocation, fallback, Health Connect permission states, backup/restore, photo lifecycle and interrupted workout flows is still pending on the current candidate. CI verification is being run on the integration branch; no phone installation has started.
+- The last recorded complete CI verification passed on baseline commit `3447b3d1b403152908128f4a71d1479c276e4a46` (run `50263606686`). That result does not cover subsequent source changes. The current pre-CI candidate must pass its own unit, lint, compilation and instrumentation gates before phone installation.
 - Google Sign-In source integration and Firebase Android client configuration are present. The owner must still enable Google Authentication, provide the OAuth Web client ID, register debug/release SHA-1 fingerprints and supply protected build environment values. Cloud synchronisation is not part of the local-first design.
 - Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
@@ -103,10 +103,10 @@ See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft 
 
 ## Build and test
 
-Development-only changes are currently being prepared on `work/yo-coach-autonomous-completion-2026-12-17`. No new tests, builds, lint, emulator sessions or CI runs are being started during this implementation phase. The separately authorised verification phase must run against one integrated commit after development is complete.
+The current source-of-truth branch is `yo-coach-master`. Pre-CI changes are being prepared on a separate candidate branch; the latest baseline CI result does not verify those changes. Do not treat the candidate as release-ready until a fresh approved verification run passes on its exact commit.
 
 
-Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.11.1 wrapper. Build with:
+Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.13 wrapper. Build with:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug
