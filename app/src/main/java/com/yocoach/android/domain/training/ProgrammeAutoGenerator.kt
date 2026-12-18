@@ -78,7 +78,7 @@ object ProgrammeAutoGenerator {
             .sortedWith(compareBy<ExerciseEntity> { it.difficulty != "BEGINNER" }.thenBy { it.name })
             .toList()
         require(eligible.isNotEmpty()) {
-            if (trainingLocation == "HOME") "No published no-equipment exercises are available for a home programme."
+            if (canonicalLocation == TrainingLocationRules.HOME) "No published no-equipment exercises are available for a home programme."
             else "The exercise catalogue is empty. Load the offline exercise library and try again."
         }
 
