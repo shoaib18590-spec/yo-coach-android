@@ -37,7 +37,7 @@ class ProgrammeAutoGeneratorTest {
 
     @Test
     fun homeGenerationNeverSelectsEquipmentBasedExercises() {
-        val generated = ProgrammeAutoGenerator.generate(catalogue, 4, "HOME", "GENERAL_FITNESS")
+        val generated = ProgrammeAutoGenerator.generate(catalogue, 4, "Home", "GENERAL_FITNESS")
         val allowedIds = catalogue.filter { it.equipment == "BODYWEIGHT" }.map { it.id }.toSet()
         assertTrue(generated.isNotEmpty())
         assertTrue(generated.all { it.exerciseId in allowedIds })
