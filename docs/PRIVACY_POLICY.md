@@ -16,7 +16,7 @@ Yo! Coach is designed to keep core fitness records on your Android device. Depen
 
 Core records are stored in the app's private local database and private app storage. The app does not automatically upload these records to a Yo! Coach cloud account.
 
-A user-initiated ZIP backup for a completed eligible profile aged 14 or over can include the local database, referenced food and progress photographs, selected profile preferences (including planned workout dates) and explicit coach-sharing preferences. AI provider credentials and Android Keystore secrets are excluded. The ZIP archive is not encrypted by the app; store it privately and do not share it casually. Restore replaces local app data after archive validation and should be preceded by a separate backup of current data.
+A user-initiated ZIP backup is available only for a completed adult profile (18 or over). It can include the local database, referenced food and progress photographs, selected profile preferences (including planned workout dates) and explicit coach-sharing preferences. AI provider credentials and Android Keystore secrets are excluded. The ZIP archive is not encrypted by the app; store it privately and do not share it casually. Import/restore is currently disabled for every profile. Do not rely on an exported archive as a usable restore until a later release explicitly re-enables and verifies that feature.
 
 Android automatic cloud backup and device-transfer backup are disabled for app-private records.
 
