@@ -36,6 +36,15 @@ class ProgrammeAutoGeneratorTest {
     }
 
     @Test
+    fun sevenDayPlanUsesLowerVolumeAndMarksTheFinalSessionForRecovery() {
+        val generated = ProgrammeAutoGenerator.generate(catalogue, 7, "GYM", "MUSCLE_BUILDING")
+        val finalDay = generated.filter { it.dayLabel == "Day 7" }
+        assertTrue(finalDay.isNotEmpty())
+        assertTrue(generated.all { it.targetSets == 2 })
+        assertTrue(finalDay.all { it.notes?.contains("low-intensity") == true })
+    }
+
+    @Test
     fun homeGenerationNeverSelectsEquipmentBasedExercises() {
         val generated = ProgrammeAutoGenerator.generate(catalogue, 4, "Home", "GENERAL_FITNESS")
         val allowedIds = catalogue.filter { it.equipment == "BODYWEIGHT" }.map { it.id }.toSet()
