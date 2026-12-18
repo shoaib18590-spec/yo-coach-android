@@ -1,6 +1,7 @@
 package com.yocoach.android.ui.features
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +52,7 @@ fun HomeStatsScreen() {
             val latestWeight = weights.firstOrNull()
             val latestMeasurement = measurements.firstOrNull()
             FeatureCard("Latest weight", latestWeight?.let { "%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms)) + " " + ProfilePreferences.weightLabel(context) + " · " + it.localDate } ?: "No weight entries saved yet.")
-            FeatureCard("Latest measurement", latestMeasurement?.let { it.measurementType + " · %.1f".format(it.valueCentimetres) + " cm · " + it.localDate } ?: "No measurements saved yet.")
+            FeatureCard("Latest measurement", latestMeasurement?.let { it.measurementType.replace("_", " ").lowercase().replaceFirstChar { ch -> ch.uppercase() } + " · %.1f".format(ProfilePreferences.displayMeasurement(context, it.valueCentimetres)) + " " + ProfilePreferences.measurementLabel(context) + " · " + it.localDate } ?: "No measurements saved yet.")
             FeatureCard("Recent strength history", if (strength.isEmpty()) "No completed set records yet." else strength.take(10).joinToString("\n") { it.localDate + " · " + it.exerciseName + " · " + it.completedSets + "/" + it.plannedSets + " sets" })
         } else FeatureCard("Personal metrics", "Body metrics are not displayed in under-18 mode.")
     }
@@ -170,11 +171,11 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
     val visible = remember(exercises, muscle, equipment) { exercises.filter { (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) && (equipment == "ALL" || it.equipment.equals(equipment, true)) } }
     FeaturePage("Exercise library", "Search and filter reviewed exercises.") {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search exercises") }, singleLine = true)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("ALL", "CHEST", "BACK", "LEGS", "ARMS").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "MACHINE").forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "CABLE", "MACHINE", "BOX", "TREADMILL", "BIKE", "ELLIPTICAL", "PULL_UP_BAR").forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
