@@ -2,10 +2,9 @@ package com.yocoach.android.ui.onboarding
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -28,9 +27,9 @@ class AiConnectionsPanelYouthSafetyTest {
             profile.edit().putString("age", "17").commit()
             composeRule.setContent { AiConnectionsPanel() }
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("External AI providers are disabled for profiles under 18.", substring = true).assertExists()
-            composeRule.onNodeWithText("On-device AI · Gemini Nano").assertExists()
-            composeRule.onNodeWithText("External AI is disabled for this profile.", substring = true).assertExists()
+            composeRule.onAllNodesWithText("External AI providers are disabled for profiles under 18.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(1)
+            composeRule.onAllNodesWithText("External AI is disabled for this profile.", substring = true).assertCountEquals(1)
             listOf("Google Gemini API", "Groq API", "OpenRouter", "OpenAI API", "Provider API key").forEach {
                 composeRule.onAllNodesWithText(it).assertCountEquals(0)
             }

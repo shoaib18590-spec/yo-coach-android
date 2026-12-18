@@ -2,10 +2,9 @@ package com.yocoach.android.ui.coach
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -28,9 +27,9 @@ class CoachScreenYouthSafetyTest {
             profile.edit().putString("age", "17").putBoolean("onboarding_completed", true).commit()
             composeRule.setContent { CoachScreen() }
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("Under-18 mode uses on-device Gemini Nano only.", substring = true).assertExists()
-            composeRule.onNodeWithText("Automatic cloud fallback is disabled for under-18 profiles.", substring = true).assertExists()
-            composeRule.onNodeWithText("On-device AI · Gemini Nano").assertExists()
+            composeRule.onAllNodesWithText("Under-18 mode uses on-device Gemini Nano only.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("Automatic cloud fallback is disabled for under-18 profiles.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(1)
             listOf("Automatically switch providers", "Google Gemini API", "Groq API", "OpenRouter", "OpenAI API").forEach {
                 composeRule.onAllNodesWithText(it).assertCountEquals(0)
             }

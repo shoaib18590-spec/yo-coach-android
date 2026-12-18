@@ -509,7 +509,8 @@ val prepareMealSuggestionPhotoAssets by tasks.registering {
 tasks.matching {
     it.name == "mergeDebugAssets" ||
         it.name == "mergeReleaseAssets" ||
-        it.name == "generateReleaseLintVitalReportModel"
+        it.name == "generateReleaseLintVitalReportModel" ||
+        it.name == "lintVitalAnalyzeRelease"
 }.configureEach {
     dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets, prepareMealSuggestionPhotoAssets)
 }
