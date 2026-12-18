@@ -1,7 +1,7 @@
 # Yo! Coach 2.0 Security and Privacy Review
 
-**Review date:** 2026-12-17  
-**Candidate branch:** `pre-ci-readiness`  
+**Review date:** 2026-12-18  
+**Candidate branch:** `work/device-trial-feedback-2026-12-18`  
 **Status:** Source-level review in progress; not a release approval.
 
 ## Positive controls identified
@@ -16,6 +16,7 @@
 - **Sleep-data minimisation:** Current recovery UI and Coach facts use readiness, energy, soreness and pain only. The legacy nullable `sleepHours` Room column remains for migration compatibility; migration 12→13 clears existing values.
 - **Backup export:** Adult-only manual ZIP export includes selected local records and photos, excludes AI credentials and Keystore material, and is not encrypted. Restore is disabled for all profiles pending separate approval and full recovery verification.
 - **Deletion:** The Profile deletion workflow removes local records, app-private photographs, preferences and locally stored AI credentials/Keystore material. Exported ZIP files remain outside app control.
+- **Barcode lookup:** The scanner uses Google Play services Code Scanner. A scanned EAN/UPC value is sent to the public Open Food Facts product API only when the adult user initiates lookup. The API response must match the exact barcode and contain plausible per-100 g energy and macro values; incomplete or mismatched records are rejected. Product data is community-sourced and explicitly not represented as verified package-label data or halal certification. No diary, profile or health data is sent to Open Food Facts.
 
 ## Configuration and disclosure risks
 
