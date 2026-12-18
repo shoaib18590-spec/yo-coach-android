@@ -150,3 +150,12 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - [Final verification plan](docs/FINAL_VERIFICATION_PLAN.md)
 - [Samsung Galaxy S23 device test checklist](docs/DEVICE_TEST_CHECKLIST.md)
 - [Privacy policy draft](docs/PRIVACY_POLICY.md)
+
+
+## Trial 2 consolidated verification candidate
+
+- Candidate branch: `work/device-trial-feedback-2026-12-18`
+- Candidate source before this verification record: `66a427910da0e18a255ee4588c31573f60cdd5d0`
+- Previous successful run #995 verified `ad20af2d91d22876fa88cc807a3bede5f9b0516e`, not the later Trial 2 changes.
+- The consolidated workflow must verify the exact commit containing this record before the candidate can be considered ready for Samsung Galaxy S23 testing.
+- The protected `yo-coach-master` branch remains separate and is not part of this verification push.
