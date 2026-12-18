@@ -47,7 +47,7 @@ object WorkoutCoachingEngine {
         val effectiveGoals = when {
             selectedGoals.isEmpty() -> listOfNotNull(normalisedBodyGoal)
             selectedBodyGoal != null && selectedGoals.none { it !in generalGoalAliases } ->
-                listOf(normalisedBodyGoal)
+                listOfNotNull(normalisedBodyGoal)
             else -> selectedGoals
         }
         val muscleBuildingAliases = setOf(
