@@ -516,6 +516,8 @@ tasks.matching {
 }
 
 dependencies {
+    // Navigation for the six root sections and the expanded nested screen inventory.
+    implementation("androidx.navigation:navigation-compose:2.9.6")
     // Firebase services for optional account-backed features and user-consented cloud sync.
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")
