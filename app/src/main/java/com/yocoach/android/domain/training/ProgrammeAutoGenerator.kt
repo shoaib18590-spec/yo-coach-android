@@ -69,12 +69,12 @@ object ProgrammeAutoGenerator {
         under18: Boolean = false
     ): List<ProgrammeExerciseEntity> {
         require(daysPerWeek in 1..7) { "Choose between 1 and 7 training days per week." }
-        require(trainingLocation in setOf("GYM", "HOME", "OTHER")) { "Choose a valid training location." }
+        val canonicalLocation = TrainingLocationRules.normalise(trainingLocation)
         require(ProgrammeGoalRules.isAllowed(goal, under18)) { "Choose a training goal suitable for this profile." }
 
         val eligible = catalogue.asSequence()
             .filter { it.isPublished }
-            .filter { TrainingLocationRules.allowsExercise(trainingLocation, it.equipment) }
+            .filter { TrainingLocationRules.allowsExercise(canonicalLocation, it.equipment) }
             .sortedWith(compareBy<ExerciseEntity> { it.difficulty != "BEGINNER" }.thenBy { it.name })
             .toList()
         require(eligible.isNotEmpty()) {
