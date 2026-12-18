@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.domain.coach.AiProviderId
 
 @Composable
 fun PaidAiServicesCard() {
@@ -63,6 +64,20 @@ fun PaidAiServicesCard() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text("Provider models and billing", style = MaterialTheme.typography.titleSmall)
+            AiProviderId.entries.forEach { provider ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "${provider.displayName} · ${provider.model}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        provider.billingNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 
