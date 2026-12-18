@@ -879,6 +879,8 @@ fun NutritionScreen() {
                 TextButton(onClick = {
                     editingFoodEntryId = null
                     selectedCatalogFood = null
+                    selectedBarcodeProduct = null
+                    barcodeCandidate = null
                     selectedMealSuggestion = null
                     description = previous.description
                     portionDescription = previous.portionDescription.orEmpty()
