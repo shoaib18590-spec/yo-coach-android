@@ -736,6 +736,7 @@ fun NutritionScreen() {
                     Text(product.name, style = MaterialTheme.typography.titleMedium)
                     product.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     product.packageQuantity?.let { Text("Pack: $it", style = MaterialTheme.typography.bodySmall) }
+                    Text("Barcode: ${product.barcode}", style = MaterialTheme.typography.bodySmall)
                     Text(
                         "Per 100 g: ${formatNutritionValue(product.energyKcalPer100g)} kcal · " +
                             "${formatNutritionValue(product.proteinGramsPer100g)} g protein · " +
