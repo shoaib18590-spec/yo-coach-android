@@ -3,6 +3,7 @@ package com.yocoach.android.data.local
 import android.content.Context
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.data.auth.GoogleSignInManager
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -79,6 +80,12 @@ object PersonalDataResetRepository {
         attempt("AI connection preferences") { AiConnectionPreferences.clearAll(app) }
         attempt("Stored AI provider credentials") { AiCredentialStore(app).clearAll() }
         attempt("Workout reminders") { CoachReminderScheduler.cancelAll(app) }
+        attempt("Health sync metadata") {
+            check(app.getSharedPreferences("yo_coach_health_sync", Context.MODE_PRIVATE).edit().clear().commit()) {
+                "Could not clear Health Connect sync metadata."
+            }
+        }
+        attemptSuspend("Google account sign-out") { GoogleSignInManager.signOut(app) }
         attempt("Temporary backup and restore files") {
             check(deleteOwnedTemporaryFiles(app)) {
                 "Some app-owned temporary backup or restore files could not be deleted; retry the reset."
@@ -86,6 +93,16 @@ object PersonalDataResetRepository {
         }
 
         return PersonalDataResetResult(databaseCleared = true, cleanupFailures = failures)
+    }
+
+    private suspend fun attemptSuspend(label: String, action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            throw IllegalStateException("$label: ${failure.message ?: "operation failed"}", failure)
+        }
     }
 
     private fun deleteOwnedTemporaryFiles(context: Context): Boolean {
