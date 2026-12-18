@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -203,23 +204,34 @@ private fun YoCoachApp() {
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             color = MaterialTheme.colorScheme.background
         ) {
-            when (selectedDestination) {
-                0 -> HomeScreen()
-                1 -> TrainingScreen()
-                2 -> NutritionScreen()
-                3 -> ProgressScreen()
-                4 -> ProfileScreen(onAgeSaved = { updatedAge ->
-                    if (updatedAge != age) {
-                        guardianReviewAcknowledged = false
-                        ProfilePreferences.save(
-                            appContext,
-                            emptyMap(),
-                            mapOf("guardian_review_acknowledged" to false)
-                        )
+            Column(Modifier.fillMaxSize()) {
+                // A quiet destination marker carries the section identity into
+                // every screen while the shared gold brand remains dominant.
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(3.dp)
+                        .background(destinations[selectedDestination].accent)
+                )
+                Box(Modifier.weight(1f)) {
+                    when (selectedDestination) {
+                        0 -> HomeScreen()
+                        1 -> TrainingScreen()
+                        2 -> NutritionScreen()
+                        3 -> ProgressScreen()
+                        4 -> ProfileScreen(onAgeSaved = { updatedAge ->
+                            if (updatedAge != age) {
+                                guardianReviewAcknowledged = false
+                                ProfilePreferences.save(
+                                    appContext,
+                                    emptyMap(),
+                                    mapOf("guardian_review_acknowledged" to false)
+                                )
+                            }
+                            age = updatedAge
+                        })
+                        else -> CoachScreen()
                     }
-                    age = updatedAge
-                })
-                else -> CoachScreen()
+                }
             }
         }
     }
