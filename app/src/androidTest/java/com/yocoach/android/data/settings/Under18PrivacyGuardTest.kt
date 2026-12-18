@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +34,7 @@ class Under18PrivacyGuardTest {
                 .putString("work_situation", "Shift work")
                 .putString("target_calories_kcal", "2200")
                 .putString("target_sessions_per_week", "5")
+                .putString("nutrition_enabled", "true")
                 .putString("routine_feedback_weekday", "CONFIRMED")
                 .putBoolean("guardian_review_acknowledged", true)
                 .putBoolean("workout_notifications", true)
@@ -49,7 +49,7 @@ class Under18PrivacyGuardTest {
             )
             AiCredentialStore(context).save("openai", "test-api-key-for-youth-privacy-test")
 
-            Under18PrivacyGuard.enforce(context)
+            Under18PrivacyGuard.enforce(context, cancelReminders = false)
 
             assertEquals("16", profile.getString("age", null))
             assertEquals("Build healthy habits", profile.getString("goal", null))
@@ -60,6 +60,7 @@ class Under18PrivacyGuardTest {
             assertFalse(profile.contains("work_situation"))
             assertFalse(profile.contains("target_calories_kcal"))
             assertFalse(profile.contains("target_sessions_per_week"))
+            assertFalse(profile.contains("nutrition_enabled"))
             assertFalse(profile.contains("routine_feedback_weekday"))
             assertFalse(profile.getBoolean("workout_notifications", true))
             assertFalse(profile.getBoolean("nutrition_notifications", true))
@@ -73,7 +74,6 @@ class Under18PrivacyGuardTest {
             restorePreferences(sharing, originalSharing)
             restorePreferences(connections, originalConnections)
             restorePreferences(credentials, originalCredentials)
-            CoachReminderScheduler.cancelAll(context)
         }
     }
 

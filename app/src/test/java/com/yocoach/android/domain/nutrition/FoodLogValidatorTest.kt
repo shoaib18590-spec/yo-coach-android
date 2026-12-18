@@ -74,6 +74,19 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun requiresExplicitConfirmationForMealSuggestionEstimates() {
+        assertEquals(
+            FoodLogValidation.Invalid("Confirm the recipe and serving before saving this estimate."),
+            FoodLogValidator.validate(draft().copy(source = "MEAL_SUGGESTION_ESTIMATE"))
+        )
+        assertEquals(
+            FoodLogValidation.Valid,
+            FoodLogValidator.validate(
+                draft().copy(source = "MEAL_SUGGESTION_ESTIMATE", mealEstimateConfirmed = true)
+            )
+        )
+    }
+
     @Test fun rejectsOverlongPhotoPathMetadata() {
         assertEquals(
             FoodLogValidation.Invalid("The food photo path is too long."),

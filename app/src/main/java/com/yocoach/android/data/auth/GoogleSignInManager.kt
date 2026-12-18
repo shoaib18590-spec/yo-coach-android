@@ -2,6 +2,7 @@ package com.yocoach.android.data.auth
 
 import android.app.Activity
 import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -18,18 +19,29 @@ import kotlinx.coroutines.tasks.await
 object GoogleSignInManager {
     data class Account(val displayName: String?, val email: String?)
 
-    fun isConfigured(): Boolean =
-        BuildConfig.FIREBASE_API_KEY.isNotBlank() &&
-            BuildConfig.FIREBASE_APP_ID.isNotBlank() &&
-            BuildConfig.FIREBASE_PROJECT_ID.isNotBlank() &&
-            BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+    fun isConfigured(context: Context): Boolean =
+        auth(context) != null && webClientId(context).isNotBlank()
 
-    private fun auth(context: Context): FirebaseAuth? {
-        if (!isConfigured()) return null
+    private fun webClientId(context: Context): String {
+        BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotBlank() }?.let { return it }
         return runCatching {
-            val appContext = context.applicationContext
-            val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
-                ?: FirebaseApp.initializeApp(
+            val resourceId = context.resources.getIdentifier(
+                "default_web_client_id", "string", context.packageName
+            )
+            if (resourceId == 0) "" else context.getString(resourceId).trim()
+        }.getOrDefault("")
+    }
+
+    private fun auth(context: Context): FirebaseAuth? = runCatching {
+        val appContext = context.applicationContext
+        val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            ?: FirebaseApp.initializeApp(appContext)
+            ?: if (
+                BuildConfig.FIREBASE_API_KEY.isNotBlank() &&
+                BuildConfig.FIREBASE_APP_ID.isNotBlank() &&
+                BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
+            ) {
+                FirebaseApp.initializeApp(
                     appContext,
                     FirebaseOptions.Builder()
                         .setApiKey(BuildConfig.FIREBASE_API_KEY)
@@ -37,9 +49,9 @@ object GoogleSignInManager {
                         .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
                         .build()
                 )
-            FirebaseAuth.getInstance(app)
-        }.getOrNull()
-    }
+            } else null
+        app?.let { FirebaseAuth.getInstance(it) }
+    }.getOrNull()
 
     fun currentAccount(context: Context): Account? =
         auth(context)?.currentUser?.let { Account(it.displayName, it.email) }
@@ -47,10 +59,14 @@ object GoogleSignInManager {
     suspend fun signIn(activity: Activity): Account {
         val firebaseAuth = auth(activity)
             ?: throw IllegalStateException(
-                "Google Sign-In is not configured. Add the Firebase API key, Firebase app ID, Firebase project ID and Google Web client ID to the protected build environment."
+                "Firebase is not configured. Add the matching google-services.json or the Firebase build values."
+            )
+        val webClientId = webClientId(activity).takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException(
+                "Google Sign-In needs an OAuth Web client ID. Enable Google as a Firebase sign-in provider and add its Web client ID."
             )
         val googleOption = GetGoogleIdOption.Builder()
-            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+            .setServerClientId(webClientId)
             .setFilterByAuthorizedAccounts(false)
             .setAutoSelectEnabled(false)
             .build()
@@ -71,7 +87,11 @@ object GoogleSignInManager {
         return Account(user.displayName, user.email)
     }
 
-    fun signOut(context: Context) {
+    suspend fun signOut(context: Context) {
         auth(context)?.signOut()
+        runCatching {
+            CredentialManager.create(context)
+                .clearCredentialState(ClearCredentialStateRequest())
+        }
     }
 }

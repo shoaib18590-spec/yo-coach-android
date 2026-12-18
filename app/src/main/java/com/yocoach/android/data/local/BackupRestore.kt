@@ -9,7 +9,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.Collections
 import java.util.UUID
 import java.util.zip.ZipFile
 import com.yocoach.android.data.notifications.CoachReminderScheduler
@@ -31,6 +30,7 @@ object BackupRestore {
     private const val MAX_SETTINGS_BYTES = 1024L * 1024L
     private const val MAX_MANIFEST_BYTES = 1024L * 1024L
     private const val MAX_PHOTO_COUNT = 5_000
+    internal const val MAX_ARCHIVE_ENTRIES = 10_004
     private const val MAX_SINGLE_PHOTO_BYTES = 25L * 1024L * 1024L
 
     private val profileKeys = setOf(
@@ -78,7 +78,14 @@ object BackupRestore {
             }
 
             val validated = ZipFile(archiveFile).use { zip ->
-                val allEntries = Collections.list(zip.entries())
+                val archiveEntries = zip.entries()
+                val allEntries = ArrayList<java.util.zip.ZipEntry>()
+                while (archiveEntries.hasMoreElements()) {
+                    require(isWithinArchiveEntryLimit(allEntries.size + 1)) {
+                        "The backup contains too many entries."
+                    }
+                    allEntries.add(archiveEntries.nextElement())
+                }
                 val names = allEntries.map { it.name }
                 require(names.size == names.toSet().size) { "The backup contains duplicate ZIP entries." }
                 require(allEntries.none { it.isDirectory }) { "The backup contains an unexpected directory entry." }
@@ -206,6 +213,9 @@ object BackupRestore {
 
     internal fun isSafePhotoName(name: String): Boolean =
         name.matches(Regex("[0-9a-fA-F-]{36}\\.jpg"))
+
+    internal fun isWithinArchiveEntryLimit(count: Int): Boolean =
+        count in 0..MAX_ARCHIVE_ENTRIES
 
     private fun parsePhotoHashes(json: JSONObject): Map<String, String> {
         val result = linkedMapOf<String, String>()

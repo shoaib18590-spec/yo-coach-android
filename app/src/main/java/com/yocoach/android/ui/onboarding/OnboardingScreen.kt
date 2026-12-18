@@ -69,7 +69,10 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         when (step) {
             0 -> {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                Text("Yo! Coach is an age-restricted app. Your age is required to continue. Height is optional and helps calculate useful progress references.")
+                Text(
+                    if (under18) "Yo! Coach is age-restricted. Your age is required to continue. Under-18 mode does not collect body measurements."
+                    else "Yo! Coach is an age-restricted app. Your age is required to continue. Height is optional and helps calculate useful progress references."
+                )
                 OutlinedTextField(
                     value = age,
                     onValueChange = {
@@ -111,15 +114,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 Text("Units", style = MaterialTheme.typography.titleMedium)
                 ChoiceRow("Metric (kg / cm)", units == ProfilePreferences.METRIC_UNITS) { units = ProfilePreferences.METRIC_UNITS }
                 ChoiceRow("Imperial (lb / in)", units == ProfilePreferences.IMPERIAL_UNITS) { units = ProfilePreferences.IMPERIAL_UNITS }
-                OutlinedTextField(
-                    value = height,
-                    onValueChange = { height = it.filter { c -> c.isDigit() || c == '.' }.take(7) },
-                    label = { Text("Height (${if (units == ProfilePreferences.METRIC_UNITS) "cm" else "in"}, optional)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (!heightValid) Text("Enter a height between 50 and 260 cm (19.7 and 102.4 in), or leave it blank.", color = MaterialTheme.colorScheme.error)
+                if (!under18) {
+                    OutlinedTextField(
+                        value = height,
+                        onValueChange = { height = it.filter { c -> c.isDigit() || c == '.' }.take(7) },
+                        label = { Text("Height (${if (units == ProfilePreferences.METRIC_UNITS) "cm" else "in"}, optional)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (!heightValid) Text("Enter a height between 50 and 260 cm (19.7 and 102.4 in), or leave it blank.", color = MaterialTheme.colorScheme.error)
+                }
             }
             1 -> {
                 Text("Your goal", style = MaterialTheme.typography.titleLarge)
@@ -207,7 +212,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     modifier = Modifier.testTag("onboarding-continue"),
                     onClick = { step++ },
                     enabled = when (step) {
-                        0 -> ageEligibility == AgeEligibility.ELIGIBLE && heightValid && (!under18 || guardianReviewAcknowledged)
+                        0 -> ageEligibility == AgeEligibility.ELIGIBLE && (under18 || heightValid) && (!under18 || guardianReviewAcknowledged)
                         else -> true
                     }
                 ) { Text("Continue") }
