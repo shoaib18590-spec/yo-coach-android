@@ -56,7 +56,7 @@ object ProgrammeAutoGenerator {
             listOf("SHOULDERS"),
             listOf("ARMS"),
             listOf("CORE"),
-            allGroups
+            listOf("CHEST", "BACK")
         )
         else -> throw IllegalArgumentException("Choose between 1 and 7 training days per week.")
     }
@@ -88,7 +88,7 @@ object ProgrammeAutoGenerator {
         val groupUseCount = mutableMapOf<String, Int>()
         val minReps = if (goal == "STRENGTH") 5 else 8
         val maxReps = if (goal == "STRENGTH") 8 else 12
-        val sets = if (under18) 2 else if (goal == "STRENGTH") 3 else 3
+        val sets = if (under18 || daysPerWeek == 7) 2 else 3
         val rest = if (goal == "STRENGTH") 120 else 90
 
         split.forEachIndexed { dayIndex, focusGroups ->
@@ -142,7 +142,11 @@ object ProgrammeAutoGenerator {
                     maxReps = maxReps,
                     restSeconds = rest,
                     targetWeightKilograms = null,
-                    notes = if (under18) "Use comfortable, technique-focused resistance with qualified supervision." else null
+                    notes = when {
+                        under18 -> "Use comfortable, technique-focused resistance with qualified supervision."
+                        daysPerWeek == 7 && dayIndex == 6 -> "Keep this as a low-intensity technique/recovery session. Stop if pain or unusual fatigue occurs."
+                        else -> null
+                    }
                 )
             }
         }
