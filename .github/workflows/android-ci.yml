@@ -99,8 +99,20 @@ jobs:
           set -o pipefail
           gradle assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/compile.log"
 
+      - name: Record prerequisite gate outcomes
+        if: always()
+        run: |
+          {
+            echo "Unit tests outcome: ${{ steps.unit_tests.outcome }}"
+            echo "Unit tests conclusion: ${{ steps.unit_tests.conclusion }}"
+            echo "Lint outcome: ${{ steps.lint.outcome }}"
+            echo "Lint conclusion: ${{ steps.lint.conclusion }}"
+            echo "Debug compile outcome: ${{ steps.compile.outcome }}"
+            echo "Debug compile conclusion: ${{ steps.compile.conclusion }}"
+          } | tee "$RUNNER_TEMP/ci-diagnostics/prerequisite-gates.txt"
+
       - name: Reclaim unused hosted-runner disk space
-        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
         run: |
           set -euo pipefail
           echo "=== Disk before cleanup ==="
@@ -112,7 +124,7 @@ jobs:
           df -h /
 
       - name: Enable hosted-runner KVM permissions when available
-        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
         run: |
           set -euo pipefail
           if [[ -e /dev/kvm ]]; then
@@ -127,7 +139,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
 
       - name: Record disk capacity before emulator setup
-        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
           {
@@ -141,7 +153,7 @@ jobs:
 
       - name: Run database, photo, preferences and navigation instrumentation tests
         id: instrumentation
-        if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
+        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
         continue-on-error: true
         env:
           # GitHub-hosted Linux runners may lack KVM; explicitly permit the
