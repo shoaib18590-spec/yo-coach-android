@@ -1,6 +1,6 @@
 # Yo! Coach final verification plan
 
-**Working branch:** yo-coach-master  
+**Working branch:** pre-ci-readiness  
 **Protected release branch:** main (do not update until acceptance criteria pass)  
 **Current database version:** 13
 
