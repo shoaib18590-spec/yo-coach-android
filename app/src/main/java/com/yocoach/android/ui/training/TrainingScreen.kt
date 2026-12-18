@@ -491,7 +491,7 @@ fun TrainingScreen() {
                 )
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your schedule context", style = MaterialTheme.typography.titleMedium)
                 Text(coachingBrief.scheduleContext.scheduleSummary, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -530,7 +530,7 @@ fun TrainingScreen() {
                 .distinctBy { it.id }
                 .sortedByDescending { it.startedAtEpochMillis }
                 .forEach { session ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
                         Text("${session.programmeName ?: "Standalone session"} · ${session.status.replace('_', ' ')}",
@@ -560,7 +560,7 @@ fun TrainingScreen() {
         if (!under18 && routinePatterns.isNotEmpty()) {
             Text("Your emerging routine", style = MaterialTheme.typography.titleLarge)
             routinePatterns.forEach { pattern ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(pattern.summary(), style = MaterialTheme.typography.titleMedium)
                         Text("Seen ${pattern.occurrenceCount} times across ${pattern.distinctWeeks} separate weeks in the last four weeks. This is a pattern, not a rule.",
@@ -656,7 +656,7 @@ fun TrainingScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 visibleExercises.forEach { exercise ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
                                 Modifier.fillMaxWidth(),
@@ -762,7 +762,7 @@ fun TrainingScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             programmes.forEach { programme ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
                         Text("${programme.goal.replace('_', ' ')} · ${programme.trainingLocation}",
@@ -1246,7 +1246,7 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
     val hours = elapsed / 3_600L
     val minutes = (elapsed % 3_600L) / 60L
     val seconds = elapsed % 60L
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Workout duration", style = MaterialTheme.typography.labelLarge)
             Text(
@@ -1273,7 +1273,7 @@ private fun WorkoutHistoryCard(
     var expanded by remember(session.id) { mutableStateOf(false) }
     val durationMinutes = session.completedAtEpochMillis
         ?.let { ((it - session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L) }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -1484,7 +1484,7 @@ private fun WorkoutExerciseCard(
         currentEnergyLevel = currentEnergyLevel,
         currentSorenessLevel = currentSorenessLevel
     )
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
             exerciseDetails?.let { details ->
