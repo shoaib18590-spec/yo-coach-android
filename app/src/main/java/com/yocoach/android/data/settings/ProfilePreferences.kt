@@ -24,6 +24,13 @@ object ProfilePreferences {
         }.apply()
     }
 
+    /** Clears every saved profile/onboarding preference as part of an explicit full reset. */
+    fun clearAll(context: Context) {
+        check(preferences(context).edit().clear().commit()) {
+            "Could not clear saved profile settings."
+        }
+    }
+
     fun usesImperial(context: Context): Boolean =
         read(context, "units", METRIC_UNITS) == IMPERIAL_UNITS
 

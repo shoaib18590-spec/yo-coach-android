@@ -32,7 +32,8 @@ class FoodLogEditingTest {
                 carbohydrateGrams = 48.0,
                 fatGrams = 17.0,
                 portionDescription = "1 large wrap",
-                source = "MEAL_SUGGESTION_ESTIMATE"
+                source = "MEAL_SUGGESTION_ESTIMATE",
+                mealEstimateConfirmed = true
             )
             val id = repository.add(initial).getOrThrow()
             val corrected = initial.copy(

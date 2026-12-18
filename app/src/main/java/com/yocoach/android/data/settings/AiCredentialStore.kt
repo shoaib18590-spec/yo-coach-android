@@ -58,6 +58,8 @@ class AiCredentialStore(context: Context) {
         check(prefs.edit().clear().commit()) {
             "Could not clear stored AI provider credentials."
         }
+        val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
+        if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
     }
 
     private fun storageKey(providerId: String) = "credential_$providerId"

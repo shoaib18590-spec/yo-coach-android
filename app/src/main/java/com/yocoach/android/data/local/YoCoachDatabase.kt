@@ -11,6 +11,7 @@ import com.yocoach.android.data.local.dao.HydrationEntryDao
 import com.yocoach.android.data.local.dao.ProgrammeDao
 import com.yocoach.android.data.local.dao.RecoveryCheckInDao
 import com.yocoach.android.data.local.dao.ProgressDao
+import com.yocoach.android.data.local.dao.PersonalDataResetDao
 import com.yocoach.android.data.local.dao.ProgressPhotoDao
 import com.yocoach.android.data.local.dao.TrainingSessionDao
 import com.yocoach.android.data.local.dao.TrainingAdjustmentProposalDao
@@ -68,4 +69,5 @@ abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun recoveryCheckInDao(): RecoveryCheckInDao
     abstract fun trainingAdjustmentProposalDao(): TrainingAdjustmentProposalDao
     abstract fun coachMessageDao(): CoachMessageDao
+    abstract fun personalDataResetDao(): PersonalDataResetDao
 }
