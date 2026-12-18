@@ -143,6 +143,10 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 - Android UI instrumentation covers manual diary creation, editing and deletion, the recipe-estimate confirmation gate, and hydration logging and deletion.
 
 
+## UI/UX design specification
+
+- [Complete 76-screen UI/UX design and Jetpack Compose implementation specification](docs/YO_COACH_UI_UX_DESIGN_SPEC.md)
+
 ## Engineering readiness documents
 
 - [Master completion checklist](docs/MASTER_COMPLETION_CHECKLIST.md)
