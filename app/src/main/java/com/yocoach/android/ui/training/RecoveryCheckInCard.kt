@@ -42,7 +42,7 @@ fun RecoveryCheckInCard(
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Daily recovery check-in", style = MaterialTheme.typography.titleMedium)
             Text("Tell Yo! Coach how ready you feel. It will not guess recovery from your shift or workout alone.",
