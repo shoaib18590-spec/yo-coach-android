@@ -54,12 +54,15 @@ object BackupRestore {
         val progressPhotoCount: Int
     )
 
+    /** Restore remains deliberately unavailable until separate release approval and recovery verification. */
+    internal fun isRestoreEnabled(): Boolean = false
+
+    internal const val RESTORE_DISABLED_MESSAGE =
+        "Data archive restore is temporarily disabled for all profiles."
+
     fun restore(context: Context, source: Uri): Result {
+        check(isRestoreEnabled()) { RESTORE_DISABLED_MESSAGE }
         val appContext = context.applicationContext
-        val currentAge = ProfilePreferences.read(appContext, "age")
-        check(AgeEligibility.isAdult(currentAge) && ProfilePreferences.readFlag(appContext, "onboarding_completed")) {
-            "Data archive restore is unavailable until an eligible adult profile is set."
-        }
         val stageRoot = File(appContext.cacheDir, "yo-coach-restore-${UUID.randomUUID()}")
         check(stageRoot.mkdirs()) { "Couldn't create a private restore staging directory." }
         val archiveFile = File(stageRoot, "backup.zip")
@@ -214,7 +217,7 @@ object BackupRestore {
     )
 
     internal fun isEligibleBackupProfile(age: String?, onboardingCompleted: Boolean): Boolean =
-        AgeEligibility.isEligible(age) && onboardingCompleted
+        AgeEligibility.isAdult(age) && onboardingCompleted
 
     internal fun isSafePhotoName(name: String): Boolean =
         name.matches(Regex("[0-9a-fA-F-]{36}\\.jpg"))
