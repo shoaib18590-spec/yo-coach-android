@@ -135,6 +135,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         if (!under18) {
+            Text("Settings & connections", style = MaterialTheme.typography.titleLarge)
             PaidAiServicesCard()
             HealthConnectStepsCard()
             GoogleAccountCard()
