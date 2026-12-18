@@ -848,6 +848,7 @@ fun TrainingScreen() {
         }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
 
         Text(if (editingProgrammeId == null) "Create a programme" else "Edit programme", style = MaterialTheme.typography.titleLarge)
+        if (!under18) {
         Text("Weekly training frequency", style = MaterialTheme.typography.titleMedium)
         Text("$trainingFrequency training days per week", style = MaterialTheme.typography.bodyMedium)
         Slider(
@@ -906,6 +907,13 @@ fun TrainingScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        } else {
+            Text(
+                "For younger users, programmes are built with age-appropriate exercise choices and qualified supervision rather than a weekly training target.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = programmeExerciseSearch,
