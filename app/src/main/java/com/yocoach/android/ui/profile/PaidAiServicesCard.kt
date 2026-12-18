@@ -60,7 +60,12 @@ fun PaidAiServicesCard() {
                 )
             }
             Text(
-                "Turning this on does not create an account or add credits. Your provider may charge you. Each paid provider still needs its own connection and approval.",
+                "Default external paid-service cost: £0. Paid requests remain blocked until you switch this on and approve a paid provider. Turning this on does not create an account or add credits.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "Each paid provider still needs its own connection and approval. Prices below are published USD rates per million tokens and may change.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
