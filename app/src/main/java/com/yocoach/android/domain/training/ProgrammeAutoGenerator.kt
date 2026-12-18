@@ -10,7 +10,7 @@ import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 object ProgrammeAutoGenerator {
     private val allGroups = listOf("CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "CORE")
 
-    private fun canonicalGroup(primaryMuscleGroup: String): String = when (primaryMuscleGroup.trim().uppercase()) {
+    internal fun canonicalGroup(primaryMuscleGroup: String): String = when (primaryMuscleGroup.trim().uppercase()) {
         "GLUTES", "QUADS", "HAMSTRINGS", "CALVES" -> "LEGS"
         "BICEPS", "TRICEPS", "FOREARMS" -> "ARMS"
         "ABS", "ABDOMINALS" -> "CORE"
