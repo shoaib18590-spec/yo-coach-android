@@ -87,6 +87,13 @@ class FoodLogValidatorTest {
         )
     }
 
+    @Test fun acceptsExplicitlySelectedBarcodeProductLookupSource() {
+        assertEquals(
+            FoodLogValidation.Valid,
+            FoodLogValidator.validate(draft().copy(source = "BARCODE_PRODUCT_LOOKUP"))
+        )
+    }
+
     @Test fun rejectsOverlongPhotoPathMetadata() {
         assertEquals(
             FoodLogValidation.Invalid("The food photo path is too long."),
