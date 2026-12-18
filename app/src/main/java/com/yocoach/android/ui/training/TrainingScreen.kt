@@ -208,7 +208,7 @@ fun TrainingScreen() {
         )
     }
     var location by rememberSaveable {
-        mutableStateOf(ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM")))
+        mutableStateOf(TrainingLocationRules.normalise(ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM"))))
     }
     var trainingFrequency by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4)
@@ -246,9 +246,11 @@ fun TrainingScreen() {
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
-    val activeWorkoutLocation = selectedSession?.programmeId
-        ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
-        ?: ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+    val activeWorkoutLocation = TrainingLocationRules.normalise(
+        selectedSession?.programmeId
+            ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
+            ?: ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+    )
     val homeWorkoutMode = activeWorkoutLocation == TrainingLocationRules.HOME
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -291,7 +293,7 @@ fun TrainingScreen() {
                         "This programme day has prescribed starting loads. Edit it before starting in under-18 mode."
                     }
                 }
-                if (programme.trainingLocation == "HOME") {
+                if (TrainingLocationRules.normalise(programme.trainingLocation) == TrainingLocationRules.HOME) {
                     val incompatible = prescriptions.firstOrNull { prescription ->
                         database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
                             ?.let { exercise -> !TrainingLocationRules.allowsExercise(programme.trainingLocation, exercise.equipment) } != false
@@ -309,7 +311,7 @@ fun TrainingScreen() {
                 )
                 try {
                     prescriptions.forEach { prescription ->
-                        exerciseRepository.addProgrammePrescription(sessionId, prescription, programme.trainingLocation, under18)
+                        exerciseRepository.addProgrammePrescription(sessionId, prescription, TrainingLocationRules.normalise(programme.trainingLocation), under18)
                     }
                     selectedSessionId = sessionId
                 } catch (failure: Throwable) {
@@ -816,7 +818,7 @@ fun TrainingScreen() {
                                     }
                                     name = programme.name
                                     goal = programme.goal
-                                    location = programme.trainingLocation
+                                    location = TrainingLocationRules.normalise(programme.trainingLocation)
                                     editingProgrammeId = programme.id
                                     error = null
                                 }
