@@ -169,6 +169,19 @@ object FoodPhotoStorage {
             ?.count { it.delete() } ?: 0
     }.getOrDefault(0)
 
+    /** Deletes the app-owned photo directory contents after their Room references are removed. */
+    fun deleteAllPrivatePhotos(context: Context): Boolean = runCatching {
+        val directory = File(context.applicationContext.filesDir, "food_photos").canonicalFile
+        if (!directory.exists()) return@runCatching true
+        if (!directory.isDirectory || directory.parentFile != context.applicationContext.filesDir.canonicalFile) {
+            return@runCatching false
+        }
+        val files = directory.listFiles() ?: return@runCatching false
+        files.all { file ->
+            file.canonicalFile.parentFile == directory && file.isFile && file.delete()
+        } && (directory.listFiles()?.isEmpty() == true || directory.delete())
+    }.getOrDefault(false)
+
     /** Deletes only files created in this app's private food-photo directory. */
     fun delete(context: Context, path: String): Boolean = runCatching {
         val directory = File(context.filesDir, "food_photos").canonicalFile
