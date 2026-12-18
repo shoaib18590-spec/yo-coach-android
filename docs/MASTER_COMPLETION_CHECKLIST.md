@@ -56,6 +56,7 @@ Status key:
 
 - [x] Keep gym and home programmes independently selectable.
 - [x] Default the programme location from onboarding.
+- [x] Normalize legacy title-case `Home`/`Gym` values before applying equipment restrictions so home mode cannot accidentally expose gym-only exercises.
 - [x] Filter home exercise choices to bodyweight-only movements.
 - [x] Prevent starting a home programme that contains equipment-based exercises.
 - [x] Pass home/no-equipment context to the AI Coach.
@@ -88,6 +89,7 @@ Status key:
 - [x] Unlock and display workout milestone achievements only after the corresponding completed-session count is reached.
 - [x] Include progress photos in the local backup format.
 - [x] Retain recovery check-ins and shift-aware context.
+- [x] Suppress repeat post-workout recovery prompts after a same-day completed check-in; persist the dismissal for the completed session.
 - [ ] Verify photo lifecycle, charts, recovery check-ins and period summaries.
 
 ## Phase 7: Data safety and restore
