@@ -1,16 +1,16 @@
 # Yo! Coach final verification plan
 
-**Working branch:** integration/yo-coach-feature-preservation-2026-12-17  
+**Working branch:** yo-coach-master  
 **Protected release branch:** main (do not update until acceptance criteria pass)  
 **Current database version:** 13
 
-The user authorised autonomous engineering and staged verification on 2026-12-17. Run build, unit, lint and emulator verification on the integration branch. Do not install on the user's phone until all automated gates pass and the release candidate is approved.
+The user authorised autonomous engineering and staged verification. Prepare changes on a non-CI candidate branch. Do not trigger GitHub Actions until pre-CI work is complete and the user approves the final verification run. Do not install on the user's phone until all automated gates pass and the release candidate is approved.
 
 ## Before starting the run
 
 - [ ] Review the complete working-branch diff against the stable baseline.
 - [ ] Confirm all requested implementation items are complete or explicitly recorded as external blockers.
-- [ ] Generate and commit the Room schema snapshot for version 13 using Room/KSP. Never hand-author generated schema JSON.
+- [x] Add the genuine Room/KSP-generated version-13 schema snapshot produced by the baseline CI build.\n- [ ] Generate the missing version-12 schema snapshot from the matching historical source/build using Room/KSP. Never hand-author generated schema JSON.
 - [ ] Confirm the version 12→13 migration clears legacy sleep-hours values.
 - [ ] Confirm all external image/model assets are pinned and their hashes match.
 - [ ] Confirm the draft branch remains excluded from automatic push-triggered CI.
@@ -36,7 +36,7 @@ The user authorised autonomous engineering and staged verification on 2026-12-17
 - One-set workout flow, multiple active programmes, session isolation, timer resume and progression approval.
 - Meal photo details interaction, food estimate confirmation and hydration separation.
 - Weight, measurements, strength history, recovery, photo storage and achievements.
-- Backup export, valid restore, corrupted archive rejection, rollback and photo reconciliation.
+- Backup export allow-list, adult-only export guard and archive integrity. Restore must remain disabled for all profiles until separately approved and a complete round-trip/rollback test suite passes.
 - Navigation, screen recreation, offline behavior, empty/error states and accessibility semantics.
 
 ## Artifacts to retain
