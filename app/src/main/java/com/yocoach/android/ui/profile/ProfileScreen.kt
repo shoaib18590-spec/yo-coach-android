@@ -130,7 +130,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Your profile", style = MaterialTheme.typography.headlineMedium)
+        Text("Your profile", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.profile)
         Text("Set the context your coach should use. Everything here is optional except what you choose to enter.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
