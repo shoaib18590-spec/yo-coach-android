@@ -59,6 +59,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
 - Final visual, accessibility and performance acceptance across all screens, including loading, empty and error states; navigation accents are now restrained while retaining the black/gold brand.
 - The latest completed Trial 2 CI run before the current implementation was run #974 on commit `72ef1c271c15cee1d3739384f0663887b5403599`; it failed three `WorkoutCoachingEngineTest` assertions. A source correction and additional generator/barcode tests have since been committed, but remain unverified until the next consolidated run.
+- Trial 2 run #994 on commit `b63ef79af76a6cb65c8fee103e9d7188bd254529` failed at Kotlin compilation because the new Google Code Scanner imports used the wrong package namespace. The import fix and a CI gate diagnostic correction are committed on the Trial 2 branch. The run did not produce a usable APK and emulator tests were skipped because compilation failed.
 - Google Sign-In source integration and Firebase Android client configuration are present. The owner must still enable Google Authentication, provide the OAuth Web client ID, register debug/release SHA-1 fingerprints and supply protected build environment values. Cloud synchronisation is not part of the local-first design.
 - Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
