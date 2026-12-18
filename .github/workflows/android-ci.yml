@@ -187,8 +187,9 @@ jobs:
             # state and logcat after a test failure so the artifact contains the
             # evidence needed to distinguish an app assertion from emulator loss.
             set +e
-            gradle connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/emulator-diagnostics/instrumentation.log"
-            TEST_EXIT=${PIPESTATUS[0]}
+            gradle connectedDebugAndroidTest --stacktrace > "$RUNNER_TEMP/emulator-diagnostics/instrumentation.log" 2>&1
+            TEST_EXIT=$?
+            cat "$RUNNER_TEMP/emulator-diagnostics/instrumentation.log"
             adb devices -l > "$RUNNER_TEMP/emulator-diagnostics/adb-after.txt" 2>&1 || true
             adb logcat -d -t 12000 > "$RUNNER_TEMP/emulator-diagnostics/logcat.txt" 2>&1 || true
             adb shell dumpsys activity > "$RUNNER_TEMP/emulator-diagnostics/activity.txt" 2>&1 || true
