@@ -65,8 +65,8 @@ object WorkoutCoachingEngine {
             else -> CoachingGoal.UNSPECIFIED
         }
         val combinedMuscleAndFatLoss =
-            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } &&
-                effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") }
+            effectiveGoals.any { it in muscleBuildingAliases } &&
+                effectiveGoals.any { it in fatLossAliases }
         val goalGuidance = if (combinedMuscleAndFatLoss) {
             "Balance progressive resistance training and sustainable activity to support muscle gain while reducing body fat. Prioritise strength retention, adequate recovery and gradual progress rather than aggressive weight loss."
         } else when (goal) {
