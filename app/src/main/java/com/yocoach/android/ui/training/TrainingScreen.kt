@@ -208,7 +208,7 @@ fun TrainingScreen() {
         )
     }
     var location by rememberSaveable {
-        mutableStateOf(ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+        mutableStateOf(ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM")))
     }
     var trainingFrequency by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4)
@@ -248,7 +248,7 @@ fun TrainingScreen() {
         ?: activeSessions.firstOrNull()
     val activeWorkoutLocation = selectedSession?.programmeId
         ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
-        ?: ProfilePreferences.read(context, "preferred_training_location", "GYM")
+        ?: ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM"))
     val homeWorkoutMode = activeWorkoutLocation == TrainingLocationRules.HOME
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -1089,7 +1089,10 @@ fun TrainingScreen() {
                 FilterChip(
                     modifier = Modifier.testTag("programme-location-$option"),
                     selected = location == option,
-                    onClick = { location = option },
+                    onClick = {
+                        location = option
+                        ProfilePreferences.save(context, mapOf("training_location" to option), emptyMap())
+                    },
                     label = { Text(if (option == "OTHER") "Both / not sure" else option.lowercase().replaceFirstChar { it.uppercase() }) }
                 )
             }
