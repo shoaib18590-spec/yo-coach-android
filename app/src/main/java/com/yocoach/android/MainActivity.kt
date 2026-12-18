@@ -104,7 +104,7 @@ private fun YoCoachStartup() {
     if (showSplash) {
         Box(
             modifier = Modifier.fillMaxSize()
-                .background(Color(0xFF101418))
+                .background(Color(0xFF0D0E10))
                 .testTag("startup-splash"),
             contentAlignment = Alignment.Center
         ) {
@@ -347,7 +347,7 @@ private fun HomeScreen() {
 private fun DashboardCard(title: String, body: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
