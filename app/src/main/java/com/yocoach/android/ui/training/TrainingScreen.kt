@@ -867,6 +867,13 @@ fun TrainingScreen() {
         if (!under18) {
         Text("Weekly training frequency", style = MaterialTheme.typography.titleMedium)
         Text("$trainingFrequency training days per week", style = MaterialTheme.typography.bodyMedium)
+        if (trainingFrequency == 7) {
+            Text(
+                "Seven sessions leave no full rest day. The final session is generated at lower volume for technique and recovery; reduce training or rest if soreness, pain or fatigue builds.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Slider(
             value = trainingFrequency.toFloat(),
             onValueChange = {
