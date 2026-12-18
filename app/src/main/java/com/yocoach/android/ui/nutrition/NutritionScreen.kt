@@ -355,6 +355,7 @@ fun NutritionScreen() {
         barcodeLookupInProgress = true
         barcodeLookupMessage = null
         barcodeCandidate = null
+        selectedBarcodeProduct = null
         scope.launch {
             try {
                 barcodeCandidate = barcodeRepository.lookup(normalized)
