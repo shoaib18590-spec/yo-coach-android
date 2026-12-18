@@ -23,6 +23,6 @@ object CoachSharingPreferences {
     }
 
     fun disableAll(context: Context) {
-        preferences(context).edit().clear().apply()
+        check(preferences(context).edit().clear().commit()) { "Could not clear coach-sharing permissions." }
     }
 }
