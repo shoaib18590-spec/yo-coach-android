@@ -6,6 +6,7 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
@@ -78,7 +79,14 @@ object GoogleSignInManager {
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(googleOption)
             .build()
-        val response = CredentialManager.create(activity).getCredential(activity, request)
+        val response = try {
+            CredentialManager.create(activity).getCredential(activity, request)
+        } catch (exception: NoCredentialException) {
+            throw IllegalStateException(
+                "No eligible Google account is available on this device. Add a Google account or choose another sign-in method.",
+                exception
+            )
+        }
         val credential = response.credential
         if (credential !is CustomCredential ||
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
