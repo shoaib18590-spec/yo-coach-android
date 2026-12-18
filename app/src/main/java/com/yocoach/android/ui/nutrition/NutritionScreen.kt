@@ -52,8 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.nutrition.BarcodeFoodProduct
 import com.yocoach.android.data.nutrition.OpenFoodFactsRepository
-import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.android.gms.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.yocoach.android.data.local.FoodPhotoStorage
 import com.yocoach.android.data.local.FoodCatalogSeeder
