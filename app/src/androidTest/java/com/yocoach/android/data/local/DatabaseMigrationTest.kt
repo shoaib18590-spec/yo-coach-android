@@ -186,6 +186,12 @@ class DatabaseMigrationTest {
                 migrated.query("PRAGMA foreign_key_check").use { cursor ->
                     assertTrue("Migrated database must have no foreign-key violations", !cursor.moveToFirst())
                 }
+                migrated.query("PRAGMA table_info(progress_photos)").use { cursor ->
+                    val columns = mutableSetOf<String>()
+                    while (cursor.moveToNext()) columns += cursor.getString(1)
+                    assertTrue("Progress photo migration must preserve private photo paths", "photoPath" in columns)
+                    assertTrue("Progress photo migration must preserve the date", "localDate" in columns)
+                }
             } finally {
                 roomDatabase.close()
             }
@@ -194,4 +200,52 @@ class DatabaseMigrationTest {
             context.deleteDatabase(databaseName)
         }
     }
+    @Test
+    fun versionTwelveMigrationClearsLegacySleepValues() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "sleep-migration-test-${UUID.randomUUID()}.db"
+        context.deleteDatabase(databaseName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(12) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE recovery_check_ins (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        localDate TEXT NOT NULL,
+                        loggedAtEpochMillis INTEGER NOT NULL,
+                        readiness TEXT NOT NULL,
+                        energyLevel INTEGER,
+                        sorenessLevel INTEGER,
+                        painReported INTEGER NOT NULL,
+                        painNotes TEXT,
+                        sleepHours REAL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO recovery_check_ins (
+                        id, localDate, loggedAtEpochMillis, readiness, painReported, sleepHours
+                    ) VALUES ('legacy', '2026-12-01', 1000, 'READY', 0, 7.5)
+                """.trimIndent())
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(callback)
+                .build()
+        )
+        try {
+            val database = helper.writableDatabase
+            MIGRATION_12_13.migrate(database)
+            database.query("SELECT sleepHours FROM recovery_check_ins WHERE id = 'legacy'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue("Legacy sleep data must be cleared", cursor.isNull(0))
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
 }
