@@ -13,7 +13,6 @@ import java.util.UUID
 import java.util.zip.ZipFile
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.domain.eligibility.AgeEligibility
-import com.yocoach.android.data.settings.ProfilePreferences
 
 /**
  * Restores a versioned Yo! Coach archive only after validating every entry, hash and
