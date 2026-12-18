@@ -42,12 +42,12 @@ class PersonalDataResetRepositoryTest {
 
         val foodDirectory = File(context.filesDir, "food_photos")
         val progressDirectory = File(context.filesDir, "progress_photos")
-        val foodPreserved = File(context.cacheDir, "reset-test-food-\${UUID.randomUUID()}")
-        val progressPreserved = File(context.cacheDir, "reset-test-progress-\${UUID.randomUUID()}")
+        val foodPreserved = File(context.cacheDir, "reset-test-food-${UUID.randomUUID()}")
+        val progressPreserved = File(context.cacheDir, "reset-test-progress-${UUID.randomUUID()}")
         val originalFoodFiles = foodDirectory.listFiles()?.filter { it.isFile }.orEmpty()
         val originalProgressFiles = progressDirectory.listFiles()?.filter { it.isFile }.orEmpty()
-        val foodPhoto = File(foodDirectory, "reset-test-\${UUID.randomUUID()}.jpg")
-        val progressPhoto = File(progressDirectory, "reset-test-\${UUID.randomUUID()}.jpg")
+        val foodPhoto = File(foodDirectory, "reset-test-${UUID.randomUUID()}.jpg")
+        val progressPhoto = File(progressDirectory, "reset-test-${UUID.randomUUID()}.jpg")
 
         try {
             if (originalFoodFiles.isNotEmpty()) {
@@ -97,7 +97,7 @@ class PersonalDataResetRepositoryTest {
 
             val result = PersonalDataResetRepository.deleteAll(context, database)
 
-            assertTrue("Reset should complete: \${result.cleanupFailures}", result.complete)
+            assertTrue("Reset should complete: ${result.cleanupFailures}", result.complete)
             assertTrue(database.foodLogDao().observeAll().first().isEmpty())
             assertTrue(database.progressDao().observeWeights().first().isEmpty())
             assertTrue(database.progressPhotoDao().observeAll().first().isEmpty())
