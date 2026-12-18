@@ -87,13 +87,13 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Enable a reminder and grant Android notification permission; confirm it fires at the selected time.
 - [ ] Deny notification permission and confirm the app explains that reminders are blocked.
 - [ ] Export a manual backup and confirm the unencrypted-archive warning is shown.
-- [ ] Add a new test record after export, restore the backup, and confirm the later record is removed while backed-up records return.
+- [ ] Confirm the Restore control remains disabled and no file picker or destructive restore confirmation can be opened. Do not attempt restore while the global safeguard is active.
 - [ ] Confirm food and progress photographs restore and database photo paths resolve.
 - [ ] Attempt to restore a damaged or modified archive and confirm it is rejected without losing current data.
-- [ ] Confirm restore rollback retains the original database if installation of the backup fails.
+- [ ] Defer database replacement, rollback and photo-reconciliation device tests until restore is separately approved and re-enabled after automated round-trip coverage passes.
 - [ ] Confirm AI credentials are not restored and must be connected again.
-- [ ] Confirm a completed 14–17 profile can export and restore its own local backup without an adult-only age mismatch.
-- [ ] Confirm planned workout dates survive backup/restore.
+- [ ] Confirm 14–17 profiles cannot export backups. Restore remains disabled for all ages.
+- [ ] Confirm planned workout dates are included in the adult-only export archive settings payload; restore remains unavailable.
 - [ ] Confirm Health Connect permission must be granted again where Android does not preserve it.
 
 ## 8. Offline and lifecycle
