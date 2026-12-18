@@ -53,6 +53,15 @@ class ProgrammeAutoGeneratorTest {
     }
 
     @Test
+    fun youthProgrammeUsesConservativeSetsAndNoPrescribedLoads() {
+        val generated = ProgrammeAutoGenerator.generate(
+            catalogue, 3, "HOME", "GENERAL_FITNESS", under18 = true
+        )
+        assertTrue(generated.all { it.targetSets == 2 })
+        assertTrue(generated.all { it.targetWeightKilograms == null })
+    }
+
+    @Test
     fun invalidFrequencyAndUnsafeYouthGoalsAreRejected() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             ProgrammeAutoGenerator.generate(catalogue, 0, "GYM", "STRENGTH")
