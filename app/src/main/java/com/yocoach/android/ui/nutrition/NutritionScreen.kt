@@ -722,10 +722,10 @@ fun NutritionScreen() {
                     product.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     product.packageQuantity?.let { Text("Pack: $it", style = MaterialTheme.typography.bodySmall) }
                     Text(
-                        "Per 100 g: \${formatNutritionValue(product.energyKcalPer100g)} kcal · " +
-                            "\${formatNutritionValue(product.proteinGramsPer100g)} g protein · " +
-                            "\${formatNutritionValue(product.carbohydrateGramsPer100g)} g carbs · " +
-                            "\${formatNutritionValue(product.fatGramsPer100g)} g fat",
+                        "Per 100 g: ${formatNutritionValue(product.energyKcalPer100g)} kcal · " +
+                            "${formatNutritionValue(product.proteinGramsPer100g)} g protein · " +
+                            "${formatNutritionValue(product.carbohydrateGramsPer100g)} g carbs · " +
+                            "${formatNutritionValue(product.fatGramsPer100g)} g fat",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
@@ -746,7 +746,7 @@ fun NutritionScreen() {
                             protein = formatNutritionValue(product.proteinGramsPer100g)
                             carbs = formatNutritionValue(product.carbohydrateGramsPer100g)
                             fat = formatNutritionValue(product.fatGramsPer100g)
-                            foodNotes = "Barcode \${product.barcode}. Open Food Facts community product record. Compare with the package label; values can be corrected."
+                            foodNotes = "Barcode ${product.barcode}. Open Food Facts community product record. Compare with the package label; values can be corrected."
                             error = null
                         },
                         modifier = Modifier.fillMaxWidth().testTag("nutrition-barcode-use-product")
