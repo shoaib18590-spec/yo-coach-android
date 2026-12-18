@@ -34,6 +34,29 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Validate owner release configuration
+        env:
+          PRIVACY_POLICY_URL: ${{ vars.YOCOACH_PRIVACY_POLICY_URL }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.YOCOACH_GOOGLE_WEB_CLIENT_ID }}
+          FIREBASE_API_KEY: ${{ secrets.YOCOACH_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.YOCOACH_FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.YOCOACH_FIREBASE_PROJECT_ID }}
+          STORE_PASSWORD: ${{ secrets.YOCOACH_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.YOCOACH_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.YOCOACH_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in PRIVACY_POLICY_URL GOOGLE_WEB_CLIENT_ID FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required release configuration: $name"
+              exit 1
+            fi
+          done
+          if [[ ! "$PRIVACY_POLICY_URL" =~ ^https://[^[:space:]]+$ ]]; then
+            echo "::error::YOCOACH_PRIVACY_POLICY_URL must be a public HTTPS URL."
+            exit 1
+          fi
+
       - name: Provision upload keystore from protected secret
         env:
           KEYSTORE_BASE64: ${{ secrets.YOCOACH_UPLOAD_KEYSTORE_BASE64 }}

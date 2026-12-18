@@ -1,37 +1,47 @@
 # Yo! Coach 2.0 Test and Verification Report
 
-**Report date:** 2026-12-17  
-**Candidate branch:** `pre-ci-readiness`  
-**Candidate commit at report creation:** `d003790b9e0a87c09cf29b3401cb6196085a2656`  
-**Overall result:** NOT VERIFIED / NOT RELEASE READY.
+**Report date:** 2026-12-18  
+**Candidate branch:** `work/yo-coach-pre-ci-verification`  
+**Candidate commit:** See the exact head SHA on the next full GitHub Actions run for this candidate.  
+**Overall result:** VERIFICATION PENDING / NOT RELEASE READY.
 
-## Verification status\n\n### Baseline evidence\n\nGitHub Actions run `50263606686` completed successfully on baseline commit `3447b3d1b403152908128f4a71d1479c276e4a46`. Its configured unit-test, lint, debug/instrumentation compilation, emulator instrumentation and unsigned release compilation gates passed. This evidence applies only to that exact baseline commit and does not verify changes in the current pre-CI candidate.\n
+## Latest completed full verification
 
-| Stage | Scope | Status | Evidence |
-|---|---|---|---|
-| A | Static source and branch inspection | In progress | Repository tree, branch comparisons and source review |
-| B | Unit tests | Pending final candidate run | New tests added for age eligibility, AI consent gate, weekly tracker and progress ring |
-| C | Integration tests | Pending final candidate run | Dashboard repository instrumentation test added; Room/backup/Health Connect integration still needs full run |
-| D | Android build, lint and instrumentation APK | Pending final candidate run | GitHub Actions workflow is configured for separate gates |
-| E | Failure testing | Pending | Failure cases listed in `docs/FINAL_VERIFICATION_PLAN.md` |
-| F | Regression testing | Pending | Feature-preservation register maps current implementation and required evidence |
-| Device acceptance | Samsung Galaxy S23 real-device checks | Deferred | Do not install before automated gates pass |
+GitHub Actions Run #960 completed successfully on commit `d2b987399abed30db860c46c26e37ab29db8aac6`.
 
-## Implemented test additions in this integration pass
+- Gradle wrapper verification: passed.
+- Unit tests: 227 passed, 0 failed.
+- Android lint: passed.
+- Debug app and instrumentation APK compilation: passed.
+- Emulator instrumentation: 48 passed, 0 failed, 0 skipped.
+- Unsigned release APK and Android App Bundle compilation: passed.
+- Final verification gates: passed.
+- The inspected debug APK's native libraries met 16 KB ELF load-segment alignment.
 
-- Age eligibility boundaries and external AI provider eligibility for ages 14–17 versus 18+.
-- Consent gate denies provider calls when permission is revoked and rechecks permission on every attempt.
-- Conversation service maps permission-revoked failures to a blocked-sharing result.
-- Weekly workout tracker status and completion percentage.
-- Red-to-green progress ring colour boundaries and clamping.
-- Dashboard repository persistence read model for food and completed workouts.
-- Backup export is restricted to completed adult profiles. Restore is disabled for all profiles by an explicit repository-level guard; end-to-end restore coverage is deferred until the feature is separately approved.
-- Planned workout dates are included in backup export and restore allow-lists.
+This result applies only to Run #960's exact commit. It does not verify the source changes in the current candidate.
 
-## Workflow history
+## Documentation-only age-policy run
 
-Several earlier workflows were cancelled because successive source commits superseded them. Those cancellations are not passing results and are not code-test failures. The next complete workflow result must be recorded here with its exact run ID, head SHA, per-gate outcome, test counts and artifact links.
+Run #963 was triggered by the age-policy reconciliation commits. Unit tests, lint and debug/instrumentation APK compilation passed. The emulator stage had not completed when the consolidated source-fix commit superseded that run. Run #963 is not counted as a complete passing verification.
+
+## Current candidate verification
+
+The following source changes are included in the current candidate and require one complete run against its exact head SHA:
+
+- Startup splash resource integration and dark launch theme.
+- Adaptive launcher foreground alignment with the preserved bitmap.
+- Release UI gating for cloud AI and the OpenAI model update to GPT-6 Luna.
+- Signed-release configuration preflight checks.
+- Documentation corrections for age policy, backup/restore availability, branch names and artwork.
+
+## External and device verification still outstanding
+
+- Live AI provider calls using user-supplied keys, including quota/error handling and provider billing checks.
+- Google Sign-In after Firebase OAuth Web client ID and signing-certificate SHA-1 setup.
+- Samsung Galaxy S23 device acceptance, including runtime Gemini Nano availability, Health Connect/Samsung Health steps, notifications, splash/icon appearance, lifecycle and accessibility.
+- Full backup restore round-trip, corrupted archive rejection, rollback and photo reconciliation. Restore must remain disabled until those tests pass and re-enablement is separately approved.
+- Public privacy notice/controller review, Play Console declarations and signed release configuration.
 
 ## Release decision
 
-No release decision can be made until all required stages pass on one exact candidate commit. A successful debug build alone or a passing CI subset is insufficient.
+Do not install this candidate on the user's phone or merge it into `yo-coach-master` until a complete verification run passes on the exact candidate commit and owner-side release dependencies are resolved.

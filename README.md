@@ -7,7 +7,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Kotlin, Jetpack Compose and Material 3
 - Minimum Android version: Android 9 (API 28)
 - Compile SDK 36 / target SDK 36
-- JDK 17, Android Gradle Plugin 8.13.2, Kotlin 2.4.10, KSP 2.3.15 and Gradle 8.13
+- JDK 17, Android Gradle Plugin 8.13.2, Kotlin 2.3.10, KSP 2.3.15 and Gradle 8.13
 - Room database and local SharedPreferences
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - Firebase Authentication and owner-scoped Firestore rules are integrated. Google Sign-In still requires the owner's OAuth Web client ID and signing-certificate fingerprints; no Firestore user-data sync or cloud backup is enabled
@@ -15,7 +15,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 ## Implemented foundations
 
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours. The Home dashboard includes a seven-day workout checklist and a circular/linear completion indicator that transitions red through amber to green.
-- Existing launcher resource is retained; the exact owner-supplied PNG icon and portrait splash artwork still need binary installation before release.
+- The approved launcher bitmap is retained and used as the adaptive-icon foreground. The supplied portrait artwork is bundled and displayed as the startup splash.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
@@ -42,12 +42,12 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - A conversational Coach workflow with local message history, a safety-focused prompt, response validation, per-request consent checks and a learning-your-routine explanation. External API providers are restricted to adult profiles; under-18 profiles can use only supported on-device Gemini Nano.
 - Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
 - Weekly, monthly and yearly training consistency, full weight/measurement history, strength history, earned workout milestones and private progress photographs.
-- Versioned manual ZIP export and restore for completed eligible profiles aged 14+, including the local database, profile settings, planned workout dates and private food/progress photographs, with validation and rollback safeguards.
+- Versioned manual ZIP export for completed adult profiles (18+), including the local database, selected profile settings, planned workout dates and private food/progress photographs. The archive is unencrypted; restore remains disabled for every profile.
 - Local workout, nutrition and recovery reminder scheduling, including boot and time/time-zone rescheduling.
 - Deterministic nutrition calculations and training progression guardrails with automated tests.
 - Room database migrations through schema version 13, with no destructive fallback.
-- User-initiated versioned ZIP backup and restore for the Room database, referenced food/progress photographs, profile preferences and explicit coach-sharing preferences.
-- Explicitly confirmed in-app deletion of local database records, app-private photographs, preferences and encrypted AI credentials/Keystore key; exported ZIP files saved outside the app must be deleted separately. Restore validates checksums and SQLite integrity/foreign keys, migrates a staging database and preserves a rollback copy during installation. AI credentials and Keystore material are excluded.
+- User-initiated versioned ZIP export for the Room database, referenced food/progress photographs, selected profile preferences and explicit coach-sharing preferences.
+- Explicitly confirmed in-app deletion of local database records, app-private photographs, preferences and encrypted AI credentials/Keystore key; exported ZIP files saved outside the app must be deleted separately. Restore code retains archive validation, staging and rollback safeguards, but restore is disabled in both the UI and repository guard for all profiles and has not passed end-to-end recovery verification. AI credentials and Keystore material are excluded.
 - Samsung Health step totals are read through Health Connect with READ_STEPS-only access, Samsung Health data-origin filtering, local-day aggregation, permission refresh on app resume and last-successful-sync time.
 
 ## Still being developed
@@ -93,7 +93,7 @@ The images are AI-generated illustrations, not photographs, and the upstream pro
 
 Core tracking records, food photographs, progress photographs and workout history are stored in app-private local storage. The app does not currently sync records to a Yo! Coach cloud service. Uninstalling the app or clearing its storage removes local records and photographs.
 
-A manual versioned ZIP export and restore flow is implemented. The archive contains the local database, selected profile settings, explicit Coach-sharing preferences, food photographs and progress photographs. It excludes AI provider credentials. **The ZIP is not encrypted**, so anyone who obtains it may be able to read its contents. Store it privately. Restore replaces the current local app data and should be treated as a destructive operation. This feature remains subject to final end-to-end verification.
+A manual versioned ZIP export is available for completed adult profiles (18+). The archive contains the local database, selected profile settings, explicit Coach-sharing preferences, food photographs and progress photographs. It excludes AI provider credentials. **The ZIP is not encrypted**, so anyone who obtains it may be able to read its contents. Store it privately. Restore is disabled for every profile until round-trip, corruption, rollback and photo-reconciliation tests pass and the feature is separately approved.
 
 Health Connect access is optional and read-only for steps. The app filters totals to Samsung Health's Health Connect data origin. Yo! Coach does not collect sleep hours or request sleep, heart-rate or location records.
 
@@ -103,7 +103,7 @@ See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft 
 
 ## Build and test
 
-The current source-of-truth branch is `yo-coach-master`. Pre-CI changes are being prepared on `pre-ci-readiness`; the latest baseline CI result does not verify those changes. Do not treat the candidate as release-ready until a fresh approved verification run passes on its exact commit.
+The protected canonical branch is `yo-coach-master`. Current candidate work remains isolated on `work/yo-coach-pre-ci-verification`. Do not merge or install it until the consolidated candidate passes a fresh full verification run on its exact commit and owner-side release configuration is complete.
 
 
 Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.13 wrapper. Build with:

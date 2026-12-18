@@ -27,10 +27,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import com.yocoach.android.BuildConfig
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.AiCredentialStore
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.coach.AiProviderId
+import com.yocoach.android.domain.coach.CoachAiReleasePolicy
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.google.mlkit.genai.common.DownloadStatus
@@ -48,16 +50,27 @@ fun AiConnectionsPanel() {
     var revision by remember { mutableIntStateOf(0) }
     val providerOrder = remember(revision) { AiConnectionPreferences.providerOrder(context) }
     val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
+    val externalProvidersAllowed = adultEligible && CoachAiReleasePolicy.isProviderAllowed(
+        providerId = AiProviderId.GEMINI.id,
+        isDebugBuild = BuildConfig.DEBUG,
+        externalAiEnabled = BuildConfig.EXTERNAL_AI_ENABLED
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
         OnDeviceGeminiNanoConnectionCard(
-            externalProvidersAllowed = adultEligible,
+            externalProvidersAllowed = externalProvidersAllowed,
             onProviderOrderChanged = { revision++ }
         )
-        if (adultEligible) {
+        if (externalProvidersAllowed) {
             Text(
                 "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else if (adultEligible) {
+            Text(
+                "Cloud AI connections are disabled in this release while provider privacy, safeguarding and cost reviews are completed. Supported on-device Gemini Nano may still be used if this phone reports it as available.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -68,7 +81,7 @@ fun AiConnectionsPanel() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (adultEligible) AiProviderId.entries.forEach { provider ->
+        if (externalProvidersAllowed) AiProviderId.entries.forEach { provider ->
             val hasSavedKey = credentialStore.read(provider.id) != null
             val isConnected = provider.id in providerOrder && hasSavedKey &&
                 (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, provider.id))
@@ -100,7 +113,7 @@ fun AiConnectionsPanel() {
                 }
             )
         }
-        if (adultEligible) {
+        if (externalProvidersAllowed) {
             Text(
                 "A saved key is encrypted using Android Keystore on this device. Yo! Coach does not upload keys to its own server. Provider requests go directly to the provider over HTTPS. Provider terms, retention and billing still apply. A rooted or compromised phone may expose a key while it is being used, so revoke a key if the device is lost or compromised.",
                 style = MaterialTheme.typography.bodySmall,

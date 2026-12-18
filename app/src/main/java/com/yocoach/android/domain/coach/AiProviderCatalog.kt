@@ -26,7 +26,7 @@ enum class AiProviderId(
         "https://console.groq.com/keys",
         "https://api.groq.com/openai/v1/chat/completions",
         "openai/gpt-oss-120b", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "Free-tier availability is account- and model-dependent. Check current pricing and limits before connecting; paid-use approval is required in Yo! Coach."
+        "The selected GPT-OSS model is billed per token. Check Groq current pricing and limits before connecting; explicit paid-use approval is required in Yo! Coach."
     ),
     OPENROUTER(
         "openrouter", "OpenRouter", "One connection to a range of models, including free model routing.",
@@ -38,12 +38,12 @@ enum class AiProviderId(
         false
     ),
     OPENAI(
-        "openai", "OpenAI API", "Direct access to OpenAI models through the developer API.",
+        "openai", "OpenAI API", "Direct access to GPT-6 Luna through the OpenAI developer API.",
         "Create an API key in the OpenAI developer platform. ChatGPT Plus/Pro subscriptions do not include API credits.",
         "https://platform.openai.com/api-keys",
         "https://api.openai.com/v1/chat/completions",
-        "gpt-4.1-mini", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "API usage is billed separately from ChatGPT subscriptions. Only connect if you understand and approve that billing."
+        "gpt-6-luna", AiProviderProtocol.OPENAI_COMPATIBLE,
+        "GPT-6 Luna API usage is billed separately from ChatGPT subscriptions. Check current per-token pricing and approve paid use before connecting."
     );
 
     companion object {

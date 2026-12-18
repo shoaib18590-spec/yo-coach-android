@@ -32,7 +32,7 @@ The manual-only GitHub Actions release workflow expects the keystore as the prot
 
 ## AI provider configuration
 
-Cloud AI providers are configured by the app user with their own API credentials. The owner must not embed a shared API key in the APK. A consumer AI subscription is not an API key and does not authorise API usage. Provider quota, billing and retention terms must be visible before use. Keep the £0 service-cost requirement: no paid fallback or automatic billing.
+Cloud AI providers are configured by the app user with their own API credentials. The owner must not embed a shared API key in the APK. A consumer AI subscription is not an API key and does not authorise API usage. The release build disables cloud AI by default; the manual release workflow accepts the owner-controlled `YOCOACH_EXTERNAL_AI_ENABLED=true` variable only after privacy, safeguarding and cost review. Provider connections remain subject to per-message consent and provider-specific paid-use approval. Keep the £0 owner service-cost requirement: no shared paid API key, paid fallback or automatic billing.
 
 Gemini Nano availability depends on the Android device, AICore and supported model availability. Do not promise it on every Android 9+ phone.
 
@@ -48,21 +48,13 @@ The app reads Health Connect step records only, filtered to Samsung Health's dat
 
 No background-read, history, write, sleep, heart-rate or location permissions are requested.
 
-## App artwork still requiring binary installation
+## App artwork status
 
-The owner-supplied original artwork is the source of truth:
+The approved launcher bitmap is already present at `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`). The adaptive icon now uses a byte-for-byte copy of that bitmap as its foreground, with the existing vector retained for Android's monochrome themed-icon layer.
 
-- PNG upload: `1000099002.png`, 1024 × 1024 RGBA, application icon.
-- Portrait upload: `1000099003.jpg`, 864 × 1536, actual WebP-encoded image despite its .jpg filename, splash artwork.
+The supplied portrait splash artwork is present at repository root as `1797527762685.jpg`. Although its filename ends in `.jpg`, the file is WebP-encoded and measures 864 × 1536. Its bytes are copied unchanged to `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` and the app displays it on startup without cropping. The separate square artwork `1797527760871.png` remains unused; do not silently substitute it for the approved launcher bitmap.
 
-The GitHub file-writing connection used for source changes accepts UTF-8 text but cannot transfer these binary uploads. They must be committed unchanged through a binary-capable Git upload path.
-
-Required resource destinations once binary upload is available:
-
-- Launcher artwork: density-specific `app/src/main/res/mipmap-*` launcher resources and adaptive icon foreground/background resources.
-- Portrait artwork: `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` after lossless WebP copy or format conversion that preserves the supplied appearance.
-
-Do not replace either image with generated or placeholder artwork. The current repository launcher image is not confirmed to be the user's supplied PNG.
+The Android 9–11 launch window uses the dark Yo! Coach theme before the Compose splash appears. Android 12+ uses the same dark background and launcher mark for the platform splash, followed by the portrait artwork. Physical-device visual acceptance remains outstanding.
 
 ## Privacy policy and publication
 
@@ -77,7 +69,7 @@ The app targets API 36, has minimum API 28, and uses release minification with P
 
 1. Enable Google Authentication, complete the OAuth Web client and SHA-1 registration, then supply the protected Firebase/OAuth environment values.
 2. Generate and securely retain the release keystore; supply signing values through protected secrets.
-3. Upload the two exact image binaries into the specified Android resource locations.
+3. Review the installed launcher/adaptive icon and portrait startup artwork on Android 9 and Android 12+ devices.
 4. Supply the controller name, monitored privacy contact and public privacy-policy URL.
 5. Complete Health apps and Play Console declarations.
 6. Review Google, Firebase and each AI provider's current terms and privacy disclosures.

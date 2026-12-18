@@ -7,7 +7,7 @@ Status: implementation and preparation phase. This document is not a verificatio
 The following summary supersedes older readiness snapshots and dated notes below. Older entries are retained as engineering history, not as current-state claims.
 
 - Source-of-truth branch: `yo-coach-master`; baseline commit: `3447b3d1b403152908128f4a71d1479c276e4a46`.
-- Android configuration in the supplied source: min API 28, compile/target SDK 36, AGP 8.13.2, Kotlin 2.4.10, KSP 2.3.15, JDK 17 and Gradle wrapper 8.13.
+- Android configuration in the supplied source: min API 28, compile/target SDK 36, AGP 8.13.2, Kotlin 2.3.10, KSP 2.3.15, JDK 17 and Gradle wrapper 8.13.
 - First-run onboarding enforces age 14+. Adult BMI references remain 18+ only. External AI API providers are disabled for profiles under 18; only supported on-device Gemini Nano is eligible.
 - ZIP export is restricted to completed adult profiles (18+). Restore is deliberately disabled for all profiles until separate approval and complete recovery verification.
 - Room database version is 13. A genuine KSP-generated version-13 schema snapshot from the successful baseline CI artifact is included in the pre-CI candidate workspace; version-12 snapshot remains missing and must be generated with the matching historical source/build.
@@ -31,7 +31,7 @@ The release candidate is the existing native Android application. Keep the curre
 - Compile / target SDK: 36
 - Java/Kotlin bytecode target: 17
 - Android Gradle Plugin: 8.13.2
-- Kotlin: 2.4.10
+- Kotlin: 2.3.10
 - KSP: 2.3.15
 - Gradle wrapper: 8.13
 - Main local data store: Room
@@ -227,3 +227,32 @@ The definitive product requirement is a minimum age of 14, not 18. The current s
 - Adult BMI guidance remains restricted to adults.
 
 The 16–17 December historical notes below that describe an 18+ entry gate or ask whether an 18+ gate is required are superseded by this decision and must not be treated as current requirements. The 14+ age-boundary and youth-safeguard tests are present; the latest successful CI run is recorded separately and does not replace the remaining real-device and safeguarding review.
+
+
+## Deep-dive reconciliation (18 December 2026)
+
+- Candidate branch: `work/yo-coach-pre-ci-verification`. The protected canonical branch `yo-coach-master` remains untouched.
+- Run #960 passed its configured unit-test, lint, debug/instrumentation compilation, emulator instrumentation and unsigned release-compilation gates on `d2b987399abed30db860c46c26e37ab29db8aac6`.
+- Run #963 was triggered by the age-policy documentation commits. Unit tests, lint and debug/instrumentation APK compilation passed; its emulator stage was superseded by the consolidated source-fix commit. It is not a complete passing run.
+- The current candidate requires a new full CI run against its exact head SHA before device installation.
+
+### AI release configuration
+
+- Cloud AI is deliberately disabled in release builds unless the owner sets `YOCOACH_EXTERNAL_AI_ENABLED=true` in the protected release variables. The connection UI now mirrors that gate and does not invite users to save cloud API keys in a release where calls are blocked.
+- The Galaxy S23 must be treated as not guaranteed to support Gemini Nano. The app's AICore/ML Kit runtime feature check is authoritative; if unavailable, adult Coach use requires an owner-enabled cloud provider and the user's own API key.
+- The OpenAI connector now uses `gpt-6-luna` through the existing Chat Completions endpoint. GPT-4.1 mini is deprecated and scheduled to shut down on 14 January 2027. Live calls still require a user-supplied key and explicit paid-use approval.
+- Gemini, Groq and OpenRouter model endpoints remain unverified by live API calls; no user provider keys were available during this source audit.
+
+### Backup and account configuration
+
+- ZIP export is available only for completed adult profiles (18+); the archive is unencrypted and excludes AI credentials.
+- Restore remains disabled for every profile in both the UI and repository guard. The restore implementation is not end-to-end verified and must not be advertised as available.
+- Firebase Android client configuration is present, but the committed `google-services.json` has no OAuth client entry. Google Sign-In therefore remains owner-blocked until the Web client ID and debug/release SHA-1 registrations are configured.
+- The signed-release workflow now fails early if the public HTTPS privacy URL, Google Web client ID, Firebase values or signing credentials are missing.
+
+### Artwork
+
+- The approved launcher bitmap is preserved and is now also used as the adaptive-icon foreground; the existing vector is retained for monochrome themed icons.
+- The portrait splash artwork was found at repository root as `1797527762685.jpg` (WebP-encoded, 864 × 1536), copied unchanged to Android resources and displayed during startup.
+- The separate square coach artwork `1797527760871.png` remains unused and was not substituted for the approved launcher image.
+- Galaxy S23 visual acceptance, API-provider live checks, Google Sign-In and signed release remain outstanding.

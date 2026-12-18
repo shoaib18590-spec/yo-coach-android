@@ -1,4 +1,4 @@
-> **Current status (18 Dec 2026):** The source of truth is `yo-coach-master` at baseline `3447b3d1b403152908128f4a71d1479c276e4a46`. Current candidate work is on `pre-ci-readiness`. ZIP export is adult-only and restore is disabled for every profile pending separate approval and full recovery verification. Historical branch names and implementation descriptions below are retained as history, not current state.
+> **Current status (18 Dec 2026):** The source of truth is `yo-coach-master` at baseline `3447b3d1b403152908128f4a71d1479c276e4a46`. Current candidate work is on `work/yo-coach-pre-ci-verification`. ZIP export is adult-only and restore is disabled for every profile pending separate approval and full recovery verification. Historical branch names and implementation descriptions below are retained as history, not current state.
 
 # Yo! Coach 2.0 Feature-Preservation Register
 
@@ -62,7 +62,7 @@ All branches are retained as historical references. No original branch is to be 
 
 ## Brand identity preservation requirement
 
-User-confirmed release requirement: retain the chosen Yo! Coach launcher icon, splash-screen artwork and existing app colour identity. The integration branch currently contains launcher resource `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`) and the black/gold plus category-accent palette in `app/src/main/java/com/yocoach/android/ui/theme/Theme.kt`. The category accents are Dashboard gold `#E0B34F`, Training blue `#08BFFF`, Coach purple `#C34BFF`, Nutrition green `#24D968`, Recovery red `#FF454F`, and Profile cyan `#35DCEB`. The recursive integration resource tree did not identify a named splash asset or splash theme; treat splash preservation as unresolved source archaeology, not permission to replace it. Verify the approved splash from retained branches/assets and add final visual/resource checks. No icon, splash or palette redesign without explicit user approval.
+User-confirmed release requirement: retain the chosen Yo! Coach launcher icon, splash-screen artwork and existing app colour identity. The integration branch currently contains launcher resource `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`) and the black/gold plus category-accent palette in `app/src/main/java/com/yocoach/android/ui/theme/Theme.kt`. The category accents are Dashboard gold `#E0B34F`, Training blue `#08BFFF`, Coach purple `#C34BFF`, Nutrition green `#24D968`, Recovery red `#FF454F`, and Profile cyan `#35DCEB`. The supplied portrait splash was found at repository root as `1797527762685.jpg` (WebP-encoded, 864 × 1536) and is bundled byte-for-byte as `drawable-nodpi/yo_coach_splash.webp`. The adaptive launcher foreground now uses the preserved approved bitmap; the monochrome layer remains a vector. Visual verification on the Galaxy S23 is still required. No icon, splash or palette redesign without explicit user approval.
 
 ## Feature register
 
@@ -135,7 +135,7 @@ Every row is initially **Identified** where an implementation path is present. A
 - Added a shared 14+ age eligibility policy and enforced an adult-only gate for external AI providers. Under-18 profiles may use supported on-device Gemini Nano only. Unit tests cover the age boundaries and allowed provider set.
 - Added a per-provider consent gate that rechecks message consent, adult eligibility and paid-use approval immediately before each external API attempt, including fallback. Permission revocation is surfaced as a blocked-sharing result rather than a generic provider failure.
 - Selectively integrated Firebase Android client configuration, the Google Services plugin version, Firebase CLI config and owner-scoped Firestore rules from the main branch. The simpler main-branch training screen and stub navigation were deliberately not transplanted over the richer integration implementation.
-- Backup restore now accepts completed eligible profiles aged 14+ rather than requiring age 18+, matching the app's minimum eligible age. Backup export and restore both preserve the planned workout-date preference.
+- Historical correction: the earlier statement that restore accepted profiles aged 14+ is superseded and incorrect for the current candidate. ZIP export is restricted to completed adult profiles (18+), and restore is disabled for every profile. Planned workout dates are included in the export payload.
 - Repaired a malformed trailing boolean operator in CoachLocalContextRepository and removed stale sleep wording from the recovery sharing category.
 - Added a dashboard repository instrumentation test and unit tests for age policy, consent gating and red-to-green progress colour.
 

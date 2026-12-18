@@ -16,7 +16,7 @@
         android:label="Yo! Coach"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.YoCoach">
         <receiver
             android:name=".data.notifications.CoachReminderReceiver"
             android:enabled="true"

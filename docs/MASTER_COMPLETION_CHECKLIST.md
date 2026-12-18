@@ -1,7 +1,7 @@
 # Yo! Coach Master Completion Checklist
 
-**Working branch:** `pre-ci-readiness`  
-**Release baseline:** `main` (protected; do not update before acceptance gates pass).  
+**Working branch:** `work/yo-coach-pre-ci-verification`  
+**Release baseline:** `yo-coach-master` (protected; do not update before acceptance gates pass).  
 **Verification policy:** Source review and targeted fixes may proceed on this integration branch. The user authorised staged verification on 2026-12-17; run automated gates only after the source/diff review and schema preparation are complete. Do not install on the user's phone until automated gates pass and the release candidate is approved.
 
 Status key:
@@ -97,7 +97,7 @@ Status key:
 - [x] Validate/migrate the staged Room database before replacing app data.
 - [x] Remap stored photo paths for device-to-device restore.
 - [x] Keep rollback copies until the restored database opens successfully.
-- [x] Add an explicit restore confirmation flow.
+- [ ] Add an explicit restore confirmation flow if restore is re-enabled; current UI and repository guard keep restore disabled for every profile.
 - [ ] Verify export, restore, damaged archive rejection and rollback in the final run.
 - [ ] Review whether encrypted backups should replace the current unencrypted ZIP format. The app warns users to store archives privately.
 
@@ -108,8 +108,8 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 - Preserve the existing launcher icon byte-for-byte: `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (Git blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`). Do not replace it with a generated or placeholder icon.
 - Preserve the premium near-black background/surfaces and signature gold brand accent defined in `ui/theme/Theme.kt`.
 - Preserve the current category navigation accents: Dashboard metallic gold `#E0B34F`; Training electric blue `#08BFFF`; Coach royal purple `#C34BFF`; Nutrition emerald green `#24D968`; Recovery ruby red `#FF454F`; Profile ice cyan `#35DCEB`.
-- Preserve the selected splash-screen artwork, composition, logo and background. Do not substitute Android's default splash branding or introduce a different visual identity. The current integration resource tree does not expose a clearly named splash resource; locate and compare the user's approved splash artwork in the retained source branches/assets before any splash-related edits. If the approved source cannot be identified, leave splash resources untouched and record the blocker rather than inventing a replacement.
-- Add resource/hash and visual-regression checks to final acceptance. Confirm launcher icon, splash screen, dark/gold palette and all category accents on the installed build.
+- Preserve the selected splash artwork byte-for-byte. The supplied portrait image `1797527762685.jpg` is WebP-encoded at 864 × 1536; it is bundled unchanged as `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` and displayed on startup without cropping. The app uses a dark native launch theme on Android 9–11 and the matching launcher mark for the Android 12+ system splash.
+- The adaptive launcher foreground now uses the same preserved bitmap as `mipmap-xxhdpi/ic_launcher.png`; the monochrome themed-icon layer remains a vector. Confirm launcher icon, startup splash, dark/gold palette and category accents on the installed build.
 
 ## Phase 8: Design and polish
 

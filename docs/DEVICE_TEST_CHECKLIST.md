@@ -9,10 +9,10 @@ Do not start this checklist until the integrated build has passed the final auto
 ## 1. Install and first launch
 
 - [ ] Install the APK on a clean test profile or after uninstalling the previous test build.
-- [ ] Confirm the Yo! Coach icon, app name and dark theme appear correctly.
+- [ ] Confirm the preserved Yo! Coach launcher/adaptive icon, app name, dark launch window and portrait startup splash appear correctly without cropping the artwork.
 - [ ] Confirm the first-run age gate accepts ages 14–120 and rejects ages below 14 or invalid values.
 - [ ] Confirm ages 14–17 can complete onboarding, receive no adult BMI reference guidance, and cannot configure or use external AI API providers.
-- [ ] Confirm supported on-device Gemini Nano is the only AI provider eligible for under-18 profiles.
+- [ ] Check the AICore/ML Kit runtime status on this Galaxy S23; do not assume Gemini Nano is supported. Confirm supported on-device Gemini Nano is the only AI provider eligible for under-18 profiles. If unavailable, adult Coach use requires an enabled cloud provider and the user's own API key.
 - [ ] Complete profile, goal, height/units, home-or-gym, weekly target and basic health-screening steps.
 - [ ] Skip optional nutrition targets and confirm onboarding still completes.
 - [ ] Confirm AI provider setup can be skipped without blocking the rest of the app.
