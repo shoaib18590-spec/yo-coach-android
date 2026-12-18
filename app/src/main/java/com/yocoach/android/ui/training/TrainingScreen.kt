@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ import com.yocoach.android.domain.training.ProgrammeGoalRules
 import com.yocoach.android.domain.training.WorkoutAchievement
 import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.domain.training.ProgrammeDayRules
+import com.yocoach.android.domain.training.ProgrammeAutoGenerator
 import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
@@ -207,6 +209,9 @@ fun TrainingScreen() {
     var location by rememberSaveable {
         mutableStateOf(ProfilePreferences.read(context, "preferred_training_location", "GYM"))
     }
+    var trainingFrequency by rememberSaveable {
+        mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4)
+    }
     var editingProgrammeId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by rememberSaveable { mutableStateOf("") }
@@ -223,6 +228,8 @@ fun TrainingScreen() {
     val selectedProgrammeExerciseRest = remember { mutableStateMapOf<String, String>() }
     val selectedProgrammeExerciseDays = remember { mutableStateMapOf<String, String>() }
     val programmeExerciseOptions by database.exerciseCatalogDao().searchPublished(programmeExerciseSearch)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val publishedProgrammeExerciseOptions by database.exerciseCatalogDao().observePublished()
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
         TrainingLocationRules.allowsExercise(location, it.equipment)
@@ -841,6 +848,61 @@ fun TrainingScreen() {
         }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
 
         Text(if (editingProgrammeId == null) "Create a programme" else "Edit programme", style = MaterialTheme.typography.titleLarge)
+        Text("Weekly training frequency", style = MaterialTheme.typography.titleMedium)
+        Text("$trainingFrequency training days per week", style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = trainingFrequency.toFloat(),
+            onValueChange = { trainingFrequency = it.toInt().coerceIn(1, 7) },
+            valueRange = 1f..7f,
+            steps = 5,
+            modifier = Modifier.testTag("programme-frequency-slider")
+        )
+        Button(
+            enabled = exerciseCatalogReady && publishedProgrammeExerciseOptions.isNotEmpty(),
+            onClick = {
+                runCatching {
+                    ProgrammeAutoGenerator.generate(
+                        catalogue = publishedProgrammeExerciseOptions,
+                        daysPerWeek = trainingFrequency,
+                        trainingLocation = location,
+                        goal = goal,
+                        under18 = under18
+                    )
+                }.onSuccess { generated ->
+                    selectedProgrammeExercises.clear()
+                    selectedProgrammeExercises.addAll(generated)
+                    selectedProgrammeExerciseNames.clear()
+                    selectedProgrammeExerciseEquipment.clear()
+                    selectedProgrammeExerciseLoads.clear()
+                    selectedProgrammeExerciseSets.clear()
+                    selectedProgrammeExerciseMinReps.clear()
+                    selectedProgrammeExerciseMaxReps.clear()
+                    selectedProgrammeExerciseRest.clear()
+                    selectedProgrammeExerciseDays.clear()
+                    generated.forEach { prescription ->
+                        val exercise = publishedProgrammeExerciseOptions.first { it.id == prescription.exerciseId }
+                        selectedProgrammeExerciseNames[exercise.id] = exercise.name
+                        selectedProgrammeExerciseEquipment[exercise.id] = exercise.equipment
+                        selectedProgrammeExerciseLoads[exercise.id] = ""
+                        selectedProgrammeExerciseSets[exercise.id] = prescription.targetSets.toString()
+                        selectedProgrammeExerciseMinReps[exercise.id] = prescription.minReps.toString()
+                        selectedProgrammeExerciseMaxReps[exercise.id] = prescription.maxReps.toString()
+                        selectedProgrammeExerciseRest[exercise.id] = prescription.restSeconds.toString()
+                        selectedProgrammeExerciseDays[exercise.id] = prescription.dayLabel
+                    }
+                    if (name.isBlank()) name = "My $trainingFrequency-day programme"
+                    error = null
+                }.onFailure {
+                    error = it.message ?: "Couldn't generate a programme from the exercise library."
+                }
+            },
+            modifier = Modifier.fillMaxWidth().testTag("programme-generate")
+        ) { Text("Generate $trainingFrequency-day programme") }
+        Text(
+            "Yo! Coach builds an editable split from the offline exercise library. Review exercises, days and sets before saving.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = programmeExerciseSearch,
