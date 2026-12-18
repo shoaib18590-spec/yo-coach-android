@@ -1,0 +1,232 @@
+package com.yocoach.android.ui.features
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.ExerciseCatalogSeeder
+import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
+import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
+import com.yocoach.android.data.local.entity.ExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
+import com.yocoach.android.data.repository.RecoveryCheckInRepository
+import com.yocoach.android.data.repository.WorkoutExerciseRepository
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.ui.training.RecoveryCheckInCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Composable
+fun HomeStatsScreen() {
+    val context = LocalContext.current
+    val db = remember { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val weights by (if (under18) flowOf(emptyList<BodyWeightEntryEntity>()) else db.progressDao().observeWeights()).collectAsStateWithLifecycle(emptyList())
+    val measurements by (if (under18) flowOf(emptyList<BodyMeasurementEntity>()) else db.progressDao().observeMeasurements()).collectAsStateWithLifecycle(emptyList())
+    val strength by (if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else db.trainingSessionDao().observeStrengthHistory()).collectAsStateWithLifecycle(emptyList())
+    val completed by db.workoutSessionDao().observeCompletedCount().collectAsStateWithLifecycle(0)
+    FeaturePage("Home stats", "Your saved records, not estimates.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard("Completed workouts", completed.toString(), Modifier.weight(1f))
+            StatCard("Weight entries", if (under18) "Hidden" else weights.size.toString(), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard("Measurements", if (under18) "Hidden" else measurements.size.toString(), Modifier.weight(1f))
+            StatCard("Strength records", if (under18) "Hidden" else strength.size.toString(), Modifier.weight(1f))
+        }
+        if (!under18) {
+            val latestWeight = weights.firstOrNull()
+            val latestMeasurement = measurements.firstOrNull()
+            FeatureCard("Latest weight", latestWeight?.let { "%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms)) + " " + ProfilePreferences.weightLabel(context) + " · " + it.localDate } ?: "No weight entries saved yet.")
+            FeatureCard("Latest measurement", latestMeasurement?.let { it.measurementType + " · %.1f".format(it.valueCentimetres) + " cm · " + it.localDate } ?: "No measurements saved yet.")
+            FeatureCard("Recent strength history", if (strength.isEmpty()) "No completed set records yet." else strength.take(10).joinToString("\n") { it.localDate + " · " + it.exerciseName + " · " + it.completedSets + "/" + it.plannedSets + " sets" })
+        } else FeatureCard("Personal metrics", "Body metrics are not displayed in under-18 mode.")
+    }
+}
+
+@Composable
+fun RecoveryCheckInScreen() {
+    val context = LocalContext.current
+    val db = remember { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val repository = remember(db) { RecoveryCheckInRepository(db.recoveryCheckInDao()) }
+    val latest by repository.observeLatest().collectAsStateWithLifecycle(null)
+    FeaturePage("Recovery check-in", "A quick snapshot of how you feel today.") {
+        if (under18) FeatureCard("Unavailable in this mode", "Recovery check-ins are restricted in under-18 mode.")
+        else RecoveryCheckInCard(repository, latest?.takeIf { it.localDate == LocalDate.now().toString() }, LocalDate.now().toString())
+    }
+}
+
+@Composable
+fun WorkoutCalendarScreen() {
+    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    val month = remember(monthText) { runCatching { YearMonth.parse(monthText) }.getOrDefault(YearMonth.now()) }
+    var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val sessions by db.workoutSessionDao().observeBetweenDates(month.atDay(1).toString(), month.atEndOfMonth().toString()).collectAsStateWithLifecycle(emptyList())
+    val grouped = remember(sessions) { sessions.groupBy { it.localDate } }
+    FeaturePage("Workout calendar", "Browse sessions recorded on this device.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("Previous") }
+            Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("Next") }
+        }
+        (1..month.lengthOfMonth()).toList().chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { day ->
+                    val date = month.atDay(day).toString()
+                    val count = grouped[date].orEmpty().size
+                    Surface(Modifier.weight(1f).clickable { selected = date }, color = if (selected == date) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.small) {
+                        Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Text(day.toString())
+                            Text(if (count == 0) "·" else count.toString(), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                repeat(7-week.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        val selectedSessions = grouped[selected].orEmpty()
+        FeatureCard("Selected date", selected)
+        if (selectedSessions.isEmpty()) FeatureCard("No sessions recorded", "There are no saved workouts for this date.")
+        else selectedSessions.forEach { FeatureCard(it.sessionName, (it.programmeName ?: "Standalone workout") + " · " + it.status) }
+        FeatureCard("Monthly total", sessions.count { it.status == "COMPLETED" }.toString() + " completed workouts")
+    }
+}
+
+@Composable
+fun WorkoutHistoryScreen() {
+    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val sessions by db.workoutSessionDao().observeAll().collectAsStateWithLifecycle(emptyList())
+    val repository = remember(db) { WorkoutExerciseRepository(db.exerciseCatalogDao(), db.trainingSessionDao()) }
+    FeaturePage("Workout history", "Open a saved session to inspect its exercises and sets.") {
+        if (sessions.isEmpty()) FeatureCard("No workout history yet", "Saved workouts will appear here after you train.")
+        sessions.forEach { session -> HistorySessionCard(session, repository) }
+    }
+}
+
+@Composable
+private fun HistorySessionCard(session: WorkoutSessionEntity, repository: WorkoutExerciseRepository) {
+    var expanded by rememberSaveable(session.id) { mutableStateOf(false) }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
+            Text(session.localDate + " · " + (session.programmeName ?: "Standalone workout") + " · " + session.status, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide details" else "Inspect workout") }
+            if (expanded) {
+                val exercises by repository.observeExercises(session.id).collectAsStateWithLifecycle(emptyList())
+                if (exercises.isEmpty()) Text("No exercises were saved.")
+                exercises.sortedBy { it.sortOrder }.forEach { exercise ->
+                    val sets by repository.observeSets(exercise.id).collectAsStateWithLifecycle(emptyList())
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
+                        Text("Target: " + exercise.targetSets + " sets · " + exercise.targetMinReps + "-" + exercise.targetMaxReps + " reps", style = MaterialTheme.typography.bodySmall)
+                        sets.sortedBy { it.setNumber }.forEach { set ->
+                            Text(if (set.isCompleted) "Set " + set.setNumber + ": " + (set.completedReps ?: 0) + " reps" + (set.weightKilograms?.let { " · %.1f kg".format(it) } ?: "") else "Set " + set.setNumber + ": Not completed", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
+    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var muscle by rememberSaveable { mutableStateOf("ALL") }
+    var equipment by rememberSaveable { mutableStateOf("ALL") }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(db) {
+        runCatching { withContext(Dispatchers.IO) {
+            ExerciseCatalogSeeder.seedCatalog(db.exerciseCatalogDao())
+            ExerciseMediaCatalogSeeder.seed(db.exerciseMediaAssetDao())
+        } }.onFailure { loadError = "The reviewed exercise catalogue could not be loaded. Open Train and retry." }
+    }
+    val exercises by db.exerciseCatalogDao().searchPublished(query).collectAsStateWithLifecycle(emptyList())
+    val visible = remember(exercises, muscle, equipment) { exercises.filter { (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) && (equipment == "ALL" || it.equipment.equals(equipment, true)) } }
+    FeaturePage("Exercise library", "Search and filter reviewed exercises.") {
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search exercises") }, singleLine = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("ALL", "CHEST", "BACK", "LEGS", "ARMS").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "MACHINE").forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
+        }
+        loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
+        if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
+        visible.forEach { exercise ->
+            Card(Modifier.fillMaxWidth().clickable { onOpenExercise(exercise.id) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                    Text(exercise.primaryMuscleGroup + " · " + exercise.equipment + " · " + exercise.difficulty, style = MaterialTheme.typography.bodySmall)
+                    Text(exercise.description, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExerciseDetailsScreen(exerciseId: String) {
+    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val exercise by db.exerciseCatalogDao().observePublishedById(exerciseId).collectAsStateWithLifecycle(null)
+    FeaturePage(exercise?.name ?: "Exercise details", "Technique and safety information from the reviewed catalogue.") {
+        val item = exercise
+        if (item == null) FeatureCard("Exercise unavailable", "This exercise is not in the published catalogue.")
+        else {
+            FeatureCard("Overview", item.description)
+            FeatureCard("Muscle group", item.primaryMuscleGroup)
+            FeatureCard("Equipment and difficulty", item.equipment + " · " + item.difficulty)
+            FeatureCard("Movement pattern", item.movementPattern)
+            FeatureCard("How to perform it", item.instructions.ifBlank { "No detailed instructions have been published yet." })
+            item.formTips?.takeIf { it.isNotBlank() }?.let { FeatureCard("Form tips", it) }
+            item.safetyNotes?.takeIf { it.isNotBlank() }?.let { FeatureCard("Safety notes", it) }
+        }
+    }
+}
+
+@Composable
+private fun FeaturePage(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+@Composable
+private fun FeatureCard(title: String, body: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
