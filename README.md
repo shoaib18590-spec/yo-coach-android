@@ -103,7 +103,7 @@ See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft 
 
 ## Build and test
 
-The current source-of-truth branch is `yo-coach-master`. Pre-CI changes are being prepared on a separate candidate branch; the latest baseline CI result does not verify those changes. Do not treat the candidate as release-ready until a fresh approved verification run passes on its exact commit.
+The current source-of-truth branch is `yo-coach-master`. Pre-CI changes are being prepared on `pre-ci-readiness`; the latest baseline CI result does not verify those changes. Do not treat the candidate as release-ready until a fresh approved verification run passes on its exact commit.
 
 
 Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.13 wrapper. Build with:
