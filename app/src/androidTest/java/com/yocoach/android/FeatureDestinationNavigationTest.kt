@@ -39,4 +39,15 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Exercises").performClick()
         composeRule.onNodeWithText("Search and filter reviewed exercises.").assertIsDisplayed()
     }
+    @Test
+    fun exerciseLibraryOpensPublishedExerciseDetails() {
+        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Machine Chest Press").performClick()
+        composeRule.onNodeWithText("How to perform it").assertIsDisplayed()
+        composeRule.onNodeWithText("Press the handles forward while keeping your shoulders comfortable.").assertIsDisplayed()
+    }
+
 }
