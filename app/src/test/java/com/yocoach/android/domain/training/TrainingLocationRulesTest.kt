@@ -13,6 +13,15 @@ class TrainingLocationRulesTest {
     }
 
     @Test
+    fun legacyTitleCaseOnboardingValuesAreNormalisedBeforeEquipmentFiltering() {
+        assertTrue(TrainingLocationRules.normalise("Home") == "HOME")
+        assertTrue(TrainingLocationRules.normalise("Gym") == "GYM")
+        assertTrue(TrainingLocationRules.normalise("Both / not sure") == "OTHER")
+        assertTrue(TrainingLocationRules.allowsExercise("Home", "BODYWEIGHT"))
+        assertFalse(TrainingLocationRules.allowsExercise("Home", "MACHINE"))
+    }
+
+    @Test
     fun gymAndBothLocationsKeepTheFullExerciseCatalogue() {
         listOf("GYM", "OTHER", "BOTH").forEach { location ->
             assertTrue(TrainingLocationRules.allowsExercise(location, "BODYWEIGHT"))
