@@ -80,9 +80,9 @@ fun WorkoutCalendarScreen() {
     val grouped = remember(sessions) { sessions.groupBy { it.localDate } }
     FeaturePage("Workout calendar", "Browse sessions recorded on this device.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("Previous") }
+            TextButton(onClick = { monthText = month.minusMonths(1).toString(); selected = month.minusMonths(1).atDay(1).toString() }) { Text("Previous") }
             Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("Next") }
+            TextButton(onClick = { monthText = month.plusMonths(1).toString(); selected = month.plusMonths(1).atDay(1).toString() }) { Text("Next") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
@@ -119,14 +119,16 @@ fun WorkoutHistoryScreen() {
     val db = remember { DatabaseProvider.get(LocalContext.current) }
     val sessions by db.workoutSessionDao().observeAll().collectAsStateWithLifecycle(emptyList())
     val repository = remember(db) { WorkoutExerciseRepository(db.exerciseCatalogDao(), db.trainingSessionDao()) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(LocalContext.current, "age"))
     FeaturePage("Workout history", "Open a saved session to inspect its exercises and sets.") {
         if (sessions.isEmpty()) FeatureCard("No workout history yet", "Saved workouts will appear here after you train.")
-        sessions.forEach { session -> HistorySessionCard(session, repository) }
+        sessions.forEach { session -> HistorySessionCard(session, repository, under18) }
     }
 }
 
 @Composable
-private fun HistorySessionCard(session: WorkoutSessionEntity, repository: WorkoutExerciseRepository) {
+private fun HistorySessionCard(session: WorkoutSessionEntity, repository: WorkoutExerciseRepository, under18: Boolean) {
+    val context = LocalContext.current
     var expanded by rememberSaveable(session.id) { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -142,7 +144,7 @@ private fun HistorySessionCard(session: WorkoutSessionEntity, repository: Workou
                         Text(exercise.exerciseNameSnapshot, style = MaterialTheme.typography.titleSmall)
                         Text("Target: " + exercise.targetSets + " sets · " + exercise.targetMinReps + "-" + exercise.targetMaxReps + " reps", style = MaterialTheme.typography.bodySmall)
                         sets.sortedBy { it.setNumber }.forEach { set ->
-                            Text(if (set.isCompleted) "Set " + set.setNumber + ": " + (set.completedReps ?: 0) + " reps" + (set.weightKilograms?.let { " · %.1f kg".format(it) } ?: "") else "Set " + set.setNumber + ": Not completed", style = MaterialTheme.typography.bodySmall)
+                            Text(if (set.isCompleted) "Set " + set.setNumber + ": " + (set.completedReps ?: 0) + " reps" + (set.weightKilograms?.let { if (under18) " · load logged" else " · %.1f ".format(ProfilePreferences.displayWeight(context, it)) + ProfilePreferences.weightLabel(context) } ?: "") else "Set " + set.setNumber + ": Not completed", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
