@@ -51,7 +51,10 @@ fun AiConnectionsPanel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
-        OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged = { revision++ })
+        OnDeviceGeminiNanoConnectionCard(
+            externalProvidersAllowed = adultEligible,
+            onProviderOrderChanged = { revision++ }
+        )
         if (adultEligible) {
             Text(
                 "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
@@ -60,7 +63,7 @@ fun AiConnectionsPanel() {
             )
         } else {
             Text(
-                "External AI providers are disabled for profiles under 18. Only supported on-device Gemini Nano can be selected, so coaching data is not sent to an external AI service. Any API keys already saved remain encrypted on this device and are not used.",
+                "External AI providers are disabled for profiles under 18. Only supported on-device Gemini Nano can be selected, so coaching data is not sent to an external AI service. Existing external API credentials are cleared when under-18 mode is activated.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -97,16 +100,18 @@ fun AiConnectionsPanel() {
                 }
             )
         }
-        Text(
-            "A saved key is encrypted using Android Keystore on this device. Yo! Coach does not upload keys to its own server. Provider requests go directly to the provider over HTTPS. Provider terms, retention and billing still apply. A rooted or compromised phone may expose a key while it is being used, so revoke a key if the device is lost or compromised.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            "Installed assistant apps cannot be scanned and granted universal model access. A provider must offer an official API or Android integration. ChatGPT, Google AI and other consumer subscriptions do not automatically include developer API credits.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (adultEligible) {
+            Text(
+                "A saved key is encrypted using Android Keystore on this device. Yo! Coach does not upload keys to its own server. Provider requests go directly to the provider over HTTPS. Provider terms, retention and billing still apply. A rooted or compromised phone may expose a key while it is being used, so revoke a key if the device is lost or compromised.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "Installed assistant apps cannot be scanned and granted universal model access. A provider must offer an official API or Android integration. ChatGPT, Google AI and other consumer subscriptions do not automatically include developer API credits.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -210,7 +215,10 @@ private fun AiProviderConnectionCard(
 
 @OptIn(ExperimentalGenAiApi::class)
 @Composable
-private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit) {
+private fun OnDeviceGeminiNanoConnectionCard(
+    externalProvidersAllowed: Boolean,
+    onProviderOrderChanged: () -> Unit
+) {
     val context = LocalContext.current
     val model = remember { runCatching { Generation.getClient() }.getOrNull() }
     val scope = rememberCoroutineScope()
@@ -223,7 +231,11 @@ private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit)
         if (model == null) {
             featureStatus = FeatureStatus.UNAVAILABLE
             AiConnectionPreferences.setOnDeviceAiAvailable(context, false)
-            statusText = "On-device AI could not be started on this phone. You can still connect a cloud provider."
+            statusText = if (externalProvidersAllowed) {
+                "On-device AI could not be started on this phone. You can still connect a cloud provider."
+            } else {
+                "On-device AI could not be started on this phone. External AI is disabled for under-18 profiles."
+            }
             return@LaunchedEffect
         }
         try {
@@ -247,7 +259,11 @@ private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit)
         } catch (_: Exception) {
             featureStatus = FeatureStatus.UNAVAILABLE
             AiConnectionPreferences.setOnDeviceAiAvailable(context, false)
-            statusText = "Could not check on-device AI availability. You can still connect a cloud provider."
+            statusText = if (externalProvidersAllowed) {
+                "Could not check on-device AI availability. You can still connect a cloud provider."
+            } else {
+                "Could not check on-device AI availability. External AI is disabled for under-18 profiles."
+            }
         }
     }
     DisposableEffect(model) {
@@ -263,7 +279,11 @@ private fun OnDeviceGeminiNanoConnectionCard(onProviderOrderChanged: () -> Unit)
             )
             Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Gemini Nano has per-app usage limits and a smaller context window than many cloud models. A cloud provider higher in your priority list will receive requests first. If automatic fallback is on, a selected cloud provider may also receive your prompt when this model cannot respond. Put Gemini Nano first and turn fallback off to keep requests on-device only.",
+                if (externalProvidersAllowed) {
+                    "Gemini Nano has per-app usage limits and a smaller context window than many cloud models. A cloud provider higher in your priority list will receive requests first. If automatic fallback is on, a selected cloud provider may also receive your prompt when this model cannot respond. Put Gemini Nano first and turn fallback off to keep requests on-device only."
+                } else {
+                    "External AI is disabled for this profile. If Gemini Nano is selected, prompts stay on this phone. If it is unavailable, no cloud fallback is attempted."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

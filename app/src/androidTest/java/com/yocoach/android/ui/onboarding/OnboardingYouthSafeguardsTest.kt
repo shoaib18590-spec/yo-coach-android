@@ -1,9 +1,10 @@
 package com.yocoach.android.ui.onboarding
 
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -29,7 +30,7 @@ class OnboardingYouthSafeguardsTest {
         composeRule.setContent { OnboardingScreen(onComplete = {}) }
 
         composeRule.onNodeWithTag("onboarding-age").performTextInput("18")
-        composeRule.onNodeWithTag("onboarding-guardian-review").assertDoesNotExist()
+        composeRule.onAllNodesWithTag("onboarding-guardian-review").assertCountEquals(0)
         composeRule.onNodeWithTag("onboarding-continue").assertIsEnabled()
     }
 }

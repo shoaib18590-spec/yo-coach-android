@@ -1,8 +1,9 @@
 package com.yocoach.android.ui.onboarding
 
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,6 +67,6 @@ class AdultAgeGateTest {
             assertEquals(18, confirmedAge)
             assertTrue(guardianAcknowledged)
         }
-        composeRule.onNodeWithTag("age-gate-guardian-review").assertDoesNotExist()
+        composeRule.onAllNodesWithTag("age-gate-guardian-review").assertCountEquals(0)
     }
 }

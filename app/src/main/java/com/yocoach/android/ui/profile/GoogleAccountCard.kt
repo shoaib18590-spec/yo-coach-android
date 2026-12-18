@@ -48,13 +48,9 @@ fun GoogleAccountCard() {
                 account?.email?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 OutlinedButton(
                     onClick = {
-                        busy = true
-                        scope.launch {
-                            runCatching { GoogleSignInManager.signOut(context) }
-                            account = null
-                            message = "Signed out. Your locally stored training and nutrition records remain on this device."
-                            busy = false
-                        }
+                        GoogleSignInManager.signOut(context)
+                        account = null
+                        message = "Signed out. Your locally stored training and nutrition records remain on this device."
                     },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
@@ -64,7 +60,7 @@ fun GoogleAccountCard() {
                     "Sign in to connect your Google account. Core workout, nutrition and progress records remain stored locally.",
                     style = MaterialTheme.typography.bodyMedium
                 )
-                if (!GoogleSignInManager.isConfigured(context)) {
+                if (!GoogleSignInManager.isConfigured()) {
                     Text(
                         "Google Sign-In is implemented but needs Firebase project configuration and a Google Web client ID before it can connect.",
                         style = MaterialTheme.typography.bodySmall,
@@ -92,7 +88,7 @@ fun GoogleAccountCard() {
                             }
                         }
                     },
-                    enabled = !busy && GoogleSignInManager.isConfigured(context),
+                    enabled = !busy && GoogleSignInManager.isConfigured(),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (busy) "Connecting…" else "Continue with Google") }
             }
@@ -100,11 +96,7 @@ fun GoogleAccountCard() {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (
-                        message?.contains("could not", ignoreCase = true) == true ||
-                        message?.contains("not configured", ignoreCase = true) == true ||
-                        message?.contains("needs an", ignoreCase = true) == true
-                    ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    color = if (account != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                 )
             }
             Text(

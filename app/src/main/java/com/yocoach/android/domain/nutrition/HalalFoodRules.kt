@@ -31,6 +31,7 @@ object HalalFoodRules {
             val prefix = text.substring((match.range.first - 18).coerceAtLeast(0), match.range.first)
             val suffix = text.substring(match.range.last + 1, (match.range.last + 19).coerceAtMost(text.length))
             val explicitlyFree = Regex("(?:no|without|free from|free of)\\s*$").containsMatchIn(prefix) ||
+                Regex("\\b(?:no|without|free from|free of)\\b[^.]{0,24}\\b(?:or|and)\\s*$").containsMatchIn(prefix) ||
                 suffix.startsWith("-free") || suffix.startsWith(" free")
             !explicitlyFree
         }

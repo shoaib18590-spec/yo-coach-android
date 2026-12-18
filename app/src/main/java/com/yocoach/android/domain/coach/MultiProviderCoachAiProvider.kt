@@ -1,5 +1,7 @@
 package com.yocoach.android.domain.coach
 
+import com.yocoach.android.BuildConfig
+
 /**
  * Tries only providers the user explicitly selected and connected, in their saved priority order.
  * It never switches after consent, authentication, capability or invalid-request failures.
@@ -13,8 +15,20 @@ class MultiProviderCoachAiProvider(
     private val providerFactory: (String) -> CoachAiProvider?
 ) : CoachAiProvider {
     override suspend fun reply(request: CoachAiRequest): CoachAiReply {
-        val ordered = providerOrder().distinct()
-        if (ordered.isEmpty()) throw AiProviderNotConfiguredException()
+        val selected = providerOrder().distinct()
+        if (selected.isEmpty()) throw AiProviderNotConfiguredException()
+        val ordered = selected.filter { id ->
+            CoachAiReleasePolicy.isProviderAllowed(
+                providerId = id,
+                isDebugBuild = BuildConfig.DEBUG,
+                externalAiEnabled = BuildConfig.EXTERNAL_AI_ENABLED
+            )
+        }
+        if (ordered.isEmpty()) {
+            throw AiProviderNotConfiguredException(
+                "External AI is disabled in this release until provider, privacy, safeguarding and cost reviews are complete. On-device coaching remains available."
+            )
+        }
 
         if (!automaticFallbackEnabled()) {
             val primaryId = ordered.first()

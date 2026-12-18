@@ -11,9 +11,7 @@ data class FoodLogDraft(
     val portionDescription: String? = null,
     val notes: String? = null,
     val source: String = "MANUAL",
-    val photoPath: String? = null,
-    /** Transient proof that an estimated recipe and eaten serving were checked by the user. */
-    val mealEstimateConfirmed: Boolean = false
+    val photoPath: String? = null
 )
 
 sealed interface FoodLogValidation {
@@ -45,9 +43,6 @@ object FoodLogValidator {
         if ((draft.portionDescription?.length ?: 0) > 120) return FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer.")
         if ((draft.notes?.length ?: 0) > 1000) return FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer.")
         if (draft.source !in validSources) return FoodLogValidation.Invalid("The food log source is not recognised.")
-        if (draft.source == "MEAL_SUGGESTION_ESTIMATE" && !draft.mealEstimateConfirmed) {
-            return FoodLogValidation.Invalid("Confirm the recipe and serving before saving this estimate.")
-        }
         if ((draft.photoPath?.length ?: 0) > 2048) return FoodLogValidation.Invalid("The food photo path is too long.")
         if (draft.energyKcal > 20000.0) return FoodLogValidation.Invalid("Check the energy value; it is unusually high for one entry.")
         if (listOf(draft.proteinGrams, draft.carbohydrateGrams, draft.fatGrams).any { it > 1000.0 }) {

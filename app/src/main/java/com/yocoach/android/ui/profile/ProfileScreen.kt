@@ -553,7 +553,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
         Text(
-            if (under18) "Under-18 mode keeps coaching notes on this device. External AI provider credentials and personal-data sharing are disabled."
+            if (under18) "Under-18 mode keeps coaching notes on this device. External AI credentials and external sharing are disabled; optional context sharing applies only to on-device prompts."
             else "Your profile is stored locally. If you enable sharing categories in Coach, selected context may be sent to your connected AI provider when you send a message. Provider credentials remain encrypted on this device.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

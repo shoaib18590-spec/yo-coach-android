@@ -13,6 +13,8 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.yocoach.android.BuildConfig
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import kotlinx.coroutines.tasks.await
 
 /** Firebase Google authentication using Credential Manager. No client secret is stored in the app. */
@@ -23,7 +25,7 @@ object GoogleSignInManager {
         auth(context) != null && webClientId(context).isNotBlank()
 
     private fun webClientId(context: Context): String {
-        BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotBlank() }?.let { return it }
+        BuildConfig.GOOGLE_WEB_CLIENT_ID.takeIf { it.isNotBlank() && !it.contains("\${escaped}") }?.let { return it }
         return runCatching {
             val resourceId = context.resources.getIdentifier(
                 "default_web_client_id", "string", context.packageName
@@ -37,9 +39,8 @@ object GoogleSignInManager {
         val app = FirebaseApp.getApps(appContext).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
             ?: FirebaseApp.initializeApp(appContext)
             ?: if (
-                BuildConfig.FIREBASE_API_KEY.isNotBlank() &&
-                BuildConfig.FIREBASE_APP_ID.isNotBlank() &&
-                BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
+                listOf(BuildConfig.FIREBASE_API_KEY, BuildConfig.FIREBASE_APP_ID, BuildConfig.FIREBASE_PROJECT_ID)
+                    .all { it.isNotBlank() && !it.contains("\${escaped}") }
             ) {
                 FirebaseApp.initializeApp(
                     appContext,
@@ -57,6 +58,10 @@ object GoogleSignInManager {
         auth(context)?.currentUser?.let { Account(it.displayName, it.email) }
 
     suspend fun signIn(activity: Activity): Account {
+        val age = ProfilePreferences.read(activity, "age")
+        check(AgeEligibility.isAdult(age) && ProfilePreferences.readFlag(activity, "onboarding_completed")) {
+            "Google Sign-In is available only for eligible adult profiles."
+        }
         val firebaseAuth = auth(activity)
             ?: throw IllegalStateException(
                 "Firebase is not configured. Add the matching google-services.json or the Firebase build values."

@@ -44,6 +44,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.auth.GoogleSignInManager
 import com.yocoach.android.data.settings.Under18PrivacyGuard
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.ui.onboarding.AdultAgeGate
@@ -94,6 +95,13 @@ private fun YoCoachApp() {
     var onboardingCompleted by rememberSaveable {
         mutableStateOf(ProfilePreferences.readFlag(appContext, "onboarding_completed"))
     }
+
+    LaunchedEffect(age) {
+        if (AgeEligibility.isUnder18(age)) {
+            Under18PrivacyGuard.enforce(appContext)
+            GoogleSignInManager.signOut(appContext)
+        }
+    }
     if (!onboardingCompleted) {
         OnboardingScreen(
             onComplete = {
@@ -119,10 +127,6 @@ private fun YoCoachApp() {
             if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
         }
         return
-    }
-
-    LaunchedEffect(age) {
-        if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
     }
 
     var aiSetupCompleted by rememberSaveable {

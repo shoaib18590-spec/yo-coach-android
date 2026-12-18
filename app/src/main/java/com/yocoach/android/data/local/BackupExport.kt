@@ -10,6 +10,8 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.data.settings.ProfilePreferences
 
 /**
  * Creates a user-directed, local archive of the app's non-secret data.
@@ -50,6 +52,7 @@ object BackupExport {
 
     fun export(context: Context, destination: Uri): Result {
         val appContext = context.applicationContext
+        requireAdultExportAllowed(appContext)
         val database = DatabaseProvider.get(appContext)
         // VACUUM INTO creates a transactionally consistent standalone snapshot without
         // copying a live database/WAL pair while the app remains open.
@@ -193,6 +196,13 @@ object BackupExport {
         } finally {
             databaseFile.delete()
             archiveFile.delete()
+        }
+    }
+
+    private fun requireAdultExportAllowed(context: Context) {
+        val age = ProfilePreferences.read(context, "age")
+        check(AgeEligibility.isAdult(age) && ProfilePreferences.readFlag(context, "onboarding_completed")) {
+            "Data archive export is unavailable until an eligible adult profile is set."
         }
     }
 

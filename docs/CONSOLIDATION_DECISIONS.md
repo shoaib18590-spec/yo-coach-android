@@ -56,28 +56,34 @@ The major branch already has the integrated read-only Samsung Health step reposi
 The working branch adds or strengthens:
 
 - Age eligibility and a parent/guardian review acknowledgement for 14–17-year-olds. This is a self-declared acknowledgement, not identity verification or proof of legal compliance.
-- Youth-mode suppression of body metrics, calorie/macro targets, work schedule, notifications, Health Connect step display and adult account/backup controls.
-- Local-only AI selection for under-18 profiles, clearing external provider credentials and sharing preferences.
+- Youth-mode suppression of body metrics, calorie/macro targets, work schedule, notifications, Health Connect step display and adult account/backup controls. Backup export and restore now enforce adult eligibility inside their data-layer entry points, not just in the Profile UI.
+- Local-only AI selection and explicit local-only messaging for under-18 profiles, clearing external provider credentials and sharing preferences. Automatic cloud fallback is hidden and disabled.
+- Firebase sign-in is adult-only at the sign-in service. When under-18 mode activates, any Firebase session is signed out and Credential Manager state is cleared.
 - Youth meal-journal mode without calorie or macro totals.
 - Explicit confirmation before saving meal-suggestion estimates.
 - Conservative filtering of clearly named pork and alcoholic catalogue items. This does not certify any food as halal; sourcing and ingredients still need checking.
 - Reliable photo interaction with a visible clickable placeholder while the photograph loads.
 - Bounded backup ZIP entry enumeration, retaining progress-photo backup and restore.
 - Credential Manager state clearing on Google sign-out.
-- Automated tests for age eligibility, guardian acknowledgement, youth privacy, food-log confirmation, halal filtering and backup archive limits.
+- Adaptive Yo! launcher icon recovered from the design branch.
+- A release-only external AI gate: debug builds permit controlled provider testing; release builds keep external AI disabled unless the owner explicitly sets `YOCOACH_EXTERNAL_AI_ENABLED` after provider-terms, privacy, safeguarding and cost review. On-device AI remains available.
+- A BuildConfig unit test and corrected Gradle string interpolation after discovering the original helper emitted literal `${escaped}` placeholders for Firebase/OAuth values.
+- Direct repository tests for adult-only backup export/restore and UI tests for youth local-only AI controls.
+- Automated tests for age eligibility, guardian acknowledgement, youth privacy, food-log confirmation, halal filtering, backup archive limits and release AI gating.
 
 ## Verification status
 
 The first CI run on the working branch exposed a compile error: the imported nutrition screen expected a transient `mealEstimateConfirmed` field in `FoodLogDraft`, which the major baseline did not yet define. The field and corresponding validator rule/test have been added without a Room schema migration because the confirmation flag is transient and is not stored in the database entity.
 
-The consolidation branch must pass a fresh complete CI run after this correction. A masked step conclusion must not be reported as a pass; detailed Gradle outcomes and the emulator test summary must be checked.
+The first post-consolidation verification run passed lint but exposed one unit-test failure in the halal negation rule and instrumentation-test compilation errors because the selected Compose test library does not provide `assertDoesNotExist`. The emulator stage was correctly skipped because the gates were not green. Both issues have been corrected with a negation-aware rule and compatible collection-count assertions. The next run also separates debug/emulator verification from unsigned release compilation so a release-only failure does not suppress emulator diagnostics. Detailed Gradle outcomes, not masked step conclusions, remain the source of truth.
 
 ## Release blockers and unverified work
 
 - Google Sign-In still needs an OAuth Web client ID and a real-device sign-in test.
 - Firebase account deletion and deletion of remote user-owned records require implementation and verification before public release.
 - UK GDPR, Data Protection Act 2018, Children's Code, privacy notice and health-data declarations require appropriate review. This engineering log and the safeguarding checklist are not legal approval.
-- External AI provider terms, retention and cross-border processing need review before release.
-- Signed APK/AAB build and signing configuration have not yet been verified.
+- External AI provider terms, retention, cross-border processing and cost controls need review before release. External providers remain disabled in release builds until the owner enables the release gate.
+- CI is being extended to compile unsigned release APK/AAB variants and the release workflow now includes APK and App Bundle signature verification. Neither a successful release build nor a signed artifact has yet been produced.
 - Samsung Health permissions and step synchronisation, camera/photo lifecycle, backup/restore, notification behaviour and app persistence still need physical-device acceptance testing.
+- The adaptive launcher icon is now present, but visual/accessibility review is still outstanding.
 - No claim of Play Store readiness or legal compliance is made.

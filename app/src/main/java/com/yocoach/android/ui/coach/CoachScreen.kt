@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CoachScreen() {
     val context = LocalContext.current
+    val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
     val database = remember { DatabaseProvider.get(context) }
     val repository = remember { CoachConversationRepository(database.coachMessageDao()) }
     val messages by repository.observeConversation().collectAsState(initial = emptyList())
@@ -118,7 +119,11 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your AI connections", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing.",
+                    if (adultEligible) {
+                        "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing."
+                    } else {
+                        "Under-18 mode uses on-device Gemini Nano only. Prompts are processed on this phone and are not sent to external AI providers."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
@@ -132,21 +137,29 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI connection preferences", style = MaterialTheme.typography.titleMedium)
                 AiConnectionsPanel()
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
-                        Text("Move to another selected provider after a quota or context limit, or a temporary outage.", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(
-                        checked = automaticFallback,
-                        onCheckedChange = { enabled ->
-                            automaticFallback = enabled
-                            AiConnectionPreferences.saveSetup(
-                                context,
-                                enabled,
-                                AiConnectionPreferences.selectedProviderIds(context)
-                            )
+                if (adultEligible) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Automatically switch providers", style = MaterialTheme.typography.bodyMedium)
+                            Text("Move to another selected provider after a quota or context limit, or a temporary outage.", style = MaterialTheme.typography.bodySmall)
                         }
+                        Switch(
+                            checked = automaticFallback,
+                            onCheckedChange = { enabled ->
+                                automaticFallback = enabled
+                                AiConnectionPreferences.saveSetup(
+                                    context,
+                                    enabled,
+                                    AiConnectionPreferences.selectedProviderIds(context)
+                                )
+                            }
+                        )
+                    }
+                } else {
+                    Text(
+                        "Automatic cloud fallback is disabled for under-18 profiles. If on-device Gemini Nano is unavailable, no external provider receives the prompt.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -155,7 +168,11 @@ fun CoachScreen() {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI data-sharing permissions", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Every category starts off. Summary permissions and conversation permission are separate. Turning on a summary never gives permission to send the questions or notes you type.",
+                    if (adultEligible) {
+                        "Every category starts off. Summary permissions and conversation permission are separate. Turning on a summary never gives permission to send the questions or notes you type."
+                    } else {
+                        "Under-18 mode only uses on-device Gemini Nano. These choices control which local summaries and messages may be included in prompts on this phone; no external AI provider can receive them."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
                 CoachContextCategory.entries.forEach { category ->
@@ -191,10 +208,14 @@ fun CoachScreen() {
                 ) { Text("Turn all sharing off") }
                 Text(
                     when {
-                        sharingConsent.allowsChatMessages ->
+                        sharingConsent.allowsChatMessages && adultEligible ->
                             "Coach-message sharing is enabled. Only the selected summary categories may accompany those messages. You can switch this permission off at any time."
-                        sharingConsent.allowsAnyContext ->
+                        sharingConsent.allowsChatMessages ->
+                            "Coach messages and selected summaries may be included in on-device prompts only. Nothing is sent to an external AI provider."
+                        sharingConsent.allowsAnyContext && adultEligible ->
                             "Your selected summaries are saved on this device, but AI cannot receive your coach messages until the separate Coach messages permission is enabled."
+                        sharingConsent.allowsAnyContext ->
+                            "Your selected summaries remain on this device and may be included in local prompts only when the separate Coach messages permission is enabled."
                         else ->
                             "No conversation or personal-summary sharing is permitted."
                     },

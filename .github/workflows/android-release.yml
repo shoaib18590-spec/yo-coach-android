@@ -56,10 +56,23 @@ jobs:
           YOCOACH_FIREBASE_PROJECT_ID: ${{ secrets.YOCOACH_FIREBASE_PROJECT_ID }}
           YOCOACH_GOOGLE_WEB_CLIENT_ID: ${{ secrets.YOCOACH_GOOGLE_WEB_CLIENT_ID }}
           YOCOACH_PRIVACY_POLICY_URL: ${{ vars.YOCOACH_PRIVACY_POLICY_URL }}
+          YOCOACH_EXTERNAL_AI_ENABLED: ${{ vars.YOCOACH_EXTERNAL_AI_ENABLED }}
         run: |
           set -euo pipefail
           ./gradlew --no-daemon assembleRelease bundleRelease
 
+      - name: Verify signed APK and App Bundle
+        run: |
+          set -euo pipefail
+          apk="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          aab="$(find app/build/outputs/bundle/release -type f -name '*.aab' -print -quit)"
+          test -n "$apk"
+          test -n "$aab"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          verification="$(jarsigner -verify -verbose -certs "$aab" 2>&1)"
+          printf '%s\n' "$verification"
+          grep -qi "jar verified" <<<"$verification"
+          ! grep -qi "jar is unsigned" <<<"$verification"
       - name: Publish signed release artifacts
         uses: actions/upload-artifact@v4
         with:

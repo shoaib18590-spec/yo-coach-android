@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_I_WANT_MY_TCG: "yes"
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -98,21 +98,6 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/compile.log"
-
-      - name: Capture build diagnostics
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/ci-diagnostics"
-          for f in unit-tests lint compile; do
-            test ! -f "$RUNNER_TEMP/$f.log" || cp "$RUNNER_TEMP/$f.log" "$RUNNER_TEMP/ci-diagnostics/"
-          done
-          {
-            echo "Unit tests: ${{ steps.unit_tests.outcome }}"
-            echo "Lint: ${{ steps.lint.outcome }}"
-            echo "Compile: ${{ steps.compile.outcome }}"
-            echo "Commit: ${{ github.sha }}"
-            echo "Branch: ${{ github.ref_name }}"
-          } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
 
       - name: Reclaim unused hosted-runner disk space
         if: steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success'
@@ -214,6 +199,30 @@ jobs:
             echo "Runner: $RUNNER_OS"
           } > "$RUNNER_TEMP/emulator-diagnostics/outcome.txt"
 
+      - name: Compile unsigned release APK and App Bundle
+        id: release_compile
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle assembleRelease bundleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/release-build.log"
+
+      - name: Capture build diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-diagnostics"
+          for f in unit-tests lint compile release-build; do
+            test ! -f "$RUNNER_TEMP/$f.log" || cp "$RUNNER_TEMP/$f.log" "$RUNNER_TEMP/ci-diagnostics/"
+          done
+          {
+            echo "Unit tests: ${{ steps.unit_tests.outcome }}"
+            echo "Lint: ${{ steps.lint.outcome }}"
+            echo "Debug and instrumentation compilation: ${{ steps.compile.outcome }}"
+            echo "Unsigned release build: ${{ steps.release_compile.outcome }}"
+            echo "Commit: ${{ github.sha }}"
+            echo "Branch: ${{ github.ref_name }}"
+          } > "$RUNNER_TEMP/ci-diagnostics/build-outcomes.txt"
+
       - name: Publish diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -247,6 +256,7 @@ jobs:
             echo "| Lint | ${{ steps.lint.outcome }} |"
             echo "| App and test APK compilation | ${{ steps.compile.outcome }} |"
             echo "| Emulator instrumentation | ${{ steps.instrumentation.outcome }} |"
+            echo "| Unsigned release APK/AAB compilation | ${{ steps.release_compile.outcome }} |"
             echo ""
             echo "Commit: $GITHUB_SHA"
             echo ""
@@ -260,3 +270,4 @@ jobs:
           test "${{ steps.lint.outcome }}" = "success"
           test "${{ steps.compile.outcome }}" = "success"
           test "${{ steps.instrumentation.outcome }}" = "success"
+          test "${{ steps.release_compile.outcome }}" = "success"

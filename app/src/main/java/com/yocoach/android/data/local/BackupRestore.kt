@@ -13,6 +13,7 @@ import java.util.UUID
 import java.util.zip.ZipFile
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.data.settings.ProfilePreferences
 
 /**
  * Restores a versioned Yo! Coach archive only after validating every entry, hash and
@@ -55,6 +56,10 @@ object BackupRestore {
 
     fun restore(context: Context, source: Uri): Result {
         val appContext = context.applicationContext
+        val currentAge = ProfilePreferences.read(appContext, "age")
+        check(AgeEligibility.isAdult(currentAge) && ProfilePreferences.readFlag(appContext, "onboarding_completed")) {
+            "Data archive restore is unavailable until an eligible adult profile is set."
+        }
         val stageRoot = File(appContext.cacheDir, "yo-coach-restore-${UUID.randomUUID()}")
         check(stageRoot.mkdirs()) { "Couldn't create a private restore staging directory." }
         val archiveFile = File(stageRoot, "backup.zip")

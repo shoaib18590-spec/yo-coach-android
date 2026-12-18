@@ -12,8 +12,11 @@ fun buildConfigString(environmentName: String): String {
     val escaped = System.getenv(environmentName).orEmpty()
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
-    return "\"\${escaped}\""
+    return "\"$escaped\""
 }
+
+fun buildConfigBoolean(environmentName: String): String =
+    (System.getenv(environmentName)?.trim()?.equals("true", ignoreCase = true) == true).toString()
 
 plugins {
     id("com.android.application")
@@ -40,6 +43,7 @@ android {
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString("YOCOACH_FIREBASE_PROJECT_ID"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", buildConfigString("YOCOACH_GOOGLE_WEB_CLIENT_ID"))
         buildConfigField("String", "PRIVACY_POLICY_URL", buildConfigString("YOCOACH_PRIVACY_POLICY_URL"))
+        buildConfigField("boolean", "EXTERNAL_AI_ENABLED", buildConfigBoolean("YOCOACH_EXTERNAL_AI_ENABLED"))
     }
 
     signingConfigs {
@@ -54,6 +58,9 @@ android {
 
     buildTypes {
         release {
+            if (!System.getenv("YOCOACH_UPLOAD_STORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -500,7 +507,9 @@ val prepareMealSuggestionPhotoAssets by tasks.registering {
 // pure Kotlin unit tests or lint. Keeping them off preBuild avoids unnecessary
 // network downloads and rate-limit retries during fast verification gates.
 tasks.matching {
-    it.name == "mergeDebugAssets" || it.name == "mergeReleaseAssets"
+    it.name == "mergeDebugAssets" ||
+        it.name == "mergeReleaseAssets" ||
+        it.name == "generateReleaseLintVitalReportModel"
 }.configureEach {
     dependsOn(prepareAiyFoodClassifierAssets, prepareExerciseMediaAssets, prepareMealSuggestionPhotoAssets)
 }
