@@ -8,7 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.dp\nimport androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
@@ -84,15 +84,22 @@ fun WorkoutCalendarScreen() {
             Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("Next") }
         }
-        (1..month.lengthOfMonth()).toList().chunked(7).forEach { week ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        }
+        val calendarCells = List(month.atDay(1).dayOfWeek.value - 1) { 0 } + (1..month.lengthOfMonth()).toList()
+        calendarCells.chunked(7).forEach { week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEach { day ->
-                    val date = month.atDay(day).toString()
-                    val count = grouped[date].orEmpty().size
-                    Surface(Modifier.weight(1f).clickable { selected = date }, color = if (selected == date) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.small) {
-                        Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            Text(day.toString())
-                            Text(if (count == 0) "·" else count.toString(), style = MaterialTheme.typography.labelSmall)
+                    if (day == 0) Spacer(Modifier.weight(1f))
+                    else {
+                        val date = month.atDay(day).toString()
+                        val count = grouped[date].orEmpty().size
+                        Surface(Modifier.weight(1f).clickable { selected = date }, color = if (selected == date) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.small) {
+                            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                Text(day.toString())
+                                Text(if (count == 0) "·" else count.toString(), style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 }
