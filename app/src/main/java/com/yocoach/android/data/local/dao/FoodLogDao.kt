@@ -25,6 +25,9 @@ interface FoodLogDao {
     @Query("SELECT * FROM food_logs WHERE localDate = :date ORDER BY loggedAtEpochMillis ASC, id ASC")
     fun observeForDate(date: String): Flow<List<FoodLogEntity>>
 
+    @Query("SELECT COUNT(*) FROM food_logs WHERE localDate = :date")
+    fun observeCountForDate(date: String): Flow<Int>
+
     /** ISO-8601 dates sort lexicographically, so this safely retrieves a local-date range. */
     @Query("SELECT * FROM food_logs WHERE localDate BETWEEN :startDate AND :endDate ORDER BY loggedAtEpochMillis ASC")
     fun observeBetweenDates(startDate: String, endDate: String): Flow<List<FoodLogEntity>>
