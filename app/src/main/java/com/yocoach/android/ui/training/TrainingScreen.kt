@@ -473,7 +473,7 @@ fun TrainingScreen() {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Training", style = MaterialTheme.typography.headlineMedium)
+        Text("Training", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.training)
         if (!exerciseCatalogReady) {
             Text(exerciseCatalogError ?: "Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
                 color = if (exerciseCatalogError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
