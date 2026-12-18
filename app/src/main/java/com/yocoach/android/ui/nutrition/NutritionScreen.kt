@@ -468,6 +468,8 @@ fun NutritionScreen() {
                         FoodPhotoStorage.importFromUri(context, uri)
                     }
                     editingFoodEntrySource = null
+                    selectedBarcodeProduct = null
+                    barcodeCandidate = null
                     selectedPhotoPath = path
                     selectedPhoto = bitmap
                     error = null
