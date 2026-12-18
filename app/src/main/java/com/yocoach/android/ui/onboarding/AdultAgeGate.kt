@@ -54,7 +54,7 @@ fun AdultAgeGate(
                 guardianConfirmed = false
                 error = null
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("age-gate-age"),
             label = { Text("Your age") },
             singleLine = true
         )
@@ -63,11 +63,7 @@ fun AdultAgeGate(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Checkbox(
-                    checked = guardianConfirmed,
-                    onCheckedChange = { guardianConfirmed = it },
-                    modifier = Modifier.testTag("age-gate-guardian-review")
-                )
+                Checkbox(checked = guardianConfirmed, onCheckedChange = { guardianConfirmed = it }, modifier = Modifier.testTag("age-gate-guardian-review"))
                 Text(
                     "A parent or guardian has reviewed Yo! Coach and agrees to my use of it.",
                     modifier = Modifier.weight(1f),

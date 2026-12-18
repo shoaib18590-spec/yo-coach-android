@@ -19,12 +19,14 @@ object Under18PrivacyGuard {
     private val restrictedProfileKeys = setOf(
         "height", "sex", "body_goal", "target_weight",
         "target_sessions_per_week", "target_calories_kcal", "target_protein_grams",
-        "target_carbs_grams", "target_fat_grams", "work_situation", "shift",
+        "target_carbs_grams", "target_fat_grams", "nutrition_enabled", "work_situation", "shift",
         "next_shift", "shift_start", "shift_end", "availability",
         "workout_time", "nutrition_time", "recovery_time"
     )
 
-    fun enforce(context: Context) {
+    fun enforce(context: Context) = enforce(context, cancelReminders = true)
+
+    internal fun enforce(context: Context, cancelReminders: Boolean) {
         val app = context.applicationContext
         val profile = app.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val editor = profile.edit()
@@ -46,6 +48,6 @@ object Under18PrivacyGuard {
             AiConnectionPreferences.setPaidUsageApproval(app, provider.id, false)
         }
         AiCredentialStore(app).clearAll()
-        CoachReminderScheduler.cancelAll(app)
+        if (cancelReminders) CoachReminderScheduler.cancelAll(app)
     }
 }
