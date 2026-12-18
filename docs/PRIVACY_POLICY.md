@@ -69,3 +69,8 @@ This notice must be updated when data processing, providers, permissions, accoun
 ## UK data protection rights
 
 The controller must confirm the applicable lawful bases, retention periods, data-subject request process, complaint route to the Information Commissioner's Office, and any required Data Protection Impact Assessment before release. This draft is not a substitute for that controller review.
+
+
+### Age eligibility and parent/guardian acknowledgement
+
+Yo! Coach is available from age 14. People under 14 cannot continue through onboarding. For users aged 14–17, onboarding asks the user to confirm that a parent or guardian has reviewed Yo! Coach and agrees to its use. This is a recorded acknowledgement, not identity verification and not proof that a parent or guardian has independently provided or verified consent. Under-18 profiles have additional safeguards: adult body and nutrition targets are restricted, and external AI provider APIs are disabled; only supported on-device AI may be available. Users aged 18 or over can access adult features subject to the app's permissions and settings.
