@@ -1,11 +1,11 @@
 # Yo! Coach 2.0 Test and Verification Report
 
 **Report date:** 2026-12-17  
-**Candidate branch:** `integration/yo-coach-feature-preservation-2026-12-17`  
+**Candidate branch:** `yo-coach-master`  
 **Candidate commit at report creation:** `d003790b9e0a87c09cf29b3401cb6196085a2656`  
 **Overall result:** NOT VERIFIED / NOT RELEASE READY.
 
-## Verification status
+## Verification status\n\n### Baseline evidence\n\nGitHub Actions run `50263606686` completed successfully on baseline commit `3447b3d1b403152908128f4a71d1479c276e4a46`. Its configured unit-test, lint, debug/instrumentation compilation, emulator instrumentation and unsigned release compilation gates passed. This evidence applies only to that exact baseline commit and does not verify changes in the current pre-CI candidate.\n
 
 | Stage | Scope | Status | Evidence |
 |---|---|---|---|
@@ -25,7 +25,7 @@
 - Weekly workout tracker status and completion percentage.
 - Red-to-green progress ring colour boundaries and clamping.
 - Dashboard repository persistence read model for food and completed workouts.
-- Backup restore accepts eligible completed profiles aged 14+.
+- Backup export is restricted to completed adult profiles. Restore is disabled for all profiles by an explicit repository-level guard; end-to-end restore coverage is deferred until the feature is separately approved.
 - Planned workout dates are included in backup export and restore allow-lists.
 
 ## Workflow history
