@@ -2,15 +2,17 @@
 
 Status: implementation and preparation phase. This document is not a verification report.
 
-## Current authoritative status (2026-12-17)
+## Current authoritative status (2026-12-18)
 
 The following summary supersedes older readiness snapshots and dated notes below. Older entries are retained as engineering history, not as current-state claims.
 
-- Current candidate branch: `integration/yo-coach-feature-preservation-2026-12-17`.
-- Current candidate commit at the time of this report: `6e7aeb41edbf14767824d6f620ff15528627aceb` (subsequent documentation commits may advance it).
-- Android configuration: min API 28, compile/target SDK 36, AGP 8.10.1, Kotlin 2.0.21, JDK 17, Gradle wrapper 8.11.1.
+- Source-of-truth branch: `yo-coach-master`; baseline commit: `3447b3d1b403152908128f4a71d1479c276e4a46`.
+- Android configuration in the supplied source: min API 28, compile/target SDK 36, AGP 8.13.2, Kotlin 2.4.10, KSP 2.3.15, JDK 17 and Gradle wrapper 8.13.
 - First-run onboarding enforces age 14+. Adult BMI references remain 18+ only. External AI API providers are disabled for profiles under 18; only supported on-device Gemini Nano is eligible.
-- Backup export/restore is implemented for completed eligible profiles aged 14+, including the local Room database, selected profile settings, planned workout dates, food photos and progress photos. AI credentials are excluded and the ZIP is not encrypted. Restore is implemented but still needs end-to-end verification.
+- ZIP export is restricted to completed adult profiles (18+). Restore is deliberately disabled for all profiles until separate approval and complete recovery verification.
+- Room database version is 13. A genuine KSP-generated version-13 schema snapshot from the successful baseline CI artifact is included in the pre-CI candidate workspace; version-12 snapshot remains missing and must be generated with the matching historical source/build.
+- Baseline CI run `50263606686` passed its configured gates on the baseline SHA above. Any source changes prepared after that run are unverified until a new approved run covers their exact commit.
+- The current candidate has not been verified by a fresh build, lint, unit-test or instrumentation run in this workspace. Physical-phone installation remains deferred.
 - Firebase Authentication client integration, Firebase Android configuration and owner-scoped Firestore rules are present. Google OAuth Web client ID, SHA-1 registration and protected environment values remain owner dependencies. No personal data sync or cloud backup is enabled.
 - Weekly dashboard checklist and red-to-green progress ring are integrated. Category-specific navigation accents are present.
 - Health Connect is read-only for Samsung Health step records. No sleep data is collected; a legacy nullable Room column is retained for migration compatibility and cleared by migration 12→13.
@@ -26,11 +28,12 @@ The release candidate is the existing native Android application. Keep the curre
 - Application ID: `com.yocoach.android`
 - Namespace: `com.yocoach.android`
 - Minimum Android: API 28 (Android 9)
-- Compile / target SDK: 35
+- Compile / target SDK: 36
 - Java/Kotlin bytecode target: 17
-- Android Gradle Plugin: 8.7.3
-- Kotlin: 2.0.21
-- Gradle wrapper: 8.9 (documented in README)
+- Android Gradle Plugin: 8.13.2
+- Kotlin: 2.4.10
+- KSP: 2.3.15
+- Gradle wrapper: 8.13
 - Main local data store: Room
 - Main navigation: Home, Train, Nutrition, Progress, Profile and Coach
 - AI provider credentials and paid services are not configured.
