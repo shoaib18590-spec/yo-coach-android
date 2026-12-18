@@ -11,6 +11,11 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 /** Completes the adult and AI setup screens when an instrumentation test gets a fresh install. */
 fun ComposeContentTestRule.completeFirstRunSetupIfNeeded() {
+    // MainActivity deliberately shows the branded splash before composing onboarding or
+    // navigation. Wait for that transition so tests never inspect or tap an empty splash tree.
+    waitUntil(10_000) {
+        onAllNodesWithTag("startup-splash").fetchSemanticsNodes().isEmpty()
+    }
     if (onAllNodesWithTag("onboarding-age").fetchSemanticsNodes().isNotEmpty()) {
         onNodeWithTag("onboarding-age").performTextInput("36")
         onNodeWithTag("onboarding-continue").performClick()
