@@ -38,14 +38,27 @@ object WorkoutCoachingEngine {
         val selectedBodyGoal = bodyGoalValue?.trim()?.takeIf {
             it.isNotEmpty() && !it.equals("Not set", ignoreCase = true)
         }
-        val effectiveGoals = selectedGoals.ifEmpty {
-            listOf(selectedBodyGoal?.uppercase(Locale.ROOT)?.replace(' ', '_').orEmpty())
+        val generalGoalAliases = setOf(
+            "GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS"
+        )
+        val normalisedBodyGoal = selectedBodyGoal?.uppercase(Locale.ROOT)?.replace(' ', '_')
+        // A generic primary goal must not mask a more specific body-composition goal.
+        // A specific selected training goal still takes priority over a conflicting body goal.
+        val effectiveGoals = when {
+            selectedGoals.isEmpty() -> listOfNotNull(normalisedBodyGoal)
+            selectedBodyGoal != null && selectedGoals.none { it !in generalGoalAliases } ->
+                listOf(normalisedBodyGoal)
+            else -> selectedGoals
         }
+        val muscleBuildingAliases = setOf(
+            "BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN", "RECOMPOSITION"
+        )
+        val fatLossAliases = setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT")
         val goal = when {
-            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } &&
-                effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") } -> CoachingGoal.MUSCLE_BUILDING
-            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } -> CoachingGoal.MUSCLE_BUILDING
-            effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") } -> CoachingGoal.FAT_LOSS
+            effectiveGoals.any { it in muscleBuildingAliases } &&
+                effectiveGoals.any { it in fatLossAliases } -> CoachingGoal.MUSCLE_BUILDING
+            effectiveGoals.any { it in muscleBuildingAliases } -> CoachingGoal.MUSCLE_BUILDING
+            effectiveGoals.any { it in fatLossAliases } -> CoachingGoal.FAT_LOSS
             effectiveGoals.any { it in setOf("IMPROVE_STRENGTH", "STRENGTH", "BUILD_STRENGTH") } -> CoachingGoal.STRENGTH
             effectiveGoals.any { it in setOf("IMPROVE_FITNESS", "IMPROVE_ENDURANCE", "CARDIO_FITNESS", "ENDURANCE") } -> CoachingGoal.CARDIO_FITNESS
             effectiveGoals.any { it in setOf("GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS") } -> CoachingGoal.GENERAL_FITNESS
