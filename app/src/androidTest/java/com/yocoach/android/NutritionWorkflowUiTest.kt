@@ -115,7 +115,7 @@ class NutritionWorkflowUiTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithTag(ingredientsTag).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag(ingredientsTag).assertIsDisplayed()
+        composeRule.onNodeWithTag(ingredientsTag).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Chicken karahi").assertIsDisplayed()
     }
 
