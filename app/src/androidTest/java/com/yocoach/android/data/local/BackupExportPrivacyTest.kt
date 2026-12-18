@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackupExportPrivacyTest {
     @Test
-    fun under18ProfileCannotExportOrRestoreThroughDirectRepositoryCalls() {
+    fun under18ProfileCannotExportAndRestoreIsDisabled() {
         withProfile(age = "17") { context ->
             val exportFailure = runCatching {
                 BackupExport.export(context, Uri.parse("content://test-provider/backup.zip"))
@@ -22,12 +22,12 @@ class BackupExportPrivacyTest {
             assertTrue(exportFailure is IllegalStateException)
             assertTrue(exportFailure?.message?.contains("eligible adult profile") == true)
             assertTrue(restoreFailure is IllegalStateException)
-            assertTrue(restoreFailure?.message?.contains("eligible adult profile") == true)
+            assertTrue(restoreFailure?.message?.contains(BackupRestore.RESTORE_DISABLED_MESSAGE) == true)
         }
     }
 
     @Test
-    fun missingAgeCannotExportOrRestoreThroughDirectRepositoryCalls() {
+    fun missingAgeCannotExportAndRestoreRemainsDisabled() {
         withProfile(age = null) { context ->
             val exportFailure = runCatching {
                 BackupExport.export(context, Uri.parse("content://test-provider/backup.zip"))
@@ -37,6 +37,17 @@ class BackupExportPrivacyTest {
             }.exceptionOrNull()
             assertTrue(exportFailure is IllegalStateException)
             assertTrue(restoreFailure is IllegalStateException)
+        }
+    }
+
+    @Test
+    fun adultProfileCannotRestoreWhileGlobalRestoreSafeguardIsActive() {
+        withProfile(age = "36") { context ->
+            val restoreFailure = runCatching {
+                BackupRestore.restore(context, Uri.parse("content://test-provider/backup.zip"))
+            }.exceptionOrNull()
+            assertTrue(restoreFailure is IllegalStateException)
+            assertTrue(restoreFailure?.message?.contains(BackupRestore.RESTORE_DISABLED_MESSAGE) == true)
         }
     }
 
