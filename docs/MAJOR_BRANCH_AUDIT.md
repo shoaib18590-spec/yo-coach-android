@@ -1,3 +1,5 @@
+> **Historical audit note (18 Dec 2026):** This document records earlier branch comparisons. The current source-of-truth branch is `yo-coach-master`; current archive policy is adult-only export with restore disabled for all profiles. Historical statements about enabled restore describe earlier implementation, not current UI availability.
+
 # Yo! Coach Major Branch Consolidation
 
 **Branch:** `major/yo-coach-master-2026-12-17`  
