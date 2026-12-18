@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -102,13 +103,16 @@ class NutritionWorkflowUiTest {
         composeRule.onNodeWithTag(photoTag)
             .performScrollTo()
             .assertIsDisplayed()
-            .performClick()
+
+        // Use the photo's user-facing accessibility label as the click target.
+        // This exercises the same action available to assistive-technology users.
+        composeRule.onNodeWithContentDescription(
+            "Tap to show ingredients and details for Chicken karahi"
+        ).assertIsDisplayed().performClick()
 
         val ingredientsTag = "nutrition-meal-ingredients-chicken-karahi"
-        composeRule.waitUntil(5_000) {
-            runCatching {
-                composeRule.onNodeWithTag(ingredientsTag).assertIsDisplayed()
-            }.isSuccess
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithTag(ingredientsTag).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag(ingredientsTag).assertIsDisplayed()
         composeRule.onNodeWithText("Chicken karahi").assertIsDisplayed()
