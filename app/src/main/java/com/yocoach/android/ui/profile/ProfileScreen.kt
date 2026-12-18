@@ -35,12 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
-import com.yocoach.android.data.local.BackupRestore
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.PersonalDataResetRepository
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -98,9 +96,6 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var backupInProgress by remember { mutableStateOf(false) }
-    var restoreInProgress by remember { mutableStateOf(false) }
-    var restoreUri by remember { mutableStateOf<Uri?>(null) }
-    var showRestoreConfirmation by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var deleteInProgress by remember { mutableStateOf(false) }
     var deleteStatus by remember { mutableStateOf<String?>(null) }
@@ -131,13 +126,6 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
             }
         }
     }
-    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            restoreUri = uri
-            showRestoreConfirmation = true
-        }
-    }
-
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -354,23 +342,23 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    if (under18) "Local backup and restore are unavailable in under-18 mode. Ask a parent or guardian to manage any export of personal information."
-                    else "Create a backup before changing phones or uninstalling the app. Restoring replaces the current local records with the selected archive. Keep a separate copy of the backup in a private location.",
+                    if (under18) "Local backup export is unavailable in under-18 mode. Restore is currently disabled for everyone."
+                    else "You can create an adult-profile backup before changing phones or uninstalling the app. Restore is currently disabled for everyone, so an archive cannot yet be imported into this installation.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !under18 && !backupInProgress && !restoreInProgress && !deleteInProgress,
+                    enabled = !under18 && !backupInProgress && !deleteInProgress,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (backupInProgress || restoreInProgress || deleteInProgress) "Working…" else "Create local backup") }
+                ) { Text(if (backupInProgress || deleteInProgress) "Working…" else "Create local backup") }
                 OutlinedButton(
-                    onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !under18 && !backupInProgress && !restoreInProgress && !deleteInProgress,
+                    onClick = {},
+                    enabled = false,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Restore from backup") }
+                ) { Text("Restore temporarily unavailable") }
                 Text(
-                    "The archive includes the local Room database, referenced food and progress photos, profile preferences and explicit coach-sharing choices. Provider credentials and Android Keystore secrets are excluded. The ZIP is not encrypted; store it privately. Restore validates the archive and database before replacing existing data, and keeps a rollback copy during installation.",
+                    "The archive includes the local Room database, referenced food and progress photos, profile preferences and explicit coach-sharing choices. Provider credentials and Android Keystore secrets are excluded. The ZIP is not encrypted; store it privately. Restore is disabled for all profiles until its recovery process has separate approval and complete verification.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -379,7 +367,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
                 }
                 TextButton(
                     onClick = { showDeleteConfirmation = true },
-                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress && !showRestoreConfirmation
+                    enabled = !backupInProgress && !deleteInProgress
                 ) {
                     Text("Delete all local data", color = MaterialTheme.colorScheme.error)
                 }
@@ -614,63 +602,7 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
             )
         }
 
-        if (showRestoreConfirmation && restoreUri != null) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!restoreInProgress) {
-                        showRestoreConfirmation = false
-                        restoreUri = null
-                    }
-                },
-                title = { Text("Replace this device's data?") },
-                text = {
-                    Text(
-                        "This restores workouts, nutrition, progress records, progress photos, food photos and profile settings from the selected backup. It replaces the current local database and cannot be undone. AI provider credentials are not included. Export a fresh backup before continuing."
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = !restoreInProgress,
-                        onClick = {
-                            val selectedUri = restoreUri ?: return@TextButton
-                            showRestoreConfirmation = false
-                            restoreInProgress = true
-                            backupStatus = "Validating and restoring backup…"
-                            coroutineScope.launch {
-                                val result = runCatching {
-                                    withContext(Dispatchers.IO) { BackupRestore.restore(context, selectedUri) }
-                                }
-                                restoreInProgress = false
-                                restoreUri = null
-                                result.fold(
-                                    onSuccess = { restored ->
-                                        backupStatus = "Restored ${restored.foodPhotoCount} food photos and ${restored.progressPhotoCount} progress photos. Restarting Yo! Coach…"
-                                        val launchIntent = activityContext.packageManager
-                                            .getLaunchIntentForPackage(activityContext.packageName)
-                                        if (launchIntent != null) {
-                                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                            activityContext.startActivity(launchIntent)
-                                        }
-                                    },
-                                    onFailure = { failure ->
-                                        backupStatus = "Backup restore failed: ${failure.message ?: "unknown error"}"
-                                    }
-                                )
-                            }
-                        }
-                    ) { Text("Replace current data") }
-                },
-                dismissButton = {
-                    TextButton(
-                        enabled = !restoreInProgress,
-                        onClick = {
-                            showRestoreConfirmation = false
-                            restoreUri = null
-                        }
-                    ) { Text("Cancel") }
-                }
-            )
-        }
+
     }
 }
 
