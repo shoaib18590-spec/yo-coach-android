@@ -214,3 +214,16 @@ This section supersedes the 16 December product-gap snapshot above where the imp
 
 
 - Added a structured Galaxy S23 acceptance checklist and a final automated verification plan. These documents are preparatory only; no device or CI run has been started.
+
+
+## Age-policy reconciliation (18 December 2026)
+
+The definitive product requirement is a minimum age of 14, not 18. The current source implementation in `AgeEligibility.kt`, `AdultAgeGate.kt` and `OnboardingScreen.kt` enforces these rules:
+
+- Under 14: onboarding is blocked.
+- Ages 14–17: onboarding can continue only after the user records that a parent or guardian has reviewed the app and agrees to its use. This is a self-attested acknowledgement only; the app does not verify the adult's identity or independently confirm parental consent.
+- Ages 18–120: adult onboarding is available.
+- Under-18 safeguards suppress adult body/nutrition targets and restrict AI access to supported on-device Gemini Nano. External AI providers are not available to these profiles.
+- Adult BMI guidance remains restricted to adults.
+
+The 16–17 December historical notes below that describe an 18+ entry gate or ask whether an 18+ gate is required are superseded by this decision and must not be treated as current requirements. The 14+ age-boundary and youth-safeguard tests are present; the latest successful CI run is recorded separately and does not replace the remaining real-device and safeguarding review.
