@@ -1,6 +1,6 @@
 # Yo! Coach Master Completion Checklist
 
-**Working branch:** `yo-coach-master`  
+**Working branch:** `pre-ci-readiness`  
 **Release baseline:** `main` (protected; do not update before acceptance gates pass).  
 **Verification policy:** Source review and targeted fixes may proceed on this integration branch. The user authorised staged verification on 2026-12-17; run automated gates only after the source/diff review and schema preparation are complete. Do not install on the user's phone until automated gates pass and the release candidate is approved.
 
