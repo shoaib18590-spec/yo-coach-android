@@ -10,6 +10,13 @@ import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 object ProgrammeAutoGenerator {
     private val allGroups = listOf("CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "CORE")
 
+    private fun canonicalGroup(primaryMuscleGroup: String): String = when (primaryMuscleGroup.trim().uppercase()) {
+        "GLUTES", "QUADS", "HAMSTRINGS", "CALVES" -> "LEGS"
+        "BICEPS", "TRICEPS", "FOREARMS" -> "ARMS"
+        "ABS", "ABDOMINALS" -> "CORE"
+        else -> primaryMuscleGroup.trim().uppercase()
+    }
+
     private fun splitFor(days: Int): List<List<String>> = when (days) {
         1 -> listOf(allGroups)
         2 -> listOf(
@@ -75,7 +82,7 @@ object ProgrammeAutoGenerator {
             else "The exercise catalogue is empty. Load the offline exercise library and try again."
         }
 
-        val byGroup = eligible.groupBy { it.primaryMuscleGroup.trim().uppercase() }
+        val byGroup = eligible.groupBy { canonicalGroup(it.primaryMuscleGroup) }
         val split = splitFor(daysPerWeek)
         val selected = mutableListOf<ProgrammeExerciseEntity>()
         val groupUseCount = mutableMapOf<String, Int>()
