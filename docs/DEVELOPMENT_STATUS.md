@@ -1,3 +1,5 @@
+> **Current status (18 Dec 2026):** The source of truth is `yo-coach-master` at baseline `3447b3d1b403152908128f4a71d1479c276e4a46`. Current candidate work is on `pre-ci-readiness`. ZIP export is adult-only and restore is disabled for every profile pending separate approval and full recovery verification. Historical branch names and implementation descriptions below are retained as history, not current state.
+
 # Autonomous development status
 
 Updated: 17 December 2026
