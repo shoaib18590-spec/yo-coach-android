@@ -169,7 +169,7 @@ private fun YoCoachApp() {
     }
 
     AppNavigation(
-        homeContent = { HomeScreen() },
+        homeContent = { openFeature -> HomeScreen(onOpenFeature = openFeature) },
         trainContent = { TrainingScreen() },
         nutritionContent = { NutritionScreen() },
         progressContent = { ProgressScreen() },
@@ -191,7 +191,7 @@ private fun YoCoachApp() {
 }
 
 @Composable
-private fun HomeScreen() {
+private fun HomeScreen(onOpenFeature: (String) -> Unit) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
 
@@ -252,6 +252,30 @@ private fun HomeScreen() {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { onOpenFeature(AppRoutes.HOME_STATS) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Home stats") }
+            androidx.compose.material3.OutlinedButton(
+                onClick = { onOpenFeature(AppRoutes.RECOVERY_CHECK_IN) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Recovery") }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.material3.TextButton(
+                onClick = { onOpenFeature(AppRoutes.WORKOUT_CALENDAR) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Calendar") }
+            androidx.compose.material3.TextButton(
+                onClick = { onOpenFeature(AppRoutes.WORKOUT_HISTORY) },
+                modifier = Modifier.weight(1f)
+            ) { Text("History") }
+            androidx.compose.material3.TextButton(
+                onClick = { onOpenFeature(AppRoutes.EXERCISE_LIBRARY) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Exercises") }
+        }
 
         WeeklyWorkoutTrackerCard(
             today = currentDate,
