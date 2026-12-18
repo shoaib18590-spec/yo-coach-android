@@ -81,7 +81,7 @@ fun CoachScreen() {
                 } else {
                     AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
                         provider != null && credentialStore.read(id) != null &&
-                        (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, id))
+                        (!provider.requiresPaidApproval || (AiConnectionPreferences.paidAiServicesEnabled(context) && AiConnectionPreferences.paidUsageApproved(context, id)))
                 }
             },
             automaticFallbackEnabled = { AiConnectionPreferences.automaticFallbackEnabled(context) },
@@ -96,7 +96,7 @@ fun CoachScreen() {
                             AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
                                 CoachSharingPreferences.read(context).allowsChatMessages &&
                                 (!provider.requiresPaidApproval ||
-                                    AiConnectionPreferences.paidUsageApproved(context, id))
+                                    (AiConnectionPreferences.paidAiServicesEnabled(context) && AiConnectionPreferences.paidUsageApproved(context, id)))
                         }
                     } else null
                 } else {
