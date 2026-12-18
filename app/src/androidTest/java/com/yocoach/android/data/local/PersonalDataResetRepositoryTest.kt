@@ -13,6 +13,7 @@ import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.domain.coach.CoachContextCategory
+import com.yocoach.android.domain.coach.AiProviderId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
@@ -34,11 +35,15 @@ class PersonalDataResetRepositoryTest {
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
         val connections = context.getSharedPreferences("yo_coach_ai_connections", Context.MODE_PRIVATE)
-        val credentials = context.getSharedPreferences("yo_coach_ai_credentials", Context.MODE_PRIVATE)
+        val healthSync = context.getSharedPreferences("yo_coach_health_sync", Context.MODE_PRIVATE)
+        val credentialStore = AiCredentialStore(context)
         val originalProfile = profile.all
         val originalSharing = sharing.all
         val originalConnections = connections.all
-        val originalCredentials = credentials.all
+        val originalHealthSync = healthSync.all
+        val originalCredentials = AiProviderId.entries.mapNotNull { provider ->
+            credentialStore.read(provider.id)?.let { provider.id to it }
+        }.toMap()
 
         val foodDirectory = File(context.filesDir, "food_photos")
         val progressDirectory = File(context.filesDir, "progress_photos")
@@ -62,7 +67,8 @@ class PersonalDataResetRepositoryTest {
             ProfilePreferences.save(context, mapOf("age" to "25", "height" to "180"), emptyMap())
             CoachSharingPreferences.setEnabled(context, CoachContextCategory.TRAINING, true)
             AiConnectionPreferences.saveSetup(context, automaticFallback = true, selectedIds = setOf("gemini"))
-            AiCredentialStore(context).save("gemini", "test-gemini-api-key-for-reset-test")
+            credentialStore.save("gemini", "test-gemini-api-key-for-reset-test")
+            healthSync.edit().putLong("last_steps_sync_epoch_ms", 123L).commit()
 
             check(foodDirectory.exists() || foodDirectory.mkdirs())
             check(progressDirectory.exists() || progressDirectory.mkdirs())
@@ -104,7 +110,8 @@ class PersonalDataResetRepositoryTest {
             assertTrue(profile.all.isEmpty())
             assertTrue(sharing.all.isEmpty())
             assertTrue(connections.all.isEmpty())
-            assertTrue(credentials.all.isEmpty())
+            assertTrue(healthSync.all.isEmpty())
+            assertFalse(credentialStore.hasCredential("gemini"))
             assertFalse(foodPhoto.exists())
             assertFalse(progressPhoto.exists())
         } finally {
@@ -112,7 +119,8 @@ class PersonalDataResetRepositoryTest {
             restorePreferences(profile, originalProfile)
             restorePreferences(sharing, originalSharing)
             restorePreferences(connections, originalConnections)
-            restorePreferences(credentials, originalCredentials)
+            restorePreferences(healthSync, originalHealthSync)
+            originalCredentials.forEach { (providerId, key) -> credentialStore.save(providerId, key) }
             if (foodPreserved.listFiles()?.isNotEmpty() == true) foodDirectory.mkdirs()
             if (progressPreserved.listFiles()?.isNotEmpty() == true) progressDirectory.mkdirs()
             foodPreserved.listFiles()?.forEach { it.copyTo(File(foodDirectory, it.name), overwrite = true) }
