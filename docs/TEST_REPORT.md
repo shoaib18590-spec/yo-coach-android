@@ -45,3 +45,6 @@ The following source changes are included in the current candidate and require o
 ## Release decision
 
 Do not install this candidate on the user's phone or merge it into `yo-coach-master` until a complete verification run passes on the exact candidate commit and owner-side release dependencies are resolved.
+
+
+**Consolidated source-fix commit:** `70e88bc7ce8ec5b985b6103dddd4c193a53ad803`. This report update is being committed after that source change so the next automatic workflow verifies the combined candidate. Record the exact workflow head SHA before treating any gate as passed.
