@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -73,7 +74,8 @@ fun RecoveryCheckInScreen() {
 
 @Composable
 fun WorkoutCalendarScreen() {
-    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val context = LocalContext.current
+    val db = remember(context) { DatabaseProvider.get(context) }
     var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val month = remember(monthText) { runCatching { YearMonth.parse(monthText) }.getOrDefault(YearMonth.now()) }
     var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -117,7 +119,8 @@ fun WorkoutCalendarScreen() {
 
 @Composable
 fun WorkoutHistoryScreen() {
-    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val context = LocalContext.current
+    val db = remember(context) { DatabaseProvider.get(context) }
     val sessions by db.workoutSessionDao().observeAll().collectAsStateWithLifecycle(emptyList())
     val repository = remember(db) { WorkoutExerciseRepository(db.exerciseCatalogDao(), db.trainingSessionDao()) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(LocalContext.current, "age"))
@@ -156,7 +159,8 @@ private fun HistorySessionCard(session: WorkoutSessionEntity, repository: Workou
 
 @Composable
 fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
-    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val context = LocalContext.current
+    val db = remember(context) { DatabaseProvider.get(context) }
     var query by rememberSaveable { mutableStateOf("") }
     var muscle by rememberSaveable { mutableStateOf("ALL") }
     var equipment by rememberSaveable { mutableStateOf("ALL") }
@@ -194,7 +198,8 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
 
 @Composable
 fun ExerciseDetailsScreen(exerciseId: String) {
-    val db = remember { DatabaseProvider.get(LocalContext.current) }
+    val context = LocalContext.current
+    val db = remember(context) { DatabaseProvider.get(context) }
     val exercise by db.exerciseCatalogDao().observePublishedById(exerciseId).collectAsStateWithLifecycle(null)
     FeaturePage(exercise?.name ?: "Exercise details", "Technique and safety information from the reviewed catalogue.") {
         val item = exercise
