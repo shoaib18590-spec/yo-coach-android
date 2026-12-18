@@ -33,7 +33,7 @@ fun LoadAdjustmentApprovalCard(repository: TrainingAdjustmentProposalRepository)
     val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
