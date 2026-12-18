@@ -112,7 +112,7 @@ jobs:
           } | tee "$RUNNER_TEMP/ci-diagnostics/prerequisite-gates.txt"
 
       - name: Reclaim unused hosted-runner disk space
-        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
+        if: ${{ always() && !cancelled() && steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success' }}
         run: |
           set -euo pipefail
           echo "=== Disk before cleanup ==="
@@ -124,7 +124,7 @@ jobs:
           df -h /
 
       - name: Enable hosted-runner KVM permissions when available
-        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
+        if: ${{ always() && !cancelled() && steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success' }}
         run: |
           set -euo pipefail
           if [[ -e /dev/kvm ]]; then
@@ -139,7 +139,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check 2>&1 || true
 
       - name: Record disk capacity before emulator setup
-        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
+        if: ${{ always() && !cancelled() && steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success' }}
         run: |
           mkdir -p "$RUNNER_TEMP/emulator-diagnostics"
           {
@@ -153,7 +153,7 @@ jobs:
 
       - name: Run database, photo, preferences and navigation instrumentation tests
         id: instrumentation
-        if: ${{ always() && !cancelled() && steps.unit_tests.conclusion == 'success' && steps.lint.conclusion == 'success' && steps.compile.conclusion == 'success' }}
+        if: ${{ always() && !cancelled() && steps.unit_tests.outcome == 'success' && steps.lint.outcome == 'success' && steps.compile.outcome == 'success' }}
         continue-on-error: true
         env:
           # GitHub-hosted Linux runners may lack KVM; explicitly permit the
