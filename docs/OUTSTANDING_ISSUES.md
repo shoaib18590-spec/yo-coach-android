@@ -1,7 +1,8 @@
 # Yo! Coach 2.0 Outstanding Issues and Release Dependencies
 
 **Last updated:** 2026-12-17  
-**Current branch:** `yo-coach-master`
+**Source-of-truth branch:** `yo-coach-master`  
+**Current candidate branch:** `pre-ci-readiness`
 
 ## Release-blocking verification
 
