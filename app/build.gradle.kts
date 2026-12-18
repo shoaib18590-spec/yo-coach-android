@@ -527,7 +527,7 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     // LiteRT replaces the legacy TensorFlow Lite runtime with 16 KB-aligned native binaries.
-    implementation("com.google.ai.edge.litert:litert:1.4.0")
+    implementation("com.google.ai.edge.litert:litert:2.3.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
