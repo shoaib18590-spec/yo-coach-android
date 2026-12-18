@@ -141,7 +141,7 @@ fun ProgressScreen() {
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Progress", style = MaterialTheme.typography.headlineMedium)
+            Text("Progress", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.dashboard)
             Text("Build confidence through consistency, skills and enjoyable activity.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.fillMaxWidth())
@@ -165,7 +165,7 @@ fun ProgressScreen() {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Progress", style = MaterialTheme.typography.headlineMedium)
+        Text("Progress", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.dashboard)
         Text("Your history, measured over time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
