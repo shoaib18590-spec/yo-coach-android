@@ -41,7 +41,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.BackupRestore
-import com.yocoach.android.data.local.LocalDataWiper
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.PersonalDataResetRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
@@ -577,15 +578,25 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
                             deleteStatus = null
                             coroutineScope.launch {
                                 val result = runCatching {
-                                    withContext(Dispatchers.IO) { LocalDataWiper.erase(context) }
+                                    withContext(Dispatchers.IO) {
+                                        PersonalDataResetRepository.deleteAll(context, DatabaseProvider.get(context))
+                                    }
                                 }
                                 deleteInProgress = false
-                                result.onSuccess {
-                                    val launchIntent = activityContext.packageManager
-                                        .getLaunchIntentForPackage(activityContext.packageName)
-                                    if (launchIntent != null) {
-                                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                                        activityContext.startActivity(launchIntent)
+                                result.onSuccess { reset ->
+                                    if (reset.complete) {
+                                        val launchIntent = activityContext.packageManager
+                                            .getLaunchIntentForPackage(activityContext.packageName)
+                                        if (launchIntent != null) {
+                                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                                            activityContext.startActivity(launchIntent)
+                                        }
+                                    } else {
+                                        deleteStatus = buildString {
+                                            append(if (reset.databaseCleared) "Personal records were cleared, but cleanup remains: " else "Data reset failed: ")
+                                            append(reset.cleanupFailures.joinToString("; "))
+                                            append(" Select Delete all local data again to retry cleanup.")
+                                        }
                                     }
                                 }.onFailure { failure ->
                                     deleteStatus = "Local data deletion could not be completed: ${failure.message ?: "unknown error"}"
