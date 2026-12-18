@@ -1,7 +1,7 @@
 # Yo! Coach 2.0 Security and Privacy Review
 
 **Review date:** 2026-12-17  
-**Candidate branch:** `integration/yo-coach-feature-preservation-2026-12-17`  
+**Candidate branch:** `yo-coach-master`  
 **Status:** Source-level review in progress; not a release approval.
 
 ## Positive controls identified
@@ -14,7 +14,7 @@
 - **Firebase boundaries:** Google Sign-In is optional authentication. Firestore rules permit access only beneath the authenticated user's own `/users/{uid}` document tree and deny all other paths. No user-record Firestore repository or automatic upload is currently enabled.
 - **Health Connect:** Read-only step permission is requested. The repository filters step records to Samsung Health's origin. No sleep, heart-rate, location or write permission is requested.
 - **Sleep-data minimisation:** Current recovery UI and Coach facts use readiness, energy, soreness and pain only. The legacy nullable `sleepHours` Room column remains for migration compatibility; migration 12→13 clears existing values.
-- **Backup validation:** Manual ZIP archives use SHA-256 checksums, strict entry/size limits, SQLite integrity and foreign-key checks, staging migration, photo validation/path remapping and rollback copies. Archives are not encrypted and must be stored privately.
+- **Backup export:** Adult-only manual ZIP export includes selected local records and photos, excludes AI credentials and Keystore material, and is not encrypted. Restore is disabled for all profiles pending separate approval and full recovery verification.
 - **Deletion:** The Profile deletion workflow removes local records, app-private photographs, preferences and locally stored AI credentials/Keystore material. Exported ZIP files remain outside app control.
 
 ## Configuration and disclosure risks
