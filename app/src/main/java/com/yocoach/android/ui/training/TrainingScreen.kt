@@ -852,7 +852,10 @@ fun TrainingScreen() {
         Text("$trainingFrequency training days per week", style = MaterialTheme.typography.bodyMedium)
         Slider(
             value = trainingFrequency.toFloat(),
-            onValueChange = { trainingFrequency = it.toInt().coerceIn(1, 7) },
+            onValueChange = {
+                trainingFrequency = it.toInt().coerceIn(1, 7)
+                ProfilePreferences.save(context, mapOf("target_sessions_per_week" to trainingFrequency.toString()), emptyMap())
+            },
             valueRange = 1f..7f,
             steps = 5,
             modifier = Modifier.testTag("programme-frequency-slider")
