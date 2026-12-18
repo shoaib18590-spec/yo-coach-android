@@ -94,4 +94,11 @@ object AiConnectionPreferences {
             .putString(KEY_PROVIDER_ORDER, ordered.distinct().joinToString(","))
             .apply()
     }
+
+    /** Clears all provider choices and paid-use approvals during an explicit full data reset. */
+    fun clearAll(context: Context) {
+        check(preferences(context).edit().clear().commit()) {
+            "Could not clear AI connection preferences."
+        }
+    }
 }
