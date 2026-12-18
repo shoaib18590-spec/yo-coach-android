@@ -19,7 +19,7 @@ class OpenFoodFactsRepository {
             connectTimeout = 10_000
             readTimeout = 15_000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "YoCoachAndroid/0.1")
+            setRequestProperty("User-Agent", "YoCoachAndroid/0.2.0-trial2")
         }
         try {
             val status = connection.responseCode
