@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -168,7 +169,7 @@ private fun YoCoachApp() {
     }
 
     AppNavigation(
-        homeContent = { openFeature -> HomeScreen(onOpenFeature = openFeature) },
+        homeContent = { HomeScreen() },
         trainContent = { TrainingScreen() },
         nutritionContent = { NutritionScreen() },
         progressContent = { ProgressScreen() },
@@ -190,7 +191,7 @@ private fun YoCoachApp() {
 }
 
 @Composable
-private fun HomeScreen(onOpenFeature: (String) -> Unit) {
+private fun HomeScreen() {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
 
@@ -251,15 +252,6 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text("Your day. Your progress.", style = MaterialTheme.typography.headlineMedium)
         Text(today, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.HOME_STATS) }, modifier = Modifier.weight(1f)) { Text("Home stats") }
-            androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.RECOVERY_CHECK_IN) }, modifier = Modifier.weight(1f)) { Text("Recovery") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            androidx.compose.material3.TextButton(onClick = { onOpenFeature(AppRoutes.WORKOUT_CALENDAR) }, modifier = Modifier.weight(1f)) { Text("Calendar") }
-            androidx.compose.material3.TextButton(onClick = { onOpenFeature(AppRoutes.WORKOUT_HISTORY) }, modifier = Modifier.weight(1f)) { Text("History") }
-            androidx.compose.material3.TextButton(onClick = { onOpenFeature(AppRoutes.EXERCISE_LIBRARY) }, modifier = Modifier.weight(1f)) { Text("Exercises") }
-        }
 
         WeeklyWorkoutTrackerCard(
             today = currentDate,
