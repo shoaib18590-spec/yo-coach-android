@@ -495,7 +495,7 @@ fun NutritionScreen() {
     ) {
         Text("Nutrition", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.nutrition)
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (under18) {
                     Text("${entries.size} food entries today", style = MaterialTheme.typography.headlineSmall)
@@ -509,7 +509,7 @@ fun NutritionScreen() {
             }
         }
         Text("Daily targets", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val hasTargets = listOf(
                     dailyProgress.energy.target, dailyProgress.protein.target,
@@ -538,7 +538,7 @@ fun NutritionScreen() {
             }
         }
         Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (under18) {
                     Text("${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
@@ -576,7 +576,7 @@ fun NutritionScreen() {
         if (routinePatterns.isNotEmpty()) {
             Text("Your nutrition routines", style = MaterialTheme.typography.titleLarge)
             routinePatterns.forEach { pattern ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(pattern.summary(), style = MaterialTheme.typography.titleMedium)
                         Text("Seen ${pattern.occurrenceCount} times across ${pattern.distinctWeeks} separate weeks in the last four weeks. This is a pattern, not a target or rule.",
@@ -608,7 +608,7 @@ fun NutritionScreen() {
         }
 
         Text("Meal ideas", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Keeping kebab night in the plan", style = MaterialTheme.typography.titleSmall)
                 Text("Choose grilled chicken or lean meat, add plenty of salad, go lighter on creamy sauce, and consider a wholemeal wrap. You can still enjoy the kebab; these are optional swaps, not rules.", style = MaterialTheme.typography.bodySmall)
@@ -618,7 +618,7 @@ fun NutritionScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     meal.photoAssetName?.let { asset ->
                         MealSuggestionPhoto(
@@ -731,7 +731,7 @@ fun NutritionScreen() {
             Text(it, color = if (barcodeCandidate == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         barcodeCandidate?.let { product ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(product.name, style = MaterialTheme.typography.titleMedium)
                     product.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -1210,7 +1210,7 @@ fun NutritionScreen() {
         }
 
         Text("Hydration", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -1284,7 +1284,7 @@ fun NutritionScreen() {
             Text("Nothing logged yet. Your entries will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             entries.asReversed().forEach { entry ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
