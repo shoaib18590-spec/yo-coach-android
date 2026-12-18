@@ -27,7 +27,8 @@ object FoodLogValidator {
         "USDA_FOOD_DATABASE",
         "MEAL_SUGGESTION_ESTIMATE",
         "PHOTO_RECOGNITION_CONFIRMED",
-        "PHOTO_REVIEWED_MANUAL"
+        "PHOTO_REVIEWED_MANUAL",
+        "BARCODE_PRODUCT_LOOKUP"
     )
 
     fun validate(draft: FoodLogDraft): FoodLogValidation {
