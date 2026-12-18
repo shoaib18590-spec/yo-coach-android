@@ -1,7 +1,6 @@
 package com.yocoach.android
 
 import android.content.Context
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -96,14 +95,22 @@ class NutritionWorkflowUiTest {
     fun tappingMealPhotoRevealsIngredientsAndDishName() {
         openNutrition()
         val photoTag = "nutrition-meal-photo-chicken-karahi"
-        // The meal card is below the initial viewport. Wait for it to enter the
-        // semantics tree, then scroll it into view before asserting visibility.
-        composeRule.waitUntil(10_000) {
-            runCatching { composeRule.onNodeWithTag(photoTag).assertExists() }.isSuccess
+
+        // NutritionScreen is a vertically scrollable Column, so its meal-photo
+        // card is present in the semantics tree even when below the viewport.
+        // Scroll the actual tagged card into view before checking visibility.
+        composeRule.onNodeWithTag(photoTag)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+
+        val ingredientsTag = "nutrition-meal-ingredients-chicken-karahi"
+        composeRule.waitUntil(5_000) {
+            runCatching {
+                composeRule.onNodeWithTag(ingredientsTag).assertIsDisplayed()
+            }.isSuccess
         }
-        composeRule.onNodeWithTag(photoTag).performScrollTo().assertIsDisplayed().performClick()
-        composeRule.onNodeWithTag("nutrition-meal-ingredients-chicken-karahi")
-            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag(ingredientsTag).assertIsDisplayed()
         composeRule.onNodeWithText("Chicken karahi").assertIsDisplayed()
     }
 
