@@ -5,14 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupRestoreRulesTest {
-    @Test fun acceptsCompletedProfilesFromTheMinimumEligibleAge() {
-        assertTrue(BackupRestore.isEligibleBackupProfile("14", true))
-        assertTrue(BackupRestore.isEligibleBackupProfile("17", true))
+    @Test fun onlyAcceptsCompletedAdultProfilesForArchiveEligibility() {
+        assertFalse(BackupRestore.isEligibleBackupProfile("14", true))
+        assertFalse(BackupRestore.isEligibleBackupProfile("17", true))
         assertTrue(BackupRestore.isEligibleBackupProfile("18", true))
+        assertTrue(BackupRestore.isEligibleBackupProfile("36", true))
         assertFalse(BackupRestore.isEligibleBackupProfile("13", true))
         assertFalse(BackupRestore.isEligibleBackupProfile("121", true))
-        assertFalse(BackupRestore.isEligibleBackupProfile("14", false))
+        assertFalse(BackupRestore.isEligibleBackupProfile("18", false))
         assertFalse(BackupRestore.isEligibleBackupProfile(null, true))
+    }
+
+    @Test fun restoreRemainsDisabledUntilSeparatelyApproved() {
+        assertFalse(BackupRestore.isRestoreEnabled())
     }
 
     @Test fun capsArchiveEntriesForBothFoodAndProgressPhotos() {
