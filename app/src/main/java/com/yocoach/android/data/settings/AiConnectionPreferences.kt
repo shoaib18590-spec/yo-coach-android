@@ -72,6 +72,13 @@ object AiConnectionPreferences {
             .apply()
     }
 
+    /** Restricts provider selection without marking first-run AI setup as completed. */
+    fun restrictToProviders(context: Context, allowedProviderIds: Set<String>) {
+        val allowedOrder = providerOrder(context).filter { it in allowedProviderIds }.distinct()
+        saveProviderOrder(context, allowedOrder)
+        preferences(context).edit().putBoolean(KEY_AUTOMATIC_FALLBACK, false).apply()
+    }
+
     fun saveSetup(
         context: Context,
         automaticFallback: Boolean,

@@ -53,6 +53,13 @@ class AiCredentialStore(context: Context) {
         prefs.edit().remove(storageKey(providerId)).apply()
     }
 
+    /** Removes every saved external-provider credential from this installation. */
+    fun clearAll() {
+        check(prefs.edit().clear().commit()) {
+            "Could not clear stored AI provider credentials."
+        }
+    }
+
     private fun storageKey(providerId: String) = "credential_$providerId"
 
     private fun getOrCreateKey(): SecretKey {

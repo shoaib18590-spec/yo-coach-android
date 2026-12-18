@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,15 +28,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.graphics.asImageBitmap
@@ -62,14 +64,17 @@ import com.yocoach.android.domain.nutrition.MealSuggestionCatalog
 import com.yocoach.android.domain.nutrition.MealPhotoMatchResolver
 import com.yocoach.android.domain.nutrition.MealEstimateConfirmationRules
 import com.yocoach.android.domain.nutrition.MealEstimateNutritionCalculator
+import com.yocoach.android.domain.nutrition.HalalFoodRules
 import com.yocoach.android.domain.nutrition.HydrationEntryRules
 import com.yocoach.android.domain.nutrition.NutritionWeeklySummaryCalculator
 import com.yocoach.android.domain.nutrition.NutritionTargets
 import com.yocoach.android.domain.nutrition.NutritionProgressCalculator
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.settings.ProfilePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -107,7 +112,12 @@ private object MealSuggestionPhotoCache {
 }
 
 @Composable
-private fun MealSuggestionPhoto(assetName: String, mealName: String, testTag: String, onClick: () -> Unit) {
+private fun MealSuggestionPhoto(
+    assetName: String,
+    mealName: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
     val context = LocalContext.current
     val bitmapState = remember(assetName) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(assetName) {
@@ -116,19 +126,30 @@ private fun MealSuggestionPhoto(assetName: String, mealName: String, testTag: St
         }
     }
     val bitmap = bitmapState.value
-    bitmap?.let {
-        Image(
-            bitmap = it.asImageBitmap(),
-            contentDescription = "Tap to show ingredients and details for $mealName",
-            modifier = Modifier.fillMaxWidth().height(150.dp).clickable(onClick = onClick).testTag(testTag),
-            contentScale = ContentScale.Crop
-        )
-        Text(
-            "Illustrative photo. Your recipe and portion may look different.",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Box(
+        modifier = Modifier.fillMaxWidth().height(150.dp).clickable(onClick = onClick).testTag(testTag),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Tap to show ingredients and details for $mealName",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text(
+                "Food photograph loading or unavailable",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
+    Text(
+        "Illustrative photo. Tap to reveal ingredients. Your recipe and portion may look different.",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -162,6 +183,7 @@ fun NutritionScreen() {
     val foodCatalogDao = remember { database.foodCatalogDao() }
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     var weekStart by remember { mutableStateOf(LocalDate.now().minusDays(6).toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -176,30 +198,33 @@ fun NutritionScreen() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val entries by dao.observeForDate(today).collectAsState(initial = emptyList())
-    val allFoodEntries by dao.observeAll().collectAsState(initial = emptyList())
-    val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsState(initial = emptyList())
-    val weeklySummary = remember(weeklyEntries) {
-        NutritionWeeklySummaryCalculator.calculate(weeklyEntries)
+    val entries by dao.observeForDate(today).collectAsStateWithLifecycle(initialValue = emptyList())
+    val allFoodEntriesFlow = if (under18) flowOf(emptyList()) else dao.observeAll()
+    val allFoodEntries by allFoodEntriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val weeklyEntries by dao.observeBetweenDates(weekStart, today).collectAsStateWithLifecycle(initialValue = emptyList())
+    val weeklySummary = remember(weeklyEntries, under18) {
+        NutritionWeeklySummaryCalculator.calculate(if (under18) emptyList() else weeklyEntries)
     }
-    val nutritionTargets = remember(context) {
+    val nutritionTargets = remember(context, under18) {
         NutritionTargets(
-            energyKcal = ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            proteinGrams = ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            carbohydrateGrams = ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
-            fatGrams = ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+            energyKcal = if (under18) null else ProfilePreferences.read(context, "target_calories_kcal").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            proteinGrams = if (under18) null else ProfilePreferences.read(context, "target_protein_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            carbohydrateGrams = if (under18) null else ProfilePreferences.read(context, "target_carbs_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 },
+            fatGrams = if (under18) null else ProfilePreferences.read(context, "target_fat_grams").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
         )
     }
-    val dailyProgress = remember(entries, nutritionTargets) {
-        NutritionProgressCalculator.calculate(DailyNutritionCalculator.calculate(entries), nutritionTargets)
+    val dailyProgress = remember(entries, nutritionTargets, under18) {
+        val totals = DailyNutritionCalculator.calculate(if (under18) emptyList() else entries)
+        NutritionProgressCalculator.calculate(totals, nutritionTargets)
     }
-    val hydrationEntries by hydrationDao.observeForDate(today).collectAsState(initial = emptyList())
-    val allHydrationEntries by hydrationDao.observeAll().collectAsState(initial = emptyList())
-    val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsState(initial = 0L)
+    val hydrationEntries by hydrationDao.observeForDate(today).collectAsStateWithLifecycle(initialValue = emptyList())
+    val allHydrationEntriesFlow = if (under18) flowOf(emptyList()) else hydrationDao.observeAll()
+    val allHydrationEntries by allHydrationEntriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val waterMillilitres by hydrationDao.observeWaterMillilitres(today).collectAsStateWithLifecycle(initialValue = 0L)
     val scope = rememberCoroutineScope()
     var routineFeedbackRevision by remember { mutableStateOf(0) }
-    val routineObservations = remember(allFoodEntries, allHydrationEntries) {
-        buildList {
+    val routineObservations = remember(allFoodEntries, allHydrationEntries, under18) {
+        if (under18) emptyList() else buildList {
             allFoodEntries.forEach { add(RoutineObservation(RoutineActivityType.FOOD_LOG, it.loggedAtEpochMillis)) }
             allHydrationEntries.forEach { add(RoutineObservation(RoutineActivityType.HYDRATION, it.loggedAtEpochMillis)) }
         }
@@ -220,21 +245,24 @@ fun NutritionScreen() {
     val routinePatterns = remember(routineObservations, routineFeedback, today) {
         RoutinePatternRecognizer.recognize(routineObservations, LocalDate.parse(today), feedbackByPatternId = routineFeedback)
     }
-    var catalogSearch by remember { mutableStateOf("") }
+    var catalogSearch by rememberSaveable { mutableStateOf("") }
     var selectedMealSuggestion by remember { mutableStateOf<MealSuggestion?>(null) }
-    var mealEstimateConfirmed by remember { mutableStateOf(false) }
-    var mealEstimateServings by remember { mutableStateOf("1") }
-    var editingFoodEntryId by remember { mutableStateOf<String?>(null) }
-    var editingFoodEntrySource by remember { mutableStateOf<String?>(null) }
-    var showAllMealSuggestions by remember { mutableStateOf(false) }
-    var expandedMealSuggestionId by remember { mutableStateOf<String?>(null) }
+    var mealEstimateConfirmed by rememberSaveable { mutableStateOf(false) }
+    var mealEstimateServings by rememberSaveable { mutableStateOf("1") }
+    var editingFoodEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingFoodEntrySource by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAllMealSuggestions by rememberSaveable { mutableStateOf(false) }
+    var expandedMealSuggestionId by rememberSaveable { mutableStateOf<String?>(null) }
     val catalogResults by remember(catalogSearch) { foodCatalogDao.searchFoods(catalogSearch.trim()) }
-        .collectAsState(initial = emptyList())
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val halalCompatibleCatalogResults = catalogResults.filter {
+        HalalFoodRules.isCatalogueItemCompatible(it.name, it.category, it.sourceDescription)
+    }
 
-    var description by remember { mutableStateOf("") }
-    var portionDescription by remember { mutableStateOf("") }
-    var foodNotes by remember { mutableStateOf("") }
-    var foodSearch by remember { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var portionDescription by rememberSaveable { mutableStateOf("") }
+    var foodNotes by rememberSaveable { mutableStateOf("") }
+    var foodSearch by rememberSaveable { mutableStateOf("") }
     var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
     var selectedPhoto by remember { mutableStateOf<Bitmap?>(null) }
     var foodPredictions by remember { mutableStateOf<List<FoodPhotoPrediction>>(emptyList()) }
@@ -242,13 +270,13 @@ fun NutritionScreen() {
     var recognitionMessage by remember { mutableStateOf<String?>(null) }
     var confirmedPhotoLabel by remember { mutableStateOf<String?>(null) }
     var selectedCatalogFood by remember { mutableStateOf<FoodCatalogEntity?>(null) }
-    var foodPortionGrams by remember { mutableStateOf("100") }
-    var calories by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
-    var carbs by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var drinkVolume by remember { mutableStateOf("250") }
-    var drinkType by remember { mutableStateOf("WATER") }
+    var foodPortionGrams by rememberSaveable { mutableStateOf("100") }
+    var calories by rememberSaveable { mutableStateOf("") }
+    var protein by rememberSaveable { mutableStateOf("") }
+    var carbs by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
+    var drinkVolume by rememberSaveable { mutableStateOf("250") }
+    var drinkType by rememberSaveable { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var catalogError by remember { mutableStateOf<String?>(null) }
@@ -337,6 +365,8 @@ fun NutritionScreen() {
                         "These are possible matches, not confirmed facts. Choose the correct dish or keep editing manually."
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 if (selectedPhotoPath == path) {
                     recognitionMessage = "Photo recognition couldn't run. Your photo is still saved, and manual food search is available."
@@ -388,10 +418,10 @@ fun NutritionScreen() {
         }
     }
 
-    val totalCalories = entries.sumOf { it.energyKcal }
-    val totalProtein = entries.sumOf { it.proteinGrams }
-    val totalCarbs = entries.sumOf { it.carbohydrateGrams }
-    val totalFat = entries.sumOf { it.fatGrams }
+    val totalCalories = if (under18) 0.0 else entries.sumOf { it.energyKcal }
+    val totalProtein = if (under18) 0.0 else entries.sumOf { it.proteinGrams }
+    val totalCarbs = if (under18) 0.0 else entries.sumOf { it.carbohydrateGrams }
+    val totalFat = if (under18) 0.0 else entries.sumOf { it.fatGrams }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -401,10 +431,15 @@ fun NutritionScreen() {
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
-                Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (under18) {
+                    Text("${entries.size} food entries today", style = MaterialTheme.typography.headlineSmall)
+                    Text("This diary is in meal-journal mode. Calorie and macro totals are not collected or displayed for under-18 accounts.")
+                } else {
+                    Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
+                    Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         Text("Daily targets", style = MaterialTheme.typography.titleLarge)
@@ -414,7 +449,9 @@ fun NutritionScreen() {
                     dailyProgress.energy.target, dailyProgress.protein.target,
                     dailyProgress.carbohydrate.target, dailyProgress.fat.target
                 ).any { it != null }
-                if (!hasTargets) {
+                if (under18) {
+                    Text("Personal calorie and macro targets are not shown for users under 18. Focus on regular meals, variety and enjoyable activity. For individual nutrition advice, speak with a parent or guardian and a qualified health professional.")
+                } else if (!hasTargets) {
                     Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
                 } else {
                     dailyProgress.energy.target?.let {
@@ -437,30 +474,36 @@ fun NutritionScreen() {
         Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
-                        "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
-                        "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
-                        "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (under18) {
+                    Text("${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("This summary tracks meal-journal consistency only, not calories or macros.")
+                } else {
+                    Text(
+                        "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
+                            "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
+                            "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
+                            "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -505,7 +548,7 @@ fun NutritionScreen() {
                 Text("Choose grilled chicken or lean meat, add plenty of salad, go lighter on creamy sauce, and consider a wholemeal wrap. You can still enjoy the kebab; these are optional swaps, not rules.", style = MaterialTheme.typography.bodySmall)
             }
         }
-        Text("Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
+        Text(if (under18) "Meal ideas are here for inspiration. Nutrition estimates are hidden in meal-journal mode. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet." else "Quick halal-friendly ideas with estimated nutrition. Use halal-certified meat and check sauces, stocks, seasonings and cheese rennet. Adjust the portion and values to match how you cook.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         MealSuggestionCatalog.meals.take(if (showAllMealSuggestions) MealSuggestionCatalog.meals.size else 4).forEach { meal ->
@@ -516,13 +559,18 @@ fun NutritionScreen() {
                             assetName = asset,
                             mealName = meal.name,
                             testTag = "nutrition-meal-photo-${meal.id}",
-                            onClick = { expandedMealSuggestionId = if (expandedMealSuggestionId == meal.id) null else meal.id }
+                            onClick = {
+                                expandedMealSuggestionId =
+                                    if (expandedMealSuggestionId == meal.id) null else meal.id
+                            }
                         )
                     }
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Text(meal.description, style = MaterialTheme.typography.bodySmall)
-                    Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
-                        style = MaterialTheme.typography.bodySmall)
+                    if (!under18) {
+                        Text("${meal.energyKcal.toInt()} kcal · ${meal.proteinGrams.toInt()} g protein · ${meal.carbohydrateGrams.toInt()} g carbs · ${meal.fatGrams.toInt()} g fat",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                     Text("${meal.preparationMinutes} min · ${meal.portionDescription}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -533,13 +581,16 @@ fun NutritionScreen() {
                             modifier = Modifier.testTag("nutrition-meal-ingredients-${meal.id}")
                         )
                     } else {
-                        Text("Tap the photo to see ingredients.", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Tap the photo to see ingredients.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     TextButton(onClick = {
                         editingFoodEntryId = null
                         editingFoodEntrySource = null
-                        selectedMealSuggestion = meal
+                        selectedMealSuggestion = if (under18) null else meal
                         mealEstimateConfirmed = false
                         mealEstimateServings = "1"
                         selectedCatalogFood = null
@@ -551,7 +602,7 @@ fun NutritionScreen() {
                         protein = meal.proteinGrams.toInt().toString()
                         carbs = meal.carbohydrateGrams.toInt().toString()
                         fat = meal.fatGrams.toInt().toString()
-                        foodNotes = "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
+                        foodNotes = if (under18) "Meal idea selected. Adjust ingredients and portion to match what you ate." else "Generic one-serving recipe estimate, scaled by the servings count above. Adjust to match the recipe and portion you ate."
                         error = null
                     }, modifier = Modifier.testTag("nutrition-use-meal-${meal.id}")) { Text("Use this meal") }
                 }
@@ -570,13 +621,17 @@ fun NutritionScreen() {
         OutlinedTextField(
             value = catalogSearch,
             onValueChange = { catalogSearch = it },
-            label = { Text("Search 461 reference foods") },
-            supportingText = { Text("Search works offline after the first catalogue load.") },
+            label = { Text("Search halal-friendly reference foods") },
+            supportingText = { Text("Pork, alcohol and obvious non-halal ingredients are filtered. Meat entries are generic nutrition references, not halal certification.") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+        if (catalogSearch.trim().length >= 2 && catalogResults.isNotEmpty() && halalCompatibleCatalogResults.isEmpty()) {
+            Text("No halal-friendly catalogue matches this search. You can still enter your own verified food details.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (catalogSearch.trim().length >= 2) {
-            catalogResults.take(8).forEach { food ->
+            halalCompatibleCatalogResults.take(8).forEach { food ->
                 TextButton(
                     onClick = {
                         editingFoodEntryId = null
@@ -601,11 +656,13 @@ fun NutritionScreen() {
                 ) {
                     Column(Modifier.fillMaxWidth()) {
                         Text(food.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "${food.energyKcalPer100g.toInt()} kcal · ${food.proteinGramsPer100g.toInt()} g protein per 100 g",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!under18) {
+                            Text(
+                                "${food.energyKcalPer100g.toInt()} kcal · ${food.proteinGramsPer100g.toInt()} g protein per 100 g",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -618,7 +675,7 @@ fun NutritionScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        selectedCatalogFood?.let { selected ->
+        if (!under18) selectedCatalogFood?.let { selected ->
             OutlinedTextField(
                 value = foodPortionGrams,
                 onValueChange = { value ->
@@ -649,7 +706,7 @@ fun NutritionScreen() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
         }
-        if (allFoodEntries.isNotEmpty()) {
+        if (!under18 && allFoodEntries.isNotEmpty()) {
             Text("Find a food you've logged before", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = foodSearch,
@@ -689,7 +746,7 @@ fun NutritionScreen() {
                     confirmedPhotoLabel = null
                     error = null
                 }) {
-                    Text("${previous.description} · ${previous.energyKcal.toInt()} kcal")
+                    Text(if (under18) previous.description else "${previous.description} · ${previous.energyKcal.toInt()} kcal")
                 }
             }
         }
@@ -748,7 +805,7 @@ fun NutritionScreen() {
                             Text(prediction.label)
                         }
                         val mealMatch = MealPhotoMatchResolver.resolve(prediction.label)
-                        if (mealMatch != null) {
+                        if (mealMatch != null && !under18) {
                             TextButton(onClick = {
                                 editingFoodEntryId = null
                                 editingFoodEntrySource = null
@@ -766,6 +823,12 @@ fun NutritionScreen() {
                                 fat = mealMatch.fatGrams.toInt().toString()
                                 foodNotes = "Photo-suggested dish matched to a generic one-serving recipe estimate, scaled by the servings count above. Confirm the recipe and portion; all values are editable."
                             }) { Text("Use one-serving recipe estimate") }
+                        } else if (mealMatch != null && under18) {
+                            Text(
+                                "Recipe nutrition estimates are unavailable in under-18 meal-journal mode. You can still log the dish name.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         } else {
                             Text(
                                 "No exact meal estimate matches this label. Search the food catalogue or enter the nutrition values yourself; no similar recipe will be substituted.",
@@ -816,18 +879,18 @@ fun NutritionScreen() {
             label = { Text("Portion / serving (optional)") },
             supportingText = {
                 Text(
-                    if (selectedCatalogFood != null) {
-                        "The gram amount above controls the nutrition calculation."
-                    } else {
-                        "For example: 150 g, one bowl, or half a packet."
+                    when {
+                        under18 -> "For example: one bowl, one wrap, or half a packet."
+                        selectedCatalogFood != null -> "The gram amount above controls the nutrition calculation."
+                        else -> "For example: 150 g, one bowl, or half a packet."
                     }
                 )
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            enabled = selectedCatalogFood == null
+            enabled = selectedCatalogFood == null || under18
         )
-        if (selectedMealSuggestion != null) {
+        if (selectedMealSuggestion != null && !under18) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Estimated one-serving recipe", style = MaterialTheme.typography.titleSmall)
@@ -878,11 +941,13 @@ fun NutritionScreen() {
                 }
             }
         }
-        OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth().testTag("nutrition-calories"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-protein"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-carbs"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-            OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-fat"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        if (!under18) {
+            OutlinedTextField(calories, { calories = it; error = null }, label = { Text("Calories (kcal)") }, modifier = Modifier.fillMaxWidth().testTag("nutrition-calories"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(protein, { protein = it; error = null }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-protein"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                OutlinedTextField(carbs, { carbs = it; error = null }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-carbs"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                OutlinedTextField(fat, { fat = it; error = null }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f).testTag("nutrition-fat"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            }
         }
         OutlinedTextField(
             value = foodNotes,
@@ -894,23 +959,23 @@ fun NutritionScreen() {
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
             onClick = {
-                val kcalValue = calories.toDoubleOrNull()
-                val proteinValue = protein.toDoubleOrNull()
-                val carbsValue = carbs.toDoubleOrNull()
-                val fatValue = fat.toDoubleOrNull()
+                val kcalValue = if (under18) 0.0 else calories.toDoubleOrNull()
+                val proteinValue = if (under18) 0.0 else protein.toDoubleOrNull()
+                val carbsValue = if (under18) 0.0 else carbs.toDoubleOrNull()
+                val fatValue = if (under18) 0.0 else fat.toDoubleOrNull()
                 if (description.isBlank()) {
                     error = "Add a food or drink description."
                 } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
                     error = "The selected photo is no longer available. Remove it or choose another photo."
-                } else if (selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                } else if (!under18 && selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
-                } else if (selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
                     error = "Enter between 0.1 and 10 servings for this recipe estimate."
-                } else if (!MealEstimateConfirmationRules.canSave(selectedMealSuggestion != null, mealEstimateConfirmed)) {
+                } else if (!MealEstimateConfirmationRules.canSave(!under18 && selectedMealSuggestion != null, mealEstimateConfirmed)) {
                     error = "Confirm that the recipe and serving match what you ate before saving this estimate."
-                } else if (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null) {
+                } else if (!under18 && (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null)) {
                     error = "Enter a valid number for each nutrition value."
-                } else if (listOf(kcalValue, proteinValue, carbsValue, fatValue).any { !it.isFinite() || it < 0.0 }) {
+                } else if (!under18 && listOf(kcalValue, proteinValue, carbsValue, fatValue).any { it == null || !it.isFinite() || it < 0.0 }) {
                     error = "Nutrition values must be zero or higher."
                 } else if (savingFoodEntry) {
                     Unit
@@ -923,13 +988,14 @@ fun NutritionScreen() {
                                 description = description.trim(),
                                 loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
                                 localDate = existingEntry?.localDate ?: today,
-                                energyKcal = kcalValue,
-                                proteinGrams = proteinValue,
-                                carbohydrateGrams = carbsValue,
-                                fatGrams = fatValue,
+                                energyKcal = kcalValue ?: 0.0,
+                                proteinGrams = proteinValue ?: 0.0,
+                                carbohydrateGrams = carbsValue ?: 0.0,
+                                fatGrams = fatValue ?: 0.0,
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
+                                mealEstimateConfirmed = mealEstimateConfirmed,
                                 source = when {
                                     selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
                                     selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
@@ -974,7 +1040,8 @@ fun NutritionScreen() {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${waterMillilitres} ml water today", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
+                    if (under18) "Drink volume is tracked separately. You can add other drinks to your meal journal by name if you wish."
+                    else "Drink volume is tracked separately from calories. Log milk, juice and other caloric drinks in your food diary too if you want their nutrition included.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1055,17 +1122,19 @@ fun NutritionScreen() {
                             entry.notes?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!under18) {
+                                Text("${formatNutritionValue(entry.proteinGrams)} g protein · ${formatNutritionValue(entry.carbohydrateGrams)} g carbs · ${formatNutritionValue(entry.fatGrams)} g fat",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                         Column {
-                            Text("${formatNutritionValue(entry.energyKcal)} kcal")
+                            if (!under18) Text("${formatNutritionValue(entry.energyKcal)} kcal")
                             TextButton(onClick = {
                                 editingFoodEntryId = entry.id
                                 editingFoodEntrySource = entry.source
                                 selectedCatalogFood = null
                                 selectedMealSuggestion = null
-                                mealEstimateConfirmed = false
+                                mealEstimateConfirmed = entry.source == "MEAL_SUGGESTION_ESTIMATE"
                                 description = entry.description
                                 portionDescription = entry.portionDescription.orEmpty()
                                 foodNotes = entry.notes.orEmpty()

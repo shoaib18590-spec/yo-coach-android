@@ -26,6 +26,18 @@ class AgeEligibilityTest {
     }
 
     @Test
+    fun minorAccessRequiresGuardianReviewButAdultsDoNot() {
+        assertFalse(AgeEligibility.canEnterApp(null, true))
+        assertFalse(AgeEligibility.canEnterApp("13", true))
+        assertFalse(AgeEligibility.canEnterApp("14", false))
+        assertFalse(AgeEligibility.canEnterApp("17", false))
+        assertTrue(AgeEligibility.canEnterApp("14", true))
+        assertTrue(AgeEligibility.canEnterApp("17", true))
+        assertTrue(AgeEligibility.canEnterApp("18", false))
+        assertTrue(AgeEligibility.canEnterApp("36", false))
+    }
+
+    @Test
     fun underEighteenProfilesCanSelectOnlyOnDeviceAi() {
         val configured = listOf("provider-a", "gemini-nano", "provider-b")
         assertTrue(

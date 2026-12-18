@@ -9,6 +9,8 @@ object LocalDataWiper {
     fun erase(context: Context) {
         val appContext = context.applicationContext
         DatabaseProvider.closeForRestore()
+        // Cancel pending one-shot alarms before removing the preferences that own them.
+        runCatching { com.yocoach.android.data.notifications.CoachReminderScheduler.cancelAll(appContext) }
 
         val privateDataDirectories = listOf(
             File(appContext.applicationInfo.dataDir, "databases"),

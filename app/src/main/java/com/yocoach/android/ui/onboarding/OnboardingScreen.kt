@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.onboarding.AgeEligibility
 import com.yocoach.android.domain.onboarding.OnboardingRules
+import com.yocoach.android.domain.eligibility.AgeEligibility as SharedAgeEligibility
 
 @Composable
 fun OnboardingScreen(onComplete: () -> Unit) {
@@ -47,6 +49,9 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     var nutritionEnabled by rememberSaveable { mutableStateOf(false) }
     var targetCalories by rememberSaveable { mutableStateOf("") }
     var targetProtein by rememberSaveable { mutableStateOf("") }
+    var guardianReviewAcknowledged by rememberSaveable { mutableStateOf(false) }
+    val under18 = SharedAgeEligibility.isUnder18(age)
+    val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
     val ageEligibility = OnboardingRules.ageEligibility(age)
     val heightValid = OnboardingRules.isHeightValid(height, units)
     val caloriesValid = targetCalories.isBlank() || targetCalories.toIntOrNull()?.let { it in 500..10000 } == true
@@ -67,7 +72,13 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 Text("Yo! Coach is an age-restricted app. Your age is required to continue. Height is optional and helps calculate useful progress references.")
                 OutlinedTextField(
                     value = age,
-                    onValueChange = { age = it.filter(Char::isDigit).take(3) },
+                    onValueChange = {
+                        age = it.filter(Char::isDigit).take(3)
+                        guardianReviewAcknowledged = false
+                        if (SharedAgeEligibility.isUnder18(age) && goal !in youthGoals) {
+                            goal = "Build healthy habits"
+                        }
+                    },
                     label = { Text("Age") },
                     supportingText = { Text("You must be 14 or over.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -78,6 +89,24 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     AgeEligibility.UNDER_14 -> Text("Yo! Coach is only available to people aged 14 and over.", color = MaterialTheme.colorScheme.error)
                     AgeEligibility.INVALID -> Text("Enter a valid age from 14 to 120.", color = MaterialTheme.colorScheme.error)
                     else -> Unit
+                }
+                if (under18) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = guardianReviewAcknowledged,
+                            onCheckedChange = { guardianReviewAcknowledged = it },
+                            modifier = Modifier.testTag("onboarding-guardian-review")
+                        )
+                        Text(
+                            "A parent or guardian has reviewed Yo! Coach and agrees to my use of it.",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(
+                        "This acknowledgement records a review; it does not verify identity or replace appropriate parental supervision.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Text("Units", style = MaterialTheme.typography.titleMedium)
                 ChoiceRow("Metric (kg / cm)", units == ProfilePreferences.METRIC_UNITS) { units = ProfilePreferences.METRIC_UNITS }
@@ -95,7 +124,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
             1 -> {
                 Text("Your goal", style = MaterialTheme.typography.titleLarge)
                 Text("Choose the main result you want Yo! Coach to help you work towards. You can change this later.")
-                listOf("Build muscle", "Lose body fat", "Improve strength", "Improve fitness", "General fitness").forEach { option ->
+                (if (under18) youthGoals.toList() else listOf("Build muscle", "Lose body fat", "Improve strength", "Improve fitness", "General fitness")).forEach { option ->
                     ChoiceRow(option, goal == option) { goal = option }
                 }
                 Text("Where do you train?", style = MaterialTheme.typography.titleMedium)
@@ -104,14 +133,22 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 if (trainingLocation == "Home") {
                     Text("Home workouts will start with no equipment assumed. You can adapt exercises later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("Weekly workout target", style = MaterialTheme.typography.titleMedium)
-                Text("$targetSessionsPerWeek training days per week", style = MaterialTheme.typography.bodyMedium)
-                Slider(
-                    value = targetSessionsPerWeek.toFloat(),
-                    onValueChange = { targetSessionsPerWeek = it.toInt().coerceIn(1, 7) },
-                    valueRange = 1f..7f,
-                    steps = 5
-                )
+                if (!under18) {
+                    Text("Weekly workout target", style = MaterialTheme.typography.titleMedium)
+                    Text("$targetSessionsPerWeek training days per week", style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = targetSessionsPerWeek.toFloat(),
+                        onValueChange = { targetSessionsPerWeek = it.toInt().coerceIn(1, 7) },
+                        valueRange = 1f..7f,
+                        steps = 5
+                    )
+                } else {
+                    Text(
+                        "We'll focus on enjoyable movement and healthy habits rather than a weight, body-composition or weekly exercise target.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             2 -> {
                 Text("Health and nutrition", style = MaterialTheme.typography.titleLarge)
@@ -127,31 +164,38 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Set nutrition targets now", style = MaterialTheme.typography.titleMedium)
-                        Text("Optional. You can leave nutrition setup until later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (under18) {
+                    Text(
+                        "Nutrition is optional. Under-18 accounts use a meal journal without calorie or macro targets. For individual nutrition advice, involve a parent or guardian and a qualified health professional.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Set nutrition targets now", style = MaterialTheme.typography.titleMedium)
+                            Text("Optional. You can leave nutrition setup until later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = nutritionEnabled, onCheckedChange = { nutritionEnabled = it })
                     }
-                    Switch(checked = nutritionEnabled, onCheckedChange = { nutritionEnabled = it })
-                }
-                if (nutritionEnabled) {
-                    OutlinedTextField(
-                        value = targetCalories,
-                        onValueChange = { targetCalories = it.filter(Char::isDigit).take(5) },
-                        label = { Text("Daily calorie target (optional)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = targetProtein,
-                        onValueChange = { targetProtein = it.filter(Char::isDigit).take(3) },
-                        label = { Text("Daily protein target in grams (optional)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    if (!nutritionTargetsValid) Text("Calories must be 500–10,000 kcal and protein 1–500 g, or leave either target blank.", color = MaterialTheme.colorScheme.error)
+                    if (nutritionEnabled) {
+                        OutlinedTextField(
+                            value = targetCalories,
+                            onValueChange = { targetCalories = it.filter(Char::isDigit).take(5) },
+                            label = { Text("Daily calorie target (optional)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = targetProtein,
+                            onValueChange = { targetProtein = it.filter(Char::isDigit).take(3) },
+                            label = { Text("Daily protein target in grams (optional)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        if (!nutritionTargetsValid) Text("Calories must be 500–10,000 kcal and protein 1–500 g, or leave either target blank.", color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
@@ -163,7 +207,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     modifier = Modifier.testTag("onboarding-continue"),
                     onClick = { step++ },
                     enabled = when (step) {
-                        0 -> ageEligibility == AgeEligibility.ELIGIBLE && heightValid
+                        0 -> ageEligibility == AgeEligibility.ELIGIBLE && heightValid && (!under18 || guardianReviewAcknowledged)
                         else -> true
                     }
                 ) { Text("Continue") }
@@ -176,18 +220,20 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                             context = context,
                             values = mapOf(
                                 "age" to age.trim(),
-                                "height" to (heightCm?.toString() ?: ""),
+                                "height" to if (under18) "" else (heightCm?.toString() ?: ""),
                                 "units" to units,
-                                "goal" to goal,
+                                "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal,
                                 "training_location" to trainingLocation,
-                                "target_sessions_per_week" to targetSessionsPerWeek.toString(),
+                                "target_sessions_per_week" to if (under18) "" else targetSessionsPerWeek.toString(),
                                 "home_equipment" to if (trainingLocation == "Home") "None" else "",
                                 "health_screening" to healthScreening,
-                                "nutrition_enabled" to nutritionEnabled.toString(),
-                                "target_calories_kcal" to if (nutritionEnabled) targetCalories else "",
-                                "target_protein_grams" to if (nutritionEnabled) targetProtein else ""
+                                "nutrition_enabled" to (nutritionEnabled && !under18).toString(),
+                                "target_calories_kcal" to if (nutritionEnabled && !under18) targetCalories else "",
+                                "target_protein_grams" to if (nutritionEnabled && !under18) targetProtein else ""
                             ),
-                            flags = emptyMap()
+                            flags = mapOf(
+                                "guardian_review_acknowledged" to (!under18 || guardianReviewAcknowledged)
+                            )
                         )
                         onComplete()
                     },

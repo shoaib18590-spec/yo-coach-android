@@ -44,6 +44,9 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.DashboardRepository
 import com.yocoach.android.data.repository.DashboardSummary
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.Under18PrivacyGuard
+import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.ui.onboarding.AdultAgeGate
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.ui.onboarding.AiConnectionSetupScreen
@@ -84,6 +87,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun YoCoachApp() {
     val appContext = LocalContext.current.applicationContext
+    var age by rememberSaveable { mutableStateOf(ProfilePreferences.read(appContext, "age")) }
+    var guardianReviewAcknowledged by rememberSaveable {
+        mutableStateOf(ProfilePreferences.readFlag(appContext, "guardian_review_acknowledged"))
+    }
     var onboardingCompleted by rememberSaveable {
         mutableStateOf(ProfilePreferences.readFlag(appContext, "onboarding_completed"))
     }
@@ -91,16 +98,37 @@ private fun YoCoachApp() {
         OnboardingScreen(
             onComplete = {
                 ProfilePreferences.save(appContext, emptyMap(), mapOf("onboarding_completed" to true))
+                age = ProfilePreferences.read(appContext, "age")
+                guardianReviewAcknowledged = ProfilePreferences.readFlag(appContext, "guardian_review_acknowledged")
+                if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
                 onboardingCompleted = true
             }
         )
         return
     }
 
+    if (!AgeEligibility.canEnterApp(age, guardianReviewAcknowledged)) {
+        AdultAgeGate(initialAge = age) { confirmedAge, guardianConfirmed ->
+            age = confirmedAge.toString()
+            guardianReviewAcknowledged = guardianConfirmed
+            ProfilePreferences.save(
+                appContext,
+                mapOf("age" to age),
+                mapOf("guardian_review_acknowledged" to guardianConfirmed)
+            )
+            if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
+        }
+        return
+    }
+
+    LaunchedEffect(age) {
+        if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
+    }
+
     var aiSetupCompleted by rememberSaveable {
         mutableStateOf(AiConnectionPreferences.isSetupCompleted(appContext))
     }
-    if (!aiSetupCompleted) {
+    if (!aiSetupCompleted && !AgeEligibility.isUnder18(age)) {
         AiConnectionSetupScreen(
             automaticFallbackInitiallyEnabled = AiConnectionPreferences.automaticFallbackEnabled(appContext),
             onContinue = { automaticFallback ->
@@ -142,7 +170,17 @@ private fun YoCoachApp() {
                 1 -> TrainingScreen()
                 2 -> NutritionScreen()
                 3 -> ProgressScreen()
-                4 -> ProfileScreen()
+                4 -> ProfileScreen(onAgeSaved = { updatedAge ->
+                    if (updatedAge != age) {
+                        guardianReviewAcknowledged = false
+                        ProfilePreferences.save(
+                            appContext,
+                            emptyMap(),
+                            mapOf("guardian_review_acknowledged" to false)
+                        )
+                    }
+                    age = updatedAge
+                })
                 else -> CoachScreen()
             }
         }
@@ -165,7 +203,10 @@ private fun HomeScreen() {
         }
     }
 
-    val dashboardFlow = remember(database, today) { DashboardRepository(database).observe(today) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val dashboardFlow = remember(database, today, under18) {
+        DashboardRepository(database).observe(today, includePersonalMetrics = !under18)
+    }
     val dashboard by dashboardFlow.collectAsState(initial = DashboardSummary.empty())
     val currentDate = remember(today) { LocalDate.parse(today) }
     val weekStart = remember(currentDate) {
@@ -179,12 +220,12 @@ private fun HomeScreen() {
     var plannedWorkoutDates by remember(context) {
         mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
     }
-    val nutrition = DailyNutritionCalculator.calculate(dashboard.foodEntries)
+    val nutrition = DailyNutritionCalculator.calculate(if (under18) emptyList() else dashboard.foodEntries)
     val completedWorkouts = dashboard.workoutSessions.count { it.status == "COMPLETED" }
     val activeWorkouts = dashboard.workoutSessions.count { it.status == "IN_PROGRESS" }
     val mainGoal = ProfilePreferences.read(context, "goal", "General fitness")
-    val targetWeight = ProfilePreferences.read(context, "target_weight")
-    val targetSessions = ProfilePreferences.read(context, "target_sessions_per_week")
+    val targetWeight = if (under18) "" else ProfilePreferences.read(context, "target_weight")
+    val targetSessions = if (under18) "" else ProfilePreferences.read(context, "target_sessions_per_week")
 
     val recoverySummary = dashboard.latestRecovery?.let { checkIn ->
         buildString {
@@ -220,19 +261,35 @@ private fun HomeScreen() {
             }
         )
 
-        DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        if (under18) {
+            DashboardCard("Food diary", "Meal journaling is available in Nutrition. Calorie and macro totals are not displayed in under-18 mode.")
+        } else {
+            DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        }
         DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
-        HealthConnectStepsCard(compact = true)
+        if (under18) {
+            DashboardCard("Steps", "Samsung Health step syncing is unavailable in under-18 mode.")
+        } else {
+            HealthConnectStepsCard(compact = true)
+        }
         DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
-        DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
-        DashboardCard("Latest body measurement", measurementSummary)
-        DashboardCard("Latest recovery check-in", recoverySummary)
-        DashboardCard("Your current targets", buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
+        if (!under18) {
+            DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
+            DashboardCard("Latest body measurement", measurementSummary)
+            DashboardCard("Latest recovery check-in", recoverySummary)
+        }
+        DashboardCard("Your current targets", if (under18) mainGoal else buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
-        DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
-        Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (under18) {
+            DashboardCard("A safe start", "Focus on enjoyable activity, learning skills and building confidence. Involve a parent or guardian in exercise and wellbeing decisions.")
+            Text("Your coach notes stay on this device. External AI providers and personal-data sharing are unavailable in under-18 mode.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            DashboardCard("Built around real life", "Your routines, shift patterns and recovery will help the coach understand the context behind your progress.")
+            Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

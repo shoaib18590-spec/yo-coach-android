@@ -48,12 +48,14 @@ import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.notifications.ReminderTimeParser
 import com.yocoach.android.domain.progress.BodyWeightReferenceRangeCalculator
+import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.data.settings.Under18PrivacyGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
     val activityContext = LocalContext.current
     val context = activityContext.applicationContext
     val uriHandler = LocalUriHandler.current
@@ -62,7 +64,8 @@ fun ProfileScreen() {
             if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
         }.orEmpty())
     }
-    var age by remember { mutableStateOf(ProfilePreferences.read(context, "age")) }
+    val savedAgeAtOpen = remember { ProfilePreferences.read(context, "age") }
+    var age by remember { mutableStateOf(savedAgeAtOpen) }
     var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
@@ -101,6 +104,8 @@ fun ProfileScreen() {
     var deleteInProgress by remember { mutableStateOf(false) }
     var deleteStatus by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val under18 = AgeEligibility.isUnder18(age)
+    val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
 
     fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -140,40 +145,48 @@ fun ProfileScreen() {
         Text("Set the context your coach should use. Everything here is optional except what you choose to enter.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        HealthConnectStepsCard()
-        GoogleAccountCard()
+        if (!under18) {
+            HealthConnectStepsCard()
+            GoogleAccountCard()
+        }
         PrivacyPolicyCard()
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("About you", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                val heightCm = height.toDoubleOrNull()?.let {
-                    if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
-                }
-                val ageForReference = age.toIntOrNull()
-                if (ageForReference != null && ageForReference in 18..120) {
-                    BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
-                        val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
-                        val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
-                        val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
-                        Text("Adult BMI reference range: ${"%.1f".format(minimum)}–${"%.1f".format(maximum)} $unit",
-                            style = MaterialTheme.typography.bodyMedium)
-                        Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/draft/yo-coach-full-integration/docs/PRIVACY_POLICY.md") }) {
-            Text("Read the Yo! Coach privacy policy")
-        }
+                OutlinedTextField(age, {
+                    val updatedAge = it.filter(Char::isDigit).take(3)
+                    age = updatedAge
+                    if (AgeEligibility.isUnder18(updatedAge) && goal !in youthGoals) {
+                        goal = "Build healthy habits"
                     }
+                    changed()
+                }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (!under18) {
+                    OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    val heightCm = height.toDoubleOrNull()?.let {
+                        if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
+                    }
+                    val ageForReference = age.toIntOrNull()
+                    if (ageForReference != null && ageForReference in 18..120) {
+                        BodyWeightReferenceRangeCalculator.calculate(heightCm)?.let { range ->
+                            val minimum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.minimumKg) else range.minimumKg
+                            val maximum = if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.kilogramsToPounds(range.maximumKg) else range.maximumKg
+                            val unit = if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"
+                            Text("Adult BMI reference range: ${"%.1f".format(minimum)}–${"%.1f".format(maximum)} $unit",
+                                style = MaterialTheme.typography.bodyMedium)
+                            Text("A general reference only. BMI does not distinguish muscle from fat and is not a personal target.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 } else {
                     Text(
-                        "Adult BMI references are shown only when an age of 18 or over is entered. BMI for children and teenagers needs age- and sex-specific assessment.",
+                        "Under-18 mode does not collect height, body-composition or exercise-imagery profile data.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3); changed() }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(imagery, { imagery = it; changed() }, label = { Text("Exercise imagery preference (e.g. male / female)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Text("Units preference", style = MaterialTheme.typography.titleMedium)
                 listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
                     Row(
@@ -206,110 +219,130 @@ fun ProfileScreen() {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Goals and targets", style = MaterialTheme.typography.titleLarge)
-                OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
-                Text("Body goal", style = MaterialTheme.typography.titleMedium)
-                listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { bodyGoal = option; changed() },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        RadioButton(selected = bodyGoal == option, onClick = { bodyGoal = option; changed() })
-                        Text(option, modifier = Modifier.padding(top = 12.dp))
+                if (under18) {
+                    Text("Choose a positive activity goal. Body-weight, body-composition and calorie targets are not available in under-18 mode.")
+                    youthGoals.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { goal = option; changed() },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            RadioButton(selected = goal == option, onClick = { goal = option; changed() })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
                     }
-                }
-                OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workout days per week") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(targetProtein, { targetProtein = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(targetCarbs, { targetCarbs = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(targetFat, { targetFat = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), singleLine = true)
-                }
-                Text("Targets are optional and user-controlled. Leave any field blank if you don't want to track it. Your coach must not silently change them.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Work and availability", style = MaterialTheme.typography.titleLarge)
-                Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            workSituation = option
-                            if (option == "Not set" || option == "Not working") {
-                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
-                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
-                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
-                            }
-                            changed()
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        RadioButton(selected = workSituation == option, onClick = {
-                            workSituation = option
-                            if (option == "Not set" || option == "Not working") {
-                                shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
-                            } else if (option == "Self-employed" || option == "Flexible / variable hours") {
-                                nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
-                            }
-                            changed()
-                        })
-                        Text(option, modifier = Modifier.padding(top = 12.dp))
-                    }
-                }
-                if (workSituation == "Fixed working hours" || workSituation == "Rotating shifts") {
-                    OutlinedTextField(shiftPattern, { shiftPattern = it; changed() },
-                        label = { Text(if (workSituation == "Rotating shifts") "Usual rotation (e.g. early / late / nights)" else "Usual working days / pattern") },
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(nextShift, { nextShift = it; changed() },
-                        label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
-                    }
-                    Text("Only enter times when they are useful. For overnight shifts, the end time may be earlier than the start time.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (workSituation == "Self-employed") {
-                    OutlinedTextField(availability, { availability = it; changed() },
-                        label = { Text("Usual availability (optional)") },
-                        supportingText = { Text("For example: mornings, school hours, or varies day to day.") },
-                        modifier = Modifier.fillMaxWidth())
-                } else if (workSituation == "Flexible / variable hours") {
-                    OutlinedTextField(availability, { availability = it; changed() },
-                        label = { Text("Usual availability (optional)") },
-                        supportingText = { Text("Describe any regular windows, or leave blank if it changes.") },
-                        modifier = Modifier.fillMaxWidth())
                 } else {
-                    Text("No work schedule is needed. Your coach can plan around the availability you choose to share elsewhere.",
+                    OutlinedTextField(goal, { goal = it; changed() }, label = { Text("Main goal") }, modifier = Modifier.fillMaxWidth())
+                    Text("Body goal", style = MaterialTheme.typography.titleMedium)
+                    listOf("Not set", "Lose weight", "Build muscle", "Recomposition", "Maintain").forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { bodyGoal = option; changed() },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            RadioButton(selected = bodyGoal == option, onClick = { bodyGoal = option; changed() })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    OutlinedTextField(targetWeight, { targetWeight = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Target weight (${if (units == ProfilePreferences.IMPERIAL_UNITS) "lb" else "kg"}, optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(targetSessions, { targetSessions = it.filter(Char::isDigit).take(2); changed() }, label = { Text("Target workout days per week") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text("Nutrition targets (optional)", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(targetCalories, { targetCalories = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Daily calorie target (kcal)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(targetProtein, { targetProtein = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Protein (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(targetCarbs, { targetCarbs = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Carbs (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(targetFat, { targetFat = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Fat (g)") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                    Text("Targets are optional and user-controlled. Leave any field blank if you don't want to track it. Your coach must not silently change them.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("These are your targets, not automatic programme changes. Yo! Coach should flag concerns and ask before changing them.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
-                PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
-                PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
-                PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
-                OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                if (notificationPermissionDenied) {
-                    Text(
-                        "Reminder settings are saved, but Android notifications are blocked. Allow notifications in system settings to receive them.",
-                        color = MaterialTheme.colorScheme.error
-                    )
+
+        if (!under18) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Work and availability", style = MaterialTheme.typography.titleLarge)
+                    Text("Your work situation is optional. Yo! Coach will never assume that you have a job or a shift pattern.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                workSituation = option
+                                if (option == "Not set" || option == "Not working") {
+                                    shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                                } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                    nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                                }
+                                changed()
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            RadioButton(selected = workSituation == option, onClick = {
+                                workSituation = option
+                                if (option == "Not set" || option == "Not working") {
+                                    shiftPattern = ""; nextShift = ""; shiftStart = ""; shiftEnd = ""; availability = ""
+                                } else if (option == "Self-employed" || option == "Flexible / variable hours") {
+                                    nextShift = ""; shiftStart = ""; shiftEnd = ""; shiftPattern = ""
+                                }
+                                changed()
+                            })
+                            Text(option, modifier = Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    if (workSituation == "Fixed working hours" || workSituation == "Rotating shifts") {
+                        OutlinedTextField(shiftPattern, { shiftPattern = it; changed() },
+                            label = { Text(if (workSituation == "Rotating shifts") "Usual rotation (e.g. early / late / nights)" else "Usual working days / pattern") },
+                            modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(nextShift, { nextShift = it; changed() },
+                            label = { Text("Current / next shift (optional)") }, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(shiftStart, { shiftStart = it.take(5); changed() }, label = { Text("Start (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(shiftEnd, { shiftEnd = it.take(5); changed() }, label = { Text("End (HH:mm)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        }
+                        Text("Only enter times when they are useful. For overnight shifts, the end time may be earlier than the start time.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (workSituation == "Self-employed") {
+                        OutlinedTextField(availability, { availability = it; changed() },
+                            label = { Text("Usual availability (optional)") },
+                            supportingText = { Text("For example: mornings, school hours, or varies day to day.") },
+                            modifier = Modifier.fillMaxWidth())
+                    } else if (workSituation == "Flexible / variable hours") {
+                        OutlinedTextField(availability, { availability = it; changed() },
+                            label = { Text("Usual availability (optional)") },
+                            supportingText = { Text("Describe any regular windows, or leave blank if it changes.") },
+                            modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("No work schedule is needed. Your coach can plan around the availability you choose to share elsewhere.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+    
+        }
+
+        if (!under18) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Notification preferences", style = MaterialTheme.typography.titleLarge)
+                    PreferenceSwitch("Workout reminders", workoutNotifications) { workoutNotifications = it; changed() }
+                    PreferenceSwitch("Nutrition nudges", nutritionNotifications) { nutritionNotifications = it; changed() }
+                    PreferenceSwitch("Recovery and check-in reminders", recoveryNotifications) { recoveryNotifications = it; changed() }
+                    OutlinedTextField(workoutTime, { workoutTime = it.take(5); changed() }, label = { Text("Workout reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(nutritionTime, { nutritionTime = it.take(5); changed() }, label = { Text("Nutrition reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(recoveryTime, { recoveryTime = it.take(5); changed() }, label = { Text("Recovery reminder time (HH:mm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    if (notificationPermissionDenied) {
+                        Text(
+                            "Reminder settings are saved, but Android notifications are blocked. Allow notifications in system settings to receive them.",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Text("Reminders repeat daily at your chosen local times. Android may deliver inexact alarms a little later to save battery.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+    
         }
 
         Card(Modifier.fillMaxWidth()) {
@@ -320,18 +353,19 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    "Create a backup before changing phones or uninstalling the app. Restoring replaces the current local records with the selected archive. Keep a separate copy of the backup in a private location.",
+                    if (under18) "Local backup and restore are unavailable in under-18 mode. Ask a parent or guardian to manage any export of personal information."
+                    else "Create a backup before changing phones or uninstalling the app. Restoring replaces the current local records with the selected archive. Keep a separate copy of the backup in a private location.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = { backupLauncher.launch("YoCoach-backup-${java.time.LocalDate.now()}.zip") },
-                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress,
+                    enabled = !under18 && !backupInProgress && !restoreInProgress && !deleteInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (backupInProgress || restoreInProgress || deleteInProgress) "Working…" else "Create local backup") }
                 OutlinedButton(
                     onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    enabled = !backupInProgress && !restoreInProgress && !deleteInProgress,
+                    enabled = !under18 && !backupInProgress && !restoreInProgress && !deleteInProgress,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Restore from backup") }
                 Text(
@@ -458,7 +492,6 @@ fun ProfileScreen() {
 
         Button(onClick = {
             val heightValue = height.toDoubleOrNull()
-            val ageValue = age.toIntOrNull()
             val targetWeightValue = targetWeight.toDoubleOrNull()
             val targetSessionsValue = targetSessions.toIntOrNull()
             val targetCaloriesValue = targetCalories.toDoubleOrNull()
@@ -470,38 +503,45 @@ fun ProfileScreen() {
             fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
             fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
             validationError = when {
-                imagery.length > 40 || goal.length > 80 || workSituation.length > 40 ||
-                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250 ->
+                !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120."
+                goal.length > 80 || (!under18 && (imagery.length > 40 || workSituation.length > 40 ||
+                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250)) ->
                     "Some profile text is too long. Shorten the relevant field and try again."
-                height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
-                ageValue == null || ageValue !in 14..120 -> "Enter an age between 14 and 120."
-                targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
-                targetSessionsValue == null || targetSessionsValue !in 1..7 -> "Enter a weekly workout target from 1 to 7 days."
-                !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
-                !validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
+                !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
+                !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
+                !under18 && (targetSessionsValue == null || targetSessionsValue !in 1..7) -> "Enter a weekly workout target from 1 to 7 days."
+                !under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
+                !under18 && (!validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
                     !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
-                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
-                !validTime(shiftStart) || !validTime(shiftEnd) -> "Enter shift times in 24-hour HH:mm format."
-                !validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime) -> "Enter reminder times in 24-hour HH:mm format."
-                shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
+                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0)) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
+                !under18 && (!validTime(shiftStart) || !validTime(shiftEnd)) -> "Enter shift times in 24-hour HH:mm format."
+                !under18 && (!validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime)) -> "Enter reminder times in 24-hour HH:mm format."
+                !under18 && shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
                 else -> null
             }
             if (validationError == null) {
                 ProfilePreferences.save(context,
                     mapOf(
-                        "height" to (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to imagery, "units" to units,
-                        "goal" to goal, "body_goal" to bodyGoal, "target_weight" to (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to targetSessions,
-                        "target_calories_kcal" to targetCalories, "target_protein_grams" to targetProtein,
-                        "target_carbs_grams" to targetCarbs, "target_fat_grams" to targetFat,
-                        "work_situation" to workSituation, "shift" to shiftPattern, "next_shift" to nextShift, "shift_start" to shiftStart, "shift_end" to shiftEnd, "availability" to availability,
-                        "workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime
+                        "height" to if (under18) "" else (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to if (under18) "" else imagery, "units" to units,
+                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to if (under18) "" else targetSessions,
+                        "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
+                        "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
+                        "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
+                        "workout_time" to if (under18) "" else workoutTime, "nutrition_time" to if (under18) "" else nutritionTime, "recovery_time" to if (under18) "" else recoveryTime
                     ),
-                    mapOf("workout_notifications" to workoutNotifications, "nutrition_notifications" to nutritionNotifications, "recovery_notifications" to recoveryNotifications))
+                    mapOf(
+                        "workout_notifications" to (workoutNotifications && !under18),
+                        "nutrition_notifications" to (nutritionNotifications && !under18),
+                        "recovery_notifications" to (recoveryNotifications && !under18),
+                        "guardian_review_acknowledged" to if (age != savedAgeAtOpen && under18) false else ProfilePreferences.readFlag(context, "guardian_review_acknowledged")
+                    ))
+                if (under18) Under18PrivacyGuard.enforce(context)
+                onAgeSaved(age)
                 saved = true
                 // Alarm scheduling is independent of notification permission. This also
                 // cancels disabled reminders even when Android notifications are denied.
                 CoachReminderScheduler.scheduleAll(context)
-                if ((workoutNotifications || nutritionNotifications || recoveryNotifications) &&
+                if (!under18 && (workoutNotifications || nutritionNotifications || recoveryNotifications) &&
                     Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
@@ -512,8 +552,12 @@ fun ProfileScreen() {
 
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
-        Text("Your profile is stored locally. If you enable sharing categories in Coach, selected context may be sent to your connected AI provider when you send a message. Provider credentials remain encrypted on this device.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (under18) "Under-18 mode keeps coaching notes on this device. External AI provider credentials and personal-data sharing are disabled."
+            else "Your profile is stored locally. If you enable sharing categories in Coach, selected context may be sent to your connected AI provider when you send a message. Provider credentials remain encrypted on this device.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(12.dp))
         if (showDeleteConfirmation) {
             AlertDialog(
