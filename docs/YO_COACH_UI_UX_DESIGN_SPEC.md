@@ -232,3 +232,26 @@ A screen is visually complete only when:
 8. Run the existing verification pipeline on the exact final commit before any phone-test APK is declared ready.
 
 This document is a design and engineering contract. It does not itself claim that the UI source code has already been rewritten or verified.
+
+
+## 12. Product scope clarification: full application expansion
+
+The 76 active screen entries in this document are the intended product scope, not a statement that 76 screens currently exist. The current app has a smaller screen set. This project therefore requires substantial feature development and application expansion, not just a visual refresh.
+
+For every active screen, engineering must:
+- Create a real navigation destination or a clearly defined modal/sheet route, with a stable route identifier and correct back-stack behaviour.
+- Implement the screen UI and its loading, empty, error, disabled and success states.
+- Connect all displayed values to real persisted or derived application state. Never use fake/demo metrics in production.
+- Implement every visible interaction, including create, read, update, delete, approval, rejection, filtering, sorting, navigation and export actions where applicable.
+- Add or extend domain models, validation rules, use cases, repositories and Room entities/DAOs/migrations where the feature needs new persisted data.
+- Reuse existing capabilities where appropriate, without duplicating business rules or breaking current records.
+- Add unit and UI/integration coverage appropriate to the feature, including migration and data-retention cases where storage changes.
+- Update the screen register with separate statuses: specified, designed, coded, connected to real data, tested and accepted on device. A status in one column must not imply the others.
+
+### Screen expansion delivery rule
+
+Do not stop after the theme, dashboard or six existing navigation destinations have been restyled. The delivery target is the complete active screen inventory: all 76 active entries, with screens 67 and 70 excluded by the user's decision. Build missing destinations and their supporting functionality in dependency-aware phases. Existing six main navigation sections may contain nested destinations, detail screens, dialogs and sheets; they must all be reachable through sensible navigation without overcrowding the bottom bar.
+
+Before implementing each phase, map each screen to its entry point, route, ViewModel/state owner, domain/repository dependencies, persisted data requirements, actions and acceptance checks. Preserve local-first operation, existing workout/nutrition/recovery history, Samsung Health step-only integration, AI consent and paid-use gates, and user approval for coaching changes. Never silently enable cloud sync, paid AI, new permissions or automatic plan changes.
+
+A phase is not complete merely because its composable compiles or a preview renders. It is complete only when the screen is reachable, uses real state, its actions work, data survives the expected lifecycle, errors are handled and acceptance checks pass.
