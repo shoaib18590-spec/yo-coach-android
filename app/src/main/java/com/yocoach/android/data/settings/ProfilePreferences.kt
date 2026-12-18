@@ -17,6 +17,11 @@ object ProfilePreferences {
     fun readFlag(context: Context, key: String, fallback: Boolean = false): Boolean =
         preferences(context).getBoolean(key, fallback)
 
+    /** Reads multi-goal profiles while supporting older single-goal installs. */
+    fun readGoals(context: Context): List<String> = read(context, "goals")
+        .split('|').map(String::trim).filter(String::isNotEmpty).distinct()
+        .ifEmpty { listOf(read(context, "goal", "General fitness")) }
+
     fun save(context: Context, values: Map<String, String>, flags: Map<String, Boolean>) {
         preferences(context).edit().apply {
             values.forEach { (key, value) -> putString(key, value) }

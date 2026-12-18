@@ -32,15 +32,25 @@ object WorkoutCoachingEngine {
         currentSorenessLevel: Int? = null,
         bodyGoalValue: String? = null
     ): WorkoutCoachingBrief {
-        val normalizedPrimaryGoal = goalValue?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')
-        val primaryGoalIsGeneral = normalizedPrimaryGoal.isNullOrBlank() || normalizedPrimaryGoal?.let { it in setOf(
-            "GENERAL_FITNESS", "FITNESS", "MAINTAIN", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "NOT_SET"
-        ) } == true
+        val selectedGoals = goalValue.orEmpty().split('|', ',', ';')
+            .map { it.trim().uppercase(Locale.ROOT).replace(' ', '_') }
+            .filter(String::isNotBlank).distinct()
         val selectedBodyGoal = bodyGoalValue?.trim()?.takeIf {
             it.isNotEmpty() && !it.equals("Not set", ignoreCase = true)
         }
-        val selectedGoal = if (primaryGoalIsGeneral) selectedBodyGoal ?: goalValue else goalValue
-        val goal = when (selectedGoal?.trim()?.uppercase(Locale.ROOT)?.replace(' ', '_')) {
+        val effectiveGoals = selectedGoals.ifEmpty {
+            listOf(selectedBodyGoal?.uppercase(Locale.ROOT)?.replace(' ', '_').orEmpty())
+        }
+        val goal = when {
+            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } &&
+                effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") } -> CoachingGoal.MUSCLE_BUILDING
+            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } -> CoachingGoal.MUSCLE_BUILDING
+            effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") } -> CoachingGoal.FAT_LOSS
+            effectiveGoals.any { it in setOf("IMPROVE_STRENGTH", "STRENGTH", "BUILD_STRENGTH") } -> CoachingGoal.STRENGTH
+            effectiveGoals.any { it in setOf("IMPROVE_FITNESS", "IMPROVE_ENDURANCE", "CARDIO_FITNESS", "ENDURANCE") } -> CoachingGoal.CARDIO_FITNESS
+            effectiveGoals.any { it in setOf("GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS") } -> CoachingGoal.GENERAL_FITNESS
+            else -> CoachingGoal.UNSPECIFIED
+        }
             "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
             "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT" -> CoachingGoal.FAT_LOSS
             "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
@@ -49,7 +59,12 @@ object WorkoutCoachingEngine {
             "RECOMPOSITION" -> CoachingGoal.MUSCLE_BUILDING
             else -> CoachingGoal.UNSPECIFIED
         }
-        val goalGuidance = when (goal) {
+        val combinedMuscleAndFatLoss =
+            effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } &&
+                effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") }
+        val goalGuidance = if (combinedMuscleAndFatLoss) {
+            "Balance progressive resistance training and sustainable activity to support muscle gain while reducing body fat. Prioritise strength retention, adequate recovery and gradual progress rather than aggressive weight loss."
+        } else when (goal) {
             CoachingGoal.MUSCLE_BUILDING -> "Prioritise progressive resistance training, adequate recovery and sustainable muscle-building volume."
             CoachingGoal.FAT_LOSS -> "Support sustainable fat loss while preserving strength and muscle with resistance training and recoverable activity."
             CoachingGoal.STRENGTH -> "Prioritise consistent, technically sound strength work with adequate rest between demanding sessions."

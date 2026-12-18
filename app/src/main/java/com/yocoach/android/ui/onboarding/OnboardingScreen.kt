@@ -42,7 +42,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     var age by rememberSaveable { mutableStateOf("") }
     var height by rememberSaveable { mutableStateOf("") }
     var units by rememberSaveable { mutableStateOf(ProfilePreferences.METRIC_UNITS) }
-    var goal by rememberSaveable { mutableStateOf("Build muscle") }
+    var goals by rememberSaveable { mutableStateOf(setOf("Build muscle")) }
     var trainingLocation by rememberSaveable { mutableStateOf("Gym") }
     var targetSessionsPerWeek by rememberSaveable { mutableStateOf(4) }
     var healthScreening by rememberSaveable { mutableStateOf("Prefer not to say") }
@@ -78,8 +78,8 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     onValueChange = {
                         age = it.filter(Char::isDigit).take(3)
                         guardianReviewAcknowledged = false
-                        if (SharedAgeEligibility.isUnder18(age) && goal !in youthGoals) {
-                            goal = "Build healthy habits"
+                        if (SharedAgeEligibility.isUnder18(age) && goals.any { it !in youthGoals }) {
+                            goals = setOf("Build healthy habits")
                         }
                     },
                     label = { Text("Age") },
@@ -127,11 +127,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 }
             }
             1 -> {
-                Text("Your goal", style = MaterialTheme.typography.titleLarge)
-                Text("Choose the main result you want Yo! Coach to help you work towards. You can change this later.")
+                Text("Your goals", style = MaterialTheme.typography.titleLarge)
+                Text("Choose every result that matters. Yo! Coach will balance your goals together.")
                 (if (under18) youthGoals.toList() else listOf("Build muscle", "Lose body fat", "Improve strength", "Improve fitness", "General fitness")).forEach { option ->
-                    ChoiceRow(option, goal == option) { goal = option }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = option in goals, onCheckedChange = { checked ->
+                            goals = if (checked) goals + option else goals - option
+                        })
+                        Text(option, modifier = Modifier.weight(1f))
+                    }
                 }
+                if (goals.isEmpty()) Text("Choose at least one goal to continue.", color = MaterialTheme.colorScheme.error)
                 Text("Where do you train?", style = MaterialTheme.typography.titleMedium)
                 ChoiceRow("Gym", trainingLocation == "Gym") { trainingLocation = "Gym" }
                 ChoiceRow("At home", trainingLocation == "Home") { trainingLocation = "Home" }
@@ -227,7 +233,8 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                                 "age" to age.trim(),
                                 "height" to if (under18) "" else (heightCm?.toString() ?: ""),
                                 "units" to units,
-                                "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal,
+                                "goal" to (goals.firstOrNull() ?: "General fitness"),
+                                "goals" to (if (under18) goals.filter { it in youthGoals } else goals).joinToString("|"),
                                 "training_location" to trainingLocation,
                                 "target_sessions_per_week" to if (under18) "" else targetSessionsPerWeek.toString(),
                                 "home_equipment" to if (trainingLocation == "Home") "None" else "",
@@ -242,7 +249,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                         )
                         onComplete()
                     },
-                    enabled = nutritionTargetsValid
+                    enabled = nutritionTargetsValid && goals.isNotEmpty()
                 ) { Text("Complete setup") }
             }
         }
