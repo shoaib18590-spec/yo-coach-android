@@ -11,6 +11,7 @@ object AiConnectionPreferences {
     private const val KEY_PROVIDER_ORDER = "provider_order"
     private const val KEY_PAID_USAGE_APPROVALS = "paid_usage_approvals"
     private const val KEY_ON_DEVICE_AI_AVAILABLE = "on_device_ai_available"
+    private const val KEY_PAID_AI_SERVICES_ENABLED = "paid_ai_services_enabled"
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -23,6 +24,14 @@ object AiConnectionPreferences {
 
     fun selectedProviderIds(context: Context): Set<String> =
         preferences(context).getStringSet(KEY_SELECTED_PROVIDER_IDS, emptySet())?.toSet().orEmpty()
+
+    /** Paid AI requests are blocked unless the user explicitly enables this master switch. */
+    fun paidAiServicesEnabled(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_PAID_AI_SERVICES_ENABLED, false)
+
+    fun setPaidAiServicesEnabled(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(KEY_PAID_AI_SERVICES_ENABLED, enabled).apply()
+    }
 
     fun onDeviceAiAvailable(context: Context): Boolean =
         preferences(context).getBoolean(KEY_ON_DEVICE_AI_AVAILABLE, false)
