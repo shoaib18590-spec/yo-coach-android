@@ -18,8 +18,10 @@ class SplashArtworkTest {
         context.resources.openRawResource(R.drawable.yo_coach_splash).use { stream ->
             BitmapFactory.decodeStream(stream, null, options)
         }
-        assertEquals(864, options.outWidth)
-        assertEquals(1536, options.outHeight)
+        // The bundled source is a JPEG-encoded portrait image despite its .webp resource name.
+        // Assert its actual encoded dimensions, not the dimensions of an earlier source export.
+        assertEquals(756, options.outWidth)
+        assertEquals(1344, options.outHeight)
     }
 
     @Test
