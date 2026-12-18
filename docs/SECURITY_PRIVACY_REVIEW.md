@@ -1,7 +1,7 @@
 # Yo! Coach 2.0 Security and Privacy Review
 
 **Review date:** 2026-12-17  
-**Candidate branch:** `yo-coach-master`  
+**Candidate branch:** `pre-ci-readiness`  
 **Status:** Source-level review in progress; not a release approval.
 
 ## Positive controls identified
