@@ -17,6 +17,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours. The Home dashboard includes a seven-day workout checklist and a circular/linear completion indicator that transitions red through amber to green.
 - The approved launcher bitmap is retained and used as the adaptive-icon foreground. The supplied portrait artwork is bundled and displayed as the startup splash.
 - Local food diary with manual calories and macros, portion notes, optional food photographs, daily totals and seven-day summaries.
+- EAN/UPC barcode scanning using Google Play services Code Scanner, with exact-barcode product lookup through Open Food Facts. The community-sourced per-100 g values are clearly labelled, checked against the returned barcode, editable and never presented as verified package-label facts or halal certification.
 - Imported food photographs are EXIF-orientation corrected, downscaled for private storage, previewed off the main thread and cleaned up safely when no diary entry references them.
 - Offline searchable food catalogue with 461 generic foods, USDA reference IDs, per-100 g energy/macros and portion-scaled logging.
 - Thirty halal-friendly meal ideas with clearly labelled estimated nutrition, ingredient lists and one-tap loading into an editable diary entry. Users are reminded to verify halal meat and packaged ingredients.
@@ -29,6 +30,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Photo-recognised dish labels never populate calories, macros or portion sizes. Exact recipe-name matches only offer a separately labelled estimate, with explicit serving confirmation; otherwise users must choose a food reference or enter nutrition manually.
 - Hydration logging and daily water totals.
 - User-created training programmes with independent active states.
+- Deterministic programme generation for 1–7 adult training days per week from the published offline exercise catalogue; generated plans are editable before saving and home plans include bodyweight-only exercises.
 - Independent workout sessions, including multiple sessions on the same date and sessions linked to their source programme.
 - Expanded completed workout history and set-level strength performance history.
 - Recovery check-ins with shift-aware readiness context and user-approved training-load adjustment proposals.
@@ -39,6 +41,7 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - Health Connect read-only step integration, filtered to Samsung Health records. Yo! Coach does not collect sleep hours or request sleep data.
 - Optional AI Coach connections for Gemini, OpenAI, Groq and OpenRouter, plus on-device Gemini Nano when Android AICore reports support. Provider keys are encrypted with Android Keystore, and category-level sharing consent is required.
 - Automatic fallback across only the providers the user has selected, with provider-specific paid-use approval where required.
+- A paid-AI master switch that defaults off, requires explicit confirmation to enable and displays each supported provider/model's billing notes; provider routing enforces the master switch and individual approvals.
 - A conversational Coach workflow with local message history, a safety-focused prompt, response validation, per-request consent checks and a learning-your-routine explanation. External API providers are restricted to adult profiles; under-18 profiles can use only supported on-device Gemini Nano.
 - Monday-to-Sunday dashboard workout checklist, manual day status, automatic session status and a weekly completion bar.
 - Weekly, monthly and yearly training consistency, full weight/measurement history, strength history, earned workout milestones and private progress photographs.
@@ -54,8 +57,8 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 - Additional exercise-image coverage across the full catalogue. The current 14 exercise demonstrations use reviewed CC0 illustrations; they are not photographs or professionally validated coaching demonstrations. Available demonstrations now appear directly in the exercise library cards.
 - Deeper strength trend charts and training-volume summaries beyond the current full strength history.
-- A complete visual, accessibility and performance review across all screens, including loading, empty and error states.
-- The last recorded complete CI verification passed on baseline commit `3447b3d1b403152908128f4a71d1479c276e4a46` (run `50263606686`). That result does not cover subsequent source changes. The current pre-CI candidate must pass its own unit, lint, compilation and instrumentation gates before phone installation.
+- Final visual, accessibility and performance acceptance across all screens, including loading, empty and error states; navigation accents are now restrained while retaining the black/gold brand.
+- The latest completed Trial 2 CI run before the current implementation was run #974 on commit `72ef1c271c15cee1d3739384f0663887b5403599`; it failed three `WorkoutCoachingEngineTest` assertions. A source correction and additional generator/barcode tests have since been committed, but remain unverified until the next consolidated run.
 - Google Sign-In source integration and Firebase Android client configuration are present. The owner must still enable Google Authentication, provide the OAuth Web client ID, register debug/release SHA-1 fingerprints and supply protected build environment values. Cloud synchronisation is not part of the local-first design.
 - Final privacy-policy review, Play Console health-data declarations, release signing and physical-device acceptance.
 
@@ -103,7 +106,7 @@ See [the current privacy policy](docs/PRIVACY_POLICY.md). The policy is a draft 
 
 ## Build and test
 
-The protected canonical branch is `yo-coach-master`. Current candidate work remains isolated on `work/yo-coach-pre-ci-verification`. Do not merge or install it until the consolidated candidate passes a fresh full verification run on its exact commit and owner-side release configuration is complete.
+The protected canonical branch is `yo-coach-master`. Trial 2 work remains isolated on `work/device-trial-feedback-2026-12-18`. Do not merge or install it until the consolidated candidate passes a fresh full verification run on its exact commit and owner-side release configuration is complete.
 
 
 Open the repository in Android Studio with JDK 17. The project uses the committed Gradle 8.13 wrapper. Build with:
