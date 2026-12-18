@@ -1,6 +1,6 @@
 # Yo! Coach Master Completion Checklist
 
-**Working branch:** `integration/yo-coach-feature-preservation-2026-12-17`  
+**Working branch:** `yo-coach-master`  
 **Release baseline:** `main` (protected; do not update before acceptance gates pass).  
 **Verification policy:** Source review and targeted fixes may proceed on this integration branch. The user authorised staged verification on 2026-12-17; run automated gates only after the source/diff review and schema preparation are complete. Do not install on the user's phone until automated gates pass and the release candidate is approved.
 
@@ -138,7 +138,7 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 ## Phase 10: Real-device testing and release
 
 - [ ] Install the integrated build on the Samsung Galaxy S23 after Phase 9 passes.
-- [ ] Test onboarding, AI connections, Health Connect, workouts, nutrition, progress photos, recovery and backup/restore.
+- [ ] Test onboarding, AI connections, Health Connect, workouts, nutrition, progress photos and recovery. Keep restore disabled for all profiles; test its disabled UI and repository guard. Full restore round-trip testing is a prerequisite to any future re-enablement.
 - [ ] Resolve real-device issues.
 - [ ] Prepare the release APK and store-ready privacy declarations.
 
