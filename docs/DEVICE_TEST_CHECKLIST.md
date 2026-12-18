@@ -20,6 +20,9 @@ Do not start this checklist until the integrated build has passed the final auto
 ## 2. AI Coach
 
 - [ ] Confirm no provider is connected by default.
+- [ ] Confirm the paid-AI master switch is OFF on a fresh install and requires explicit confirmation before enabling.
+- [ ] Confirm each provider/model billing note is visible and paid providers require individual approval even when the master switch is ON.
+- [ ] Turn the paid-AI master switch OFF during testing and confirm cloud paid routing stops immediately.
 - [ ] Connect one supported provider using a test API key and verify the first response.
 - [ ] Confirm message sharing must be enabled before any provider request is sent.
 - [ ] Confirm every context category starts off and only selected categories are included.
@@ -49,6 +52,9 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 ## 4. Training
 
 - [ ] Create or activate a gym programme and a home programme independently.
+- [ ] Generate plans at 1, 2, 3, 4, 5, 6 and 7 days per week; confirm each has the selected number of editable days and uses catalogue exercises only.
+- [ ] Confirm generated home programmes contain bodyweight-only exercises and generated prescriptions can be edited before saving.
+- [ ] Confirm the frequency control is not presented as a youth-mode weekly target.
 - [ ] Confirm the home library filters to bodyweight exercises and blocks a home programme containing equipment-based exercises.
 - [ ] Confirm available exercise illustrations appear on library cards and details expand on demand.
 - [ ] Start two separate sessions and verify their set records remain independent.
@@ -64,6 +70,10 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 ## 5. Nutrition
 
 - [ ] Add, edit and delete a manual food entry.
+- [ ] Scan an EAN/UPC barcode and confirm the returned product code matches exactly before use.
+- [ ] Confirm incomplete or implausible product nutrition is rejected, values are labelled community-sourced, and package-label values can be manually corrected.
+- [ ] Confirm barcode lookup does not claim halal certification and does not populate a product when no exact record exists.
+- [ ] Confirm barcode scanning gracefully offers manual entry when Google Play services scanning is unavailable or the device is offline.
 - [ ] Open a meal photo and confirm it reveals the dish name and ingredients rather than opening an image-only popup.
 - [ ] Confirm meal estimates cannot be saved until the user confirms the serving.
 - [ ] Add water and confirm hydration remains separate from food diary entries.
