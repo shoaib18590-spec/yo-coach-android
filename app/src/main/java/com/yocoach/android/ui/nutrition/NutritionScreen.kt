@@ -444,6 +444,8 @@ fun NutritionScreen() {
                 try {
                     val path = withContext(Dispatchers.IO) { FoodPhotoStorage.save(context, bitmap) }
                     editingFoodEntrySource = null
+                    selectedBarcodeProduct = null
+                    barcodeCandidate = null
                     selectedPhotoPath = path
                     selectedPhoto = bitmap
                     error = null
@@ -652,6 +654,8 @@ fun NutritionScreen() {
                         editingFoodEntryId = null
                         editingFoodEntrySource = null
                         selectedMealSuggestion = if (under18) null else meal
+                        selectedBarcodeProduct = null
+                        barcodeCandidate = null
                         mealEstimateConfirmed = false
                         mealEstimateServings = "1"
                         selectedCatalogFood = null
@@ -776,6 +780,8 @@ fun NutritionScreen() {
                         editingFoodEntryId = null
                         editingFoodEntrySource = null
                         selectedCatalogFood = food
+                        selectedBarcodeProduct = null
+                        barcodeCandidate = null
                         selectedMealSuggestion = null
                         mealEstimateConfirmed = false
                         confirmedPhotoLabel = null
@@ -1283,6 +1289,8 @@ fun NutritionScreen() {
                                 editingFoodEntryId = entry.id
                                 editingFoodEntrySource = entry.source
                                 selectedCatalogFood = null
+                                selectedBarcodeProduct = null
+                                barcodeCandidate = null
                                 selectedMealSuggestion = null
                                 mealEstimateConfirmed = entry.source == "MEAL_SUGGESTION_ESTIMATE"
                                 description = entry.description
