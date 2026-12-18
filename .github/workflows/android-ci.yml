@@ -78,26 +78,26 @@ jobs:
           test -f gradle/wrapper/gradle-wrapper.jar
           grep -q 'gradle-8.13-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
-      - name: Run unit tests
+      # Gradle dependency resolution can be rate-limited by Maven Central. The\n      # wrapper retries only transient repository/network errors; compile/test\n      # failures stop immediately and remain visible to the enforcement gate.\n      - name: Run unit tests
         id: unit_tests
         continue-on-error: true
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --stacktrace --info 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
+          bash .github/scripts/gradle-with-network-retry.sh testDebugUnitTest --stacktrace --info 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
 
       - name: Run Android lint
         id: lint
         continue-on-error: true
         run: |
           set -o pipefail
-          gradle lintDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/lint.log"
+          bash .github/scripts/gradle-with-network-retry.sh lintDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
       - name: Compile debug app and instrumentation APK
         id: compile
         continue-on-error: true
         run: |
           set -o pipefail
-          gradle assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/compile.log"
+          bash .github/scripts/gradle-with-network-retry.sh assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/compile.log"
 
       - name: Record prerequisite gate outcomes
         if: always()
@@ -207,7 +207,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          gradle assembleRelease bundleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/release-build.log"
+          bash .github/scripts/gradle-with-network-retry.sh assembleRelease bundleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/release-build.log"
 
       - name: Capture build diagnostics
         if: always()
