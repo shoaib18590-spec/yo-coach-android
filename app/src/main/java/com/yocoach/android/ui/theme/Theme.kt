@@ -15,11 +15,11 @@ private val CoachMuted = Color(0xFFB9B5AA)
 /** Category accents sit alongside the signature gold brand colour. */
 object YoCoachCategoryColors {
     val dashboard = Color(0xFFE0B34F) // metallic gold
-    val training = Color(0xFF08BFFF) // electric blue
-    val coach = Color(0xFFC34BFF) // royal purple
-    val nutrition = Color(0xFF24D968) // emerald green
-    val recovery = Color(0xFFFF454F) // ruby red
-    val profile = Color(0xFF35DCEB) // ice cyan
+    val training = Color(0xFF6299BD) // muted steel blue
+    val coach = Color(0xFF9B82B8) // muted violet
+    val nutrition = Color(0xFF6DAA87) // muted green
+    val recovery = Color(0xFFC77B78) // muted red
+    val profile = Color(0xFF6FA8AC) // muted teal
 }
 
 private val YoCoachColors = darkColorScheme(
