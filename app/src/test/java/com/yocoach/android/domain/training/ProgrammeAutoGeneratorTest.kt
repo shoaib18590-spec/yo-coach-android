@@ -62,6 +62,14 @@ class ProgrammeAutoGeneratorTest {
     }
 
     @Test
+    fun canonicalisesGlutesAndArmAccessoriesIntoTheirTrainingSplits() {
+        assertEquals("LEGS", ProgrammeAutoGenerator.canonicalGroup("GLUTES"))
+        assertEquals("LEGS", ProgrammeAutoGenerator.canonicalGroup("HAMSTRINGS"))
+        assertEquals("ARMS", ProgrammeAutoGenerator.canonicalGroup("TRICEPS"))
+        assertEquals("CORE", ProgrammeAutoGenerator.canonicalGroup("ABS"))
+    }
+
+    @Test
     fun invalidFrequencyAndUnsafeYouthGoalsAreRejected() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             ProgrammeAutoGenerator.generate(catalogue, 0, "GYM", "STRENGTH")
