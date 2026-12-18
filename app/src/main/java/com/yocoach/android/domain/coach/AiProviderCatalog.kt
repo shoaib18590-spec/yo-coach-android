@@ -18,7 +18,7 @@ enum class AiProviderId(
         "https://aistudio.google.com/app/apikey",
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
         "gemini-3.5-flash-lite", AiProviderProtocol.GEMINI,
-        "Free API quotas may be available. Google AI app subscriptions and API billing are separate."
+        "Free-tier quotas may be available. Published paid standard rates: $0.30 per 1M input tokens and $2.50 per 1M output tokens. Google AI app subscriptions and API billing are separate; confirm current rates and free-tier eligibility before use."
     ),
     GROQ(
         "groq", "Groq API", "Fast hosted open models, including GPT-OSS.",
@@ -26,7 +26,7 @@ enum class AiProviderId(
         "https://console.groq.com/keys",
         "https://api.groq.com/openai/v1/chat/completions",
         "openai/gpt-oss-120b", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "The selected GPT-OSS model is billed per token. Check Groq current pricing and limits before connecting; explicit paid-use approval is required in Yo! Coach."
+        "Published developer rates: $0.33 per 1M input tokens and $0.71 per 1M output tokens. Free developer-plan quotas are limited; explicit paid-use approval is required in Yo! Coach. Check current limits and rates before use."
     ),
     OPENROUTER(
         "openrouter", "OpenRouter", "One connection to a range of models, including free model routing.",
@@ -34,7 +34,7 @@ enum class AiProviderId(
         "https://openrouter.ai/keys",
         "https://openrouter.ai/api/v1/chat/completions",
         "openrouter/free", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "Free models have usage limits. Paid models are not used by this configuration.",
+        "The openrouter/free router selects only free-variant models and charges $0 for model tokens, subject to strict free usage limits. This configuration does not opt into paid model routing.",
         false
     ),
     OPENAI(
@@ -43,7 +43,7 @@ enum class AiProviderId(
         "https://platform.openai.com/api-keys",
         "https://api.openai.com/v1/chat/completions",
         "gpt-6-luna", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "GPT-6 Luna API usage is billed separately from ChatGPT subscriptions. Check current per-token pricing and approve paid use before connecting."
+        "Published standard rates: $0.10 per 1M input tokens and $0.50 per 1M output tokens. API usage is billed separately from ChatGPT subscriptions; explicit paid-use approval is required in Yo! Coach. Check current rates before use."
     );
 
     companion object {
