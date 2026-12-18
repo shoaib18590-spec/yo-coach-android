@@ -78,7 +78,10 @@ jobs:
           test -f gradle/wrapper/gradle-wrapper.jar
           grep -q 'gradle-8.13-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
-      # Gradle dependency resolution can be rate-limited by Maven Central. The\n      # wrapper retries only transient repository/network errors; compile/test\n      # failures stop immediately and remain visible to the enforcement gate.\n      - name: Run unit tests
+      # Gradle dependency resolution can be rate-limited by Maven Central. The
+      # wrapper retries only transient repository/network errors; compile/test
+      # failures stop immediately and remain visible to the enforcement gate.
+      - name: Run unit tests
         id: unit_tests
         continue-on-error: true
         run: |
