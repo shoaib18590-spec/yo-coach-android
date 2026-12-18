@@ -692,7 +692,12 @@ fun NutritionScreen() {
         )
         OutlinedTextField(
             value = barcodeInput,
-            onValueChange = { barcodeInput = it.filter(Char::isDigit).take(14); barcodeLookupMessage = null },
+            onValueChange = {
+                barcodeInput = it.filter(Char::isDigit).take(14)
+                barcodeLookupMessage = null
+                barcodeCandidate = null
+                selectedBarcodeProduct = null
+            },
             label = { Text("EAN / UPC barcode") },
             modifier = Modifier.fillMaxWidth().testTag("nutrition-barcode-input"),
             singleLine = true,
@@ -702,6 +707,9 @@ fun NutritionScreen() {
             OutlinedButton(
                 enabled = !under18 && !barcodeLookupInProgress,
                 onClick = {
+                    barcodeCandidate = null
+                    selectedBarcodeProduct = null
+                    barcodeLookupMessage = null
                     barcodeScanner.startScan()
                         .addOnSuccessListener { result ->
                             result.rawValue?.let { lookupBarcode(it) }
