@@ -960,6 +960,8 @@ fun NutritionScreen() {
                             description = prediction.label
                             catalogSearch = prediction.label
                             selectedCatalogFood = null
+                            selectedBarcodeProduct = null
+                            barcodeCandidate = null
                             selectedMealSuggestion = null
                             portionDescription = ""
                             foodPortionGrams = "100"
@@ -977,6 +979,8 @@ fun NutritionScreen() {
                                 editingFoodEntryId = null
                                 editingFoodEntrySource = null
                                 confirmedPhotoLabel = prediction.label
+                                selectedBarcodeProduct = null
+                                barcodeCandidate = null
                                 selectedMealSuggestion = mealMatch
                                 mealEstimateConfirmed = false
                                 mealEstimateServings = "1"
