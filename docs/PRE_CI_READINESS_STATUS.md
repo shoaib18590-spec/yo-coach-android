@@ -3,8 +3,9 @@
 **Date:** 18 December 2026  
 **Source-of-truth branch:** `yo-coach-master`  
 **Baseline SHA:** `3447b3d1b403152908128f4a71d1479c276e4a46`  
-**Candidate branch:** `pre-ci-readiness`  
-**Status:** Source changes committed to a non-CI candidate branch; not yet runtime-verified.
+**Candidate source branch:** `pre-ci-readiness`  
+**Verification branch:** `work/yo-coach-pre-ci-verification`  
+**Status:** Candidate changes prepared; full verification explicitly authorised by the owner and triggered on the verification branch.
 
 ## Changes prepared
 
@@ -27,11 +28,11 @@
 ## Remaining blockers
 
 1. Generate the missing Room schema version 12 from its matching historical source using Room/KSP. Do not hand-author it.
-2. Run the complete unit, lint, debug/release compilation and instrumentation suite on the exact candidate commit in a connected Android environment.
+2. Complete the unit, lint, debug/release compilation and instrumentation suite on the exact candidate commit.
 3. Add/complete restore round-trip, corrupted archive, rollback and photo-reconciliation tests before any future decision to re-enable restore.
 4. Complete owner-controlled Firebase/OAuth configuration, privacy controller identity/contact and publication, release signing credentials, Play Console Health Connect declarations and physical Galaxy S23 acceptance.
 5. Preserve the original supplied launcher and splash binaries; final resource identity and exact installation still require binary-capable asset review.
 
 ## Run policy
 
-No GitHub Actions workflow has been started for this candidate. The branch name `pre-ci-readiness` is outside the current push-trigger branch filters. Do not merge to `main` or claim release readiness from the baseline CI result.
+The owner has now explicitly authorised a full verification run. The existing Android CI workflow is being used on the isolated `work/yo-coach-pre-ci-verification` branch. No new workflow is being created or modified. Do not merge to `main` or claim release readiness from a baseline CI result.
