@@ -113,6 +113,8 @@ class PersonalDataResetRepositoryTest {
             restorePreferences(sharing, originalSharing)
             restorePreferences(connections, originalConnections)
             restorePreferences(credentials, originalCredentials)
+            if (foodPreserved.listFiles()?.isNotEmpty() == true) foodDirectory.mkdirs()
+            if (progressPreserved.listFiles()?.isNotEmpty() == true) progressDirectory.mkdirs()
             foodPreserved.listFiles()?.forEach { it.copyTo(File(foodDirectory, it.name), overwrite = true) }
             progressPreserved.listFiles()?.forEach { it.copyTo(File(progressDirectory, it.name), overwrite = true) }
             foodPreserved.deleteRecursively()
