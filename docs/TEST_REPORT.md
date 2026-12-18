@@ -1,7 +1,7 @@
 # Yo! Coach 2.0 Test and Verification Report
 
 **Report date:** 2026-12-17  
-**Candidate branch:** `yo-coach-master`  
+**Candidate branch:** `pre-ci-readiness`  
 **Candidate commit at report creation:** `d003790b9e0a87c09cf29b3401cb6196085a2656`  
 **Overall result:** NOT VERIFIED / NOT RELEASE READY.
 
