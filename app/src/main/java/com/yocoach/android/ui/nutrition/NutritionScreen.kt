@@ -35,6 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -127,13 +130,16 @@ private fun MealSuggestionPhoto(
     }
     val bitmap = bitmapState.value
     Box(
-        modifier = Modifier.fillMaxWidth().height(150.dp).clickable(onClick = onClick).testTag(testTag),
+        modifier = Modifier.fillMaxWidth().height(150.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Tap to show ingredients and details for $mealName" }
+            .testTag(testTag),
         contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Tap to show ingredients and details for $mealName",
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
