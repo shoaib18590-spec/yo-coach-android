@@ -814,18 +814,27 @@ fun NutritionScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (!under18) selectedCatalogFood?.let { selected ->
+        if (!under18 && (selectedCatalogFood != null || selectedBarcodeProduct != null)) {
             OutlinedTextField(
                 value = foodPortionGrams,
                 onValueChange = { value ->
                     foodPortionGrams = value.take(8)
                     val grams = FoodNutritionCalculator.parsePortionGrams(foodPortionGrams)
                     if (grams != null) {
-                        val scaled = FoodNutritionCalculator.scale(selected, grams)
-                        calories = "%.1f".format(java.util.Locale.US, scaled.energyKcal)
-                        protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
-                        carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
-                        fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
+                        selectedCatalogFood?.let { selected ->
+                            val scaled = FoodNutritionCalculator.scale(selected, grams)
+                            calories = "%.1f".format(java.util.Locale.US, scaled.energyKcal)
+                            protein = "%.1f".format(java.util.Locale.US, scaled.proteinGrams)
+                            carbs = "%.1f".format(java.util.Locale.US, scaled.carbohydrateGrams)
+                            fat = "%.1f".format(java.util.Locale.US, scaled.fatGrams)
+                        }
+                        selectedBarcodeProduct?.let { product ->
+                            val factor = grams / 100.0
+                            calories = formatNutritionValue(product.energyKcalPer100g * factor)
+                            protein = formatNutritionValue(product.proteinGramsPer100g * factor)
+                            carbs = formatNutritionValue(product.carbohydrateGramsPer100g * factor)
+                            fat = formatNutritionValue(product.fatGramsPer100g * factor)
+                        }
                         portionDescription = "${grams} g"
                     }
                     error = null
@@ -836,7 +845,7 @@ fun NutritionScreen() {
                         if (FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                             "Enter a valid amount greater than 0 g and no more than 5,000 g."
                         } else {
-                            "Nutrition values recalculate from the selected food's per-100 g reference."
+                            "Nutrition values recalculate from the selected per-100 g product record."
                         }
                     )
                 },
@@ -1107,7 +1116,7 @@ fun NutritionScreen() {
                     error = "Add a food or drink description."
                 } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
                     error = "The selected photo is no longer available. Remove it or choose another photo."
-                } else if (!under18 && selectedCatalogFood != null && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                } else if (!under18 && (selectedCatalogFood != null || selectedBarcodeProduct != null) && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
                     error = "Enter a portion greater than 0 g and no more than 5,000 g."
                 } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
                     error = "Enter between 0.1 and 10 servings for this recipe estimate."
