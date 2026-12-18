@@ -150,7 +150,8 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 
 - Google sign-in requires owner-side OAuth Web client ID, SHA-1 registration and protected environment values; Firebase client integration/configuration and owner-scoped Firestore rules are present.
 - Under-18 profiles (14–17) are restricted to an explicitly available supported on-device provider; external AI API providers are disabled. Generic discovery/access to arbitrary installed AI apps is not available.
-- Gemini Nano is not listed as supported on the Galaxy S23, so the app must use connected provider fallback there.
+- Gemini Nano support on the Galaxy S23 must be checked on the device rather than assumed. If AICore is unavailable, adult Coach use requires a connected provider and the user's own API key.
+- Branded barcode lookups require internet access and a matching Open Food Facts community record. Missing or incomplete nutrition data is never guessed; users can enter package values manually.
 - Health Connect permissions must be granted by the user, and Samsung Health must publish step records to Health Connect.
 - The current ZIP backup is not encrypted; this is disclosed in the app.
 - The privacy policy is a draft and must be reviewed and published before release.
