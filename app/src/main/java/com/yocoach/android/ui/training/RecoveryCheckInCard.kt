@@ -29,7 +29,8 @@ import kotlinx.coroutines.launch
 fun RecoveryCheckInCard(
     repository: RecoveryCheckInRepository,
     latest: RecoveryCheckInEntity?,
-    localDate: String
+    localDate: String,
+    onSaved: () -> Unit = {}
 ) {
     val recentCheckIns by repository.observeRecentDaily().collectAsState(initial = emptyList())
     var readiness by remember(latest?.id) { mutableStateOf(latest?.readiness ?: "UNKNOWN") }
@@ -86,7 +87,7 @@ fun RecoveryCheckInCard(
                 scope.launch {
                     runCatching {
                         repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes)
-                    }.onSuccess { saved = true; error = null }
+                    }.onSuccess { saved = true; error = null; onSaved() }
                         .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Save today's check-in") }

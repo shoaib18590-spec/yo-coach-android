@@ -171,7 +171,7 @@ fun TrainingScreen() {
     }
     val currentPainReported = currentRecovery?.painReported == true
     val coachingBrief = WorkoutCoachingEngine.buildBrief(
-        goalValue = ProfilePreferences.readGoals(context).joinToString("|"),
+        goalValue = ProfilePreferences.read(context, "goal", ""),
         bodyGoalValue = ProfilePreferences.read(context, "body_goal", ""),
         workContext = workContext,
         recentSessions = emptyList(),
@@ -233,6 +233,7 @@ fun TrainingScreen() {
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
     var pendingCancelSessionId by remember { mutableStateOf<String?>(null) }
+    var pendingRecoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessionActionMessage by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
@@ -319,6 +320,9 @@ fun TrainingScreen() {
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
                 if (finished) {
                     sessionActionMessage = null
+                    if (!under18 && ProfilePreferences.read(context, "recovery_dismissed_session") != sessionId) {
+                        pendingRecoverySessionId = sessionId
+                    }
                     val currentCount = trainingDao.completedWorkoutCountWithSets()
                     unlockedAchievements = WorkoutAchievementRules.newlyUnlocked(previousCount, currentCount)
                 }
@@ -342,6 +346,29 @@ fun TrainingScreen() {
         }
     }
 
+    if (pendingRecoverySessionId != null && !under18) {
+        AlertDialog(
+            onDismissRequest = {
+                ProfilePreferences.save(context, mapOf("recovery_dismissed_session" to pendingRecoverySessionId.orEmpty()), emptyMap())
+                pendingRecoverySessionId = null
+            },
+            title = { Text("Workout complete · recovery check-in") },
+            text = {
+                RecoveryCheckInCard(
+                    repository = recoveryRepository,
+                    latest = currentRecovery,
+                    localDate = today,
+                    onSaved = { pendingRecoverySessionId = null }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ProfilePreferences.save(context, mapOf("recovery_dismissed_session" to pendingRecoverySessionId.orEmpty()), emptyMap())
+                    pendingRecoverySessionId = null
+                }) { Text("Not now") }
+            }
+        )
+    }
     if (unlockedAchievements.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { unlockedAchievements = emptyList() },
@@ -431,9 +458,7 @@ fun TrainingScreen() {
                 TextButton(onClick = { exerciseCatalogRetryKey++ }) { Text("Retry exercise library") }
             }
         }
-        if (!under18) {
-            RecoveryCheckInCard(repository = recoveryRepository, latest = currentRecovery, localDate = today)
-        } else {
+        if (under18) {
             Card(Modifier.fillMaxWidth()) {
                 Text(
                     "Recovery check-ins are unavailable in under-18 mode. If you feel pain, dizziness or unusual symptoms, stop exercising and involve a parent or guardian.",
@@ -568,7 +593,7 @@ fun TrainingScreen() {
             WorkoutSessionExerciseList(
                 sessionId = selectedSession.id,
                 repository = exerciseRepository,
-                goalValue = ProfilePreferences.readGoals(context).joinToString("|"),
+                goalValue = ProfilePreferences.read(context, "goal", ""),
                 workContext = workContext,
                 recoveryReadiness = recoveryReadiness,
                 currentPainReported = currentPainReported,

@@ -51,14 +51,6 @@ object WorkoutCoachingEngine {
             effectiveGoals.any { it in setOf("GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS") } -> CoachingGoal.GENERAL_FITNESS
             else -> CoachingGoal.UNSPECIFIED
         }
-            "MUSCLE_BUILDING", "BUILD_MUSCLE", "MUSCLE_GAIN" -> CoachingGoal.MUSCLE_BUILDING
-            "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT" -> CoachingGoal.FAT_LOSS
-            "STRENGTH", "BUILD_STRENGTH" -> CoachingGoal.STRENGTH
-            "CARDIO_FITNESS", "CARDIO", "IMPROVE_ENDURANCE", "ENDURANCE" -> CoachingGoal.CARDIO_FITNESS
-            "GENERAL_FITNESS", "FITNESS", "HEALTHY_HABITS", "BUILD_HEALTHY_HABITS", "MAINTAIN" -> CoachingGoal.GENERAL_FITNESS
-            "RECOMPOSITION" -> CoachingGoal.MUSCLE_BUILDING
-            else -> CoachingGoal.UNSPECIFIED
-        }
         val combinedMuscleAndFatLoss =
             effectiveGoals.any { it in setOf("BUILD_MUSCLE", "MUSCLE_BUILDING", "MUSCLE_GAIN") } &&
                 effectiveGoals.any { it in setOf("LOSE_BODY_FAT", "FAT_LOSS", "WEIGHT_LOSS", "LOSE_WEIGHT") }
