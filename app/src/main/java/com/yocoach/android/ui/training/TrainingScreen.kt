@@ -54,6 +54,7 @@ import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.domain.training.ProgrammeDayRules
 import com.yocoach.android.domain.training.ProgrammeAutoGenerator
 import com.yocoach.android.domain.training.RecoveryReadinessRules
+import com.yocoach.android.domain.training.RecoveryCheckInPromptRules
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
@@ -327,7 +328,13 @@ fun TrainingScreen() {
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
                 if (finished) {
                     sessionActionMessage = null
-                    if (!under18 && ProfilePreferences.read(context, "recovery_dismissed_session") != sessionId) {
+                    if (RecoveryCheckInPromptRules.shouldShow(
+                            under18 = under18,
+                            hasCompletedCheckInToday = currentRecovery != null,
+                            dismissedSessionId = ProfilePreferences.read(context, "recovery_dismissed_session"),
+                            completedSessionId = sessionId
+                        )
+                    ) {
                         pendingRecoverySessionId = sessionId
                     }
                     val currentCount = trainingDao.completedWorkoutCountWithSets()
@@ -365,7 +372,14 @@ fun TrainingScreen() {
                     repository = recoveryRepository,
                     latest = currentRecovery,
                     localDate = today,
-                    onSaved = { pendingRecoverySessionId = null }
+                    onSaved = {
+                        ProfilePreferences.save(
+                            context,
+                            mapOf("recovery_dismissed_session" to pendingRecoverySessionId.orEmpty()),
+                            emptyMap()
+                        )
+                        pendingRecoverySessionId = null
+                    }
                 )
             },
             confirmButton = {
