@@ -1,8 +1,8 @@
 # Yo! Coach Master Completion Checklist
 
-**Working branch:** `work/yo-coach-pre-ci-verification`  
-**Release baseline:** `yo-coach-master` (protected; do not update before acceptance gates pass).  
-**Verification policy:** Source review and targeted fixes may proceed on this integration branch. The user authorised staged verification on 2026-12-17; run automated gates only after the source/diff review and schema preparation are complete. Do not install on the user's phone until automated gates pass and the release candidate is approved.
+**Working branch:** `work/device-trial-feedback-2026-12-18`  
+**Protected master:** `yo-coach-master` (do not update before acceptance gates pass).  
+**Verification policy:** The owner authorised autonomous implementation and a consolidated verification campaign in the Trial 2 mission on 2026-12-18. Run automated gates only after implementation and source/diff review are complete. Do not install on the owner's phone until all mandatory gates pass.
 
 Status key:
 - [x] Implemented in code, not yet fully verified.
@@ -32,6 +32,7 @@ Status key:
 - [x] Collect height, goals and training preferences.
 - [x] Ask whether the user trains at home or in a gym.
 - [x] Set a weekly training target during onboarding.
+- [x] Add an editable offline-catalogue programme generator for adult frequencies from 1–7 days per week, with gym/home equipment rules and conservative youth safeguards.
 - [x] Add basic health screening.
 - [x] Make nutrition setup optional.
 - [x] Follow onboarding with AI provider setup.
@@ -61,6 +62,7 @@ Status key:
 - [x] Show one incomplete set editor at a time.
 - [x] Show completed-set summaries without reopening all set editors.
 - [x] Show available exercise illustrations directly in the library cards, not only after expanding details.
+- [x] Generate editable 1–7-day adult programmes from the published offline exercise catalogue.
 - [x] Open a rest-timer dialog after each completed set.
 - [x] Expand workout history beyond the initial recent list.
 - [x] Add a Monday-to-Sunday dashboard checklist with green, orange and red statuses.
@@ -74,7 +76,8 @@ Status key:
 - [x] Require explicit confirmation before saving meal estimates.
 - [x] Keep hydration separate from food entries.
 - [x] Retain edit/delete and persistence workflows.
-- [ ] Verify meal estimates, photo import/deletion, hydration and database persistence in the final run.
+- [x] Add EAN/UPC barcode scanning and exact-code Open Food Facts lookup, with strict per-100 g nutrition validation, editable values and package-label confirmation. Product data is community-sourced, not guaranteed verified.
+- [ ] Verify meal estimates, photo import/deletion, hydration, barcode scanning/product lookup and database persistence in the final run.
 
 ## Phase 6: Progress and recovery
 
@@ -107,7 +110,7 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 
 - Preserve the existing launcher icon byte-for-byte: `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (Git blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`). Do not replace it with a generated or placeholder icon.
 - Preserve the premium near-black background/surfaces and signature gold brand accent defined in `ui/theme/Theme.kt`.
-- Preserve the current category navigation accents: Dashboard metallic gold `#E0B34F`; Training electric blue `#08BFFF`; Coach royal purple `#C34BFF`; Nutrition emerald green `#24D968`; Recovery ruby red `#FF454F`; Profile ice cyan `#35DCEB`.
+- Keep category navigation accents distinct but restrained alongside the signature gold: Dashboard metallic gold `#E0B34F`; Training muted steel blue `#6299BD`; Coach muted violet `#9B82B8`; Nutrition muted green `#6DAA87`; Recovery muted red `#C77B78`; Profile muted teal `#6FA8AC`.
 - Preserve the selected splash artwork byte-for-byte. The supplied portrait image `1797527762685.jpg` is WebP-encoded at 864 × 1536; it is bundled unchanged as `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` and displayed on startup without cropping. The app uses a dark native launch theme on Android 9–11 and the matching launcher mark for the Android 12+ system splash.
 - The adaptive launcher foreground now uses the same preserved bitmap as `mipmap-xxhdpi/ic_launcher.png`; the monochrome themed-icon layer remains a vector. Confirm launcher icon, startup splash, dark/gold palette and category accents on the installed build.
 
@@ -117,20 +120,21 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 - [x] Add the Yo! Coach launcher icon and differentiated bottom-tab colours.
 - [x] Improve one-set workout interaction and progress-photo presentation.
 - [ ] Review every screen for consistent spacing, typography and component states.
+- [x] Replace high-saturation navigation accents with a restrained category palette while preserving the premium black/gold identity.
 - [ ] Review loading, empty, offline and error states.
 - [ ] Review accessibility labels, touch targets and text scaling.
 - [ ] Review performance, battery use and photo memory handling.
 - [ ] Remove any remaining placeholder or misleading copy.
 
-- [ ] Generate and commit the Room version 13 schema snapshot from the final build tooling; do not hand-author generated schema JSON.
+- [ ] Generate and commit the Room version 13 schema snapshot from the final build tooling; do not hand-author generated schema JSON. The historical version-12 snapshot is also missing and must not be fabricated.
 
 ## Phase 9: Full integration and verification
 
 - [x] Keep integration work separate from the verified baseline.
 - [x] Keep the integration candidate separate from protected `main`; note that pushes to `integration/**` trigger Android CI.
 - [x] Add API 36 SDK installation to the workflow for the eventual run.
-- [ ] Complete the feature-by-feature diff review and consolidate approved changes on the integration branch.
-- [ ] Run unit tests, lint, debug/release compilation and full emulator instrumentation.
+- [ ] Complete the feature-by-feature diff review on the Trial 2 branch and preserve all source changes.
+- [ ] Run unit tests, lint, debug/release compilation and full emulator instrumentation on the final Trial 2 SHA.
 - [ ] Fix failures and rerun affected checks.
 - [ ] Complete one final regression run and inspect artifacts.
 - [ ] Produce the integrated APK only after verification passes.
@@ -155,4 +159,4 @@ The following existing Yo! Coach identity is a release acceptance requirement. F
 ## Companion acceptance documents
 
 - docs/DEVICE_TEST_CHECKLIST.md: real-device acceptance sequence for the Samsung Galaxy S23.
-- docs/FINAL_VERIFICATION_PLAN.md: automated verification gates and required artifacts. No run is started until the user agrees.
+- docs/FINAL_VERIFICATION_PLAN.md: automated verification gates and required artifacts. The owner has authorised the consolidated Trial 2 run after implementation is complete.
