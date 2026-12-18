@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import android.content.Context
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -95,10 +96,12 @@ class NutritionWorkflowUiTest {
     fun tappingMealPhotoRevealsIngredientsAndDishName() {
         openNutrition()
         val photoTag = "nutrition-meal-photo-chicken-karahi"
+        // The meal card is below the initial viewport. Wait for it to enter the
+        // semantics tree, then scroll it into view before asserting visibility.
         composeRule.waitUntil(10_000) {
-            runCatching { composeRule.onNodeWithTag(photoTag).assertIsDisplayed() }.isSuccess
+            runCatching { composeRule.onNodeWithTag(photoTag).assertExists() }.isSuccess
         }
-        composeRule.onNodeWithTag(photoTag).performScrollTo().performClick()
+        composeRule.onNodeWithTag(photoTag).performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("nutrition-meal-ingredients-chicken-karahi")
             .performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Chicken karahi").assertIsDisplayed()
