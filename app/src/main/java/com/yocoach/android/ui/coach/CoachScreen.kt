@@ -39,6 +39,7 @@ import com.yocoach.android.domain.coach.CoachPromptBuilder
 import com.yocoach.android.domain.coach.CoachSendResult
 import com.yocoach.android.domain.coach.HttpCoachAiProvider
 import com.yocoach.android.domain.coach.MultiProviderCoachAiProvider
+import com.yocoach.android.domain.coach.PaidAiRoutingPolicy
 import com.yocoach.android.domain.coach.OnDeviceGeminiNanoCoachAiProvider
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import com.yocoach.android.data.settings.CoachSharingPreferences
@@ -81,7 +82,11 @@ fun CoachScreen() {
                 } else {
                     AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
                         provider != null && credentialStore.read(id) != null &&
-                        (!provider.requiresPaidApproval || (AiConnectionPreferences.paidAiServicesEnabled(context) && AiConnectionPreferences.paidUsageApproved(context, id)))
+                        PaidAiRoutingPolicy.isAllowed(
+                            requiresPaidApproval = provider.requiresPaidApproval,
+                            paidServicesEnabled = AiConnectionPreferences.paidAiServicesEnabled(context),
+                            providerUsageApproved = AiConnectionPreferences.paidUsageApproved(context, id)
+                        )
                 }
             },
             automaticFallbackEnabled = { AiConnectionPreferences.automaticFallbackEnabled(context) },
@@ -95,8 +100,11 @@ fun CoachScreen() {
                         ConsentGatedCoachAiProvider(HttpCoachAiProvider(provider, key)) {
                             AgeEligibility.isAdult(ProfilePreferences.read(context, "age")) &&
                                 CoachSharingPreferences.read(context).allowsChatMessages &&
-                                (!provider.requiresPaidApproval ||
-                                    (AiConnectionPreferences.paidAiServicesEnabled(context) && AiConnectionPreferences.paidUsageApproved(context, id)))
+                                PaidAiRoutingPolicy.isAllowed(
+                                    requiresPaidApproval = provider.requiresPaidApproval,
+                                    paidServicesEnabled = AiConnectionPreferences.paidAiServicesEnabled(context),
+                                    providerUsageApproved = AiConnectionPreferences.paidUsageApproved(context, id)
+                                )
                         }
                     } else null
                 } else {
