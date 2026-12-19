@@ -40,7 +40,9 @@ object BackupRestore {
         "next_shift", "shift_start", "shift_end", "availability", "workout_time",
         "nutrition_time", "recovery_time", "workout_notifications",
         "nutrition_notifications", "recovery_notifications", "training_location",
-        "home_equipment", "health_screening", "nutrition_enabled", "onboarding_completed"
+        "home_equipment", "health_screening", "nutrition_enabled", "onboarding_completed",
+        "body_fat_percent", "muscle_mass_kg", "body_composition_measured_date",
+        "recovery_readiness_prompt", "recovery_pain_caution", "recovery_suggestions"
     )
     private val coachSharingKeys = setOf(
         "GOAL", "PROGRESS", "TRAINING", "NUTRITION", "HYDRATION",
@@ -461,7 +463,7 @@ object BackupRestore {
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            if (key !in allowedKeys && !key.startsWith("routine_feedback_") && !key.startsWith("weekly_workout_status_")) continue
+            if (key !in allowedKeys && !key.startsWith("routine_feedback_") && !key.startsWith("weekly_workout_status_") && !key.startsWith("weekly_plan_")) continue
             when (val value = json.get(key)) {
                 is String -> editor.putString(key, value)
                 is Boolean -> editor.putBoolean(key, value)
