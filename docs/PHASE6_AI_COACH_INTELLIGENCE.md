@@ -41,7 +41,7 @@ This close-out does not invent additional phase scope. The missing standalone ro
    - Added seven-day water volume and logged hydration-day count.
    - Reused the already-loaded 28-day local observations and filtered them to the trailing seven local dates; routine recognition continues to use its 28-day window.
    - Updated the context formatter so weekly reviews and consent-approved Coach prompts can distinguish today's intake from the trailing-seven-day totals.
-   - Added unit-test source covering the weekly summary fields. The test was not executed.
+   - Added unit-test source covering weekly summary fields and the case where the current day has no food log but earlier days in the week do. The tests were not executed.
 
 2. **OpenAI provider catalog correction**
    - Corrected the catalog's unsupported/mismatched `gpt-6-luna` identifier to the previously documented `gpt-4.1-mini` model ID.
@@ -97,6 +97,8 @@ The supporting AI implementation files listed in the register were inspected and
 | `37d78c98e83dbe977f462967bf8a6f965434a969` | `test(coach): cover weekly context summaries` |
 | `f62f03a1c518a6f45985292b4e5af25149c919a0` | `fix(coach): align OpenAI model with documented provider setup` |
 | `9b60227110e409bfde3a1ce4556627aaf0fa1e9f` | `test(coach): align OpenAI catalog expectation with documented model` |
+| `ce1da9149a055e119d06ac9dd8bbfdb9ecec9c96` | `fix(coach): retain weekly nutrition summary on unlogged days` |
+| `acb47039710a62d83493dd323238511197ed4918` | `test(coach): cover weekly-only nutrition summaries` |
 
 ## Verification statement
 
