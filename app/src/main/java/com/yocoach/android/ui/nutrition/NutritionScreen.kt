@@ -190,7 +190,7 @@ private fun FoodLogPhotoPreview(path: String) {
 }
 
 @Composable
-fun NutritionScreen(initialFoodName: String? = null) {
+fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String? = null) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
@@ -305,7 +305,7 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var quickMealError by rememberSaveable { mutableStateOf<String?>(null) }
     var savingQuickMeal by rememberSaveable { mutableStateOf(false) }
     var showHydrationDialog by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(initialFoodName) {
+    LaunchedEffect(initialFoodName, initialQuickAction) {
         initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
             description = plannedName
             foodSearch = plannedName
@@ -318,6 +318,10 @@ fun NutritionScreen(initialFoodName: String? = null) {
             selectedCatalogFood = null
             selectedMealSuggestion = null
             error = null
+        }
+        when (initialQuickAction) {
+            "FOOD" -> { showQuickMealDialog = true; quickMealError = null }
+            "WATER" -> { showHydrationDialog = true; hydrationError = null }
         }
     }
     var catalogError by remember { mutableStateOf<String?>(null) }
