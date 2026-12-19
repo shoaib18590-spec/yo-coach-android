@@ -40,6 +40,15 @@ class NutritionWorkflowUiTest {
     }
 
     @Test
+    fun nutritionOverviewSwitchesBetweenTodayAndWeekSummaries() {
+        openNutrition()
+        composeRule.onNodeWithText("Week").performClick()
+        composeRule.onNodeWithText("Last 7 days").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Today").performClick()
+        composeRule.onNodeWithText("Daily targets").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun manualFoodEntryCanBeCreatedEditedAndDeletedWithoutDuplicates() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dao = DatabaseProvider.get(context).foodLogDao()
