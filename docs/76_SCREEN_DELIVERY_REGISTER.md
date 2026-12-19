@@ -82,7 +82,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 1 | Splash | IMPLEMENTED | Startup splash uses bundled Yo! Coach artwork before app entry. | Splash artwork instrumentation passed in run; owner phone acceptance pending. |
 | 2 | Welcome | IMPLEMENTED | Onboarding is the first-run entry flow and now transitions into a dedicated saved-setup summary before app entry. | Complete onboarding journey, back navigation and age/guardian gates still require verification; not phone tested. |
 | 3 | Goal Selection | IMPLEMENTED | Onboarding goal selection persists through ProfilePreferences and is shown in the completion summary. | Retention and age-appropriate goal options still require verification; not phone tested. |
-| 4 | Home Dashboard | IMPLEMENTED | Main Home screen reads Room-backed dashboard summaries, weekly sessions, preferences and Health Connect steps subject to age/privacy gates. Primary daily actions remain prominent; the extended feature shortcuts are grouped into a compact two-column Explore Features grid instead of a long stack of full-width buttons. | Dashboard repository integration test passed on the earlier baseline; the latest layout change remains unverified until the authorised verification stage. |
+| 4 | Home Dashboard | IMPLEMENTED | Main Home screen reads Room-backed dashboard summaries, weekly sessions, preferences and Health Connect steps subject to age/privacy gates. A dedicated Start Training hero now opens Train; the weekly tracker and daily metric cards precede the extended two-column Explore Features grid, while the existing quick navigation test tags remain available. | Dashboard repository integration test passed on the earlier baseline; the latest layout change remains unverified until the authorised verification stage. |
 | 5 | Home Stats | IMPLEMENTED | Dedicated route reads saved workout count, today's water volume, food-entry count and adult-only logged energy/macros, plus weight, measurement and strength history from Room-backed repositories. Youth mode hides personal body metrics and nutrition totals. | Earlier navigation sequence failure remains unverified; current source changes are deferred to the next authorised verification stage. |
 | 6 | Recovery Check-in | IMPLEMENTED | Dedicated route; uses RecoveryCheckInRepository and persisted check-ins. | Persistence tests passed; Home shortcut sequence requires investigation. |
 | 7 | Train Overview | IMPLEMENTED | Existing TrainingScreen is the Train root destination. | Training persistence/UI tests exist; complete tab/overview acceptance. |
@@ -308,4 +308,12 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Calendar cells distinguish completed sessions, active/paused sessions, planned workouts and unplanned rest days, with a textual legend so status is not colour-only.
 - Selecting a date shows its saved sessions or its plan/rest state. Users can plan or unplan a day directly; dates with completed, active or paused sessions are protected from conflicting changes.
 - No new persistence, schema, migration, permission, dependency or cloud service was added.
+- No build, test, lint, emulator session or workflow run was started.
+
+
+### Home Dashboard hierarchy refinement (19 December 2026)
+- Added a prominent Start Training hero that opens the existing Train root destination without changing the six-tab navigation.
+- Moved the extended two-column feature shortcut grid below the weekly tracker, daily metrics and coach summary so the Home screen prioritises today's activity rather than a long list of destinations.
+- Preserved the existing quick-entry navigation shortcuts and their UI-test tags.
+- No data, permission, navigation framework or persistence changes.
 - No build, test, lint, emulator session or workflow run was started.

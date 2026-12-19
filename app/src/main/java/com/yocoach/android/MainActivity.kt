@@ -319,42 +319,24 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
                 modifier = Modifier.weight(1f).testTag("home-open-exercises")
             ) { Text("Exercises") }
         }
-        Text("Explore features", style = MaterialTheme.typography.titleLarge)
-        val dashboardShortcuts = listOf(
-            "Quick log" to AppRoutes.QUICK_LOG,
-            "Personal records" to AppRoutes.PERSONAL_RECORDS,
-            "Help & support" to AppRoutes.HELP_SUPPORT,
-            "Programmes" to AppRoutes.PROGRAMMES,
-            "Meal planner" to AppRoutes.MEAL_PLANNER,
-            "Nutrition summary" to AppRoutes.NUTRITION_SUMMARY,
-            "Nutrition insights" to AppRoutes.NUTRITION_INSIGHTS,
-            "Strength progress" to AppRoutes.STRENGTH_PROGRESS,
-            "Training analysis" to AppRoutes.TRAINING_ANALYSIS,
-            "Measurements" to AppRoutes.MEASUREMENTS,
-            "Progress photos" to AppRoutes.PROGRESS_PHOTOS,
-            "Body composition" to AppRoutes.BODY_COMPOSITION,
-            "Plan approvals" to AppRoutes.PLAN_APPROVAL,
-            "Progression assistant" to AppRoutes.PROGRESSION_ASSISTANT,
-            "Weekly coach review" to AppRoutes.WEEKLY_COACH_REVIEW,
-            "Home widgets" to AppRoutes.HOME_WIDGETS,
-            "Tips & guidance" to AppRoutes.TIPS_GUIDANCE,
-            "Achievements" to AppRoutes.ACHIEVEMENTS,
-            "Rewards" to AppRoutes.REWARDS,
-            "What's new" to AppRoutes.WHATS_NEW,
-            "Rate the app" to AppRoutes.RATE_APP
-        )
-        dashboardShortcuts.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { (label, destination) ->
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { onOpenFeature(destination) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                    ) {
-                        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
-                    }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Ready when you are", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Pick up your current programme or start a session. Your sets are saved on this device as you train.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.material3.Button(
+                    onClick = { onOpenFeature(AppRoutes.TRAIN) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text("Open Train") }
             }
         }
 
@@ -407,6 +389,45 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
             Text("Your daily logs are stored on this device. AI coaching will be connected only after provider, privacy and safety checks are complete.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text("Explore features", style = MaterialTheme.typography.titleLarge)
+        val dashboardShortcuts = listOf(
+            "Quick log" to AppRoutes.QUICK_LOG,
+            "Personal records" to AppRoutes.PERSONAL_RECORDS,
+            "Help & support" to AppRoutes.HELP_SUPPORT,
+            "Programmes" to AppRoutes.PROGRAMMES,
+            "Meal planner" to AppRoutes.MEAL_PLANNER,
+            "Nutrition summary" to AppRoutes.NUTRITION_SUMMARY,
+            "Nutrition insights" to AppRoutes.NUTRITION_INSIGHTS,
+            "Strength progress" to AppRoutes.STRENGTH_PROGRESS,
+            "Training analysis" to AppRoutes.TRAINING_ANALYSIS,
+            "Measurements" to AppRoutes.MEASUREMENTS,
+            "Progress photos" to AppRoutes.PROGRESS_PHOTOS,
+            "Body composition" to AppRoutes.BODY_COMPOSITION,
+            "Plan approvals" to AppRoutes.PLAN_APPROVAL,
+            "Progression assistant" to AppRoutes.PROGRESSION_ASSISTANT,
+            "Weekly coach review" to AppRoutes.WEEKLY_COACH_REVIEW,
+            "Home widgets" to AppRoutes.HOME_WIDGETS,
+            "Tips & guidance" to AppRoutes.TIPS_GUIDANCE,
+            "Achievements" to AppRoutes.ACHIEVEMENTS,
+            "Rewards" to AppRoutes.REWARDS,
+            "What's new" to AppRoutes.WHATS_NEW,
+            "Rate the app" to AppRoutes.RATE_APP
+        )
+        dashboardShortcuts.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, destination) ->
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { onOpenFeature(destination) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
     }
 }
 
