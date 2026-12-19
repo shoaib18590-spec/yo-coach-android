@@ -68,6 +68,8 @@ internal object AppRoutes {
     const val PROGRAMMES = "programmes"
     const val NUTRITION_SUMMARY = "nutrition_summary"
     const val NUTRITION_INSIGHTS = "nutrition_insights"
+    const val STRENGTH_PROGRESS = "strength_progress"
+    const val TRAINING_ANALYSIS = "training_analysis"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -104,7 +106,7 @@ internal fun AppNavigation(
         AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
         AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
         AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS, AppRoutes.PLAN_APPROVAL, AppRoutes.PROGRESSION_ASSISTANT, AppRoutes.WEEKLY_COACH_REVIEW -> AppRoutes.PROFILE
-        AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT, AppRoutes.WEEKLY_PLAN -> AppRoutes.PROGRESS
+        AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT, AppRoutes.WEEKLY_PLAN, AppRoutes.STRENGTH_PROGRESS, AppRoutes.TRAINING_ANALYSIS -> AppRoutes.PROGRESS
         AppRoutes.PERMISSIONS, AppRoutes.APP_SETTINGS, AppRoutes.EXPORT_SHARE -> AppRoutes.PROFILE
         AppRoutes.NUTRITION_SUMMARY, AppRoutes.NUTRITION_INSIGHTS -> AppRoutes.NUTRITION
         else -> route
@@ -152,6 +154,8 @@ internal fun AppNavigation(
                 composable(AppRoutes.PROGRAMMES) { ProgrammesScreen(onOpenProgramme = { navController.navigate(AppRoutes.programmeDetails(it)) }, onManageInTrain = { navController.navigate(AppRoutes.TRAIN) }) }
                 composable(AppRoutes.NUTRITION_SUMMARY) { NutritionSummaryScreen() }
                 composable(AppRoutes.NUTRITION_INSIGHTS) { NutritionInsightsScreen() }
+                composable(AppRoutes.STRENGTH_PROGRESS) { StrengthProgressScreen() }
+                composable(AppRoutes.TRAINING_ANALYSIS) { TrainingAnalysisScreen() }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
                 composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
                 composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
