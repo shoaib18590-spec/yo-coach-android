@@ -75,7 +75,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 18 | Settings & Integrations | IN PROGRESS | Profile includes Health Connect, account, notification and AI controls. | AI preference tests passed; complete destination grouping and true connection states. |
 | 19 | Coach Overview | IMPLEMENTED | CoachScreen is the Coach root. | Coach tests exist; separate overview/chat/topic navigation remains. |
 | 20 | Coach Chat | IN PROGRESS | Conversation UI and local message persistence exist within CoachScreen. | Conversation persistence tests passed; verify consent/context indicators and chat lifecycle. |
-| 21 | Suggested Topics | NOT STARTED | No dedicated suggested-topic grid destination found. | Build topic tiles and connect them to safe, consent-gated coach context. |
+| 21 | Suggested Topics | IMPLEMENTED | Dedicated six-tile topic destination is reachable from Coach; selecting a topic opens Coach with an editable draft prompt. No prompt is sent automatically. | Added navigation instrumentation coverage; not run yet. Verify responsive layout, TalkBack and the complete coach journey in the next authorised verification run. |
 | 22 | Programmes | IN PROGRESS | Programme listing and operations exist within TrainingScreen. | Programme/domain tests exist; complete active/available/completed destination and controls. |
 | 23 | Workout History | IMPLEMENTED | Dedicated route; observes saved sessions and exposes per-session exercise/set details. | Persistence tests passed; current feature navigation suite has a failing combined journey. |
 | 24 | Nutrition Summary | IN PROGRESS | Nutrition totals and summaries exist in nutrition/data layers. | Complete Today/Week/Month chart and hydration/meal-count UI. |
