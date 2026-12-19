@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -104,6 +105,15 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
         composeRule.onNodeWithText("Add planned meal").performClick()
         waitForText("Chicken Karahi")
+    }
+
+    @Test
+    fun homeWidgetPreferencesControlDashboardCards() {
+        composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
+        waitForText("Configure supported in-app dashboard cards.")
+        composeRule.onNodeWithTag("home-widget-training").performClick()
+        composeRule.onNodeWithTag("nav-home").performClick()
+        composeRule.onNodeWithText("Training today").assertDoesNotExist()
     }
 
     @Test
