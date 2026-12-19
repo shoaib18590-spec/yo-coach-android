@@ -764,6 +764,7 @@ fun LogWeightScreen(onExit: () -> Unit = {}) {
     var note by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
+    var showEntryDialog by rememberSaveable { mutableStateOf(true) }
 
     fun saveWeight(exitAfterSave: Boolean) {
         val parsed = value.toDoubleOrNull()
@@ -785,28 +786,46 @@ fun LogWeightScreen(onExit: () -> Unit = {}) {
         }
     }
 
-    BackHandler(enabled = value.isNotBlank() || note.isNotBlank()) { showExitDialog = true }
+    BackHandler(enabled = showEntryDialog || value.isNotBlank() || note.isNotBlank()) {
+        showEntryDialog = false
+        if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+    }
     FeaturePage("Log weight", "Record a measurement you have taken. Your existing history is preserved.") {
-        if (under18) {
-            FeatureCard("Not available in this mode", "Body-weight tracking is disabled in under-18 mode.")
-        } else {
-            OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") }, singleLine = true)
-            OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
-            val parsed = value.toDoubleOrNull()
-            val valid = parsed?.let { it.isFinite() && it in 20.0..700.0 } == true
-            Button(enabled = valid, onClick = { saveWeight(false) }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
-            status?.let { Text(it, color = if (it == "Weight saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
-            if (showExitDialog) {
-                UnsavedWorkExitDialog(
-                    onSave = { saveWeight(true) },
-                    onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
-                    onCancel = { showExitDialog = false }
-                )
-            }
+        FeatureCard("Weight history", "The value is stored in kilograms and displayed using your selected units.")
+        status?.let { Text(it, color = if (it == "Weight saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+        if (showEntryDialog && !under18) {
+            AlertDialog(
+                onDismissRequest = {
+                    showEntryDialog = false
+                    if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+                },
+                title = { Text("Log weight") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") }, singleLine = true)
+                        OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
+                    }
+                },
+                confirmButton = {
+                    val parsed = value.toDoubleOrNull()
+                    Button(enabled = parsed?.let { it.isFinite() && it in 20.0..700.0 } == true, onClick = { saveWeight(true) }) { Text("Save weight") }
+                },
+                dismissButton = { TextButton(onClick = {
+                    showEntryDialog = false
+                    if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+                }) { Text("Cancel") } }
+            )
+        }
+        if (under18) FeatureCard("Not available in this mode", "Body-weight tracking is disabled in under-18 mode.")
+        if (showExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = { saveWeight(true) },
+                onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
+                onCancel = { showExitDialog = false; showEntryDialog = true }
+            )
         }
     }
 }
-
 @Composable
 fun LogMeasurementScreen(onExit: () -> Unit = {}) {
     val context = LocalContext.current
@@ -819,6 +838,7 @@ fun LogMeasurementScreen(onExit: () -> Unit = {}) {
     var note by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
+    var showEntryDialog by rememberSaveable { mutableStateOf(true) }
 
     fun saveMeasurement(exitAfterSave: Boolean) {
         val parsed = value.toDoubleOrNull()
@@ -840,27 +860,46 @@ fun LogMeasurementScreen(onExit: () -> Unit = {}) {
         }
     }
 
-    BackHandler(enabled = value.isNotBlank() || note.isNotBlank()) { showExitDialog = true }
+    BackHandler(enabled = showEntryDialog || value.isNotBlank() || note.isNotBlank()) {
+        showEntryDialog = false
+        if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+    }
     FeaturePage("Log measurement", "Record a circumference using your preferred display units.") {
-        if (under18) {
-            FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
-        } else {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                types.forEach { option -> FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) }) }
-            }
-            OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Value (${ProfilePreferences.measurementLabel(context)})") }, singleLine = true)
-            OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
-            val parsed = value.toDoubleOrNull()
-            val valid = parsed?.let { it.isFinite() && it in 1.0..300.0 } == true
-            Button(enabled = valid, onClick = { saveMeasurement(false) }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
-            status?.let { Text(it, color = if (it == "Measurement saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
-            if (showExitDialog) {
-                UnsavedWorkExitDialog(
-                    onSave = { saveMeasurement(true) },
-                    onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
-                    onCancel = { showExitDialog = false }
-                )
-            }
+        FeatureCard("Measurement history", "Choose the body region and record a tape measurement. Values are stored in centimetres.")
+        status?.let { Text(it, color = if (it == "Measurement saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+        if (showEntryDialog && !under18) {
+            AlertDialog(
+                onDismissRequest = {
+                    showEntryDialog = false
+                    if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+                },
+                title = { Text("Log measurement") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            types.forEach { option -> FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) }) }
+                        }
+                        OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Value (${ProfilePreferences.measurementLabel(context)})") }, singleLine = true)
+                        OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
+                    }
+                },
+                confirmButton = {
+                    val parsed = value.toDoubleOrNull()
+                    Button(enabled = parsed?.let { it.isFinite() && it in 1.0..300.0 } == true, onClick = { saveMeasurement(true) }) { Text("Save measurement") }
+                },
+                dismissButton = { TextButton(onClick = {
+                    showEntryDialog = false
+                    if (value.isNotBlank() || note.isNotBlank()) showExitDialog = true else onExit()
+                }) { Text("Cancel") } }
+            )
+        }
+        if (under18) FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
+        if (showExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = { saveMeasurement(true) },
+                onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
+                onCancel = { showExitDialog = false; showEntryDialog = true }
+            )
         }
     }
 }
