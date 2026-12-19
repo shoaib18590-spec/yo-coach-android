@@ -66,6 +66,8 @@ internal object AppRoutes {
     const val EXPORT_SHARE = "export_share"
     const val ONBOARDING_COMPLETE = "onboarding_complete"
     const val PROGRAMMES = "programmes"
+    const val NUTRITION_SUMMARY = "nutrition_summary"
+    const val NUTRITION_INSIGHTS = "nutrition_insights"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -104,6 +106,7 @@ internal fun AppNavigation(
         AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS, AppRoutes.PLAN_APPROVAL, AppRoutes.PROGRESSION_ASSISTANT, AppRoutes.WEEKLY_COACH_REVIEW -> AppRoutes.PROFILE
         AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT, AppRoutes.WEEKLY_PLAN -> AppRoutes.PROGRESS
         AppRoutes.PERMISSIONS, AppRoutes.APP_SETTINGS, AppRoutes.EXPORT_SHARE -> AppRoutes.PROFILE
+        AppRoutes.NUTRITION_SUMMARY, AppRoutes.NUTRITION_INSIGHTS -> AppRoutes.NUTRITION
         else -> route
     }
     Scaffold(bottomBar = {
@@ -147,6 +150,8 @@ internal fun AppNavigation(
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
                 composable(AppRoutes.PERSONAL_RECORDS) { PersonalRecordsScreen() }
                 composable(AppRoutes.PROGRAMMES) { ProgrammesScreen(onOpenProgramme = { navController.navigate(AppRoutes.programmeDetails(it)) }, onManageInTrain = { navController.navigate(AppRoutes.TRAIN) }) }
+                composable(AppRoutes.NUTRITION_SUMMARY) { NutritionSummaryScreen() }
+                composable(AppRoutes.NUTRITION_INSIGHTS) { NutritionInsightsScreen() }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
                 composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
                 composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
