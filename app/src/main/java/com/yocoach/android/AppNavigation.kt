@@ -94,7 +94,7 @@ private val appTabs = listOf(
 @Composable
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
-    trainContent: @Composable ((String) -> Unit) -> Unit,
+    trainContent: @Composable (String?, String?, (String) -> Unit) -> Unit,
     nutritionContent: @Composable (String?, String?) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
@@ -137,7 +137,12 @@ internal fun AppNavigation(
         Surface(Modifier.fillMaxSize().padding(padding), color = MaterialTheme.colorScheme.background) {
             NavHost(navController, startDestination = AppRoutes.HOME, modifier = Modifier.fillMaxSize()) {
                 composable(AppRoutes.HOME) { homeContent { navController.navigate(it) } }
-                composable(AppRoutes.TRAIN) { trainContent { navController.navigate(it) } }
+                composable(AppRoutes.TRAIN) {
+                    val previousState = navController.previousBackStackEntry?.savedStateHandle
+                    val startProgrammeId = previousState?.remove<String>("start_programme_id")
+                    val startProgrammeDay = previousState?.remove<String>("start_programme_day")
+                    trainContent(startProgrammeId, startProgrammeDay) { navController.navigate(it) }
+                }
                 composable(AppRoutes.NUTRITION) {
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
                     val plannedMealName = previousState?.remove<String>("planned_meal_name")
@@ -235,9 +240,15 @@ internal fun AppNavigation(
                     AppRoutes.PROGRAMME_DETAILS,
                     arguments = listOf(navArgument("programmeId") { type = NavType.StringType })
                 ) { backStackEntry ->
+                    val programmeId = backStackEntry.arguments?.getString("programmeId").orEmpty()
                     ProgrammeDetailsScreen(
-                        programmeId = backStackEntry.arguments?.getString("programmeId").orEmpty(),
-                        onBackToTrain = { navController.popBackStack(AppRoutes.TRAIN, false) }
+                        programmeId = programmeId,
+                        onBackToTrain = { navController.popBackStack(AppRoutes.TRAIN, false) },
+                        onStartProgramme = { id, day ->
+                            navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_id", id)
+                            navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_day", day)
+                            navController.navigate(AppRoutes.TRAIN)
+                        }
                     )
                 }
                 composable(AppRoutes.EXERCISE_DETAILS, arguments = listOf(navArgument("exerciseId") { type = NavType.StringType })) {
