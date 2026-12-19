@@ -123,7 +123,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 66 | Meal Planner | NOT STARTED | No meal-planning destination found. | Build planner from editable meal data; do not add grocery list. |
 | 68 | Body Composition | NOT STARTED | No dedicated screen found. | Show only user-entered/supported measurements; never estimate missing values. |
 | 69 | Habit Tracker | IN PROGRESS | Routine pattern recognition exists; user-defined habit UI is absent. | Build user-defined habits and persisted weekly completion. |
-| 71 | Rewards | IN PROGRESS | Milestone/achievement rules exist; rewards UI absent. | Build earned milestones from real activity, no scarcity mechanics. |
+| 71 | Rewards | IMPLEMENTED | Dedicated nested Train destination and Home entry point. Shows earned/locked milestones from the existing completed-workout count and WorkoutAchievementRules; no streak penalties or scarcity mechanics. | Source implemented and committed. Uses real completed session count; not verified or phone tested. |
 | 72 | Progress Photo Comparison | IN PROGRESS | Private photo storage exists; comparison UI absent. | Build side-by-side private comparison and explicit deletion. |
 | 73 | Export & Share | IN PROGRESS | Export infrastructure exists; complete Android share destination not established. | Complete share sheet and privacy summary. |
 | 74 | Quick Log | NOT STARTED | No unified quick-log destination found. | Add shortcuts to existing workout/food/water/weight/measurement actions. |
@@ -144,13 +144,20 @@ The status describes screen-level implementation evidence, not merely the existe
 
 ## Current screen status after Personal Records batch
 
-- IMPLEMENTED: 16
-- IN PROGRESS: 49
+- IMPLEMENTED: 17
+- IN PROGRESS: 48
 - NOT STARTED: 11
 - VERIFIED: 0
 - PHONE TESTED: 0
 
 These counts cover the 76 active entries only. The 16 IMPLEMENTED entries include the earlier Help & Support destination and this Personal Records destination. Status is source-level only; no new verification evidence is claimed.
+
+### Rewards destination
+- Added a dedicated Rewards screen backed by the existing completed-workout count and deterministic `WorkoutAchievementRules`.
+- Displays earned and locked milestones, progress to the next milestone and an all-milestones state.
+- Registered `rewards` as a nested Train destination and added a Home entry point.
+- No new persistence, schema, dependencies, permissions, cloud storage or changes to achievement rules.
+- No tests, builds, emulator sessions, GitHub Actions workflows or releases were started.
 
 ### Personal Records destination
 - Added `PersonalRecordsScreen`, deriving each exercise's highest logged load and highest reps from completed workout strength history.
