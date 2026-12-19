@@ -16,6 +16,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.yocoach.android.BuildConfig
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.domain.auth.AccountLifecycleRules
 import kotlinx.coroutines.tasks.await
 
 /** Firebase Google authentication using Credential Manager. No client secret is stored in the app. */
@@ -60,7 +61,7 @@ object GoogleSignInManager {
 
     suspend fun signIn(activity: Activity): Account {
         val age = ProfilePreferences.read(activity, "age")
-        check(AgeEligibility.isAdult(age) && ProfilePreferences.readFlag(activity, "onboarding_completed")) {
+        check(AccountLifecycleRules.canManageGoogleAccount(age, ProfilePreferences.readFlag(activity, "onboarding_completed"))) {
             "Google Sign-In is available only for eligible adult profiles."
         }
         val firebaseAuth = auth(activity)
@@ -145,7 +146,7 @@ object GoogleSignInManager {
             throw IllegalStateException("Google did not return a supported reauthentication credential.")
         }
         val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-        require(googleCredential.id.equals(email, ignoreCase = true)) {
+        require(AccountLifecycleRules.isSameGoogleAccount(email, googleCredential.id)) {
             "Select the same Google account currently connected to Yo! Coach ($email) to confirm deletion."
         }
         val firebaseCredential = GoogleAuthProvider.getCredential(googleCredential.idToken, null)
