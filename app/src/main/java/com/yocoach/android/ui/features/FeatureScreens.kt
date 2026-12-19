@@ -40,6 +40,7 @@ import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
+import com.yocoach.android.ui.training.ExerciseMediaPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -319,11 +320,29 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
         if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
         visible.forEach { exercise ->
-            Card(Modifier.fillMaxWidth().clickable { onOpenExercise(exercise.id) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                    Text(exercise.primaryMuscleGroup + " · " + exercise.equipment + " · " + exercise.difficulty, style = MaterialTheme.typography.bodySmall)
-                    Text(exercise.description, style = MaterialTheme.typography.bodyMedium)
+            Card(
+                Modifier.fillMaxWidth().clickable { onOpenExercise(exercise.id) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    ExerciseMediaPreview(
+                        exerciseName = exercise.name,
+                        assetId = exercise.demonstrationMediaAssetId,
+                        compact = true
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            exercise.primaryMuscleGroup + " · " + exercise.equipment + " · " + exercise.difficulty,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(exercise.description, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
@@ -335,17 +354,78 @@ fun ExerciseDetailsScreen(exerciseId: String) {
     val context = LocalContext.current
     val db = remember(context) { DatabaseProvider.get(context) }
     val exercise by db.exerciseCatalogDao().observePublishedById(exerciseId).collectAsStateWithLifecycle(null)
+    var isLoading by remember(exerciseId) { mutableStateOf(true) }
+    var loadError by remember(exerciseId) { mutableStateOf<String?>(null) }
+    var retryToken by rememberSaveable(exerciseId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(db, exerciseId, retryToken) {
+        isLoading = true
+        loadError = null
+        val result = runCatching {
+            withContext(Dispatchers.IO) {
+                ExerciseCatalogSeeder.seedCatalog(db.exerciseCatalogDao())
+                ExerciseMediaCatalogSeeder.seed(db.exerciseMediaAssetDao())
+            }
+        }
+        loadError = result.exceptionOrNull()?.message
+        isLoading = false
+    }
+
     FeaturePage(exercise?.name ?: "Exercise details", "Technique and safety information from the reviewed catalogue.") {
         val item = exercise
-        if (item == null) FeatureCard("Exercise unavailable", "This exercise is not in the published catalogue.")
-        else {
-            FeatureCard("How to perform it", item.instructions.ifBlank { "No detailed instructions have been published yet." })
-            FeatureCard("Overview", item.description)
-            FeatureCard("Muscle group", item.primaryMuscleGroup)
-            FeatureCard("Equipment and difficulty", item.equipment + " · " + item.difficulty)
-            FeatureCard("Movement pattern", item.movementPattern)
-            item.formTips?.takeIf { it.isNotBlank() }?.let { FeatureCard("Form tips", it) }
-            item.safetyNotes?.takeIf { it.isNotBlank() }?.let { FeatureCard("Safety notes", it) }
+        when {
+            item != null -> {
+                ExerciseMediaPreview(
+                    exerciseName = item.name,
+                    assetId = item.demonstrationMediaAssetId
+                )
+                FeatureCard("Overview", item.description)
+                FeatureCard("How to perform it", item.instructions.ifBlank {
+                    "Detailed steps have not yet been published for this exercise. Use the overview and safety guidance, and choose a movement you can perform comfortably."
+                })
+                val steps = item.instructions.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                if (steps.isNotEmpty()) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(15.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("Step-by-step", style = MaterialTheme.typography.titleMedium)
+                            steps.forEachIndexed { index, step ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.Top
+                                ) {
+                                    Text(
+                                        (index + 1).toString(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Text(step, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+                FeatureCard("Muscle group", item.primaryMuscleGroup)
+                FeatureCard("Equipment and difficulty", item.equipment + " · " + item.difficulty)
+                FeatureCard("Movement pattern", item.movementPattern)
+                item.formTips?.takeIf { it.isNotBlank() }?.let { FeatureCard("Form tips", it) }
+                item.safetyNotes?.takeIf { it.isNotBlank() }?.let { FeatureCard("Safety notes", it) }
+            }
+            isLoading -> {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text("Loading the reviewed exercise guide…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            loadError != null -> {
+                FeatureCard("Exercise guide unavailable", loadError ?: "The catalogue could not be loaded.")
+                Button(onClick = { retryToken++ }) { Text("Retry") }
+            }
+            else -> FeatureCard(
+                "Exercise unavailable",
+                "This exercise is not in the published catalogue. Return to the library and choose an available exercise."
+            )
         }
     }
 }
