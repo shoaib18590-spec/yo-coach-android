@@ -407,7 +407,7 @@ fun ExportDataScreen() {
 }
 
 @Composable
-fun ResetOptionsScreen() {
+fun ResetOptionsScreen(onResetComplete: () -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val scope = rememberCoroutineScope()
@@ -432,8 +432,10 @@ fun ResetOptionsScreen() {
                         scope.launch {
                             val result = withContext(Dispatchers.IO) { PersonalDataResetRepository.deleteAll(context, database) }
                             busy = false
-                            status = if (result.complete) "Personal data reset completed. The bundled catalogues were preserved."
-                            else "Database cleared: ${result.databaseCleared}. Some cleanup needs attention: ${result.cleanupFailures.joinToString("; ")}"
+                            status = if (result.complete) {
+                                onResetComplete()
+                                "Personal data reset completed. The bundled catalogues were preserved."
+                            } else "Database cleared: ${result.databaseCleared}. Some cleanup needs attention: ${result.cleanupFailures.joinToString("; ")}"
                         }
                     }) { Text(if (busy) "Deleting…" else "Delete personal data", color = MaterialTheme.colorScheme.error) }
                 },
