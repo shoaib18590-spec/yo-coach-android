@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -70,6 +71,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
     }
     val savedAgeAtOpen = remember { ProfilePreferences.read(context, "age") }
     var age by remember { mutableStateOf(savedAgeAtOpen) }
+    var guardianReviewAcknowledged by remember { mutableStateOf(ProfilePreferences.readFlag(context, "guardian_review_acknowledged")) }
     var imagery by remember { mutableStateOf(ProfilePreferences.read(context, "sex", "Not set")) }
     var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", "Metric (kg / cm)")) }
     var goal by remember { mutableStateOf(ProfilePreferences.read(context, "goal", "General fitness")) }
@@ -148,6 +150,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
             fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
             validationError = when {
                 !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120."
+                under18 && age != savedAgeAtOpen && !guardianReviewAcknowledged -> "Confirm that a parent or guardian has reviewed Yo! Coach before changing this profile to under-18 mode."
                 goal.length > 80 || (!under18 && (imagery.length > 40 || workSituation.length > 40 ||
                     shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250)) ->
                     "Some profile text is too long. Shorten the relevant field and try again."
@@ -177,7 +180,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                         "workout_notifications" to (workoutNotifications && !under18),
                         "nutrition_notifications" to (nutritionNotifications && !under18),
                         "recovery_notifications" to (recoveryNotifications && !under18),
-                        "guardian_review_acknowledged" to if (age != savedAgeAtOpen && under18) false else ProfilePreferences.readFlag(context, "guardian_review_acknowledged")
+                        "guardian_review_acknowledged" to if (age != savedAgeAtOpen && under18) guardianReviewAcknowledged else ProfilePreferences.readFlag(context, "guardian_review_acknowledged")
                     ))
                 if (under18) Under18PrivacyGuard.enforce(context)
                 onAgeSaved(age)
@@ -294,6 +297,23 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                     }
                     changed()
                 }, label = { Text("Age (14+)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                if (under18 && age != savedAgeAtOpen) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = guardianReviewAcknowledged,
+                            onCheckedChange = { guardianReviewAcknowledged = it; changed() }
+                        )
+                        Text(
+                            "A parent or guardian has reviewed Yo! Coach and agrees to my use of it.",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(
+                        "This records an acknowledgement only. It does not verify the adult's identity or establish independently verified parental consent.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (!under18) {
                     OutlinedTextField(height, { height = it.filter { c -> c.isDigit() || c == '.' }.take(7); changed() }, label = { Text("Height (${if (units == ProfilePreferences.IMPERIAL_UNITS) "in" else "cm"})") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     val heightCm = height.toDoubleOrNull()?.let {
