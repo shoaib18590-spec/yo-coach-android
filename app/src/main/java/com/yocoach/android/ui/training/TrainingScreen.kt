@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.training
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -249,6 +250,9 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId && it.status == "IN_PROGRESS" }
         ?: activeSessions.firstOrNull { it.status == "IN_PROGRESS" }
+    BackHandler(enabled = selectedSession != null) {
+        pendingInterruptionSessionId = selectedSession?.id
+    }
     val activeWorkoutLocation = TrainingLocationRules.normalise(
         selectedSession?.programmeId
             ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
