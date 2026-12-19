@@ -14,7 +14,14 @@ data class CoachContextFacts(
     val todayProteinGrams: Double? = null,
     val todayCarbohydrateGrams: Double? = null,
     val todayFatGrams: Double? = null,
+    val lastSevenDaysCaloriesKcal: Double? = null,
+    val lastSevenDaysProteinGrams: Double? = null,
+    val lastSevenDaysCarbohydrateGrams: Double? = null,
+    val lastSevenDaysFatGrams: Double? = null,
+    val lastSevenDaysFoodDays: Int? = null,
     val todayWaterMillilitres: Int? = null,
+    val lastSevenDaysWaterMillilitres: Long? = null,
+    val lastSevenDaysHydrationDays: Int? = null,
     val latestWeightKilograms: Double? = null,
     val latestWeightDate: String? = null,
     val previousWeightKilograms: Double? = null,
@@ -82,8 +89,37 @@ object CoachContextSummaryFormatter {
             }.joinToString(", ")
         } else null
 
-        val hydration = facts.todayWaterMillilitres?.takeIf { it >= 0 }
-            ?.let { "Water logged today: $it ml." }
+        val nutritionWithWeekly = nutrition?.let { todaySummary ->
+            val weeklyValues = listOf(
+                facts.lastSevenDaysCaloriesKcal,
+                facts.lastSevenDaysProteinGrams,
+                facts.lastSevenDaysCarbohydrateGrams,
+                facts.lastSevenDaysFatGrams
+            )
+            val weeklyHasValues = weeklyValues.any { it?.isFinite() == true && it >= 0.0 }
+            if (!weeklyHasValues) todaySummary else {
+                val weekly = buildList {
+                    facts.lastSevenDaysCaloriesKcal?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} kcal") }
+                    facts.lastSevenDaysProteinGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g protein") }
+                    facts.lastSevenDaysCarbohydrateGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g carbohydrate") }
+                    facts.lastSevenDaysFatGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g fat") }
+                }.joinToString(", ")
+                val days = facts.lastSevenDaysFoodDays?.takeIf { it in 1..7 }
+                todaySummary + " Last 7 days" +
+                    (days?.let { " across $it logged day(s)" } ?: "") +
+                    ": " + weekly + "."
+            }
+        }
+
+        val hydration = buildList {
+            facts.todayWaterMillilitres?.takeIf { it >= 0 }?.let { add("Water logged today: $it ml.") }
+            facts.lastSevenDaysWaterMillilitres?.takeIf { it >= 0L }?.let { total ->
+                val days = facts.lastSevenDaysHydrationDays?.takeIf { it in 1..7 }
+                add("Water logged in the last 7 days" +
+                    (days?.let { " across $it logged day(s)" } ?: "") +
+                    ": $total ml.")
+            }
+        }.joinToString(" ").ifBlank { null }
 
         val recovery = buildList {
             facts.recoveryDate?.takeIf { it.isNotBlank() }?.let { add("Latest check-in: $it.") }
@@ -110,7 +146,7 @@ object CoachContextSummaryFormatter {
             goal = goal,
             progressSummary = progress,
             trainingSummary = training,
-            nutritionSummary = nutrition,
+            nutritionSummary = nutritionWithWeekly,
             hydrationSummary = hydration,
             recoverySummary = recovery,
             scheduleSummary = schedule
