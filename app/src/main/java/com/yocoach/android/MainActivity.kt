@@ -173,8 +173,8 @@ private fun YoCoachApp() {
         trainContent = { openFeature -> TrainingScreen(onOpenFeature = openFeature) },
         nutritionContent = { NutritionScreen() },
         progressContent = { ProgressScreen() },
-        profileContent = {
-            ProfileScreen(onAgeSaved = { updatedAge ->
+        profileContent = { openFeature ->
+            ProfileScreen(onOpenFeature = openFeature, onAgeSaved = { updatedAge ->
                 if (updatedAge != age) {
                     guardianReviewAcknowledged = false
                     ProfilePreferences.save(
