@@ -31,6 +31,7 @@ import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
@@ -110,6 +111,71 @@ fun RecoveryCheckInScreen() {
     FeaturePage("Recovery check-in", "A quick snapshot of how you feel today.") {
         if (under18) FeatureCard("Unavailable in this mode", "Recovery check-ins are restricted in under-18 mode.")
         else RecoveryCheckInCard(repository, latest?.takeIf { it.localDate == LocalDate.now().toString() }, LocalDate.now().toString())
+    }
+}
+
+
+@Composable
+fun WorkoutSchedulingScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val startDate = remember { LocalDate.now() }
+    val endDate = remember(startDate) { startDate.plusDays(20) }
+    val sessions by database.workoutSessionDao()
+        .observeBetweenDates(startDate.toString(), endDate.toString())
+        .collectAsStateWithLifecycle(emptyList())
+    var plannedDates by remember(context) {
+        mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
+    }
+    val sessionsByDate = remember(sessions) { sessions.groupBy { it.localDate } }
+
+    FeaturePage("Workout scheduling", "Plan training days around your week. Unplanned days are rest days, not missed sessions.") {
+        Text("Next 3 weeks", style = MaterialTheme.typography.titleMedium)
+        (0L..20L).forEach { offset ->
+            val date = startDate.plusDays(offset)
+            val daySessions = sessionsByDate[date.toString()].orEmpty()
+            val hasCompleted = daySessions.any { it.status == "COMPLETED" }
+            val hasActive = daySessions.any { it.status == "IN_PROGRESS" }
+            val isPlanned = date in plannedDates
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() } + " · " + date, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            when {
+                                hasActive -> "Workout in progress"
+                                hasCompleted -> "\${daySessions.count { it.status == "COMPLETED" }} workout(s) completed"
+                                isPlanned -> "Planned training day"
+                                else -> "Rest or unplanned day"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (hasCompleted || hasActive) {
+                        Text("Logged", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    } else {
+                        TextButton(onClick = {
+                            plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
+                        }) {
+                            Text(if (isPlanned) "Remove" else "Plan day")
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "Plans are stored locally on this device. Scheduling does not create a workout, change a programme or send information to an AI provider.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
