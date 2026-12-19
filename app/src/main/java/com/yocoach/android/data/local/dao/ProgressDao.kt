@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,12 @@ interface ProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMeasurement(entry: BodyMeasurementEntity)
+
+    @Update
+    suspend fun updateWeight(entry: BodyWeightEntryEntity)
+
+    @Update
+    suspend fun updateMeasurement(entry: BodyMeasurementEntity)
 
     @Query("DELETE FROM body_weight_entries WHERE id = :id")
     suspend fun deleteWeight(id: String)
