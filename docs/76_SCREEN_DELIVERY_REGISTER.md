@@ -76,7 +76,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 19 | Coach Overview | IMPLEMENTED | CoachScreen is the Coach root. | Coach tests exist; separate overview/chat/topic navigation remains. |
 | 20 | Coach Chat | IN PROGRESS | Conversation UI and local message persistence exist within CoachScreen. | Conversation persistence tests passed; verify consent/context indicators and chat lifecycle. |
 | 21 | Suggested Topics | IMPLEMENTED | Dedicated six-tile topic destination is reachable from Coach; selecting a topic opens Coach with an editable draft prompt. No prompt is sent automatically. | Added navigation instrumentation coverage; not run yet. Verify responsive layout, TalkBack and the complete coach journey in the next authorised verification run. |
-| 22 | Programmes | IN PROGRESS | Programme creation, editing, activation, deletion guards and workout start are connected to Room-backed programme data in TrainingScreen; expandable detail previews now expose saved exercise prescriptions by day. | Programme/domain tests exist; dedicated active/available/completed management views and full acceptance remain outstanding. |
+| 22 | Programmes | IN PROGRESS | Programme creation, editing, activation, deletion guards and workout start remain connected to Room-backed programme data in TrainingScreen; programme cards now link to the dedicated Programme Details destination as well as the inline preview. | Dedicated active/available/completed management views, programme progress presentation and full acceptance remain outstanding. |
 | 23 | Workout History | IMPLEMENTED | Dedicated route; observes saved sessions and exposes per-session exercise/set details. | Persistence tests passed; current feature navigation suite has a failing combined journey. |
 | 24 | Nutrition Summary | IN PROGRESS | Nutrition totals and summaries exist in nutrition/data layers. | Complete Today/Week/Month chart and hydration/meal-count UI. |
 | 25 | Personal Info | IN PROGRESS | Personal details are collected in onboarding/profile forms. | Validate units, required fields and inline validation. |
@@ -87,7 +87,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 30 | Onboarding Complete | IN PROGRESS | Onboarding completion state exists; distinct summary destination not established. | Add summary/edit links and verify gates remain intact. |
 | 31 | Exercise Details | IMPLEMENTED | Dedicated parameterised route; reads published exercise catalogue details and safety/instruction fields. | Exercise detail instrumentation currently fails visibility assertion for “How to perform it”; fix and rerun later. |
 | 32 | Measurements | IN PROGRESS | Measurement persistence and entry exist; requested labelled body diagram is absent. | Complete diagram and accessible fields without fabricated values. |
-| 33 | Programme Details | IN PROGRESS | Each saved programme now has an expandable detail preview showing its saved exercises grouped by programme day, sets, rep range, rest, optional notes and adult-only starting loads from the existing Room repository. | Dedicated full-screen detail route and its navigation/acceptance remain outstanding. |
+| 33 | Programme Details | IN PROGRESS | Dedicated `programme_details/{programmeId}` destination is now reachable from each saved programme card. It reads the selected programme and its prescriptions from Room, groups exercises by saved programme day, shows sets/reps/rest/notes and adult-only starting loads, and provides a return-to-Train action. | Full start/edit actions remain in Train; dedicated screen loading/error distinction, Save action and complete acceptance remain outstanding. Navigation/content coverage added to the existing workout UI test but not executed. |
 | 34 | Recovery Preferences | IN PROGRESS | Recovery readiness rules/check-in data exist; dedicated preference UI is incomplete. | Build preferences and approval-safe guidance. |
 | 35 | Notifications | IN PROGRESS | Reminder preferences and scheduling infrastructure exist in Profile. | Complete grouped toggles and permission state. |
 | 36 | App Settings | IN PROGRESS | Settings are grouped within ProfileScreen. | Complete dedicated grouped settings destination and back navigation. |
@@ -207,6 +207,14 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - While saving, the reps and load inputs and youth supervision switch are disabled; the action displays “Saving set…” and is disabled until the operation succeeds or fails. Failure restores editing and shows the repository error; success continues the existing one-set-at-a-time flow.
 - Screen 46 remains IN PROGRESS: the editor is still embedded in the active workout rather than a dedicated popup, and no verification is claimed.
 - Commits: `8ff6f8b6c82e3d73bdbc77686a14757ff84c2dcb`, `8ff0473b1dd12c30ef11a1241a17d9f5e877bd90`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+### Programme Details destination (19 December 2026)
+- Added a dedicated nested Train route for each saved programme, reachable from the programme card without changing the six root tabs.
+- The destination reads the selected programme, saved prescriptions and published exercise names from existing Room-backed repositories. It groups exercises by programme day, displays prescription details and notes, hides starting loads for under-18 accounts, and handles a deleted/unavailable programme without fabricating content.
+- Added UI-test source coverage to the existing programme-to-workout journey for opening the destination, checking saved prescription content and returning to Train. The test was not executed.
+- Screen 33 remains IN PROGRESS because start/edit remain in the Train management flow and the dedicated destination still needs fuller loading/error and save/action acceptance. Screen 22 remains IN PROGRESS because its active/available/completed management views are outstanding.
+- Commits: `65175f3d5e9f3caa3b4664c914722d08bb9884e0`, `e4a5794d5a9e127946efe29d0354642acfa5f810`, `9b0ca8630188e78baec778abc4ea8c042a3e51fb`, `b336c9ccd46f51edd57641595bb87e79b9304248`, `1f5106db282f207c94989edab0836b679b43640d`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
