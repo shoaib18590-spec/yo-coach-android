@@ -280,6 +280,10 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
             onClick = { onOpenFeature(AppRoutes.HELP_SUPPORT) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Help & support") }
+        androidx.compose.material3.OutlinedButton(
+            onClick = { onOpenFeature(AppRoutes.PERSONAL_RECORDS) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Personal records") }
 
         WeeklyWorkoutTrackerCard(
             today = currentDate,
