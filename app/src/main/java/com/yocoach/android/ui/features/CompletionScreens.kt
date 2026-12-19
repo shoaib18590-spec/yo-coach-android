@@ -367,6 +367,7 @@ fun HabitTrackerScreen() {
 @Composable
 fun DataBackupScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val scope = rememberCoroutineScope()
     var busy by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
@@ -387,9 +388,14 @@ fun DataBackupScreen() {
     FeaturePage("Data backup", "Yo! Coach stores your records locally. Backups are manual and only happen when you choose a destination.") {
         FeatureCard("Included", "A consistent database snapshot, profile settings, category-level AI sharing choices and private food/progress photos.")
         FeatureCard("Not included", "AI provider credentials and secrets are excluded. No automatic cloud backup is enabled.")
-        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-backup.zip") }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Creating backup…" else "Create backup archive")
+        if (under18) {
+            FeatureCard("Not available in this mode", "Manual archive export is disabled in under-18 mode.")
+        } else {
+            Button(enabled = !busy, onClick = { launcher.launch("yo-coach-backup.zip") }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "Creating backup…" else "Create backup archive")
+            }
         }
+        FeatureCard("Restore", "Restoring an archive is intentionally disabled until separate recovery verification and release approval. This screen will not overwrite existing records.")
         status?.let { Text(it, color = if (it.startsWith("Backup failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -397,6 +403,7 @@ fun DataBackupScreen() {
 @Composable
 fun ExportDataScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val scope = rememberCoroutineScope()
     var busy by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
@@ -417,8 +424,12 @@ fun ExportDataScreen() {
     FeaturePage("Export data", "Choose a destination for a copy of your personal Yo! Coach records.") {
         FeatureCard("Privacy", "The archive is created only after you choose a destination. It is not uploaded by Yo! Coach. Review the destination before sharing it.")
         FeatureCard("Format", "A versioned ZIP archive containing a consistent database snapshot and supported private media.")
-        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-data-export.zip") }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Exporting…" else "Choose export destination")
+        if (under18) {
+            FeatureCard("Not available in this mode", "Manual archive export is disabled in under-18 mode.")
+        } else {
+            Button(enabled = !busy, onClick = { launcher.launch("yo-coach-data-export.zip") }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "Exporting…" else "Choose export destination")
+            }
         }
         status?.let { Text(it, color = if (it.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -1033,6 +1044,7 @@ fun AppSettingsScreen() {
 @Composable
 fun ExportAndShareScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val scope = rememberCoroutineScope()
     var busy by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1059,8 +1071,12 @@ fun ExportAndShareScreen() {
     }
     FeaturePage("Export & share", "Create a local archive, then choose whether and how to share it.") {
         FeatureCard("Before sharing", "The archive contains your local database and supported private photos. AI credentials are excluded. Only share it with someone you trust.")
-        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-share.zip") }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Preparing archive…" else "Create and share export")
+        if (under18) {
+            FeatureCard("Not available in this mode", "Manual archive export and sharing are disabled in under-18 mode.")
+        } else {
+            Button(enabled = !busy, onClick = { launcher.launch("yo-coach-share.zip") }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "Preparing archive…" else "Create and share export")
+            }
         }
         status?.let { Text(it, color = if (it.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
