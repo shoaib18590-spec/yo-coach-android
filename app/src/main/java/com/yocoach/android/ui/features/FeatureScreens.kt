@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import com.google.android.play.core.review.ReviewManagerFactory
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yocoach.android.data.local.DatabaseProvider
@@ -659,16 +660,43 @@ fun WhatsNewScreen() {
 @Composable
 fun RateAppScreen() {
     val context = LocalContext.current
+    val activity = context as? android.app.Activity
+    val manager = remember(context) { ReviewManagerFactory.create(context) }
     var unavailable by rememberSaveable { mutableStateOf(false) }
-    FeaturePage("Rate Yo! Coach", "Feedback is optional. You can keep using the app without rating it.") {
-        FeatureCard("Enjoying the app?", "If you choose, leave an honest review. This screen does not repeatedly prompt you.")
-        Button(onClick = {
-            val market = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + context.packageName))
-            val web = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName))
-            runCatching { context.startActivity(market) }.onFailure {
-                runCatching { context.startActivity(web) }.onFailure { unavailable = true }
+    var launching by rememberSaveable { mutableStateOf(false) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun openStoreListing() {
+        val market = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + context.packageName))
+        val web = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName))
+        runCatching { context.startActivity(market) }.onFailure {
+            runCatching { context.startActivity(web) }.onFailure { unavailable = true }
+        }
+    }
+
+    FeaturePage("Rate Yo! Coach", "Feedback is optional. Google Play decides whether to display its in-app review prompt.") {
+        FeatureCard("Enjoying the app?", "Leave an honest review if you choose. The app does not repeatedly prompt you.")
+        Button(enabled = !launching, onClick = {
+            if (activity == null) {
+                openStoreListing()
+            } else {
+                launching = true
+                message = null
+                manager.requestReviewFlow().addOnCompleteListener { request ->
+                    if (request.isSuccessful) {
+                        manager.launchReviewFlow(activity, request.result).addOnCompleteListener {
+                            launching = false
+                            message = "Google Play completed the review flow. Whether a review was submitted is controlled by Google Play."
+                        }
+                    } else {
+                        launching = false
+                        message = "The in-app review prompt is unavailable. You can open the Play Store listing instead."
+                    }
+                }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Open Google Play") }
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (launching) "Opening review…" else "Rate in Google Play") }
+        OutlinedButton(onClick = { openStoreListing() }, modifier = Modifier.fillMaxWidth()) { Text("Open Play Store listing") }
+        message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (unavailable) Text("Google Play is unavailable on this device. You can rate the app later from its Play Store listing.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
