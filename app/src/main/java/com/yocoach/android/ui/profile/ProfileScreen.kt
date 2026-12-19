@@ -292,7 +292,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                 OutlinedTextField(age, {
                     val updatedAge = it.filter(Char::isDigit).take(3)
                     age = updatedAge
-                    if (updatedAge != savedAgeAtOpen && SharedAgeEligibility.isUnder18(updatedAge)) {
+                    if (updatedAge != savedAgeAtOpen && AgeEligibility.isUnder18(updatedAge)) {
                         guardianReviewAcknowledged = false
                     }
                     if (AgeEligibility.isUnder18(updatedAge) && goal !in youthGoals) {
