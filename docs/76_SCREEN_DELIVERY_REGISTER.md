@@ -76,7 +76,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 19 | Coach Overview | IMPLEMENTED | CoachScreen is the Coach root. | Coach tests exist; separate overview/chat/topic navigation remains. |
 | 20 | Coach Chat | IN PROGRESS | Conversation UI and local message persistence exist within CoachScreen. | Conversation persistence tests passed; verify consent/context indicators and chat lifecycle. |
 | 21 | Suggested Topics | IMPLEMENTED | Dedicated six-tile topic destination is reachable from Coach; selecting a topic opens Coach with an editable draft prompt. No prompt is sent automatically. | Added navigation instrumentation coverage; not run yet. Verify responsive layout, TalkBack and the complete coach journey in the next authorised verification run. |
-| 22 | Programmes | IN PROGRESS | Programme listing and operations exist within TrainingScreen. | Programme/domain tests exist; complete active/available/completed destination and controls. |
+| 22 | Programmes | IN PROGRESS | Programme creation, editing, activation, deletion guards and workout start are connected to Room-backed programme data in TrainingScreen; expandable detail previews now expose saved exercise prescriptions by day. | Programme/domain tests exist; dedicated active/available/completed management views and full acceptance remain outstanding. |
 | 23 | Workout History | IMPLEMENTED | Dedicated route; observes saved sessions and exposes per-session exercise/set details. | Persistence tests passed; current feature navigation suite has a failing combined journey. |
 | 24 | Nutrition Summary | IN PROGRESS | Nutrition totals and summaries exist in nutrition/data layers. | Complete Today/Week/Month chart and hydration/meal-count UI. |
 | 25 | Personal Info | IN PROGRESS | Personal details are collected in onboarding/profile forms. | Validate units, required fields and inline validation. |
@@ -87,7 +87,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 30 | Onboarding Complete | IN PROGRESS | Onboarding completion state exists; distinct summary destination not established. | Add summary/edit links and verify gates remain intact. |
 | 31 | Exercise Details | IMPLEMENTED | Dedicated parameterised route; reads published exercise catalogue details and safety/instruction fields. | Exercise detail instrumentation currently fails visibility assertion for “How to perform it”; fix and rerun later. |
 | 32 | Measurements | IN PROGRESS | Measurement persistence and entry exist; requested labelled body diagram is absent. | Complete diagram and accessible fields without fabricated values. |
-| 33 | Programme Details | IN PROGRESS | Programme detail/start flow exists within TrainingScreen. | Complete dedicated detail route, exercise list and save/start actions. |
+| 33 | Programme Details | IN PROGRESS | Each saved programme now has an expandable detail preview showing its saved exercises grouped by programme day, sets, rep range, rest, optional notes and adult-only starting loads from the existing Room repository. | Dedicated full-screen detail route and its navigation/acceptance remain outstanding. |
 | 34 | Recovery Preferences | IN PROGRESS | Recovery readiness rules/check-in data exist; dedicated preference UI is incomplete. | Build preferences and approval-safe guidance. |
 | 35 | Notifications | IN PROGRESS | Reminder preferences and scheduling infrastructure exist in Profile. | Complete grouped toggles and permission state. |
 | 36 | App Settings | IN PROGRESS | Settings are grouped within ProfileScreen. | Complete dedicated grouped settings destination and back navigation. |
@@ -205,3 +205,13 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 ## Explicitly preserved constraints
 
 Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/gold visual identity, restrained accent colours, supplied app artwork, existing onboarding/age gates, Room/local-first records, Health Connect step integration, AI provider architecture and consent gates, paid AI disabled by default, and explicit user approval for programme changes. No cloud sync, sleep tracking, new permissions or retired screens are to be introduced without an explicit product decision.
+
+
+### Autonomous continuation (19 December 2026)
+- Confirmed the live working branch HEAD before editing: `77d12b738831e6b67f2e1ee744541f3919550807`.
+- Inspected both workflow definitions. The CI workflow previously included `work/**` in its push branch filters, which would automatically run tests, lint, builds and emulator instrumentation after a working-branch push.
+- Removed only the broad `work/**` push filter in this working-branch copy. Push triggers for the other named branch families remain; `workflow_dispatch` remains available for separately authorised verification. The release workflow remains manual-only. No workflow was dispatched or started.
+- Added expandable Room-backed programme detail previews in TrainingScreen. Exercise prescriptions are grouped by saved programme day and show the stored sets, rep range, rest, notes and, for adults only, optional starting load. Under-18 mode never displays prescribed starting loads. No new data source, schema, migration, dependency or permission was added.
+- Screen 22 and 33 remain IN PROGRESS because full dedicated programme-management/detail destinations and acceptance work remain outstanding.
+- Commits: `ad706e848b4ae6b06310da073218c536ecdd640e` (working-branch CI push trigger safeguard); `abff713bc24d3923e0d6b1f5deb8c4705708ec15` (programme detail previews).
+- Source and delivery-register review only. No builds, tests, emulator sessions, GitHub Actions runs, APK/AAB generation or releases were started. No screen is newly marked VERIFIED or PHONE TESTED.
