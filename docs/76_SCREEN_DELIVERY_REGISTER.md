@@ -3,7 +3,7 @@
 Audit date: 19 December 2026 (UTC)
 Repository: `shoaib18590-spec/yo-coach-android`
 Active branch: `work/device-trial-feedback-2026-12-18`
-Audit snapshot: 19 December 2026; updated after the Help & Support implementation batch.
+Audit snapshot: 19 December 2026; updated after the Personal Records implementation batch.
 Specification: `docs/YO_COACH_UI_UX_DESIGN_SPEC.md`
 Scope: 76 active entries numbered 1–66, 68–69, 71–78. #67 Grocery List and #70 Challenges are retired.
 
@@ -19,13 +19,13 @@ No screen is marked VERIFIED or PHONE TESTED in this audit.
 
 ## Repository and CI baseline
 
-- The working branch now includes the first screen-expansion batch: Suggested Topics navigation, editable Coach topic prompts and instrumentation coverage. Earlier CI baseline remains run #50411758137 on commit `60412996238fa1be521cf5cf77fc112e23faccf7`.
+- The working branch includes the Suggested Topics expansion, Help & Support and Personal Records destinations. The latter derives best recorded load and rep performances from completed Room-backed workout history. Earlier CI baseline remains run #50411758137 on commit `60412996238fa1be521cf5cf77fc112e23faccf7`.
 - Its parent is `ea11e2b81754a7be14cb8c5de2d97ef5c2a3edad`, which fixed Compose state/context access in feature screens.
 - The working branch is separate from `yo-coach-master`; master currently points to `f6fa713e5ab1afa1c3538c316c8ba3956c3651fd`. No master changes were made.
 - The branch includes the Suggested Topics batch and the Help & Support batch. Help & Support adds a searchable, category-filtered FAQ destination, expandable answers, a Home entry point and a dedicated navigation route. The latest Help & Support responsive-layout refinement is commit `3beb6984da6cba8e9a1f76bbb687b638f9933b15`.
 - The approved UI/UX spec is 258 lines and defines 76 active screens. It also explicitly clarifies that the 76-screen inventory is intended product scope, not a claim that all screens already exist.
 - The source tree contains existing Kotlin/Compose, Material 3, Room entities/DAOs/migrations, repositories, domain rules, Health Connect step integration, AI provider/consent controls, local photo and backup infrastructure, and extensive unit/instrumentation tests.
-- `AppNavigation.kt` currently has six root tabs and six additional feature routes: Home Stats, Recovery Check-in, Workout Calendar, Workout History, Exercise Library and parameterised Exercise Details. The feature implementations live in `ui/features/FeatureScreens.kt`.
+- `AppNavigation.kt` retains six root tabs and now includes nested destinations for Home Stats, Recovery Check-in, Workout Calendar, Workout History, Exercise Library, parameterised Exercise Details, Help & Support and Personal Records. The feature implementations live in `ui/features/FeatureScreens.kt`.
 - Main screen entry points remain in `MainActivity.kt` for Home, Train, Nutrition, Progress, Profile and Coach. Existing onboarding, age eligibility and AI setup gates execute before app navigation.
 - No database schema or migration changes are present in the latest navigation commit.
 
@@ -111,14 +111,14 @@ The status describes screen-level implementation evidence, not merely the existe
 | 54 | Data Backup | IN PROGRESS | Local backup/export infrastructure exists. | Complete screen with truthful local-only/manual export status. |
 | 55 | Export Data | IN PROGRESS | Export data layer exists. | Complete format/scope/privacy flow and result handling. |
 | 56 | Reset Options | IN PROGRESS | Reset repository and controls exist. | Complete separate safe reset vs record deletion confirmation flows. |
-| 57 | Help & Support | NOT STARTED | No dedicated help/support destination found. | Build searchable help topics and real support routes. |
+| 57 | Help & Support | IMPLEMENTED | Dedicated searchable FAQ destination with category filters, expandable answers, empty-search recovery, navigation route and Home entry point. | Source implemented and committed; responsive filter row included. Not verified or phone tested. |
 | 58 | What's New | NOT STARTED | No versioned release-notes destination found. | Build release-note screen backed by actual app version content. |
 | 59 | Rate the App | NOT STARTED | No rating prompt/destination found. | Add optional, non-coercive rating entry point. |
 | 60 | Exit/Close Confirmation | NOT STARTED | No unsaved-work exit confirmation verified. | Implement only where unsaved work exists; otherwise normal Android back. |
 | 61 | Exercise Library | IMPLEMENTED | Dedicated route with published catalogue search, muscle/equipment filters and detail navigation. | Catalogue/media persistence tests passed; library/detail UI test currently has one failure. |
 | 62 | Workout Scheduling | IN PROGRESS | Weekly planned dates exist; full reschedule/conflict workflow absent. | Build explicit reschedule and conflict confirmation with persisted plan. |
 | 63 | Coach Plan Approval | IN PROGRESS | Adjustment proposal persistence/rules and approval card exist. | Complete before/after review, approve/reject actions and no silent plan changes. |
-| 64 | Personal Records | IN PROGRESS | Saved workout performance data can support records; dedicated PR screen absent. | Derive records from completed sets only and add filters/date. |
+| 64 | Personal Records | IMPLEMENTED | Dedicated Home shortcut and nested Train route. Reads completed-set strength history from the existing Room DAO; derives per-exercise top logged load and top reps, with All/Load/Reps filters and empty/under-18 states. | Source implemented and committed. Uses actual completed workout records and preferred weight units; not verified or phone tested. |
 | 65 | AI Data Sharing | IN PROGRESS | Category-level sharing preferences and paid-AI controls exist. | Complete dedicated consent screen; preserve paid AI OFF by default and request-time gates. |
 | 66 | Meal Planner | NOT STARTED | No meal-planning destination found. | Build planner from editable meal data; do not add grocery list. |
 | 68 | Body Composition | NOT STARTED | No dedicated screen found. | Show only user-entered/supported measurements; never estimate missing values. |
@@ -141,6 +141,23 @@ The status describes screen-level implementation evidence, not merely the existe
 5. Keep all work on this branch. Never force-push, rewrite history, or modify `yo-coach-master`.
 6. No new GitHub Actions run was started during the first implementation batch. The owner must authorise the next full verification run.
 7. No physical phone test has been performed or claimed in this audit.
+
+## Current screen status after Personal Records batch
+
+- IMPLEMENTED: 16
+- IN PROGRESS: 49
+- NOT STARTED: 11
+- VERIFIED: 0
+- PHONE TESTED: 0
+
+These counts cover the 76 active entries only. The 16 IMPLEMENTED entries include the earlier Help & Support destination and this Personal Records destination. Status is source-level only; no new verification evidence is claimed.
+
+### Personal Records destination
+- Added `PersonalRecordsScreen`, deriving each exercise's highest logged load and highest reps from completed workout strength history.
+- Added All, Load and Reps filters, preferred-unit display, latest-record date, completed-session count, empty state and under-18 restriction.
+- Registered `personal_records` in the existing Navigation Compose graph; nested route keeps Train selected.
+- Added a Home entry point. No schema, migration, dependency, permission or cloud-storage changes.
+- No tests, builds, emulator sessions, GitHub Actions workflows or releases were started.
 
 ## Implementation batches completed in this update
 
