@@ -1734,6 +1734,18 @@ fun PersonalInfoScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -
         dirty = false
         onExit()
     }
+    fun changeUnits(option: String) {
+        if (option == units) return
+        val currentCentimetres = height.toDoubleOrNull()?.let {
+            if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it
+        }
+        units = option
+        height = currentCentimetres?.let {
+            if (option == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.centimetresToInches(it).toString() else it.toString()
+        }.orEmpty()
+        saved = false
+        dirty = true
+    }
 
     FeaturePage("Personal information", "Review the basic profile details used for units and progress references.") {
         UnsavedEditorExitGuard(isDirty = dirty, onSave = { save(exit = true) }, onDiscard = { discard() })
@@ -1741,8 +1753,8 @@ fun PersonalInfoScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -
         Text("Age is managed through the age-eligibility flow so its safeguards and guardian review remain intact.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Preferred units", style = MaterialTheme.typography.titleMedium)
         listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable { units = option; saved = false; dirty = true }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioButton(selected = units == option, onClick = { units = option; saved = false; dirty = true })
+            Row(Modifier.fillMaxWidth().clickable { changeUnits(option) }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = units == option, onClick = { changeUnits(option) })
                 Text(option, modifier = Modifier.padding(top = 12.dp))
             }
         }
