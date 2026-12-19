@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.graphics.Bitmap
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
@@ -37,6 +39,8 @@ import com.yocoach.android.data.local.entity.ProgressPhotoEntity
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
+import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
@@ -743,5 +747,140 @@ fun LogMeasurementScreen() {
             }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
             status?.let { Text(it, color = if (it.endsWith("saved.")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
         }
+    }
+}
+
+@Composable
+fun WeeklyPlanScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val weekStart = remember { LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) }
+    val weekEnd = weekStart.plusDays(6)
+    val sessions by database.workoutSessionDao().observeBetweenDates(weekStart.toString(), weekEnd.toString()).collectAsStateWithLifecycle(emptyList())
+    var plannedDates by remember { mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context)) }
+    val prefs = remember(context) { context.getSharedPreferences("yo_coach_weekly_plan_notes", 0) }
+    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var recoveryFocus by rememberSaveable { mutableStateOf(prefs.getString("recovery_$selectedDate", "").orEmpty()) }
+    var nutritionFocus by rememberSaveable { mutableStateOf(prefs.getString("nutrition_$selectedDate", "").orEmpty()) }
+    FeaturePage("Weekly plan", "Plan the week around your real training schedule. Nothing is added to your workout history until you start and save a session.") {
+        Text(weekStart.toString() + " to " + weekEnd.toString(), style = MaterialTheme.typography.titleMedium)
+        (0..6).forEach { offset ->
+            val date = weekStart.plusDays(offset.toLong())
+            val dateText = date.toString()
+            val dateSessions = sessions.filter { it.localDate == dateText }
+            val isPlanned = dateText in plannedDates
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() } + " · " + dateText, style = MaterialTheme.typography.titleSmall)
+                    Text(when {
+                        dateSessions.any { it.status == "COMPLETED" } -> "Workout completed"
+                        dateSessions.any { it.status == "IN_PROGRESS" } -> "Workout in progress"
+                        isPlanned -> "Workout planned"
+                        else -> "No workout planned"
+                    }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
+                        }, enabled = dateSessions.none { it.status == "COMPLETED" || it.status == "IN_PROGRESS" }) {
+                            Text(if (isPlanned) "Remove plan" else "Plan workout")
+                        }
+                        TextButton(onClick = {
+                            selectedDate = dateText
+                            recoveryFocus = prefs.getString("recovery_$dateText", "").orEmpty()
+                            nutritionFocus = prefs.getString("nutrition_$dateText", "").orEmpty()
+                        }) { Text("Edit focus") }
+                    }
+                }
+            }
+        }
+        FeatureCard("Selected day · $selectedDate", "Add optional recovery and nutrition focus notes for this day.")
+        OutlinedTextField(recoveryFocus, { recoveryFocus = it.take(180) }, Modifier.fillMaxWidth(), label = { Text("Recovery focus") })
+        OutlinedTextField(nutritionFocus, { nutritionFocus = it.take(180) }, Modifier.fillMaxWidth(), label = { Text("Nutrition focus") })
+        Button(onClick = {
+            prefs.edit().putString("recovery_$selectedDate", recoveryFocus.trim())
+                .putString("nutrition_$selectedDate", nutritionFocus.trim()).apply()
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save day focus") }
+        Text("Plans and notes are stored locally. A planned day does not create a workout or change your active programme.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun PermissionsScreen() {
+    val context = LocalContext.current
+    val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    FeaturePage("Permissions", "Review the access Yo! Coach uses. Permissions are requested only when you choose a feature that needs them.") {
+        FeatureCard("Health Connect", "Yo! Coach requests read access to step totals only. It does not write health records or read sleep data.")
+        HealthConnectStepsCard()
+        FeatureCard("Notifications", if (notificationsGranted) "Notification permission is currently allowed or not required on this Android version." else "Notification permission is not currently granted. You can allow it below or continue using the app without reminders.")
+        Button(onClick = {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Open Android app permissions") }
+        FeatureCard("Photos and files", "Photo selection uses Android's system photo picker or document picker. Yo! Coach does not request broad storage access.")
+    }
+}
+
+@Composable
+fun AppSettingsScreen() {
+    val context = LocalContext.current
+    var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", ProfilePreferences.METRIC_UNITS)) }
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "Unknown"
+    }
+    FeaturePage("App settings", "Manage local preferences and Android-level app controls.") {
+        FeatureCard("Display units", "Your saved weight and circumference records remain stored in kg and cm. This choice changes how they are displayed.")
+        listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
+            Row(Modifier.fillMaxWidth().clickable {
+                units = option
+                ProfilePreferences.save(context, mapOf("units" to option), emptyMap())
+            }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = units == option, onClick = {
+                    units = option
+                    ProfilePreferences.save(context, mapOf("units" to option), emptyMap())
+                })
+                Text(option, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        FeatureCard("Privacy and storage", "Your workout, nutrition and progress records are stored locally. Backups and exports happen only when you explicitly create them.")
+        Button(onClick = {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Open Android app settings") }
+        FeatureCard("About Yo! Coach", "Version $version")
+    }
+}
+
+@Composable
+fun ExportAndShareScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                val result = runCatching { withContext(Dispatchers.IO) { BackupExport.export(context, uri) } }
+                busy = false
+                result.onSuccess {
+                    status = "Archive created. Choose Share to send the file using Android's share sheet."
+                    runCatching {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/zip"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = android.content.ClipData.newUri(context.contentResolver, "Yo! Coach export", uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(send, "Share Yo! Coach export"))
+                    }.onFailure { status = "Archive saved, but Android could not open the share sheet. You can share the saved file from your file manager." }
+                }.onFailure { status = "Export failed: ${it.message ?: "unknown error"}" }
+            }
+        }
+    }
+    FeaturePage("Export & share", "Create a local archive, then choose whether and how to share it.") {
+        FeatureCard("Before sharing", "The archive contains your local database and supported private photos. AI credentials are excluded. Only share it with someone you trust.")
+        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-share.zip") }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "Preparing archive…" else "Create and share export")
+        }
+        status?.let { Text(it, color = if (it.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
