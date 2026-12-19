@@ -224,6 +224,64 @@ class DatabaseMigrationTest {
         }
     }
     @Test
+    fun versionSeventeenMigrationAddsOptionalStressWithoutChangingExistingCheckIns() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "recovery-stress-migration-test-${UUID.randomUUID()}.db"
+        context.deleteDatabase(databaseName)
+        val callback = object : SupportSQLiteOpenHelper.Callback(17) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE recovery_check_ins (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        localDate TEXT NOT NULL,
+                        loggedAtEpochMillis INTEGER NOT NULL,
+                        readiness TEXT NOT NULL,
+                        energyLevel INTEGER,
+                        sorenessLevel INTEGER,
+                        painReported INTEGER NOT NULL,
+                        painNotes TEXT,
+                        sleepHours REAL
+                    )
+                """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO recovery_check_ins (
+                        id, localDate, loggedAtEpochMillis, readiness, energyLevel,
+                        sorenessLevel, painReported, painNotes, sleepHours
+                    ) VALUES ('existing', '2026-12-01', 1000, 'READY', 4, 2, 0, NULL, NULL)
+                """.trimIndent())
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(callback)
+                .build()
+        )
+        try {
+            val database = helper.writableDatabase
+            MIGRATION_17_18.migrate(database)
+            database.query("SELECT energyLevel, sorenessLevel, stressLevel FROM recovery_check_ins WHERE id = 'existing'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(4, cursor.getInt(0))
+                assertEquals(2, cursor.getInt(1))
+                assertTrue("Existing records must start with no inferred stress value", cursor.isNull(2))
+            }
+            database.query("PRAGMA table_info(recovery_check_ins)").use { cursor ->
+                var stressDefault: String? = null
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) == "stressLevel") stressDefault = cursor.getString(4)
+                }
+                assertEquals("NULL", stressDefault)
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun versionTwelveMigrationClearsLegacySleepValues() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "sleep-migration-test-${UUID.randomUUID()}.db"

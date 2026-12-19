@@ -278,6 +278,7 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
             append(checkIn.readiness.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
             checkIn.energyLevel?.let { append(" · Energy $it/5") }
             checkIn.sorenessLevel?.let { append(" · Soreness $it/5") }
+            checkIn.stressLevel?.let { append(" · Stress $it/5") }
             if (checkIn.painReported) append(" · Pain reported")
             append(" · ${checkIn.localDate}")
         }

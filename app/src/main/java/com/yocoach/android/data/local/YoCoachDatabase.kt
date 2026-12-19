@@ -60,7 +60,7 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         HabitCompletionEntity::class,
         PlannedMealEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {

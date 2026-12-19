@@ -36,9 +36,11 @@ fun RecoveryCheckInCard(
     var readiness by remember(latest?.id) { mutableStateOf(latest?.readiness ?: "UNKNOWN") }
     var energyLevel by remember(latest?.id) { mutableStateOf(latest?.energyLevel) }
     var sorenessLevel by remember(latest?.id) { mutableStateOf(latest?.sorenessLevel) }
+    var stressLevel by remember(latest?.id) { mutableStateOf(latest?.stressLevel) }
     var pain by remember(latest?.id) { mutableStateOf(latest?.painReported ?: false) }
     var painNotes by remember(latest?.id) { mutableStateOf(latest?.painNotes ?: "") }
     var saved by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -49,7 +51,7 @@ fun RecoveryCheckInCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("READY" to "Ready", "NOT_READY" to "Not ready", "UNKNOWN" to "Unsure").forEach { (value, label) ->
-                    FilterChip(selected = readiness == value, onClick = { readiness = value; saved = false }, label = { Text(label) })
+                    FilterChip(selected = readiness == value, enabled = !isSaving, onClick = { readiness = value; saved = false }, label = { Text(label) })
                 }
             }
             Text("Energy level (optional)", style = MaterialTheme.typography.labelLarge)
@@ -57,7 +59,7 @@ fun RecoveryCheckInCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { level ->
-                    FilterChip(selected = energyLevel == level, onClick = {
+                    FilterChip(selected = energyLevel == level, enabled = !isSaving, onClick = {
                         energyLevel = if (energyLevel == level) null else level
                         saved = false
                     }, label = { Text(level.toString()) })
@@ -68,29 +70,42 @@ fun RecoveryCheckInCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (1..5).forEach { level ->
-                    FilterChip(selected = sorenessLevel == level, onClick = {
+                    FilterChip(selected = sorenessLevel == level, enabled = !isSaving, onClick = {
                         sorenessLevel = if (sorenessLevel == level) null else level
+                        saved = false
+                    }, label = { Text(level.toString()) })
+                }
+            }
+            Text("Stress level (optional)", style = MaterialTheme.typography.labelLarge)
+            Text("1 = low · 5 = very high", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..5).forEach { level ->
+                    FilterChip(selected = stressLevel == level, enabled = !isSaving, onClick = {
+                        stressLevel = if (stressLevel == level) null else level
                         saved = false
                     }, label = { Text(level.toString()) })
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Pain or discomfort today")
-                Switch(checked = pain, onCheckedChange = { pain = it; saved = false })
+                Switch(checked = pain, enabled = !isSaving, onCheckedChange = { pain = it; saved = false })
             }
             if (pain) {
-                OutlinedTextField(value = painNotes, onValueChange = { painNotes = it.take(500); saved = false },
+                OutlinedTextField(value = painNotes, enabled = !isSaving, onValueChange = { painNotes = it.take(500); saved = false },
                     label = { Text("Where or what hurts? (optional)") }, modifier = Modifier.fillMaxWidth())
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = {
+            Button(enabled = !isSaving, onClick = {
+                isSaving = true
+                error = null
                 scope.launch {
                     runCatching {
-                        repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes)
-                    }.onSuccess { saved = true; error = null; onSaved() }
-                        .onFailure { error = it.message ?: "Couldn't save the recovery check-in." }
+                        repository.save(localDate, System.currentTimeMillis(), readiness, energyLevel, sorenessLevel, pain, painNotes, stressLevel)
+                    }.onSuccess { isSaving = false; saved = true; error = null; onSaved() }
+                        .onFailure { isSaving = false; error = it.message ?: "Couldn't save the recovery check-in." }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save today's check-in") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (isSaving) "Saving…" else "Save today's check-in") }
             if (saved || latest?.localDate == localDate) {
                 Text(if (saved) "Recovery check-in saved on this device." else "Today's recovery check-in is saved.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -106,6 +121,7 @@ fun RecoveryCheckInCard(
                     val details = buildList {
                         entry.energyLevel?.let { add("Energy " + it + "/5") }
                         entry.sorenessLevel?.let { add("Soreness " + it + "/5") }
+                        entry.stressLevel?.let { add("Stress " + it + "/5") }
                         if (entry.painReported) add("Pain reported")
                     }.joinToString(" · ")
                     val line = entry.localDate + " · " + readinessLabel +

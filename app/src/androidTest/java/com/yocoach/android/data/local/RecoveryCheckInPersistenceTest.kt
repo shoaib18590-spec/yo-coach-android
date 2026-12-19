@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RecoveryCheckInPersistenceTest {
     @Test
-    fun checkInPersistsEnergySorenessAndPainLocally() = runBlocking {
+    fun checkInPersistsEnergySorenessStressAndPainLocally() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
             .allowMainThreadQueries()
@@ -30,12 +30,14 @@ class RecoveryCheckInPersistenceTest {
                 energyLevel = 4,
                 sorenessLevel = 2,
                 painReported = true,
-                painNotes = "Mild shoulder tightness"
+                painNotes = "Mild shoulder tightness",
+                stressLevel = 3
             )
             val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
             assertEquals("READY", saved.readiness)
             assertEquals(4, saved.energyLevel)
             assertEquals(2, saved.sorenessLevel)
+            assertEquals(3, saved.stressLevel)
             assertTrue(saved.painReported)
             assertEquals("Mild shoulder tightness", saved.painNotes)
             assertEquals(null, saved.sleepHours)
@@ -79,6 +81,7 @@ class RecoveryCheckInPersistenceTest {
             val saved = requireNotNull(database.recoveryCheckInDao().forDate("2026-12-15"))
             assertEquals(null, saved.energyLevel)
             assertEquals(null, saved.sorenessLevel)
+            assertEquals(null, saved.stressLevel)
             assertFalse(saved.painReported)
             assertEquals(null, saved.sleepHours)
 
@@ -90,6 +93,10 @@ class RecoveryCheckInPersistenceTest {
                 repository.save("2026-12-16", 2_000L, "READY", null, 0, false, null)
             }
             assertTrue(invalidSoreness.isFailure)
+            val invalidStress = runCatching {
+                repository.save("2026-12-16", 2_000L, "READY", null, null, false, null, 6)
+            }
+            assertTrue(invalidStress.isFailure)
             val impossibleDate = runCatching {
                 repository.save("2026-02-30", 2_000L, "READY", null, null, false, null)
             }

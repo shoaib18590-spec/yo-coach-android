@@ -18,7 +18,8 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
         energyLevel: Int?,
         sorenessLevel: Int?,
         painReported: Boolean,
-        painNotes: String?
+        painNotes: String?,
+        stressLevel: Int? = null
     ) {
         val parsedDate = runCatching { LocalDate.parse(localDate) }.getOrNull()
         require(parsedDate?.toString() == localDate) { "Use a valid calendar date in yyyy-MM-dd format." }
@@ -26,6 +27,7 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
         require(readiness in setOf("READY", "NOT_READY", "UNKNOWN"))
         require(energyLevel == null || energyLevel in 1..5)
         require(sorenessLevel == null || sorenessLevel in 1..5)
+        require(stressLevel == null || stressLevel in 1..5)
         require((painNotes?.length ?: 0) <= 500) { "Keep recovery notes to 500 characters or fewer." }
         dao.insert(
             RecoveryCheckInEntity(
@@ -37,6 +39,7 @@ class RecoveryCheckInRepository(private val dao: RecoveryCheckInDao) {
                 sorenessLevel = sorenessLevel,
                 painReported = painReported,
                 painNotes = painNotes?.trim()?.takeIf { it.isNotEmpty() },
+                stressLevel = stressLevel,
                 sleepHours = null
             )
         )

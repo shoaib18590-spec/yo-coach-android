@@ -3,7 +3,7 @@
 This is the latest source-backed status for branch `work/device-trial-feedback-2026-12-18`. It supersedes earlier Phase 1 schema counts and starting-commit notes below; older material is retained as historical context.
 
 - Audited starting HEAD: `4bf46167bea9f5e5090cac9d08bb3698d425a871`.
-- Room database source version: **17**. The explicit registered migration path is contiguous from 1→2 through 16→17 (16 transitions). No destructive fallback is registered.
+- Current Room database source version: **18**. The explicit registered migration path is contiguous from 1→2 through 17→18 (17 transitions). No destructive fallback is registered. Migration 17→18 adds an optional nullable stressLevel field to recovery_check_ins; existing rows remain null. The version-18 schema export is deferred to the authorised KSP/schema-evidence stage.
 - Schema exports actually present in `app/schemas/com.yocoach.android.data.local.YoCoachDatabase/`: **7.json, 9.json, 10.json and 11.json**.
 - Missing schema exports: **1, 2, 3, 4, 5, 6, 8, 12, 13, 14, 15, 16 and 17**. Repository history lookup for missing 8, 12 and 17 returned no commits containing those paths. No missing snapshot was reconstructed or fabricated.
 - `app/build.gradle.kts` configures KSP Room schema output to `app/schemas` and exposes that directory to androidTest assets. Accurate generation requires the matching historical source/toolchain for historical versions, and the current version-17 export requires an authorised Gradle/KSP generation. Both remain outstanding for the later verification phase.
@@ -320,3 +320,11 @@ The 16–17 December historical notes below that describe an 18+ entry gate or a
 - Changed recovery reminder copy to refer to energy and soreness, not sleep. No sleep collection or permissions were introduced.
 - Home's numerous feature shortcuts are confirmed to be explicit feature-entry points, not proven debug-only controls. Removing them in Phase 1 would risk hiding destinations that do not yet have alternate discoverable entry points. A dashboard information-architecture pass is deferred to Phase 2.
 - This source-only update is not a verification report. No build, tests, lint, emulator, APK or GitHub Actions workflow was run.
+
+
+### Phase 2 recovery check-in expansion (19 December 2026)
+- Room database source version is now 18 after adding optional user-reported stress level to recovery check-ins through a non-destructive 17→18 migration.
+- Existing rows receive NULL for stressLevel. Legacy sleepHours remains unused; no sleep tracking is collected or displayed.
+- Recovery check-in repository validation, UI busy-state handling, recent history, Home summary and local coach recovery trend were updated.
+- Migration and persistence regression test source was updated but not executed. No build, lint, emulator session or GitHub Actions workflow was started.
+- Version-18 schema export remains outstanding for the later authorised KSP/schema-evidence stage.

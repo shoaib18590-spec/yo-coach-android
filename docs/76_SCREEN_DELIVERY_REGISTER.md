@@ -3,7 +3,7 @@
 This is the latest source-backed status for branch `work/device-trial-feedback-2026-12-18`. It supersedes earlier Phase 1 schema counts and starting-commit notes below; older material is retained as historical context.
 
 - Audited starting HEAD: `4bf46167bea9f5e5090cac9d08bb3698d425a871`.
-- Room database source version: **17**. The explicit registered migration path is contiguous from 1→2 through 16→17 (16 transitions). No destructive fallback is registered.
+- Current Room database source version after the Phase 2 recovery-check-in expansion: **18**. The explicit registered migration path is contiguous from 1→2 through 17→18 (17 transitions). No destructive fallback is registered. The version-18 schema export has not been generated; it remains assigned to the later authorised KSP/schema-evidence stage.
 - Schema exports actually present in `app/schemas/com.yocoach.android.data.local.YoCoachDatabase/`: **7.json, 9.json, 10.json and 11.json**.
 - Missing schema exports: **1, 2, 3, 4, 5, 6, 8, 12, 13, 14, 15, 16 and 17**. Repository history lookup for missing 8, 12 and 17 returned no commits containing those paths. No missing snapshot was reconstructed or fabricated.
 - `app/build.gradle.kts` configures KSP Room schema output to `app/schemas` and exposes that directory to androidTest assets. Accurate generation requires the matching historical source/toolchain for historical versions, and the current version-17 export requires an authorised Gradle/KSP generation. Both remain outstanding for the later verification phase.
@@ -84,7 +84,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 3 | Goal Selection | IMPLEMENTED | Onboarding goal selection persists through ProfilePreferences and is shown in the completion summary. | Retention and age-appropriate goal options still require verification; not phone tested. |
 | 4 | Home Dashboard | IMPLEMENTED | Main Home screen reads Room-backed dashboard summaries, weekly sessions, preferences and Health Connect steps subject to age/privacy gates. A dedicated Start Training hero now opens Train; the weekly tracker and daily metric cards precede the extended two-column Explore Features grid, while the existing quick navigation test tags remain available. | Dashboard repository integration test passed on the earlier baseline; the latest layout change remains unverified until the authorised verification stage. |
 | 5 | Home Stats | IMPLEMENTED | Dedicated route reads saved workout count, today's water volume, food-entry count and adult-only logged energy/macros, plus weight, measurement and strength history from Room-backed repositories. Youth mode hides personal body metrics and nutrition totals. Metric tiles now navigate to their relevant Train, Nutrition, Progress, Measurements and Strength destinations. | Earlier navigation sequence failure remains unverified; current source changes are deferred to the next authorised verification stage. |
-| 6 | Recovery Check-in | IMPLEMENTED | Dedicated route; uses RecoveryCheckInRepository and persisted check-ins. | Persistence tests passed; Home shortcut sequence requires investigation. |
+| 6 | Recovery Check-in | IMPLEMENTED | Dedicated route with readiness, optional energy, soreness and stress (1–5) inputs, pain/discomfort and optional notes. Values persist locally through RecoveryCheckInRepository; the new optional stress field is migrated non-destructively and included in recent history. Sleep tracking remains disabled. | Persistence and migration regression coverage has been updated but not run; Home shortcut sequence and physical-device acceptance remain outstanding. |
 | 7 | Train Overview | IMPLEMENTED | Existing TrainingScreen is the Train root destination. | Training persistence/UI tests exist; complete tab/overview acceptance. |
 | 8 | Workout Exercise | IMPLEMENTED | Active Train flow uses the published exercise library, programme prescriptions, exercise detail guidance, saved set history and a one-set-at-a-time sequence. The next set unlocks only after the rest phase; completed sets can be edited. | Verify exercise swaps, programme day progression, under-18 restrictions and full workout lifecycle; not phone tested. |
 | 9 | Rest Timer | IMPLEMENTED | Rest timer is a focused in-workout dialog with elapsed-time countdown, pause/resume, ±15-second adjustment and Skip Rest controls. The next set unlocks when the timer completes or the user skips it. | Verify process recreation, timer drift, pause/resume and lifecycle behaviour; not phone tested. |
@@ -338,3 +338,11 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - No sets, reps, rest period, programme prescription or workout session are created automatically.
 - Extended the existing navigation handoff with a saved-state exercise identifier; no new route framework or persistence was added.
 - No build, test, lint, emulator session or workflow run was started.
+
+
+### Recovery Check-in stress input (19 December 2026)
+- Added optional user-reported stress level (1 low to 5 very high) to the Recovery Check-in screen and persisted record.
+- Added Room migration 17→18. Existing recovery rows retain a null stress value; no historical values are invented. The legacy sleep column remains unused and no sleep tracking was added.
+- Repository validation accepts only 1–5 or null. The UI disables repeat submissions and editing controls while a save is in progress, then reports success or a recoverable error.
+- Recent recovery history and the Home recovery summary include the stress score when one was recorded. The local coach recovery trend can describe repeated high-stress reports as a self-reported context signal.
+- Updated migration and persistence test source. No tests/builds/lint/emulator sessions or workflows were run. Version-18 schema snapshot generation remains deferred to the authorised KSP stage.
