@@ -798,7 +798,7 @@ fun ConfirmDeleteDialog(itemName: String, onCancel: () -> Unit, onDelete: () -> 
         onDismissRequest = { if (!deleting) onCancel() },
         title = { Text("Delete " + itemName + "?") },
         text = { Text("This action cannot be undone. The selected " + itemName + " will be permanently deleted.") },
-        confirmButton = { TextButton(enabled = !deleting, onClick = onDelete) { Text(if (deleting) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton(enabled = !deleting, onClick = onDelete, modifier = Modifier.testTag("confirm-delete")) { Text(if (deleting) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(enabled = !deleting, onClick = onCancel) { Text("Cancel") } }
     )
 }
