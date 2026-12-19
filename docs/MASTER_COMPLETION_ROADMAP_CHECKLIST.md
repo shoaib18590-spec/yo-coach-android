@@ -13,6 +13,10 @@
 
 ## Roadmap checklist
 
+> **FROZEN PRE-PHASE 8 RECOVERY COPY — 19 DECEMBER 2026**
+>
+> The exact Phase 7-complete source baseline is preserved on `checkpoint/phase-7-complete-2026-12-19` at commit `a94dc0d075baa870c838ef29e0b8f4844969f04e`. This is the recovery point if Phase 8 integration introduces regressions. Do not develop on or move the recovery branch. Full recovery instructions: `docs/PHASE7_RECOVERY_BASELINE.md`.
+>
 - [x] ~~**Phase 1 — Repository stabilisation and source corrections**~~  
   Implementation/source close-out recorded. Outstanding schema evidence and verification remain tracked for later gates.
 
