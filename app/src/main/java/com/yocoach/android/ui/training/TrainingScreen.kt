@@ -241,6 +241,7 @@ fun TrainingScreen() {
     var pendingProgrammeDays by remember { mutableStateOf<List<String>>(emptyList()) }
     var unlockedAchievements by remember { mutableStateOf<List<WorkoutAchievement>>(emptyList()) }
     var pendingCancelSessionId by remember { mutableStateOf<String?>(null) }
+    var pendingInterruptionSessionId by remember { mutableStateOf<String?>(null) }
     var pendingRecoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessionActionMessage by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
@@ -412,6 +413,35 @@ fun TrainingScreen() {
         )
     }
 
+    if (pendingInterruptionSessionId != null) {
+        val interruptionSessionId = pendingInterruptionSessionId
+        AlertDialog(
+            onDismissRequest = { pendingInterruptionSessionId = null },
+            title = { Text("Pause this workout?") },
+            text = {
+                Text("Your in-progress workout is already saved on this device. Leaving now keeps its completed sets and session timer data. You can return to Train and resume it later. Nothing is uploaded or sent to the cloud.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingInterruptionSessionId = null
+                    if (selectedSessionId == interruptionSessionId) selectedSessionId = null
+                    sessionActionMessage = "Workout saved on this device. Resume it any time from Train."
+                }) { Text("Save and leave") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        pendingInterruptionSessionId = null
+                        if (interruptionSessionId != null) {
+                            pendingCancelSessionId = interruptionSessionId
+                        }
+                    }) { Text("Cancel workout") }
+                    TextButton(onClick = { pendingInterruptionSessionId = null }) { Text("Keep training") }
+                }
+            }
+        )
+    }
+
     if (pendingCancelSessionId != null) {
         AlertDialog(
             onDismissRequest = { pendingCancelSessionId = null },
@@ -523,6 +553,11 @@ fun TrainingScreen() {
         sessionActionMessage?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        sessionActionMessage?.let { message ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Text(message, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (sessions.isEmpty() && activeSessions.isEmpty()) {
             Text("No sessions started today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -547,6 +582,9 @@ fun TrainingScreen() {
                                     onClick = { finishWorkout(session.id) },
                                     modifier = Modifier.testTag("workout-finish-${session.id}")
                                 ) { Text("Finish") }
+                                TextButton(onClick = { pendingInterruptionSessionId = session.id }) {
+                                    Text("Pause & leave")
+                                }
                                 TextButton(onClick = { pendingCancelSessionId = session.id }) {
                                     Text("Cancel")
                                 }
