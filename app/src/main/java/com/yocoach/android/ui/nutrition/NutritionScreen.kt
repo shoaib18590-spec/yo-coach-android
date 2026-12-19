@@ -288,6 +288,10 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var protein by rememberSaveable { mutableStateOf("") }
     var carbs by rememberSaveable { mutableStateOf("") }
     var fat by rememberSaveable { mutableStateOf("") }
+    var drinkVolume by rememberSaveable { mutableStateOf("250") }
+    var drinkType by rememberSaveable { mutableStateOf("WATER") }
+    var hydrationError by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(initialFoodName) {
         initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
             description = plannedName
@@ -303,10 +307,6 @@ fun NutritionScreen(initialFoodName: String? = null) {
             error = null
         }
     }
-    var drinkVolume by rememberSaveable { mutableStateOf("250") }
-    var drinkType by rememberSaveable { mutableStateOf("WATER") }
-    var hydrationError by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
     var catalogError by remember { mutableStateOf<String?>(null) }
     var savingFoodEntry by remember { mutableStateOf(false) }
     var savingHydrationEntry by remember { mutableStateOf(false) }
