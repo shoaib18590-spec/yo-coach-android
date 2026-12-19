@@ -775,8 +775,9 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
         }
     }
 
-    BackHandler(enabled = name.isNotBlank() || editingId != null) {
-        showUnsavedExitDialog = true
+    BackHandler(enabled = showMealDialog || name.isNotBlank() || editingId != null) {
+        showMealDialog = false
+        if (name.isNotBlank() || editingId != null) showUnsavedExitDialog = true
     }
     val visible = meals.filter { it.localDate == date }
         .sortedBy { listOf("Breakfast", "Lunch", "Dinner", "Snack").indexOf(it.mealSlot) }
