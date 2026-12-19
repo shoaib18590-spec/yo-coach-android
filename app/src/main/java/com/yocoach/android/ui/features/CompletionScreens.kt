@@ -194,14 +194,19 @@ fun NotificationsSettingsScreen() {
                         })
                     }
                     OutlinedTextField(time, { new ->
-                        if (new.matches(Regex("\\d{2}:\\d{2}"))) {
-                            when (label) { "Workout" -> workoutTime = new; "Nutrition" -> nutritionTime = new; else -> recoveryTime = new }
-                        }
+                        val filtered = new.filter { it.isDigit() || it == ':' }.take(5)
+                        when (label) { "Workout" -> workoutTime = filtered; "Nutrition" -> nutritionTime = filtered; else -> recoveryTime = filtered }
                     }, Modifier.fillMaxWidth(), label = { Text("Time (HH:MM)") }, singleLine = true)
                 }
             }
         }
-        Button(onClick = { saveAndSchedule() }, modifier = Modifier.fillMaxWidth()) { Text("Save reminder settings") }
+        val timesValid = listOf(workoutTime, nutritionTime, recoveryTime).all { time ->
+            time.matches(Regex("\\d{2}:\\d{2}")) &&
+                (time.substring(0, 2).toIntOrNull()?.let { it in 0..23 } == true) &&
+                (time.substring(3, 5).toIntOrNull()?.let { it in 0..59 } == true)
+        }
+        Button(enabled = timesValid, onClick = { saveAndSchedule() }, modifier = Modifier.fillMaxWidth()) { Text("Save reminder settings") }
+        if (!timesValid) Text("Enter reminder times in 24-hour HH:MM format.", color = MaterialTheme.colorScheme.error)
         Text("Reminders are optional, scheduled locally and can be disabled at any time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
