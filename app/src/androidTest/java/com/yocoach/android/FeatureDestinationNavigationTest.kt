@@ -52,6 +52,18 @@ class FeatureDestinationNavigationTest {
         waitForText("Search and filter reviewed exercises.")
     }
 
+
+    @Test
+    fun coachSuggestedTopicsPrefillEditableMessage() {
+        composeRule.onNodeWithText("Coach").performClick()
+        waitForText("Your coach")
+        composeRule.onNodeWithText("Suggested topics").performClick()
+        waitForText("Choose a starting point. You can edit the message before sending it.")
+        composeRule.onNodeWithText("Training").performClick()
+        waitForText("Message your coach")
+        composeRule.onNodeWithText("I would like help with training.").assertIsDisplayed()
+    }
+
     @Test
     fun exerciseLibraryOpensPublishedExerciseDetails() {
         composeRule.onNodeWithText("Exercises").performClick()
