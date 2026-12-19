@@ -16,6 +16,16 @@ class ProgrammeRepository(
 ) {
     fun observeActive(): Flow<List<ProgrammeEntity>> = dao.observeActiveProgrammes()
     fun observeAll(): Flow<List<ProgrammeEntity>> = dao.observeAllProgrammes()
+
+    suspend fun markCompleted(programmeId: String, completedAtEpochMillis: Long): Boolean {
+        require(programmeId.isNotBlank() && completedAtEpochMillis > 0L)
+        return dao.markCompleted(programmeId, completedAtEpochMillis) == 1
+    }
+
+    suspend fun reactivate(programmeId: String, updatedAtEpochMillis: Long): Boolean {
+        require(programmeId.isNotBlank() && updatedAtEpochMillis > 0L)
+        return dao.reactivate(programmeId, updatedAtEpochMillis) == 1
+    }
     fun observeExercises(programmeId: String): Flow<List<ProgrammeExerciseEntity>> =
         dao.observeExercises(programmeId)
     suspend fun getExercises(programmeId: String): List<ProgrammeExerciseEntity> =
