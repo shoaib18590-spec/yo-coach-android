@@ -816,16 +816,22 @@ fun WeeklyPlanScreen() {
 @Composable
 fun PermissionsScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     FeaturePage("Permissions", "Review the access Yo! Coach uses. Permissions are requested only when you choose a feature that needs them.") {
-        FeatureCard("Health Connect", "Yo! Coach requests read access to step totals only. It does not write health records or read sleep data.")
-        HealthConnectStepsCard()
+        if (under18) {
+            FeatureCard("Health Connect", "Health Connect step integration is unavailable in under-18 mode.")
+        } else {
+            FeatureCard("Health Connect", "Yo! Coach requests read access to step totals only. It does not write health records or read sleep data.")
+            HealthConnectStepsCard()
+        }
         FeatureCard("Notifications", if (notificationsGranted) "Notification permission is currently allowed or not required on this Android version." else "Notification permission is not currently granted. You can allow it below or continue using the app without reminders.")
         Button(onClick = {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
         }, modifier = Modifier.fillMaxWidth()) { Text("Open Android app permissions") }
         FeatureCard("Photos and files", "Photo selection uses Android's system photo picker or document picker. Yo! Coach does not request broad storage access.")
+        }
     }
 }
 
