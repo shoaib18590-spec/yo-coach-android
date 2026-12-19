@@ -1,3 +1,17 @@
+# Phase 6 AI Coach and Intelligence source close-out (19 December 2026)
+
+- Phase 6 is implementation/source COMPLETE; the detailed requirement register and evidence are in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`.
+- Audited the 14 previously confirmed Phase 6 requirements against the current branch source: Gemini-first provider architecture, supported provider connections, Keystore-backed API credentials, user-controlled provider selection, Room conversation history, local context gathering, granular consent, controlled fallback, conversational recommendations, explicit approval before programme changes, progressive overload assistance, weekly reviews, failure handling and paid-AI consent.
+- Corrected the OpenAI provider catalog model ID to the documented `gpt-4.1-mini` and aligned its regression-test source.
+- Corrected weekly Coach context so nutrition/macronutrient and hydration summaries include actual trailing-seven-day totals and logged-day counts, including weeks where the current day has no food log. Added regression-test source for both weekly aggregation and the no-food-today case.
+- Existing local-first persistence, user consent, age safeguards, provider fallback and explicit programme approval remain intact. No Room schema change was needed.
+- Known limitations: external AI remains disabled in release unless `EXTERNAL_AI_ENABLED` is explicitly configured after owner-side privacy, safeguarding and cost review; providers require user-owned API credentials; Gemini Nano requires supported AICore; provider IDs/quotas/pricing can change; model responses are conversational text and do not directly create structured programme actions. Deterministic load proposals remain separate and require explicit approval.
+- The checkpoint/checklist did not include a standalone detailed master-roadmap file at the starting HEAD. The 14-item scope was recovered from the previously confirmed roadmap discussion and the supporting `docs/phase5-ai-coaching-architecture.md` record. This source-document discrepancy is documented in the Phase 6 close-out.
+- **No verification was performed.** No Gradle build, Kotlin compilation, unit/instrumentation tests, lint, emulator session, APK/AAB generation, APK installation, GitHub Actions workflow or CI run was started. Regression-test source was updated only. Phase 9 remains the verification phase.
+- Roadmap progress: **6/10 phases (60%)**. Phases 1–6 COMPLETE for implementation; Phases 7–10 NOT STARTED.
+
+---
+
 ## Phase 3 Training and Programme Management source close-out (19 December 2026)
 
 This is the latest phase status and supersedes the Phase 2 note below that described Phase 3 as the next phase.
