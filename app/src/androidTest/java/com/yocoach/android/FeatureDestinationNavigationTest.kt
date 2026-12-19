@@ -121,10 +121,16 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performClick()
-        // Wait for the destination's loaded exercise title before locating the
-        // guide section, which sits below the fold on compact emulator displays.
+        // The exercise title is also present in the library, so it cannot
+        // prove navigation completed. Wait for the details-only subtitle and
+        // then for the asynchronously observed catalogue content.
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(
+                "Technique and safety information from the reviewed catalogue."
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("How to perform it").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("How to perform it").performScrollTo().assertIsDisplayed()
         waitForText("Machine Chest Press")
