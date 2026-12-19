@@ -294,3 +294,31 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
         db.execSQL("UPDATE recovery_check_ins SET sleepHours = NULL")
     }
 }
+
+
+/** Adds user-created habit definitions and dated completion history. */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS habits (
+                id TEXT NOT NULL PRIMARY KEY,
+                name TEXT NOT NULL,
+                createdAtEpochMillis INTEGER NOT NULL,
+                isArchived INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_isArchived ON habits(isArchived)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_createdAtEpochMillis ON habits(createdAtEpochMillis)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS habit_completions (
+                id TEXT NOT NULL PRIMARY KEY,
+                habitId TEXT NOT NULL,
+                localDate TEXT NOT NULL,
+                completedAtEpochMillis INTEGER NOT NULL,
+                FOREIGN KEY(habitId) REFERENCES habits(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_habit_completions_habitId_localDate ON habit_completions(habitId, localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_habit_completions_localDate ON habit_completions(localDate)")
+    }
+}
