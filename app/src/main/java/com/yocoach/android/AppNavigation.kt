@@ -50,6 +50,9 @@ internal object AppRoutes {
     const val NOTIFICATIONS = "notifications_settings"
     const val AI_DATA_SHARING = "ai_data_sharing"
     const val HABIT_TRACKER = "habit_tracker"
+    const val DATA_BACKUP = "data_backup"
+    const val EXPORT_DATA = "export_data"
+    const val RESET_OPTIONS = "reset_options"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -84,7 +87,7 @@ internal fun AppNavigation(
         AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
         AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
         AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
-        AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER -> AppRoutes.PROFILE
+        AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS -> AppRoutes.PROFILE
         else -> route
     }
     Scaffold(bottomBar = {
@@ -137,6 +140,9 @@ internal fun AppNavigation(
                 composable(AppRoutes.NOTIFICATIONS) { NotificationsSettingsScreen() }
                 composable(AppRoutes.AI_DATA_SHARING) { AiDataSharingScreen() }
                 composable(AppRoutes.HABIT_TRACKER) { HabitTrackerScreen() }
+                composable(AppRoutes.DATA_BACKUP) { DataBackupScreen() }
+                composable(AppRoutes.EXPORT_DATA) { ExportDataScreen() }
+                composable(AppRoutes.RESET_OPTIONS) { ResetOptionsScreen() }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
                         onOpenWorkout = { navController.navigate(AppRoutes.TRAIN) },
