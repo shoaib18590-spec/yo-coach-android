@@ -94,7 +94,7 @@ class NutritionWorkflowUiTest {
 
             composeRule.onNodeWithTag("nutrition-delete-" + created.id).performScrollTo().performClick()
             composeRule.onNodeWithText("Delete " + description + "?").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete").performClick()
+            composeRule.onNodeWithTag("confirm-delete").performClick()
             composeRule.waitUntil(10_000) {
                 runBlocking { dao.observeAll().first().none { it.id == created.id } }
             }
@@ -193,7 +193,6 @@ class NutritionWorkflowUiTest {
         try {
             openNutrition()
             composeRule.onNodeWithText("Log a drink").performScrollTo().performClick()
-            composeRule.onNodeWithTag("nutrition-hydration-volume").performScrollTo()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performTextClearance()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performTextInput("500")
             composeRule.onNodeWithText("Save drink").performClick()
