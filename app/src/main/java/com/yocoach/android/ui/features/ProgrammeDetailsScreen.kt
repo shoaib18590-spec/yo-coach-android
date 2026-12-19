@@ -2,7 +2,6 @@ package com.yocoach.android.ui.features
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,11 +35,11 @@ internal fun ProgrammeDetailsScreen(
     val context = LocalContext.current
     val database = DatabaseProvider.get(context)
     val repository = remember(database) { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
-    val programmes by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val prescriptions by repository.observeExercises(programmeId).collectAsStateWithLifecycle(initialValue = emptyList())
-    val catalogue by database.exerciseCatalogDao().observePublished().collectAsStateWithLifecycle(initialValue = emptyList())
-    val programme = programmes.firstOrNull { it.id == programmeId }
-    val names = catalogue.associate { it.id to it.name }
+    val programmes by repository.observeAll().collectAsStateWithLifecycle(initialValue = null)
+    val prescriptions by repository.observeExercises(programmeId).collectAsStateWithLifecycle(initialValue = null)
+    val catalogue by database.exerciseCatalogDao().observePublished().collectAsStateWithLifecycle(initialValue = null)
+    val programme = programmes?.firstOrNull { it.id == programmeId }
+    val names = catalogue.orEmpty().associate { it.id to it.name }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
 
     Column(
@@ -48,7 +47,9 @@ internal fun ProgrammeDetailsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Programme details", style = MaterialTheme.typography.headlineSmall)
-        if (programme == null) {
+        if (programmes == null) {
+            Text("Loading programme…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (programme == null) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Programme unavailable", style = MaterialTheme.typography.titleMedium)
@@ -75,13 +76,15 @@ internal fun ProgrammeDetailsScreen(
                     )
                 }
             }
-            if (prescriptions.isEmpty()) {
+            if (prescriptions == null) {
+                Text("Loading saved exercises…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (prescriptions.isNullOrEmpty()) {
                 Text(
                     "No exercises have been added to this programme yet. Return to Train to edit it.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                prescriptions.sortedBy { it.sortOrder }
+                prescriptions.orEmpty().sortedBy { it.sortOrder }
                     .groupBy { it.dayLabel }
                     .forEach { (day, exercises) ->
                         Text(day, style = MaterialTheme.typography.titleMedium)
