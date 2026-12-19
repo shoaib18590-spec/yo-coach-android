@@ -88,7 +88,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 7 | Train Overview | IMPLEMENTED | Existing TrainingScreen is the Train root destination. | Training persistence/UI tests exist; complete tab/overview acceptance. |
 | 8 | Workout Exercise | IMPLEMENTED | Active Train flow uses the published exercise library, programme prescriptions, exercise detail guidance, saved set history and a one-set-at-a-time sequence. The next set unlocks only after the rest phase; completed sets can be edited. | Verify exercise swaps, programme day progression, under-18 restrictions and full workout lifecycle; not phone tested. |
 | 9 | Rest Timer | IMPLEMENTED | Rest timer is a focused in-workout dialog with elapsed-time countdown, pause/resume, ±15-second adjustment and Skip Rest controls. The next set unlocks when the timer completes or the user skips it. | Verify process recreation, timer drift, pause/resume and lifecycle behaviour; not phone tested. |
-| 10 | Nutrition Overview | IMPLEMENTED | NutritionScreen is the Nutrition root and uses saved diary totals. | Nutrition tests passed; verify full layout and Today/Week control. |
+| 10 | Nutrition Overview | IMPLEMENTED | NutritionScreen is the Nutrition root and uses saved diary totals, daily targets and weekly diary averages. A compact Today/Week selector switches the summary content while retaining the food logging workflow; youth mode remains meal-journal-only. | Earlier nutrition tests passed on the baseline; the new range selector remains unverified and not phone tested. |
 | 11 | Food Diary | IMPLEMENTED | Nutrition provides date-scoped Room-backed food history with manual, catalogue, barcode, photo/recipe and quick-add entries, edit and confirmed delete flows. | Verify diary date boundaries, portion editing, photo cleanup, database failure and age-safe presentation; not phone tested. |
 | 12 | Add Food | IMPLEMENTED | Food entry supports manual nutrition values, food catalogue search, barcode scan, photo/recipe suggestions and a quick-add meal popup through FoodLogRepository validation. | Verify barcode/catalogue/photo permissions, source attribution and invalid portion/nutrition handling; not phone tested. |
 | 13 | Progress Overview | IMPLEMENTED | ProgressScreen is the Progress root and reads persisted progress data. When a weight target and at least two saved weigh-ins exist, it shows an accessible circular progress ring and target card based on movement from the earliest recorded value; otherwise it explains what data is needed. | Domain/data tests exist; latest progress ring and screen-level acceptance remain unverified. |
@@ -379,3 +379,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Added a prominent Create Programme action to the Programmes destination.
 - It opens the existing Train programme builder, reusing the current validation and Room-backed creation workflow rather than duplicating programme creation logic.
 - No schema or persistence changes; no verification run started.
+
+
+### Nutrition Overview Today/Week selector (19 December 2026)
+- Added a compact Today/Week range control to the Nutrition overview.
+- Today shows daily diary totals and user-defined targets; Week shows the seven-day summary. The add-food, quick-meal and hydration workflows remain available in either view.
+- Under-18 mode continues to show meal-journal consistency without calorie or macro totals.
+- No persistence changes; no verification run started.

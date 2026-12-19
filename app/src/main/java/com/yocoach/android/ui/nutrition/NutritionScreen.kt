@@ -200,6 +200,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
     val hydrationDao = remember { database.hydrationEntryDao() }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
+    var summaryRange by rememberSaveable { mutableStateOf("Today") }
     var weekStart by remember { mutableStateOf(LocalDate.now().minusDays(6).toString()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -584,80 +585,92 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                 dismissButton = { TextButton(enabled = !savingQuickMeal, onClick = { showQuickMealDialog = false }) { Text("Cancel") } }
             )
         }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (under18) {
-                    Text("${entries.size} food entries today", style = MaterialTheme.typography.headlineSmall)
-                    Text("This diary is in meal-journal mode. Calorie and macro totals are not collected or displayed for under-18 accounts.")
-                } else {
-                    Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
-                    Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Today", "Week").forEach { range ->
+                FilterChip(
+                    selected = summaryRange == range,
+                    onClick = { summaryRange = range },
+                    label = { Text(range) }
+                )
             }
         }
-        Text("Daily targets", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val hasTargets = listOf(
-                    dailyProgress.energy.target, dailyProgress.protein.target,
-                    dailyProgress.carbohydrate.target, dailyProgress.fat.target
-                ).any { it != null }
-                if (under18) {
-                    Text("Personal calorie and macro targets are not shown for users under 18. Focus on regular meals, variety and enjoyable activity. For individual nutrition advice, speak with a parent or guardian and a qualified health professional.")
-                } else if (!hasTargets) {
-                    Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
-                } else {
-                    dailyProgress.energy.target?.let {
-                        Text("Calories: ${formatNutritionValue(dailyProgress.energy.consumed)} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
+        if (summaryRange == "Today") {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (under18) {
+                        Text("${entries.size} food entries today", style = MaterialTheme.typography.headlineSmall)
+                        Text("This diary is in meal-journal mode. Calorie and macro totals are not collected or displayed for under-18 accounts.")
+                    } else {
+                        Text("${formatNutritionValue(totalCalories)} kcal", style = MaterialTheme.typography.headlineSmall)
+                        Text("Protein ${formatNutritionValue(totalProtein)} g  ·  Carbs ${formatNutritionValue(totalCarbs)} g  ·  Fat ${formatNutritionValue(totalFat)} g",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${entries.size} entries today", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    dailyProgress.protein.target?.let {
-                        Text("Protein: ${formatNutritionValue(dailyProgress.protein.consumed)} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
-                    }
-                    dailyProgress.carbohydrate.target?.let {
-                        Text("Carbs: ${formatNutritionValue(dailyProgress.carbohydrate.consumed)} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
-                    }
-                    dailyProgress.fat.target?.let {
-                        Text("Fat: ${formatNutritionValue(dailyProgress.fat.consumed)} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
-                    }
-                    Text("These are your own targets. Going over is shown as information, not a judgement.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        }
-        Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (under18) {
-                    Text("${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("This summary tracks meal-journal consistency only, not calories or macros.")
-                } else {
-                    Text(
-                        "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
-                            "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
-                            "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
-                            "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Text("Daily targets", style = MaterialTheme.typography.titleLarge)
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val hasTargets = listOf(
+                        dailyProgress.energy.target, dailyProgress.protein.target,
+                        dailyProgress.carbohydrate.target, dailyProgress.fat.target
+                    ).any { it != null }
+                    if (under18) {
+                        Text("Personal calorie and macro targets are not shown for users under 18. Focus on regular meals, variety and enjoyable activity. For individual nutrition advice, speak with a parent or guardian and a qualified health professional.")
+                    } else if (!hasTargets) {
+                        Text("No daily nutrition targets set. You can add optional calorie and macro targets in your profile.")
+                    } else {
+                        dailyProgress.energy.target?.let {
+                            Text("Calories: ${formatNutritionValue(dailyProgress.energy.consumed)} / ${it.toInt()} kcal (${dailyProgress.energy.percentage?.toInt()}%)")
+                        }
+                        dailyProgress.protein.target?.let {
+                            Text("Protein: ${formatNutritionValue(dailyProgress.protein.consumed)} / ${it.toInt()} g (${dailyProgress.protein.percentage?.toInt()}%)")
+                        }
+                        dailyProgress.carbohydrate.target?.let {
+                            Text("Carbs: ${formatNutritionValue(dailyProgress.carbohydrate.consumed)} / ${it.toInt()} g (${dailyProgress.carbohydrate.percentage?.toInt()}%)")
+                        }
+                        dailyProgress.fat.target?.let {
+                            Text("Fat: ${formatNutritionValue(dailyProgress.fat.consumed)} / ${it.toInt()} g (${dailyProgress.fat.percentage?.toInt()}%)")
+                        }
+                        Text("These are your own targets. Going over is shown as information, not a judgement.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        } else {
+            Text("Last 7 days", style = MaterialTheme.typography.titleLarge)
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (under18) {
+                        Text("${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("This summary tracks meal-journal consistency only, not calories or macros.")
+                    } else {
+                        Text(
+                            "${formatNutritionValue(weeklySummary.averageEnergyPerDayKcal)} kcal average per day",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            "${formatNutritionValue(weeklySummary.averageProteinPerDayGrams)} g protein average per day",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            "${weeklySummary.daysWithEntries} of 7 days logged · ${weeklySummary.entryCount} food entries",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Weekly totals: ${formatNutritionValue(weeklySummary.totalEnergyKcal)} kcal · " +
+                                "${formatNutritionValue(weeklySummary.totalProteinGrams)} g protein · " +
+                                "${formatNutritionValue(weeklySummary.totalCarbohydrateGrams)} g carbs · " +
+                                "${formatNutritionValue(weeklySummary.totalFatGrams)} g fat",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Days without entries count as zero in the daily average. This is a diary average, not an estimate of unlogged food.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
