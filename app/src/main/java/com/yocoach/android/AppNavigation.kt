@@ -30,6 +30,7 @@ internal object AppRoutes {
     const val HOME_STATS = "home_stats"
     const val RECOVERY_CHECK_IN = "recovery_check_in"
     const val WORKOUT_CALENDAR = "workout_calendar"
+    const val WORKOUT_SCHEDULING = "workout_scheduling"
     const val WORKOUT_HISTORY = "workout_history"
     const val EXERCISE_LIBRARY = "exercise_library"
     const val HELP_SUPPORT = "help_support"
@@ -50,7 +51,7 @@ private val appTabs = listOf(
 @Composable
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
-    trainContent: @Composable () -> Unit,
+    trainContent: @Composable ((String) -> Unit) -> Unit,
     nutritionContent: @Composable () -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable () -> Unit,
@@ -61,7 +62,7 @@ internal fun AppNavigation(
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
-        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS -> AppRoutes.TRAIN
+        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         else -> route
@@ -85,7 +86,7 @@ internal fun AppNavigation(
         Surface(Modifier.fillMaxSize().padding(padding), color = MaterialTheme.colorScheme.background) {
             NavHost(navController, startDestination = AppRoutes.HOME, modifier = Modifier.fillMaxSize()) {
                 composable(AppRoutes.HOME) { homeContent { navController.navigate(it) } }
-                composable(AppRoutes.TRAIN) { trainContent() }
+                composable(AppRoutes.TRAIN) { trainContent { navController.navigate(it) } }
                 composable(AppRoutes.NUTRITION) { nutritionContent() }
                 composable(AppRoutes.PROGRESS) { progressContent() }
                 composable(AppRoutes.PROFILE) { profileContent() }
@@ -98,6 +99,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.HOME_STATS) { HomeStatsScreen() }
                 composable(AppRoutes.RECOVERY_CHECK_IN) { RecoveryCheckInScreen() }
                 composable(AppRoutes.WORKOUT_CALENDAR) { WorkoutCalendarScreen() }
+                composable(AppRoutes.WORKOUT_SCHEDULING) { WorkoutSchedulingScreen() }
                 composable(AppRoutes.WORKOUT_HISTORY) { WorkoutHistoryScreen() }
                 composable(AppRoutes.EXERCISE_LIBRARY) { ExerciseLibraryScreen { navController.navigate(AppRoutes.exerciseDetails(it)) } }
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
