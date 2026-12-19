@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -26,6 +27,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -703,6 +711,27 @@ fun MeasurementsScreen(onAddMeasurement: () -> Unit) {
             FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
         } else {
             FeatureCard("Measurement guide", "Use the same tape placement and posture each time. Record a relaxed measurement without pulling the tape tight. These are circumference measurements, not body-fat estimates.")
+            Canvas(
+                Modifier.fillMaxWidth().height(220.dp).semantics {
+                    contentDescription = "Simple body measurement guide showing chest, waist, hips, upper arm and thigh tape positions."
+                }
+            ) {
+                val centre = size.width / 2f
+                val line = Color.LightGray
+                val accent = Color(0xFFD8AD45)
+                val stroke = 5.dp.toPx()
+                drawCircle(line, radius = 19.dp.toPx(), center = Offset(centre, 25.dp.toPx()), style = Stroke(stroke))
+                drawLine(line, Offset(centre, 45.dp.toPx()), Offset(centre, 65.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(line, Offset(centre, 65.dp.toPx()), Offset(centre - 34.dp.toPx(), 135.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(line, Offset(centre, 65.dp.toPx()), Offset(centre + 34.dp.toPx(), 135.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawOval(line, Offset(centre - 28.dp.toPx(), 62.dp.toPx()), Size(56.dp.toPx(), 92.dp.toPx()), style = Stroke(stroke))
+                drawLine(line, Offset(centre - 13.dp.toPx(), 153.dp.toPx()), Offset(centre - 22.dp.toPx(), 210.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(line, Offset(centre + 13.dp.toPx(), 153.dp.toPx()), Offset(centre + 22.dp.toPx(), 210.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(accent, Offset(centre - 38.dp.toPx(), 87.dp.toPx()), Offset(centre + 38.dp.toPx(), 87.dp.toPx()), strokeWidth = 3.dp.toPx())
+                drawLine(accent, Offset(centre - 32.dp.toPx(), 112.dp.toPx()), Offset(centre + 32.dp.toPx(), 112.dp.toPx()), strokeWidth = 3.dp.toPx())
+                drawLine(accent, Offset(centre - 34.dp.toPx(), 139.dp.toPx()), Offset(centre + 34.dp.toPx(), 139.dp.toPx()), strokeWidth = 3.dp.toPx())
+            }
+            Text("Tape positions are illustrative. Follow the same placement each time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             types.forEach { type ->
                 val latest = measurements.filter { it.measurementType == type }.maxByOrNull { it.loggedAtEpochMillis }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
