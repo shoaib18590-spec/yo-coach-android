@@ -1205,9 +1205,9 @@ fun NutritionSummaryScreen() {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
-    var range by rememberSaveable { mutableStateOf("7 days") }
+    var range by rememberSaveable { mutableStateOf("Week") }
     val today = remember { LocalDate.now() }
-    val start = when (range) { "Today" -> today; "30 days" -> today.minusDays(29); else -> today.minusDays(6) }
+    val start = when (range) { "Today" -> today; "Month" -> today.minusDays(29); else -> today.minusDays(6) }
     val food by database.foodLogDao().observeBetweenDates(start.toString(), today.toString()).collectAsStateWithLifecycle(emptyList())
     val hydration by database.hydrationEntryDao().observeSince(start.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsStateWithLifecycle(emptyList())
     val totals = remember(food) { DailyNutritionCalculator.calculate(food) }
@@ -1218,7 +1218,7 @@ fun NutritionSummaryScreen() {
     val waterMl = remember(hydration) { hydration.filter { it.drinkType == "WATER" }.sumOf { it.volumeMillilitres } }
     FeaturePage("Nutrition summary", "A factual summary of entries saved in your food diary. Nutrition values are estimates.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Today", "7 days", "30 days").forEach { option ->
+            listOf("Today", "Week", "Month").forEach { option ->
                 FilterChip(selected = range == option, onClick = { range = option }, label = { Text(option) })
             }
         }
@@ -1237,8 +1237,31 @@ fun NutritionSummaryScreen() {
                     StatCard("Carbs", "%.0f g".format(totals.carbohydrateGrams), Modifier.weight(1f))
                     StatCard("Fat", "%.0f g".format(totals.fatGrams), Modifier.weight(1f))
                 }
+                val macroEnergy = listOf(
+                    "Protein" to totals.proteinGrams * 4.0,
+                    "Carbohydrate" to totals.carbohydrateGrams * 4.0,
+                    "Fat" to totals.fatGrams * 9.0
+                )
+                val macroEnergyTotal = macroEnergy.sumOf { it.second }
+                if (macroEnergyTotal > 0.0) {
+                    Text("Estimated macro energy split", style = MaterialTheme.typography.titleMedium)
+                    macroEnergy.forEach { (label, energy) ->
+                        val share = (energy / macroEnergyTotal).toFloat().coerceIn(0f, 1f)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(label, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "%.0f%% · %.0f kcal".format(share * 100f, energy),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            LinearProgressIndicator(progress = share, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
                 Text("Daily estimated energy", style = MaterialTheme.typography.titleMedium)
-                val ordered = (0..(if (range == "Today") 0 else if (range == "7 days") 6 else 29)).map { start.plusDays(it.toLong()).toString() }
+                val ordered = (0..(if (range == "Today") 0 else if (range == "Week") 6 else 29)).map { start.plusDays(it.toLong()).toString() }
                 val values = ordered.map { dailyCalories[it] ?: 0.0 }
                 val max = values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
                 Canvas(Modifier.fillMaxWidth().height(150.dp)) {

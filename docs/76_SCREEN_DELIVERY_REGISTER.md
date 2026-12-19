@@ -102,7 +102,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 21 | Suggested Topics | IMPLEMENTED | Dedicated six-tile topic destination is reachable from Coach; selecting a topic opens Coach with an editable draft prompt. No prompt is sent automatically. | Added navigation instrumentation coverage; not run yet. Verify responsive layout, TalkBack and the complete coach journey in the next authorised verification run. |
 | 22 | Programmes | IMPLEMENTED | Dedicated Room-backed Programme Management has Active, Available and Completed tabs, exercise/day counts, descriptions, explicit mark-complete confirmation, reactivation and Programme Details navigation. Completing archives without deleting programme or workout history and is blocked while its workout is active/paused. | Verify migration, state transitions, Train filtering and navigation; not phone tested. |
 | 23 | Workout History | IMPLEMENTED | Dedicated route; observes saved sessions and exposes per-session exercise/set details. | Persistence tests passed; current feature navigation suite has a failing combined journey. |
-| 24 | Nutrition Summary | IMPLEMENTED | Dedicated Today/7-day/30-day summary aggregates saved food entries, logged days, hydration and adult-only estimated macros/energy with a daily chart. Blank days are explicitly not treated as zero intake. | Verify date boundaries, age gates, estimates and chart accessibility; not phone tested. |
+| 24 | Nutrition Summary | IMPLEMENTED | Dedicated Today/Week/Month summary aggregates saved food entries, logged days, hydration and adult-only estimated macros/energy with a daily chart and estimated macro-energy share bars. Blank days are explicitly not treated as zero intake. | Verify date boundaries, age gates, estimates and chart accessibility; latest UI changes remain unverified and not phone tested. |
 | 25 | Personal Info | IMPLEMENTED | Dedicated screen shows age eligibility as read-only, allows preferred-unit selection and adult height entry with cm/in conversion and validation. Age changes remain in the guarded age-eligibility flow. | Verify profile persistence and unit propagation; not phone tested. |
 | 26 | Goal Selection (Onboarding) | IMPLEMENTED | Dedicated goal editor supports multiple age-appropriate goals and saves the canonical goals list plus legacy primary goal for existing Coach/programme consumers. | Verify legacy compatibility, age-specific options and onboarding consistency; not phone tested. |
 | 27 | Training Setup | IMPLEMENTED | Dedicated editor saves training location and adult weekly session target; Home explicitly assumes no equipment and selects bodyweight-compatible library options. Under-18 mode omits weekly targets. | Verify programme/library consumption and Home/Gym transitions; not phone tested. |
@@ -323,3 +323,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Connected the Home Stats metric tiles to their owning destinations: completed workouts to Train, water and food to Nutrition, energy to Nutrition Summary, weight to Progress, measurements to Measurements, and strength history to Strength Progress.
 - Navigation uses the existing Navigation Compose graph and preserves the six root tabs.
 - No new data or persistence was introduced. No verification run was started.
+
+
+### Nutrition Summary range and macro visualisation (19 December 2026)
+- Aligned the range control labels with the screen specification: Today, Week and Month (7-day and 30-day rolling windows).
+- Added an estimated macro-energy split for protein, carbohydrate and fat using the standard 4/4/9 kcal-per-gram calculation, with percentage and kcal labels plus visible progress bars.
+- Kept the visualisation adult-only alongside the existing age safeguards. No targets are inferred and no missing diary days are treated as zero intake.
+- No data model or persistence changes; no verification run started.
