@@ -15,6 +15,9 @@ import org.junit.Rule
 import org.junit.Test
 import com.yocoach.android.data.local.DatabaseProvider
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import java.time.LocalDate
+import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 
 class FeatureDestinationNavigationTest {
     @get:Rule
@@ -58,6 +61,33 @@ class FeatureDestinationNavigationTest {
         waitForText("Search and filter reviewed exercises.")
     }
 
+
+    @Test
+    fun workoutCalendarCanPlanAndUnplanAnEmptyDate() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val database = DatabaseProvider.get(context)
+        val today = LocalDate.now()
+        val month = java.time.YearMonth.from(today)
+        val candidate = (1..month.lengthOfMonth()).map { month.atDay(it) }.firstOrNull { date ->
+            database.workoutSessionDao().observeBetweenDates(date.toString(), date.toString()).first()
+                .none { it.status == "COMPLETED" || it.status == "IN_PROGRESS" || it.status == "PAUSED" }
+        }
+        assertTrue("The test month needs one date without a protected workout", candidate != null)
+        val selectedDate = candidate!!
+        val wasPlanned = selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
+        if (wasPlanned) WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
+        try {
+            composeRule.onNodeWithText("Calendar").performClick()
+            waitForText("Browse completed sessions, active workouts and your planned training days.")
+            composeRule.onNodeWithTag("workout-calendar-day-$selectedDate").performClick()
+            composeRule.onNodeWithText("Plan a workout").performClick()
+            waitForText("Workout planned")
+            composeRule.onNodeWithText("Remove planned workout").performClick()
+            waitForText("Rest day")
+        } finally {
+            if (wasPlanned) WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
+        }
+    }
 
     @Test
     fun coachSuggestedTopicsPrefillEditableMessage() {
