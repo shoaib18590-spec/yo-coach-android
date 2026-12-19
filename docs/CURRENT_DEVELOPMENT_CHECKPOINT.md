@@ -8,6 +8,10 @@
 
 ## Authoritative checkpoint
 
+> **FROZEN PRE-PHASE 8 RECOVERY COPY — 19 DECEMBER 2026**
+>
+> The exact Phase 7-complete source baseline is preserved on `checkpoint/phase-7-complete-2026-12-19` at commit `a94dc0d075baa870c838ef29e0b8f4844969f04e`. This is the recovery point if Phase 8 integration introduces regressions. Do not develop on or move the recovery branch. Full recovery instructions: `docs/PHASE7_RECOVERY_BASELINE.md`.
+>
 This is the agreed continuation point for all future Yo! Coach development conversations.
 
 - **Phases 1, 2, 3, 4, 5, 6 and 7 are COMPLETE for implementation/source close-out.**
