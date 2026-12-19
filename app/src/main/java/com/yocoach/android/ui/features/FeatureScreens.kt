@@ -538,7 +538,9 @@ fun RewardsScreen() {
 fun QuickLogScreen(
     onOpenWorkout: () -> Unit,
     onOpenNutrition: () -> Unit,
-    onOpenProgress: () -> Unit
+    onOpenProgress: () -> Unit,
+    onOpenWeight: () -> Unit = onOpenProgress,
+    onOpenMeasurement: () -> Unit = onOpenProgress
 ) {
     FeaturePage(
         "Quick log",
@@ -548,8 +550,8 @@ fun QuickLogScreen(
             Triple("Workout", "Start or resume a session and record completed sets.", onOpenWorkout),
             Triple("Food", "Open your food diary and add a meal or food entry.", onOpenNutrition),
             Triple("Water", "Open Nutrition to record today's water intake.", onOpenNutrition),
-            Triple("Weight", "Open Progress to add a weigh-in and review your trend.", onOpenProgress),
-            Triple("Measurement", "Open Progress to record a body measurement.", onOpenProgress)
+            Triple("Weight", "Record a weigh-in with a dedicated save flow.", onOpenWeight),
+            Triple("Measurement", "Record a circumference measurement.", onOpenMeasurement)
         ).forEach { (title, description, action) ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = action),
