@@ -4,9 +4,9 @@
 **Working branch:** `work/device-trial-feedback-2026-12-18`  
 **Roadmap:** 10 phases, using the user's confirmed Master Completion Roadmap (19 December 2026).
 
-> **CURRENT CHECKPOINT — PHASES 1–7 COMPLETE (70%)**
+> **CURRENT CHECKPOINT — PHASES 1–8 COMPLETE (80%)**
 >
-> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 8 — Full integration and product acceptance**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–7.
+> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 9 — First complete verification programme**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–7.
 >
 > Completion means implementation/source close-out only. Verification remains deferred until Phase 9.
 
@@ -16,7 +16,7 @@
 >
 > The exact Phase 7-complete source baseline is preserved on `checkpoint/phase-7-complete-2026-12-19` at commit `a94dc0d075baa870c838ef29e0b8f4844969f04e`. This is the recovery point if Phase 8 integration introduces regressions. Do not develop on or move the recovery branch. Full recovery instructions: `docs/PHASE7_RECOVERY_BASELINE.md`.
 >
-**7/10 phases complete — 70% implementation progress.**
+**8/10 phases complete — 80% implementation progress.**
 
 This percentage tracks completion of the implementation phases, not verification or release. Phases 1–7 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
@@ -31,7 +31,7 @@ This percentage tracks completion of the implementation phases, not verification
 | 5 | Progress, habits and achievements | COMPLETE |
 | 6 | AI Coach and intelligence | COMPLETE |
 | 7 | Profile, privacy and application infrastructure | COMPLETE |
-| 8 | Full integration and product acceptance | NOT STARTED |
+| 8 | Full integration and product acceptance | COMPLETE |
 | 9 | First complete verification programme | NOT STARTED |
 | 10 | Physical-device acceptance and release | NOT STARTED |
 
@@ -62,15 +62,23 @@ The Phase 7 source close-out is recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICA
 
 **Important gates:** Google/Firebase OAuth configuration and signing fingerprints remain owner-side inputs; the privacy notice still needs controller identity/contact, publication and legal review; ZIP export is unencrypted; restore remains deliberately disabled pending Phase 9 verification and separate approval. Health Connect, notification delivery, authentication and recovery workflows have not been verified on-device. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
 
+## Phase 8 — COMPLETE (source-level integration close-out)
+
+The twelve official requirements and evidence are recorded in `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`. The source review confirmed that Home and Training share Room-backed workout data; Progress derives completed-session/set history; Coach consumes local nutrition and hydration summaries behind existing consent gates; Health Connect steps flow to Home from Samsung Health only; Profile/startup preserve youth and privacy restrictions; programme completion archives without deleting workout history; and the full reset clears all identified user-created records, private photos, profile/planning preferences, AI credentials/consent, reminders, sync metadata and app-owned temporary files. The six root tabs and dirty-editor guard remain intact. The shared dark/gold theme is applied at the app root.
+
+The source reconciliation found two concrete resource inconsistencies and corrected them without replacing the supplied artwork: the JPEG splash was renamed from a misleading `.webp` extension to `.jpg`, retaining the same Android resource name; and the monochrome launcher vector's lime accent was aligned to gold. The 76-screen delivery register has 76 active entries marked IMPLEMENTED, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED. Retired entries #67 and #70 remain excluded.
+
+No Kotlin rewrite or schema migration was required for these already connected feature paths. No tests, Gradle builds, compilation, lint, emulator, APK/AAB, device or CI verification were run. Phase 8 completion commit SHA is recorded in the follow-up checkpoint documentation commit. External owner actions and all executable verification remain open and are listed in the Phase 8 close-out.
+
 ## Remaining roadmap
 
-- **Phase 8:** Full integration and product acceptance (not started).
+- **Phase 8:** Full integration and product acceptance (COMPLETE).
 - **Phase 9:** verification programme. Do not begin verification before implementation and integration are complete and the user authorises it.
 - **Phase 10:** physical-device acceptance and release.
 
 ## Outstanding acceptance work carried forward
 
-Although Phases 1–7 are implementation-complete, their outstanding verification and acceptance items remain open. These include schema evidence and migrations, screen-by-screen behaviour, lifecycle/process-recreation behaviour, workout timing and recovery, persistence, navigation, and real-device acceptance. Do not relabel these as missing implementation unless a later review establishes an actual source gap.
+Although Phases 1–8 are implementation-complete, their outstanding verification and acceptance items remain open. These include schema evidence and migrations, screen-by-screen behaviour, lifecycle/process-recreation behaviour, workout timing and recovery, persistence, navigation, and real-device acceptance. Do not relabel these as missing implementation unless a later review establishes an actual source gap.
 
 ## Working rule
 

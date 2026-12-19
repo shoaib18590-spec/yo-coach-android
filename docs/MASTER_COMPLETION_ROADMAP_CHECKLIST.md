@@ -2,12 +2,12 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active working branch:** `work/device-trial-feedback-2026-12-18`  
-**Checkpoint:** Phases 1–7 implementation complete  
-**Progress:** 7 of 10 phases complete (70%)
+**Checkpoint:** Phases 1–8 implementation complete  
+**Progress:** 8 of 10 phases complete (80%)
 
 > **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
 >
-> The first seven phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–7.
+> The first eight phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–7.
 >
 > “Complete” here means implementation/source close-out. It does **not** mean verified, tested, or release accepted. Do not run builds, tests, lint, emulator sessions, APK/AAB generation or CI before Phase 9.
 
@@ -38,8 +38,8 @@
 - [x] ~~**Phase 7 — Profile, privacy and application infrastructure**~~  
   Implementation/source close-out recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`. Fifteen previously agreed requirements were audited. The Profile age-transition acknowledgement gap and youth Firebase-session boundary were corrected; Firebase account deletion now requires fresh same-account Google reauthentication; sign-out failures are surfaced. Google/Firebase OAuth setup, public privacy notice/legal review and other owner-side release inputs remain outstanding. Backup restore remains deliberately disabled pending Phase 9 verification.
 
-- [ ] **Phase 8 — Full integration and product acceptance**  
-  Not started. Integration and product acceptance follow completion of the implementation phases.
+- [x] ~~**Phase 8 — Full integration and product acceptance**~~  
+  Complete. The twelve recovered official integration requirements are closed at source level. Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme/history, full local-data deletion, six-tab navigation, visual consistency, supplied artwork and all 76 delivery-register entries were reconciled. The splash JPEG/WebP extension mismatch and launcher monochrome lime/gold inconsistency were corrected. See `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`. No verification was run; Phase 9 owns all builds/tests/verification.
 
 - [ ] **Phase 9 — First complete verification programme**  
   Not started. This is the first phase for the deferred verification campaign. No verification before this phase.
@@ -59,7 +59,8 @@
 
 ## Phase records
 
-- Phase 1–7 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
+- Phase 1–8 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
+- Phase 8 detailed close-out: `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`
 - Phase 5 detailed close-out: `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`
 - Phase 6 detailed close-out: `docs/PHASE6_AI_COACH_INTELLIGENCE.md`
 - Phase 7 detailed close-out: `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`
@@ -67,4 +68,4 @@
 - Screen inventory: `docs/76_SCREEN_DELIVERY_REGISTER.md`
 
 ---
-**Current position: 70% implementation complete. Next phase: Phase 8 — Full integration and product acceptance.**
+**Current position: 80% implementation complete. Next phase: Phase 9 — First complete verification programme.**

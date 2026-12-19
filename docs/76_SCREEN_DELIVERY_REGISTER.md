@@ -1,3 +1,17 @@
+## Phase 8 cross-feature reconciliation (19 December 2026)
+
+**Phase 8 status:** COMPLETE — source-level integration close-out only. See docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md.
+
+- The 76 active screen rows in this register were reconciled against the latest working-branch source and the official Phase 8 integration requirements.
+- Exact active-entry count: **76** (numbers 1–66, 68–69 and 71–78). All 76 are marked **IMPLEMENTED**; 0 are IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED.
+- Retired entries #67 Grocery List and #70 Challenges remain retired and are not counted among the 76 active entries.
+- Historical implementation notes below are retained as an audit trail. Where an older dated note records an intermediate status, the final screen register table and the current implementation summary below are authoritative.
+- The implementation review covered the twelve official Phase 8 connections: Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme lifecycle/history, data deletion, six-tab navigation, visual consistency, app icon/splash and the complete 76-entry register.
+- Two resource consistency corrections were made: the JPEG splash asset's filename extension was corrected from .webp to .jpg without changing its resource name or bytes, and the launcher monochrome vector accent was aligned from lime to the approved gold.
+- The statuses above remain source implementation classifications only. No entry is promoted to VERIFIED or PHONE TESTED by Phase 8.
+
+---
+
 ## Phase 3 Training and Programme Management source close-out (19 December 2026)
 
 This is the latest phase status and supersedes the Phase 2 note below that described Phase 3 as the next phase.

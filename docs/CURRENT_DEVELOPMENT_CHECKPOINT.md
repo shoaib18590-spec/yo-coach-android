@@ -3,8 +3,8 @@
 **Checkpoint date:** 19 December 2026  
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active working branch:** `work/device-trial-feedback-2026-12-18`  
-**Roadmap position:** **7/10 phases complete — 70% implementation progress**  
-**Next phase:** **Phase 8 — Full integration and product acceptance**
+**Roadmap position:** **8/10 phases complete — 80% implementation progress**  
+**Next phase:** **Phase 9 — First complete verification programme**
 
 ## Authoritative checkpoint
 
@@ -18,7 +18,7 @@ This is the agreed continuation point for all future Yo! Coach development conve
 - Do not reopen, restart, redo or renumber these phases unless a later integration review identifies a specific defect or the user explicitly requests changes.
 - All future phase work must continue from the latest commit on the active working branch, preserving the completed work and its documentation.
 - Before starting a new phase, retrieve its exact requirements from the current repository roadmap and confirm the current branch HEAD.
-- The revised ten-phase checklist is `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`.
+- The revised ten-phase checklist is `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. Phase 8 source close-out is recorded in `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`.
 
 ## Last completed implementation baseline
 
@@ -37,9 +37,18 @@ The Phase 6 source implementation close-out is recorded in `docs/PHASE6_AI_COACH
 | 5 | Progress, habits and achievements | COMPLETE |
 | 6 | AI Coach and intelligence | COMPLETE |
 | 7 | Profile, privacy and application infrastructure | COMPLETE |
-| 8 | Full integration and product acceptance | NOT STARTED — NEXT |
+| 8 | Full integration and product acceptance | COMPLETE |
 | 9 | First complete verification programme | NOT STARTED |
 | 10 | Physical-device acceptance and release | NOT STARTED |
+
+## Phase 8 completion record
+
+- Phase 8's twelve official integration requirements are closed at source level; see `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`.
+- Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme/history, cross-repository deletion, six-tab navigation and shared visual-system paths were reconciled.
+- Corrected the splash asset's JPEG/WebP extension mismatch and aligned the launcher monochrome accent to gold. Supplied artwork was preserved.
+- The 76-screen register contains 76 IMPLEMENTED entries, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED.
+- Phase 8 completion commit SHA: recorded in the follow-up checkpoint documentation commit.
+- Phase 9 is next. No tests, builds, lint, emulator, APK/AAB or CI verification were run; those remain deferred to Phase 9.
 
 ## Verification boundary
 
@@ -71,8 +80,9 @@ Test source may exist in the repository, but it has not been executed. Do not de
 - `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md` — Phase 5 requirement-by-requirement close-out.
 - `docs/PHASE6_AI_COACH_INTELLIGENCE.md` — Phase 6 requirement-by-requirement close-out.
 - `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md` — Phase 7 requirement-by-requirement close-out.
+- `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md` — Phase 8 requirement-by-requirement integration close-out.
 - `docs/DEVELOPMENT_STATUS.md` — broader implementation and outstanding-work notes.
 - `docs/76_SCREEN_DELIVERY_REGISTER.md` — screen inventory and implementation status.
 
 ---
-**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist, and the Phase 8 scope from the current branch. Continue from the latest branch HEAD. Do not repeat Phases 1–7.
+**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist and the Phase 8 close-out. Continue from the latest branch HEAD and begin Phase 9 — First Complete Verification Programme. Do not repeat Phases 1–7.
