@@ -36,7 +36,8 @@ object BackupExport {
         "nutrition_time", "recovery_time", "workout_notifications",
         "nutrition_notifications", "recovery_notifications", "training_location",
         "home_equipment", "health_screening", "nutrition_enabled", "onboarding_completed",
-        "body_fat_percent", "muscle_mass_kg", "body_composition_measured_date"
+        "body_fat_percent", "muscle_mass_kg", "body_composition_measured_date",
+        "recovery_readiness_prompt", "recovery_pain_caution", "recovery_suggestions"
     )
     private val COACH_SHARING_KEYS = setOf(
         "GOAL", "PROGRESS", "TRAINING", "NUTRITION", "HYDRATION",
