@@ -157,7 +157,7 @@ class FeatureDestinationNavigationTest {
     fun homeWidgetPreferencesControlDashboardCards() {
         composeRule.activity.getSharedPreferences("yo_coach_dashboard", 0).edit().putBoolean("show_training", true).commit()
         composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
-        waitForText("Configure supported in-app dashboard cards.")
+        waitForText("Configure supported in-app dashboard cards. These are not Android launcher widgets.")
         composeRule.onNodeWithTag("home-widget-training").performClick()
         composeRule.onNodeWithTag("nav-home").performClick()
         assertTrue("Training today should be hidden when its dashboard preference is disabled", composeRule.onAllNodesWithText("Training today").fetchSemanticsNodes().isEmpty())
