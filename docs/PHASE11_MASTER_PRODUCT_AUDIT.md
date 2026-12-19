@@ -50,7 +50,7 @@ The retained artifact contains debug and instrumentation APKs, test reports, lin
 
 ### Phase 11 repair verification
 
-The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. A new CI run against this exact latest source is required before the fixes can be marked verified.
+The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. A new CI run against this exact latest source is required before the fixes can be marked verified. Run **1123 / ID 50546592008** was also cancelled before it produced verification evidence. The latest branch-head documentation commit is `eb3b6d3931e8a7294d12930104370cb33ee17fe8`; the latest application source commit remains `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`.
 
 ## 4. Confirmed findings and repairs
 
@@ -128,6 +128,6 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 
 ## 11. Current completion decision
 
-**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The first CI attempt caught a compile error in the newly added refresh loop; the missing import has been fixed, but the latest source has not yet passed CI. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
+**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The first CI attempt caught a compile error in the newly added refresh loop; the missing import has been fixed, but the latest source has not yet passed CI. The missing import is now present in source; CI must be rerun without being superseded or cancelled. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
 Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
