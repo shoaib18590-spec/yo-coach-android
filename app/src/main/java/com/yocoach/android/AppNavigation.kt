@@ -33,6 +33,7 @@ internal object AppRoutes {
     const val WORKOUT_HISTORY = "workout_history"
     const val EXERCISE_LIBRARY = "exercise_library"
     const val HELP_SUPPORT = "help_support"
+    const val PERSONAL_RECORDS = "personal_records"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun exerciseDetails(id: String) = "exercise_details/$id"
 }
@@ -59,7 +60,7 @@ internal fun AppNavigation(
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
-        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS -> AppRoutes.TRAIN
+        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         else -> route
@@ -99,6 +100,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.WORKOUT_HISTORY) { WorkoutHistoryScreen() }
                 composable(AppRoutes.EXERCISE_LIBRARY) { ExerciseLibraryScreen { navController.navigate(AppRoutes.exerciseDetails(it)) } }
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
+                composable(AppRoutes.PERSONAL_RECORDS) { PersonalRecordsScreen() }
                 composable(AppRoutes.EXERCISE_DETAILS, arguments = listOf(navArgument("exerciseId") { type = NavType.StringType })) {
                     ExerciseDetailsScreen(it.arguments?.getString("exerciseId").orEmpty())
                 }
