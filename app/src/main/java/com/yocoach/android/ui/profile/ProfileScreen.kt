@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
+fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> Unit = {}) {
     val activityContext = LocalContext.current
     val context = activityContext.applicationContext
     val uriHandler = LocalUriHandler.current
@@ -134,6 +134,16 @@ fun ProfileScreen(onAgeSaved: (String) -> Unit = {}) {
         Text("Set the context your coach should use. Everything here is optional except what you choose to enter.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Dedicated settings", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(onClick = { onOpenFeature("work_schedule") }, modifier = Modifier.fillMaxWidth()) { Text("Work schedule") }
+                OutlinedButton(onClick = { onOpenFeature("my_targets") }, modifier = Modifier.fillMaxWidth()) { Text("My targets") }
+                OutlinedButton(onClick = { onOpenFeature("recovery_preferences") }, modifier = Modifier.fillMaxWidth()) { Text("Recovery preferences") }
+                OutlinedButton(onClick = { onOpenFeature("notifications_settings") }, modifier = Modifier.fillMaxWidth()) { Text("Notifications") }
+                OutlinedButton(onClick = { onOpenFeature("ai_data_sharing") }, modifier = Modifier.fillMaxWidth()) { Text("AI data sharing") }
+            }
+        }
         if (!under18) {
             Text("Settings & connections", style = MaterialTheme.typography.titleLarge)
             PaidAiServicesCard()
