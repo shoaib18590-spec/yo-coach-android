@@ -90,6 +90,14 @@ class TrainingWorkflowUiTest {
             }.first { it.name == programmeName }
         }
         createdProgrammeId = programme.id
+        val fullDetailsTag = "programme-full-details-${programme.id}"
+        composeRule.onNodeWithTag(fullDetailsTag).performScrollTo()
+        composeRule.onNodeWithTag(fullDetailsTag).performClick()
+        composeRule.onNodeWithText("Programme details").assertIsDisplayed()
+        composeRule.onNodeWithText(programmeName).assertIsDisplayed()
+        composeRule.onNodeWithText("Machine Chest Press").assertIsDisplayed()
+        composeRule.onNodeWithText("2 sets · 8–12 reps · 300s rest").assertIsDisplayed()
+        composeRule.onNodeWithText("Return to Train").performClick()
         waitForTag("programme-start-${programme.id}")
         composeRule.onNodeWithTag("programme-start-${programme.id}").performScrollTo()
         composeRule.onNodeWithTag("programme-start-${programme.id}").performClick()
