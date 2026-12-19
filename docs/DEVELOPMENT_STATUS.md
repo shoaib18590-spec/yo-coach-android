@@ -152,3 +152,15 @@ All testing and verification remain deferred until the owner separately authoris
 - Recovery check-in repository validation, UI busy-state handling, recent history, Home summary and local coach recovery trend were updated.
 - Migration and persistence regression test source was updated but not executed. No build, lint, emulator session or GitHub Actions workflow was started.
 - Version-18 schema export remains outstanding for the later authorised KSP/schema-evidence stage.
+
+
+## Phase 5 — Progress, Habits and Achievements (IMPLEMENTATION COMPLETE)
+
+- The confirmed ten-phase roadmap's exact Phase 5 task list is: weight history; body measurements; progress photographs; body composition; strength records; training analysis; muscle-group analysis; habit tracking; achievement milestones; weekly reviews; personal records; and progress dashboard.
+- Source review reconciled the Progress root, weight/measurement Room records, private progress-photo storage and comparison, manually measured body composition, completed-set strength records, training/muscle analysis, Room-backed habits, workout milestones, deterministic weekly Coach review and personal records.
+- Corrected weight and measurement history management: added Room `@Update` operations; editing preserves the original record ID, date and timestamp; deletion now requires confirmation and reports persistence failures; the complete saved history is displayed rather than only the first 10/12 entries.
+- Added unexecuted Room regression-test source covering edit identity/date/timestamp preservation and deletion for both weight and measurement records.
+- No Room entity/schema changes were required for this correction; no migration was added. Existing app-private progress-photo storage, local-only data handling, age gates, six primary tabs and Phase 4 code remain intact.
+- Body composition continues to accept only manually measured body-fat percentage and muscle-mass values with a user-supplied measurement date. It stores the latest values in profile preferences; it does not infer values or provide a historical body-composition chart.
+- All 12 Phase 5 requirements are marked implementation-complete in `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`. The delivery register has been updated. This is source implementation completion, not verification or device acceptance.
+- No Gradle build, Kotlin compilation, unit/instrumentation test, lint, emulator, APK/AAB or GitHub Actions/CI workflow was started. Phase 9 owns verification.
