@@ -1343,7 +1343,7 @@ fun TrainingAnalysisScreen() {
     val since = today.minusDays(27).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     val daily by database.trainingSessionDao().observeDailyWorkoutVolume().collectAsStateWithLifecycle(emptyList())
     val muscles by database.trainingSessionDao().observeMuscleGroupWorkloadSince(since).collectAsStateWithLifecycle(emptyList())
-    val recent = daily.filter { runCatching { LocalDate.parse(it.localDate).isAfter(today.minusDays(28).minusDays(1)) }.getOrDefault(false) }
+    val recent = daily.filter { runCatching { !LocalDate.parse(it.localDate).isBefore(today.minusDays(27)) }.getOrDefault(false) }
     val completedSessions = recent.sumOf { it.completedSessions }
     val completedSets = recent.sumOf { it.completedSets }
     val weightedVolume = recent.sumOf { it.weightedVolumeKilograms }
