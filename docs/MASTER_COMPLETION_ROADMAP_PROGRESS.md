@@ -85,3 +85,21 @@ Although Phases 1–8 are implementation-complete, their outstanding verificatio
 ## Working rule
 
 This ten-phase roadmap is the single source of truth whenever the user refers to a phase number. Do not substitute older six-phase or differently numbered roadmaps. Preserve existing work on the active working branch.
+
+
+---
+
+## Authoritative roadmap correction — 19 December 2026
+
+This section supersedes the stale phase-count, checkpoint and status statements above. The authoritative roadmap has **11 phases**. The protected Phase 9 Golden Checkpoint is `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`. The Phase 10 baseline is `work/phase-10-device-acceptance` at `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`.
+
+| Phase | Current status |
+|---|---|
+| 1–8 | Implementation complete, subject to later acceptance evidence |
+| 9 | Automated verification passed on the Phase 10 baseline commit |
+| 10 | In progress: automated verification passed; Galaxy S23 hardware acceptance and owner-controlled release configuration/signing remain outstanding |
+| 11 | In progress: comprehensive product audit and evidence-led defect resolution |
+
+Phase 10 CI evidence: GitHub Actions run **1109** (run ID `50540372385`) on commit `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`. Unit tests, Android lint, debug/instrumentation compilation, 70 emulator instrumentation tests (0 failures, 0 errors, 0 skipped), and unsigned release APK/AAB compilation all passed. This is API 36 Google ATD / Pixel 6 emulator evidence, not Samsung Galaxy S23 acceptance or signed-release evidence.
+
+The Phase 11 working branch is `work/phase-11-master-product-audit`, created directly from the Phase 10 baseline SHA above. The Phase 9 checkpoint remains protected and unchanged. See `docs/PHASE11_MASTER_PRODUCT_AUDIT.md` for the live audit register and limitations.
