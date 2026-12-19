@@ -143,6 +143,10 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                 OutlinedButton(onClick = { onOpenFeature("notifications_settings") }, modifier = Modifier.fillMaxWidth()) { Text("Notifications") }
                 OutlinedButton(onClick = { onOpenFeature("ai_data_sharing") }, modifier = Modifier.fillMaxWidth()) { Text("AI data sharing") }
                 OutlinedButton(onClick = { onOpenFeature("habit_tracker") }, modifier = Modifier.fillMaxWidth()) { Text("Habit tracker") }
+                OutlinedButton(onClick = { onOpenFeature("personal_info") }, modifier = Modifier.fillMaxWidth()) { Text("Personal information") }
+                OutlinedButton(onClick = { onOpenFeature("goal_selection") }, modifier = Modifier.fillMaxWidth()) { Text("Choose goals") }
+                OutlinedButton(onClick = { onOpenFeature("training_setup") }, modifier = Modifier.fillMaxWidth()) { Text("Training setup") }
+                OutlinedButton(onClick = { onOpenFeature("integrations") }, modifier = Modifier.fillMaxWidth()) { Text("Integrations") }
                 OutlinedButton(onClick = { onOpenFeature("data_backup") }, modifier = Modifier.fillMaxWidth()) { Text("Data backup") }
                 OutlinedButton(onClick = { onOpenFeature("export_data") }, modifier = Modifier.fillMaxWidth()) { Text("Export data") }
                 OutlinedButton(onClick = { onOpenFeature("reset_options") }, modifier = Modifier.fillMaxWidth()) { Text("Reset options") }
