@@ -30,7 +30,8 @@ import com.yocoach.android.domain.eligibility.AgeEligibility
 @Composable
 internal fun ProgrammeDetailsScreen(
     programmeId: String,
-    onBackToTrain: () -> Unit
+    onBackToTrain: () -> Unit,
+    onStartProgramme: (String, String?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val database = DatabaseProvider.get(context)
@@ -64,7 +65,12 @@ internal fun ProgrammeDetailsScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(programme.name, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "${programme.goal.replace('_', ' ')} · ${programme.trainingLocation.lowercase()} · ${if (programme.isActive) "Active" else "Inactive"}",
+                        "${programme.goal.replace('_', ' ')} · ${programme.trainingLocation.lowercase()} · " +
+                            when {
+                                programme.completedAtEpochMillis != null -> "Completed"
+                                programme.isActive -> "Active"
+                                else -> "Available"
+                            },
                         color = MaterialTheme.colorScheme.primary
                     )
                     programme.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
@@ -115,6 +121,15 @@ internal fun ProgrammeDetailsScreen(
             }
         }
         Spacer(Modifier.height(4.dp))
+        if (programme != null && programme.completedAtEpochMillis == null && !prescriptions.isNullOrEmpty()) {
+            Button(
+                onClick = {
+                    val firstDay = prescriptions.orEmpty().sortedBy { it.sortOrder }.firstOrNull()?.dayLabel
+                    onStartProgramme(programmeId, firstDay)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Start this programme") }
+        }
         Button(onClick = onBackToTrain, modifier = Modifier.fillMaxWidth()) {
             Text("Return to Train")
         }
