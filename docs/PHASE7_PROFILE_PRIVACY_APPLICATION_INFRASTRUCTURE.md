@@ -112,6 +112,30 @@ This close-out does not claim that owner-side configuration or legal review has 
 - Health Connect, notification delivery, Google Sign-In, account deletion and backup recovery have not been exercised on a physical device.
 - OAuth credentials, signing keys and user-supplied provider credentials must not be committed or written to CI logs.
 
+## Phase 7 commit register
+
+| Commit | Change |
+|---|---|
+| `0657c246ba56bc9b73008bc25509471d49709048` | Add recent-authenticated Firebase account deletion |
+| `527424cbc66179179798c0c5ff9417622047b0a4` | Clear Firebase session for youth profiles |
+| `9975f7ca49b1ea759d7e0ca85b2053987ed2bdd3` | Require guardian review on youth profile age transition |
+| `65ed3126fbea488e45936eb46a7b65810f6df8fc` | Correct profile age eligibility reference |
+| `c02b7fcf5d01ded140c8b394713247efb2fd2d3c` | Add confirmed Google account deletion UI |
+| `186bc656c6069c6398944ed8353f0bf3793e42ee` | Reset guardian acknowledgement when age changes to youth mode |
+| `6943b1209d9ce522ff3d94fbfdb9845e721e80ed` | Add youth age-acknowledgement regression-test source |
+| `9e63a056f481b04a4e6f5229d28865613eb143b4` | Centralise adult account lifecycle rules |
+| `33f73275f390e2c1f47c70c87830c4a8c6af5917` | Apply shared account lifecycle rules to Firebase auth |
+| `59c6114feaaaff76e6a3ff5402143e3ff971cddf` | Add account lifecycle regression-test source |
+| `8d27cfc97304198516f56b85308c48b8ad10cbae` | Remove obsolete age eligibility import |
+| `312e564c9f93a72894d22f2b90b777930b25c2e3` | Apply adult account gate to deletion flow |
+| `227600bba0d0c5c917fd820571541b99508442ba` | Tidy account status messaging |
+| `1927d5464fe9b6b0d7f7486c57e4fef15a74cc3c` | Record account lifecycle and youth safeguards in security review |
+| `fa85fb90de0cc20f3075291670e80dac68f666e7` | Explain Google account deletion and local-data separation |
+| `848c51b3d2187a620eee9c39fe24ada7443b4cb3` | Record account lifecycle implementation boundaries |
+| `83e11a8d091328fe8e4baf6b1c07e46a163b9724` | Record youth profile transition safeguard requirements |
+| `479ec83377ebb19cee72ff4f736afe68067c1a64` | Date the updated privacy notice |
+| `faa48c15ff1f984f958e4fe0689dc87c0a6d5089` | Create Phase 7 requirement-by-requirement close-out |
+
 ## Verification statement
 
 **No verification runs were started during Phase 7.** No Gradle build, Kotlin compilation, unit test, instrumentation test, lint, emulator session, APK/AAB generation, APK installation, GitHub Actions workflow or CI run was started. Test source was added/updated only. Phase 9 remains the designated verification phase; Phase 10 remains physical-device acceptance and release.
