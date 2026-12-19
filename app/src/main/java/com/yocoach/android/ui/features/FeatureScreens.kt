@@ -340,7 +340,7 @@ fun WorkoutCalendarScreen() {
         FeatureCard(
             "Monthly total",
             sessions.count { it.status == "COMPLETED" }.toString() + " completed workouts · " +
-                sessions.count { it.localDate in plannedDates.map(LocalDate::toString) }.toString() + " planned days"
+                plannedDates.count { it.year == month.year && it.month == month.month }.toString() + " planned days"
         )
     }
 }
