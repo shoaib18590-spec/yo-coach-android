@@ -51,6 +51,15 @@ interface WorkoutSessionDao {
     """)
     suspend fun cancelIfInProgress(sessionId: String): Int
 
+    @Query("UPDATE workout_sessions SET status = 'PAUSED' WHERE id = :sessionId AND status = 'IN_PROGRESS' AND completedAtEpochMillis IS NULL")
+    suspend fun pauseIfInProgress(sessionId: String): Int
+
+    @Query("UPDATE workout_sessions SET status = 'IN_PROGRESS' WHERE id = :sessionId AND status = 'PAUSED' AND completedAtEpochMillis IS NULL")
+    suspend fun resumeIfPaused(sessionId: String): Int
+
+    @Query("UPDATE workout_sessions SET status = 'CANCELLED' WHERE id = :sessionId AND status = 'PAUSED' AND completedAtEpochMillis IS NULL")
+    suspend fun cancelIfPaused(sessionId: String): Int
+
     @Query("SELECT * FROM workout_sessions WHERE localDate = :date ORDER BY startedAtEpochMillis ASC")
     fun observeForDate(date: String): Flow<List<WorkoutSessionEntity>>
 
@@ -63,7 +72,7 @@ interface WorkoutSessionDao {
     fun observeDayStatuses(startDate: String, endDate: String): Flow<List<WorkoutDayStatusRow>>
 
     /** Active sessions remain resumable even when they cross midnight. */
-    @Query("SELECT * FROM workout_sessions WHERE status = 'IN_PROGRESS' ORDER BY startedAtEpochMillis DESC")
+    @Query("SELECT * FROM workout_sessions WHERE status IN ('IN_PROGRESS', 'PAUSED') ORDER BY startedAtEpochMillis DESC")
     fun observeInProgress(): Flow<List<WorkoutSessionEntity>>
 
     @Query("SELECT * FROM workout_sessions WHERE programmeId = :programmeId ORDER BY startedAtEpochMillis DESC")
