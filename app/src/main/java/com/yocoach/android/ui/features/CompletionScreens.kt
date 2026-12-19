@@ -56,6 +56,7 @@ import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.repository.ProgrammeRepository
+import com.yocoach.android.data.local.dao.ExerciseStrengthTrendRow
 import com.yocoach.android.data.local.entity.HabitEntity
 import com.yocoach.android.data.local.entity.HabitCompletionEntity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1156,5 +1157,115 @@ fun NutritionInsightsScreen() {
             FeatureCard("Youth-safe insights", "Adult calorie and macro analysis is not shown in under-18 mode.")
         }
         FeatureCard("How to use these insights", "Look for patterns over several weeks. Food database values and portion estimates can be inaccurate. No diagnosis, restriction target or programme change is generated here.")
+    }
+}
+
+@Composable
+fun StrengthProgressScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val history by database.trainingSessionDao().observeExerciseStrengthTrends().collectAsStateWithLifecycle(emptyList())
+    val exercises = remember(history) { history.groupBy { it.exerciseId }.toList().sortedBy { it.second.lastOrNull()?.exerciseName ?: "" } }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = exercises.firstOrNull { it.first == selectedId } ?: exercises.firstOrNull()
+    val trend = selected?.second.orEmpty()
+    val bestLoad = trend.mapNotNull { it.maximumLoadKilograms }.maxOrNull()
+    val bestReps = trend.mapNotNull { it.maximumCompletedReps }.maxOrNull()
+    FeaturePage("Strength progress", "Track your own logged performance by exercise. Only completed workout sets are included.") {
+        if (under18) {
+            FeatureCard("Unavailable in this mode", "Adult strength-load trend analysis is hidden in under-18 mode.")
+        } else if (exercises.isEmpty()) {
+            FeatureCard("No strength history yet", "Complete and save sets with a logged load to build an exercise-specific trend.")
+        } else {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                exercises.take(12).forEach { (id, rows) ->
+                    FilterChip(selected = selected?.first == id, onClick = { selectedId = id }, label = { Text(rows.last().exerciseName) })
+                }
+            }
+            Text(trend.lastOrNull()?.exerciseName.orEmpty(), style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("Best logged load", bestLoad?.let { "%.1f %s".format(ProfilePreferences.displayWeight(context, it), ProfilePreferences.weightLabel(context)) } ?: "Not logged", Modifier.weight(1f))
+                StatCard("Best reps in a set", bestReps?.toString() ?: "Not logged", Modifier.weight(1f))
+            }
+            val loaded = trend.filter { it.maximumLoadKilograms != null }
+            if (loaded.size >= 2) {
+                Text("Maximum logged load by session", style = MaterialTheme.typography.titleMedium)
+                val values = loaded.map { ProfilePreferences.displayWeight(context, it.maximumLoadKilograms!!) }
+                val min = values.minOrNull() ?: 0.0
+                val max = values.maxOrNull() ?: 1.0
+                Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+                    val points = values.mapIndexed { index, value ->
+                        val x = if (values.size == 1) 0f else size.width * index / (values.size - 1)
+                        val y = size.height - (((value - min) / (max - min).coerceAtLeast(0.1)) * size.height * 0.85).toFloat()
+                        Offset(x, y)
+                    }
+                    points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFD8AD45), a, b, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round) }
+                    points.forEach { drawCircle(Color(0xFFD8AD45), radius = 5.dp.toPx(), center = it) }
+                }
+                Text("Earlier sessions appear on the left. A change in equipment, range of motion or exercise variation can affect comparability.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                FeatureCard("More sessions needed", "Log the same exercise with a load in at least two completed sessions to show a trend.")
+            }
+            trend.takeLast(10).asReversed().forEach { row ->
+                FeatureCard(row.localDate, listOfNotNull(
+                    row.maximumLoadKilograms?.let { "Max load: %.1f %s".format(ProfilePreferences.displayWeight(context, it), ProfilePreferences.weightLabel(context)) },
+                    row.maximumCompletedReps?.let { "Max reps: $it" },
+                    "Completed sets: ${row.completedSets}"
+                ).joinToString(" · "))
+            }
+        }
+    }
+}
+
+@Composable
+fun TrainingAnalysisScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val today = remember { LocalDate.now() }
+    val since = today.minusDays(27).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val daily by database.trainingSessionDao().observeDailyWorkoutVolume().collectAsStateWithLifecycle(emptyList())
+    val muscles by database.trainingSessionDao().observeMuscleGroupWorkloadSince(since).collectAsStateWithLifecycle(emptyList())
+    val recent = daily.filter { runCatching { LocalDate.parse(it.localDate).isAfter(today.minusDays(28).minusDays(1)) }.getOrDefault(false) }
+    val completedSessions = recent.sumOf { it.completedSessions }
+    val completedSets = recent.sumOf { it.completedSets }
+    val weightedVolume = recent.sumOf { it.weightedVolumeKilograms }
+    val maxSets = muscles.maxOfOrNull { it.completedSets }?.coerceAtLeast(1) ?: 1
+    FeaturePage("Training analysis", "A rolling 28-day view of completed workout records. Incomplete sessions are excluded.") {
+        if (recent.isEmpty()) {
+            FeatureCard("No completed training data yet", "Complete and save workouts to see session frequency, set volume and muscle-group distribution.")
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("Sessions", completedSessions.toString(), Modifier.weight(1f))
+                StatCard("Completed sets", completedSets.toString(), Modifier.weight(1f))
+            }
+            if (!under18) FeatureCard("Logged weighted volume", "%.0f kg-reps".format(weightedVolume), "Only sets with an entered external load are included.")
+            Text("Completed sets by day", style = MaterialTheme.typography.titleMedium)
+            val ordered = (0..27).map { today.minusDays((27 - it).toLong()).toString() }
+            val values = ordered.map { date -> recent.firstOrNull { it.localDate == date }?.completedSets ?: 0 }
+            val max = values.maxOrNull()?.coerceAtLeast(1) ?: 1
+            Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+                val gap = 3.dp.toPx()
+                val width = ((size.width - gap * (values.size + 1)) / values.size).coerceAtLeast(1f)
+                values.forEachIndexed { index, value ->
+                    val height = size.height * value / max.toFloat()
+                    drawRoundRect(Color(0xFFD8AD45), Offset(gap + index * (width + gap), size.height - height), Size(width, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                }
+            }
+            if (muscles.isNotEmpty()) {
+                Text("Muscle-group distribution", style = MaterialTheme.typography.titleMedium)
+                muscles.forEach { item ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.muscleGroup.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
+                            Text(item.completedSets.toString() + " sets")
+                        }
+                        LinearProgressIndicator(progress = { item.completedSets.toFloat() / maxSets }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        Text("Volume is a descriptive training metric, not a measure of recovery or injury risk. It should not be used alone to prescribe changes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
