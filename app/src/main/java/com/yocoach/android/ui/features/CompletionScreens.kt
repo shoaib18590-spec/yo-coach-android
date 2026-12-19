@@ -750,7 +750,7 @@ fun MeasurementsScreen(onAddMeasurement: () -> Unit) {
 }
 
 @Composable
-fun LogWeightScreen() {
+fun LogWeightScreen(onExit: () -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
@@ -758,6 +758,29 @@ fun LogWeightScreen() {
     var value by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
+
+    fun saveWeight(exitAfterSave: Boolean) {
+        val parsed = value.toDoubleOrNull()
+        if (parsed == null || !parsed.isFinite() || parsed !in 20.0..700.0) {
+            status = "Enter a valid weight before saving."
+            showExitDialog = false
+            return
+        }
+        val kg = ProfilePreferences.storeWeight(context, parsed)
+        scope.launch {
+            val result = runCatching {
+                database.progressDao().insertWeight(BodyWeightEntryEntity(UUID.randomUUID().toString(), kg, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
+            }
+            status = result.fold({ "Weight saved." }, { it.message ?: "Weight could not be saved." })
+            if (result.isSuccess) {
+                value = ""; note = ""; showExitDialog = false
+                if (exitAfterSave) onExit()
+            }
+        }
+    }
+
+    BackHandler(enabled = value.isNotBlank() || note.isNotBlank()) { showExitDialog = true }
     FeaturePage("Log weight", "Record a measurement you have taken. Your existing history is preserved.") {
         if (under18) {
             FeatureCard("Not available in this mode", "Body-weight tracking is disabled in under-18 mode.")
@@ -766,23 +789,21 @@ fun LogWeightScreen() {
             OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
             val parsed = value.toDoubleOrNull()
             val valid = parsed?.let { it.isFinite() && it in 20.0..700.0 } == true
-            Button(enabled = valid, onClick = {
-                val kg = ProfilePreferences.storeWeight(context, parsed!!)
-                scope.launch {
-                    val result = runCatching {
-                        database.progressDao().insertWeight(BodyWeightEntryEntity(UUID.randomUUID().toString(), kg, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
-                    }
-                    status = result.fold({ "Weight saved." }, { it.message ?: "Weight could not be saved." })
-                    if (result.isSuccess) { value = ""; note = "" }
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
-            status?.let { Text(it, color = if (it.endsWith("saved.")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+            Button(enabled = valid, onClick = { saveWeight(false) }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
+            status?.let { Text(it, color = if (it == "Weight saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+            if (showExitDialog) {
+                UnsavedWorkExitDialog(
+                    onSave = { saveWeight(true) },
+                    onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
+                    onCancel = { showExitDialog = false }
+                )
+            }
         }
     }
 }
 
 @Composable
-fun LogMeasurementScreen() {
+fun LogMeasurementScreen(onExit: () -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
@@ -792,6 +813,29 @@ fun LogMeasurementScreen() {
     var value by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
+
+    fun saveMeasurement(exitAfterSave: Boolean) {
+        val parsed = value.toDoubleOrNull()
+        if (parsed == null || !parsed.isFinite() || parsed !in 1.0..300.0) {
+            status = "Enter a valid measurement before saving."
+            showExitDialog = false
+            return
+        }
+        val cm = ProfilePreferences.storeMeasurement(context, parsed)
+        scope.launch {
+            val result = runCatching {
+                database.progressDao().insertMeasurement(BodyMeasurementEntity(UUID.randomUUID().toString(), type, cm, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
+            }
+            status = result.fold({ "Measurement saved." }, { it.message ?: "Measurement could not be saved." })
+            if (result.isSuccess) {
+                value = ""; note = ""; showExitDialog = false
+                if (exitAfterSave) onExit()
+            }
+        }
+    }
+
+    BackHandler(enabled = value.isNotBlank() || note.isNotBlank()) { showExitDialog = true }
     FeaturePage("Log measurement", "Record a circumference using your preferred display units.") {
         if (under18) {
             FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
@@ -803,17 +847,15 @@ fun LogMeasurementScreen() {
             OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
             val parsed = value.toDoubleOrNull()
             val valid = parsed?.let { it.isFinite() && it in 1.0..300.0 } == true
-            Button(enabled = valid, onClick = {
-                val cm = ProfilePreferences.storeMeasurement(context, parsed!!)
-                scope.launch {
-                    val result = runCatching {
-                        database.progressDao().insertMeasurement(BodyMeasurementEntity(UUID.randomUUID().toString(), type, cm, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
-                    }
-                    status = result.fold({ "Measurement saved." }, { it.message ?: "Measurement could not be saved." })
-                    if (result.isSuccess) { value = ""; note = "" }
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
-            status?.let { Text(it, color = if (it.endsWith("saved.")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+            Button(enabled = valid, onClick = { saveMeasurement(false) }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
+            status?.let { Text(it, color = if (it == "Measurement saved.") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+            if (showExitDialog) {
+                UnsavedWorkExitDialog(
+                    onSave = { saveMeasurement(true) },
+                    onDiscard = { value = ""; note = ""; showExitDialog = false; onExit() },
+                    onCancel = { showExitDialog = false }
+                )
+            }
         }
     }
 }
