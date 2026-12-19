@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -316,40 +319,44 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
                 modifier = Modifier.weight(1f).testTag("home-open-exercises")
             ) { Text("Exercises") }
         }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { onOpenFeature(AppRoutes.HELP_SUPPORT) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Help & support") }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { onOpenFeature(AppRoutes.QUICK_LOG) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Quick log") }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { onOpenFeature(AppRoutes.PERSONAL_RECORDS) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Personal records") }
-
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.HOME_WIDGETS) }, modifier = Modifier.fillMaxWidth()) { Text("Home widgets") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.MEAL_PLANNER) }, modifier = Modifier.fillMaxWidth()) { Text("Meal planner") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.BODY_COMPOSITION) }, modifier = Modifier.fillMaxWidth()) { Text("Body composition") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.TIPS_GUIDANCE) }, modifier = Modifier.fillMaxWidth()) { Text("Tips & guidance") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.PLAN_APPROVAL) }, modifier = Modifier.fillMaxWidth()) { Text("Plan approvals") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.PROGRESSION_ASSISTANT) }, modifier = Modifier.fillMaxWidth()) { Text("Progression assistant") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.WEEKLY_COACH_REVIEW) }, modifier = Modifier.fillMaxWidth()) { Text("Weekly coach review") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.PROGRESS_PHOTOS) }, modifier = Modifier.fillMaxWidth()) { Text("Progress photos") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.PROGRAMMES) }, modifier = Modifier.fillMaxWidth()) { Text("Programmes") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.NUTRITION_SUMMARY) }, modifier = Modifier.fillMaxWidth()) { Text("Nutrition summary") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.NUTRITION_INSIGHTS) }, modifier = Modifier.fillMaxWidth()) { Text("Nutrition insights") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.STRENGTH_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Strength progress") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.TRAINING_ANALYSIS) }, modifier = Modifier.fillMaxWidth()) { Text("Training analysis") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.ACHIEVEMENTS) }, modifier = Modifier.fillMaxWidth()) { Text("Achievements") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.MEASUREMENTS) }, modifier = Modifier.fillMaxWidth()) { Text("Measurements") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.WHATS_NEW) }, modifier = Modifier.fillMaxWidth()) { Text("What's new") }
-        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.RATE_APP) }, modifier = Modifier.fillMaxWidth()) { Text("Rate the app") }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { onOpenFeature(AppRoutes.REWARDS) },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Rewards") }
+        Text("Explore features", style = MaterialTheme.typography.titleLarge)
+        val dashboardShortcuts = listOf(
+            "Quick log" to AppRoutes.QUICK_LOG,
+            "Personal records" to AppRoutes.PERSONAL_RECORDS,
+            "Help & support" to AppRoutes.HELP_SUPPORT,
+            "Programmes" to AppRoutes.PROGRAMMES,
+            "Meal planner" to AppRoutes.MEAL_PLANNER,
+            "Nutrition summary" to AppRoutes.NUTRITION_SUMMARY,
+            "Nutrition insights" to AppRoutes.NUTRITION_INSIGHTS,
+            "Strength progress" to AppRoutes.STRENGTH_PROGRESS,
+            "Training analysis" to AppRoutes.TRAINING_ANALYSIS,
+            "Measurements" to AppRoutes.MEASUREMENTS,
+            "Progress photos" to AppRoutes.PROGRESS_PHOTOS,
+            "Body composition" to AppRoutes.BODY_COMPOSITION,
+            "Plan approvals" to AppRoutes.PLAN_APPROVAL,
+            "Progression assistant" to AppRoutes.PROGRESSION_ASSISTANT,
+            "Weekly coach review" to AppRoutes.WEEKLY_COACH_REVIEW,
+            "Home widgets" to AppRoutes.HOME_WIDGETS,
+            "Tips & guidance" to AppRoutes.TIPS_GUIDANCE,
+            "Achievements" to AppRoutes.ACHIEVEMENTS,
+            "Rewards" to AppRoutes.REWARDS,
+            "What's new" to AppRoutes.WHATS_NEW,
+            "Rate the app" to AppRoutes.RATE_APP
+        )
+        dashboardShortcuts.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, destination) ->
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { onOpenFeature(destination) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
 
         WeeklyWorkoutTrackerCard(
             today = currentDate,
