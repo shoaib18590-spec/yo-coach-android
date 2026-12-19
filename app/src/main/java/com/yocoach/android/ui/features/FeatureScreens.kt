@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.features
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -686,6 +687,7 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
     fun persist(updated: List<PlannedMealLocal>) {
         val array = org.json.JSONArray()
         updated.forEach { meal ->
@@ -695,6 +697,9 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
         meals = updated
     }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    BackHandler(enabled = name.isNotBlank() || editingId != null) {
+        showUnsavedExitDialog = true
+    }
     FeaturePage("Meal planner", "Plan meals by day and meal slot. Plans stay on this device; no grocery list is created.") {
         OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -726,6 +731,31 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
         if (visible.isNotEmpty()) {
             Button(onClick = onLoadToDiary, modifier = Modifier.fillMaxWidth()) { Text("Open editable food diary") }
             Text("Select the planned item in Nutrition and save it as a diary entry. This shortcut does not silently create a food record.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (showUnsavedExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = {
+                    val validDate = runCatching { LocalDate.parse(date) }.getOrNull()
+                    if (name.isNotBlank() && validDate != null) {
+                        val entry = PlannedMealLocal(
+                            editingId ?: java.util.UUID.randomUUID().toString(),
+                            date,
+                            slot,
+                            name.trim()
+                        )
+                        persist(if (editingId == null) meals + entry else meals.map { if (it.id == editingId) entry else it })
+                        editingId = null
+                        name = ""
+                        showUnsavedExitDialog = false
+                    }
+                },
+                onDiscard = {
+                    editingId = null
+                    name = ""
+                    showUnsavedExitDialog = false
+                },
+                onCancel = { showUnsavedExitDialog = false }
+            )
         }
         pendingDeleteId?.let { id ->
             val selectedMeal = meals.firstOrNull { it.id == id }
