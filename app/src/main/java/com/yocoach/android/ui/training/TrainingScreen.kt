@@ -214,6 +214,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
         mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4)
     }
     var editingProgrammeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var expandedProgrammeDetailsId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var exerciseSearch by rememberSaveable { mutableStateOf("") }
     var exerciseMuscleFilter by rememberSaveable { mutableStateOf("ALL") }
@@ -830,6 +831,23 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
                                 "This programme is locked while its workout is in progress. Finish or cancel the workout before editing or deleting it.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                expandedProgrammeDetailsId =
+                                    if (expandedProgrammeDetailsId == programme.id) null else programme.id
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("programme-details-${programme.id}")
+                        ) {
+                            Text(if (expandedProgrammeDetailsId == programme.id) "Hide programme details" else "View programme details")
+                        }
+                        if (expandedProgrammeDetailsId == programme.id) {
+                            ProgrammeDetailsPreview(
+                                programmeId = programme.id,
+                                repository = programmeRepository,
+                                exerciseNames = publishedProgrammeExerciseOptions.associate { it.id to it.name },
+                                under18 = under18
                             )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1941,4 +1959,63 @@ private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try 
     throw cancelled
 } catch (failure: Exception) {
     Result.failure(failure)
+}
+
+@Composable
+private fun ProgrammeDetailsPreview(
+    programmeId: String,
+    repository: ProgrammeRepository,
+    exerciseNames: Map<String, String>,
+    under18: Boolean
+) {
+    val prescriptions by repository.observeExercises(programmeId)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+
+    if (prescriptions.isEmpty()) {
+        Text(
+            "No exercises have been added to this programme yet.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
+
+    prescriptions.groupBy { it.dayLabel }.forEach { (dayLabel, dayExercises) ->
+        Column(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(dayLabel, style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary)
+            dayExercises.sortedBy { it.sortOrder }.forEach { prescription ->
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        exerciseNames[prescription.exerciseId] ?: "Saved exercise",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "${prescription.targetSets} sets · ${prescription.minReps}–${prescription.maxReps} reps · ${prescription.restSeconds}s rest",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!under18) {
+                        prescription.targetWeightKilograms?.let { load ->
+                            Text(
+                                "Saved starting load: ${"%.1f".format(load)} kg",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    prescription.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                        Text(notes, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
 }
