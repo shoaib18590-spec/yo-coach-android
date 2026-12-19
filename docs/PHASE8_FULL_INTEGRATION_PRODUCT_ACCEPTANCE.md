@@ -4,10 +4,13 @@
 **Repository:** shoaib18590-spec/yo-coach-android  
 **Working branch:** work/device-trial-feedback-2026-12-18  
 **Starting HEAD:** 1b5f4b86a9d61e002eff5f2d7852d6aad43bef08  
-**Golden Checkpoint:** checkpoint/phase-7-complete-2026-12-19  
-**Golden Checkpoint commit:** a94dc0d075baa870c838ef29e0b8f4844969f04e  
+**NEW GOLDEN CHECKPOINT:** checkpoint/phase-8-complete-2026-12-19  
+**NEW GOLDEN CHECKPOINT commit:** 3c4392916d9ed78d4bda60824ac1383e371ec29c  
+**Historical Phase 7 recovery branch:** checkpoint/phase-7-complete-2026-12-19  
+**Historical Phase 7 recovery commit:** a94dc0d075baa870c838ef29e0b8f4844969f04e  
 **Roadmap:** 8/10 phases (80%)  
-**Completion commit SHA:** cd9a847b2826eee0dc610b512bf81762ea86f28a.
+**Phase 8 implementation commit SHA:** cd9a847b2826eee0dc610b512bf81762ea86f28a.  
+**Phase 8 Golden Checkpoint SHA:** 3c4392916d9ed78d4bda60824ac1383e371ec29c.
 
 ## Objective and scope authority
 

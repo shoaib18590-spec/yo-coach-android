@@ -13,9 +13,11 @@
 
 ## Roadmap checklist
 
-> **FROZEN PRE-PHASE 8 RECOVERY COPY — 19 DECEMBER 2026**
+> > **CURRENT GOLDEN CHECKPOINT — PHASE 8 COMPLETE — 19 DECEMBER 2026**
 >
-> The exact Phase 7-complete source baseline is preserved on `checkpoint/phase-7-complete-2026-12-19` at commit `a94dc0d075baa870c838ef29e0b8f4844969f04e`. This is the recovery point if Phase 8 integration introduces regressions. Do not develop on or move the recovery branch. Full recovery instructions: `docs/PHASE7_RECOVERY_BASELINE.md`.
+> Phase 8's completed source and documentation baseline is frozen on `checkpoint/phase-8-complete-2026-12-19` at commit `3c4392916d9ed78d4bda60824ac1383e371ec29c`. This is now the authoritative recovery point and the new Golden Checkpoint for all future development. Never develop directly on, modify, delete, overwrite or move this branch. Start future work from the latest HEAD of the active working branch and preserve this checkpoint unchanged.
+>
+> The earlier Phase 7 checkpoint remains preserved as a historical recovery point: `checkpoint/phase-7-complete-2026-12-19` at `a94dc0d075baa870c838ef29e0b8f4844969f04e`. It is not the current Golden Checkpoint. Phase 7 recovery notes remain in `docs/PHASE7_RECOVERY_BASELINE.md`.
 >
 - [x] ~~**Phase 1 — Repository stabilisation and source corrections**~~  
   Implementation/source close-out recorded. Outstanding schema evidence and verification remain tracked for later gates.
