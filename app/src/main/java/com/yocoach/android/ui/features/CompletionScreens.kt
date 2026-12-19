@@ -816,12 +816,13 @@ private fun ProgressPhotoPreview(path: String, description: String) {
 }
 
 @Composable
-fun MeasurementsScreen(onAddMeasurement: () -> Unit) {
+fun MeasurementsScreen(onAddMeasurement: (String) -> Unit) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
     val measurements by database.progressDao().observeMeasurements().collectAsStateWithLifecycle(emptyList())
     val types = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
+    var selectedType by rememberSaveable { mutableStateOf("WAIST") }
     FeaturePage("Measurements", "Track circumference measurements you choose to record.") {
         if (under18) {
             FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
@@ -848,18 +849,31 @@ fun MeasurementsScreen(onAddMeasurement: () -> Unit) {
                 drawLine(accent, Offset(centre - 34.dp.toPx(), 139.dp.toPx()), Offset(centre + 34.dp.toPx(), 139.dp.toPx()), strokeWidth = 3.dp.toPx())
             }
             Text("Tape positions are illustrative. Follow the same placement each time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Select a body region", style = MaterialTheme.typography.titleMedium)
             types.forEach { type ->
                 val latest = measurements.filter { it.measurementType == type }.maxByOrNull { it.loggedAtEpochMillis }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { selectedType = type },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selectedType == type) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(type.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(type.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
+                            if (selectedType == type) Text("Selected", color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelMedium)
+                        }
                         Text(latest?.let {
                             "%.1f %s · %s".format(ProfilePreferences.displayMeasurement(context, it.valueCentimetres), ProfilePreferences.measurementLabel(context), it.localDate)
                         } ?: "No measurement recorded", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            Button(onClick = onAddMeasurement, modifier = Modifier.fillMaxWidth()) { Text("Add measurement") }
+            Button(onClick = { onAddMeasurement(selectedType) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Add ${selectedType.lowercase().replaceFirstChar { it.uppercase() }} measurement")
+            }
             Text("History is stored locally and shown in Progress. No measurement is inferred from a photograph or body shape.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -938,13 +952,13 @@ fun LogWeightScreen(onExit: () -> Unit = {}) {
     }
 }
 @Composable
-fun LogMeasurementScreen(onExit: () -> Unit = {}) {
+fun LogMeasurementScreen(initialType: String? = null, onExit: () -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
     val scope = rememberCoroutineScope()
     val types = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
-    var type by rememberSaveable { mutableStateOf("WAIST") }
+    var type by rememberSaveable { mutableStateOf(initialType?.takeIf { it in types } ?: "WAIST") }
     var value by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }

@@ -225,9 +225,17 @@ internal fun AppNavigation(
                 composable(AppRoutes.PROGRESSION_ASSISTANT) { ProgressionAssistantScreen(onOpenTraining = { navController.navigate(AppRoutes.TRAIN) }, onOpenApproval = { navController.navigate(AppRoutes.PLAN_APPROVAL) }) }
                 composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen(onAskCoach = { navController.navigate("${AppRoutes.COACH_CHAT}?topic=${Uri.encode("weekly review")}") }) }
                 composable(AppRoutes.PROGRESS_PHOTOS) { ProgressPhotosScreen() }
-                composable(AppRoutes.MEASUREMENTS) { MeasurementsScreen(onAddMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }) }
+                composable(AppRoutes.MEASUREMENTS) {
+                    MeasurementsScreen(onAddMeasurement = { measurementType ->
+                        navController.currentBackStackEntry?.savedStateHandle?.set("measurement_type", measurementType)
+                        navController.navigate(AppRoutes.LOG_MEASUREMENT)
+                    })
+                }
                 composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen(onExit = { navController.popBackStack() }) }
-                composable(AppRoutes.LOG_MEASUREMENT) { LogMeasurementScreen(onExit = { navController.popBackStack() }) }
+                composable(AppRoutes.LOG_MEASUREMENT) {
+                    val initialType = navController.previousBackStackEntry?.savedStateHandle?.remove<String>("measurement_type")
+                    LogMeasurementScreen(initialType = initialType, onExit = { navController.popBackStack() })
+                }
                 composable(AppRoutes.WEEKLY_PLAN) { WeeklyPlanScreen() }
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
                 composable(AppRoutes.APP_SETTINGS) { AppSettingsScreen() }
