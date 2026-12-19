@@ -347,7 +347,7 @@ fun ExerciseDetailsScreen(exerciseId: String) {
 }
 
 @Composable
-private fun FeaturePage(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun FeaturePage(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -357,7 +357,7 @@ private fun FeaturePage(title: String, subtitle: String, content: @Composable Co
 }
 
 @Composable
-private fun FeatureCard(title: String, body: String) {
+internal fun FeatureCard(title: String, body: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
