@@ -484,7 +484,7 @@ fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit =
         isLoading = false
     }
 
-    FeaturePage(exercise?.name ?: "Exercise details", "Technique and safety information from the reviewed catalogue.") {
+    FeaturePage(exercise?.name ?: "Exercise details", "Technique and safety information from the reviewed catalogue.", testTag = "exercise-details-screen") {
         val item = exercise
         when {
             item != null -> {
@@ -553,8 +553,9 @@ fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit =
 }
 
 @Composable
-internal fun FeaturePage(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+internal fun FeaturePage(title: String, subtitle: String, testTag: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val pageModifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp)
+    Column(if (testTag == null) pageModifier else pageModifier.testTag(testTag), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("YO! COACH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.headlineMedium)
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
