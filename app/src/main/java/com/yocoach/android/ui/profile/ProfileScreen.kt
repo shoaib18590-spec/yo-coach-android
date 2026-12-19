@@ -142,6 +142,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                 OutlinedButton(onClick = { onOpenFeature("recovery_preferences") }, modifier = Modifier.fillMaxWidth()) { Text("Recovery preferences") }
                 OutlinedButton(onClick = { onOpenFeature("notifications_settings") }, modifier = Modifier.fillMaxWidth()) { Text("Notifications") }
                 OutlinedButton(onClick = { onOpenFeature("ai_data_sharing") }, modifier = Modifier.fillMaxWidth()) { Text("AI data sharing") }
+                OutlinedButton(onClick = { onOpenFeature("habit_tracker") }, modifier = Modifier.fillMaxWidth()) { Text("Habit tracker") }
             }
         }
         if (!under18) {
