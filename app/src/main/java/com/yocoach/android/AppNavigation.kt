@@ -1,5 +1,6 @@
 package com.yocoach.android
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,8 @@ internal object AppRoutes {
     const val PROGRESS = "progress"
     const val PROFILE = "profile"
     const val COACH = "coach"
+    const val COACH_WITH_TOPIC = "coach?topic={topic}"
+    const val SUGGESTED_TOPICS = "suggested_topics"
     const val HOME_STATS = "home_stats"
     const val RECOVERY_CHECK_IN = "recovery_check_in"
     const val WORKOUT_CALENDAR = "workout_calendar"
@@ -48,7 +51,7 @@ internal fun AppNavigation(
     nutritionContent: @Composable () -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable () -> Unit,
-    coachContent: @Composable () -> Unit
+    coachContent: @Composable (String?, () -> Unit) -> Unit
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -56,6 +59,7 @@ internal fun AppNavigation(
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
         AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS -> AppRoutes.TRAIN
+        AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         else -> route
     }
     Scaffold(bottomBar = {
@@ -81,7 +85,12 @@ internal fun AppNavigation(
                 composable(AppRoutes.NUTRITION) { nutritionContent() }
                 composable(AppRoutes.PROGRESS) { progressContent() }
                 composable(AppRoutes.PROFILE) { profileContent() }
-                composable(AppRoutes.COACH) { coachContent() }
+                composable(AppRoutes.COACH_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
+                    coachContent(backStackEntry.arguments?.getString("topic")) { navController.navigate(AppRoutes.SUGGESTED_TOPICS) }
+                }
+                composable(AppRoutes.SUGGESTED_TOPICS) {
+                    SuggestedTopicsScreen { topic -> navController.navigate("${AppRoutes.COACH}?topic=${Uri.encode(topic)}") }
+                }
                 composable(AppRoutes.HOME_STATS) { HomeStatsScreen() }
                 composable(AppRoutes.RECOVERY_CHECK_IN) { RecoveryCheckInScreen() }
                 composable(AppRoutes.WORKOUT_CALENDAR) { WorkoutCalendarScreen() }
