@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,7 @@ internal fun ProgrammeDetailsScreen(
 ) {
     val context = LocalContext.current
     val database = DatabaseProvider.get(context)
-    val repository = ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao())
+    val repository = remember(database) { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
     val programmes by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val prescriptions by repository.observeExercises(programmeId).collectAsStateWithLifecycle(initialValue = emptyList())
     val catalogue by database.exerciseCatalogDao().observePublished().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -80,7 +81,7 @@ internal fun ProgrammeDetailsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                prescriptions.sortedWith(compareBy({ it.dayLabel.lowercase() }, { it.sortOrder }))
+                prescriptions.sortedBy { it.sortOrder }
                     .groupBy { it.dayLabel }
                     .forEach { (day, exercises) ->
                         Text(day, style = MaterialTheme.typography.titleMedium)
