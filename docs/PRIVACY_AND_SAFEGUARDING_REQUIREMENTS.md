@@ -70,10 +70,10 @@ Before enabling Firestore sync:
 ## Account lifecycle
 
 - Provide sign-out.
-- Provide account deletion with recent-authentication handling.
-- Delete remote user-owned records before or as part of account deletion.
-- Explain that local data remains on the device or is deleted according to the user's explicit choice.
-- Define retention and deletion behaviour for logs, photos and AI history.
+- Provide account deletion with recent-authentication handling. **Source implementation:** eligible adults can delete the Yo! Coach Firebase Authentication account after fresh Google reauthentication of the same account.
+- Delete remote user-owned records before or as part of account deletion. **Current boundary:** the app has no Firestore personal-record repository or automatic user-data sync, so no personal-record documents are currently written by the app. If cloud data storage is introduced later, account deletion must first delete all owner-scoped records and subcollections.
+- Explain that local data remains on the device or is deleted according to the user's explicit choice. **Source implementation:** deleting the Firebase sign-in account leaves local records intact; the separate local-data deletion action removes local records and private media.
+- Define retention and deletion behaviour for logs, photos and AI history. Local records remain until the user deletes them or clears/uninstalls app data; exported ZIP archives remain outside app control and must be deleted separately. External AI provider retention is governed by the selected provider's terms.
 
 ## UK release review
 
