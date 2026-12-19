@@ -596,7 +596,7 @@ fun HomeWidgetsScreen() {
                 }
             }
         }
-        Text("Preferences are saved locally. Home dashboard visibility still needs to consume these settings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Changes are saved locally and immediately control the matching cards on the Home dashboard. These are in-app cards, not Android launcher widgets.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
