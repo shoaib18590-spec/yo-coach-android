@@ -70,7 +70,7 @@ import java.util.UUID
 import kotlin.math.max
 
 @Composable
-fun ProgressScreen() {
+fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))

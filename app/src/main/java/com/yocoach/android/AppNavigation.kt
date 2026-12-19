@@ -99,7 +99,7 @@ internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
     trainContent: @Composable (String?, String?, String?, (String) -> Unit) -> Unit,
     nutritionContent: @Composable (String?, String?, () -> Unit, (Boolean) -> Unit) -> Unit,
-    progressContent: @Composable () -> Unit,
+    progressContent: @Composable (() -> Unit, (Boolean) -> Unit) -> Unit,
     profileContent: @Composable ((String) -> Unit, (Boolean) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit, (String) -> Unit, () -> Unit, () -> Unit) -> Unit,
     onResetComplete: () -> Unit = {}
@@ -108,6 +108,7 @@ internal fun AppNavigation(
     val context = LocalContext.current
     val nutritionDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val profileDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val progressDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
@@ -131,6 +132,7 @@ internal fun AppNavigation(
                     val hasUnsavedEditorChanges = when (selectedRoot) {
                         AppRoutes.NUTRITION -> nutritionDirtyState.value
                         AppRoutes.PROFILE -> profileDirtyState.value
+                        AppRoutes.PROGRESS -> progressDirtyState.value
                         else -> false
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
@@ -165,7 +167,7 @@ internal fun AppNavigation(
                     val quickAction = previousState?.remove<String>("nutrition_quick_action")
                     nutritionContent(plannedMealName, quickAction, { navController.navigate(AppRoutes.HOME) { launchSingleTop = true } }, { nutritionDirtyState.value = it })
                 }
-                composable(AppRoutes.PROGRESS) { progressContent() }
+                composable(AppRoutes.PROGRESS) { progressContent({ navController.navigate(AppRoutes.HOME) { launchSingleTop = true } }, { progressDirtyState.value = it }) }
                 composable(AppRoutes.PROFILE) { profileContent({ navController.navigate(it) }, { profileDirtyState.value = it }) }
                 composable(AppRoutes.COACH_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
                     coachContent(
