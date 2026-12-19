@@ -68,7 +68,16 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
         require(dao.completedSetCount(sessionId) > 0) {
             "Complete at least one set before finishing this workout. Cancel it if you didn't train."
         }
-        return dao.completeIfInProgress(sessionId, completedAtEpochMillis) == 1
+        return when (session.status) {
+            "IN_PROGRESS" -> dao.completeIfInProgress(sessionId, completedAtEpochMillis) == 1
+            "PAUSED" -> {
+                require(session.pausedAtEpochMillis != null && completedAtEpochMillis >= session.pausedAtEpochMillis) {
+                    "A paused workout cannot finish before its pause began."
+                }
+                dao.completeIfPaused(sessionId, completedAtEpochMillis) == 1
+            }
+            else -> false
+        }
     }
 
     suspend fun cancel(sessionId: String): Boolean {

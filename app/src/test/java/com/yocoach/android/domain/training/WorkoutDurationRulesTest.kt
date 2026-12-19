@@ -21,6 +21,12 @@ class WorkoutDurationRulesTest {
         assertEquals(225L, WorkoutDurationRules.elapsedSeconds(10_000L, 310_000L, 75_000L))
     }
 
+    @Test fun durationAtPausedCompletionExcludesTheEntireFinalPause() {
+        // Start 10s, first pause 70s, resume 130s, final pause 190s,
+        // complete while paused at 250s. Active time is 60s + 60s.
+        assertEquals(120L, WorkoutDurationRules.elapsedSeconds(10_000L, 250_000L, 60_000L, 190_000L))
+    }
+
     @Test fun doesNotProduceNegativeDurationWhenClockMovesBackwards() {
         assertEquals(0L, WorkoutDurationRules.elapsedSeconds(20_000L, 10_000L))
     }

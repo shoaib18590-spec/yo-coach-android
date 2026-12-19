@@ -1,3 +1,23 @@
+# Phase 1 finalisation update (19 December 2026)
+
+This is the latest source-backed status for branch `work/device-trial-feedback-2026-12-18`. It supersedes earlier Phase 1 schema counts and starting-commit notes below; older material is retained as historical context.
+
+- Audited starting HEAD: `4bf46167bea9f5e5090cac9d08bb3698d425a871`.
+- Room database source version: **17**. The explicit registered migration path is contiguous from 1→2 through 16→17 (16 transitions). No destructive fallback is registered.
+- Schema exports actually present in `app/schemas/com.yocoach.android.data.local.YoCoachDatabase/`: **7.json, 9.json, 10.json and 11.json**.
+- Missing schema exports: **1, 2, 3, 4, 5, 6, 8, 12, 13, 14, 15, 16 and 17**. Repository history lookup for missing 8, 12 and 17 returned no commits containing those paths. No missing snapshot was reconstructed or fabricated.
+- `app/build.gradle.kts` configures KSP Room schema output to `app/schemas` and exposes that directory to androidTest assets. Accurate generation requires the matching historical source/toolchain for historical versions, and the current version-17 export requires an authorised Gradle/KSP generation. Both remain outstanding for the later verification phase.
+- Migration review: all transitions 1→2 through 16→17 and the registration array were inspected. The chain is complete and ordered. Migration 12→13 nulls legacy `sleepHours` values; the nullable legacy column remains for schema compatibility. Migration 16→17 adds nullable `pausedAtEpochMillis` and non-null `totalPausedDurationMillis` with default 0, preserving existing workout rows.
+- Workout lifecycle source repair: finishing a session while paused now has an atomic DAO transition that closes and accumulates the final pause interval. Repository completion validates that the completion instant is not earlier than the pause boundary. Existing active-session completion remains guarded by status and timestamp conditions. A regression test was added to source but was not run.
+- Workout pause/resume and duration changes remain uncompiled and untested. A paused session is still resumed through the Train flow before the normal on-screen finish action; the repository now also safely supports completion while paused.
+- Navigation review: the six root tabs and nested destination declarations/callbacks were inspected. No unambiguous dead route or missing user entry point was established that justified changing navigation in this foundation pass. Broader Home/dashboard UX work remains Phase 2.
+- Persistence review: programme creation and multi-row edits use Room transactions; personal-data database deletion is transactional; workout state changes use conditional SQL updates. Backup restore remains deliberately disabled in source. No broad persistence rewrite was justified.
+- Verification status: **no builds, compilation, unit tests, instrumentation tests, lint, emulator sessions, APK/AAB generation or GitHub Actions workflows were started**. Screen register labels remain source-inventory statuses. No screen is verified by this mission or accepted on a physical device.
+- The Android CI workflow excludes this exact working branch from push-triggered runs; the release workflow is manual-only. No workflow was dispatched.
+- Phase 1 is **not complete**: missing Room schema exports and the required authorised KSP generation remain open, and the new source changes have not been verified. Do not begin Phase 2 until the owner authorises the later verification/schema-generation step and outstanding Phase 1 review items are closed.
+
+---
+
 # Current working-branch status (19 December 2026)
 
 - Repository: `shoaib18590-spec/yo-coach-android`

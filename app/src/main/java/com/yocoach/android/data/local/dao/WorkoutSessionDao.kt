@@ -38,10 +38,24 @@ interface WorkoutSessionDao {
         UPDATE workout_sessions
         SET completedAtEpochMillis = :completedAtEpochMillis, status = 'COMPLETED'
         WHERE id = :sessionId AND status = 'IN_PROGRESS'
-          AND completedAtEpochMillis IS NULL
+          AND completedAtEpochMillis IS NULL AND pausedAtEpochMillis IS NULL
           AND :completedAtEpochMillis >= startedAtEpochMillis
     """)
     suspend fun completeIfInProgress(sessionId: String, completedAtEpochMillis: Long): Int
+
+    /** Finishing while paused closes and accounts for the final pause atomically. */
+    @Query("""
+        UPDATE workout_sessions
+        SET completedAtEpochMillis = :completedAtEpochMillis,
+            status = 'COMPLETED',
+            totalPausedDurationMillis = totalPausedDurationMillis +
+                (:completedAtEpochMillis - pausedAtEpochMillis),
+            pausedAtEpochMillis = NULL
+        WHERE id = :sessionId AND status = 'PAUSED'
+          AND completedAtEpochMillis IS NULL AND pausedAtEpochMillis IS NOT NULL
+          AND :completedAtEpochMillis >= pausedAtEpochMillis
+    """)
+    suspend fun completeIfPaused(sessionId: String, completedAtEpochMillis: Long): Int
 
     @Query("""
         UPDATE workout_sessions
