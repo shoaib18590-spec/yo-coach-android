@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -73,6 +75,7 @@ import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.data.local.entity.ProgrammeEntity
 import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
