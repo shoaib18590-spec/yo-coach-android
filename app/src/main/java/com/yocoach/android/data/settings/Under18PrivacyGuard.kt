@@ -2,6 +2,7 @@ package com.yocoach.android.data.settings
 
 import android.content.Context
 import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.data.auth.GoogleSignInManager
 import com.yocoach.android.domain.coach.AiProviderId
 import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 
@@ -39,6 +40,9 @@ object Under18PrivacyGuard {
         editor.putBoolean("recovery_notifications", false)
         check(editor.commit()) { "Could not apply the under-18 profile privacy safeguards." }
 
+        // Firebase account features are adult-only. Clear any existing session when
+        // an account enters youth mode; this never uploads or deletes local records.
+        GoogleSignInManager.signOutFirebaseSession(app)
         CoachSharingPreferences.disableAll(app)
         AiConnectionPreferences.restrictToProviders(
             app,
