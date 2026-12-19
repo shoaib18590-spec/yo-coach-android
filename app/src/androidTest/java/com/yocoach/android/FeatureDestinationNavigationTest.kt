@@ -173,7 +173,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Rate the app").performScrollTo().performClick()
         waitForText("Rate Yo! Coach")
         waitForText("Feedback is optional. Google Play decides whether to display its in-app review prompt.")
-        composeRule.onNodeWithText("Open Google Play").assertIsDisplayed()
+        composeRule.onNodeWithText("Open Play Store listing").assertIsDisplayed()
     }
 
 }
