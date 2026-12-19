@@ -332,6 +332,8 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.PROGRAMMES) }, modifier = Modifier.fillMaxWidth()) { Text("Programmes") }
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.NUTRITION_SUMMARY) }, modifier = Modifier.fillMaxWidth()) { Text("Nutrition summary") }
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.NUTRITION_INSIGHTS) }, modifier = Modifier.fillMaxWidth()) { Text("Nutrition insights") }
+        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.STRENGTH_PROGRESS) }, modifier = Modifier.fillMaxWidth()) { Text("Strength progress") }
+        androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.TRAINING_ANALYSIS) }, modifier = Modifier.fillMaxWidth()) { Text("Training analysis") }
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.MEASUREMENTS) }, modifier = Modifier.fillMaxWidth()) { Text("Measurements") }
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.WHATS_NEW) }, modifier = Modifier.fillMaxWidth()) { Text("What's new") }
         androidx.compose.material3.OutlinedButton(onClick = { onOpenFeature(AppRoutes.RATE_APP) }, modifier = Modifier.fillMaxWidth()) { Text("Rate the app") }
