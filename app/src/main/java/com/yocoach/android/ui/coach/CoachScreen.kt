@@ -52,13 +52,13 @@ import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
 
 @Composable
-fun CoachScreen() {
+fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit = {}) {
     val context = LocalContext.current
     val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
     val database = remember { DatabaseProvider.get(context) }
     val repository = remember { CoachConversationRepository(database.coachMessageDao()) }
     val messages by repository.observeConversation().collectAsState(initial = emptyList())
-    var draft by remember { mutableStateOf("") }
+    var draft by remember(initialTopic) { mutableStateOf(initialTopic?.let { "I would like help with $it." } ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     var sharingConsent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     var automaticFallback by remember { mutableStateOf(AiConnectionPreferences.automaticFallbackEnabled(context)) }
@@ -122,7 +122,10 @@ fun CoachScreen() {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Your coach", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.coach)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Your coach", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.coach)
+            TextButton(onClick = onOpenSuggestedTopics) { Text("Suggested topics") }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your AI connections", style = MaterialTheme.typography.titleSmall)
