@@ -40,6 +40,7 @@ import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
@@ -678,6 +679,32 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
     val dao = remember(database) { database.plannedMealDao() }
     val scope = rememberCoroutineScope()
     val meals by dao.observeAll().collectAsStateWithLifecycle(emptyList())
+    LaunchedEffect(database) {
+        val legacy = context.getSharedPreferences("yo_coach_meal_planner", android.content.Context.MODE_PRIVATE)
+        if (!legacy.getBoolean("room_migration_complete", false)) {
+            val migrated = runCatching {
+                val array = org.json.JSONArray(legacy.getString("planned_meals", "[]"))
+                val entries = (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    val dateValue = item.optString("date")
+                    val slotValue = item.optString("slot")
+                    val nameValue = item.optString("name").trim()
+                    if (runCatching { LocalDate.parse(dateValue) }.isFailure ||
+                        slotValue !in listOf("Breakfast", "Lunch", "Dinner", "Snack") || nameValue.isBlank()
+                    ) null else PlannedMealEntity(
+                        id = item.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                        localDate = dateValue,
+                        mealSlot = slotValue,
+                        name = nameValue,
+                        createdAtEpochMillis = System.currentTimeMillis()
+                    )
+                }
+                withContext(Dispatchers.IO) { entries.forEach { dao.insert(it) } }
+                true
+            }.getOrDefault(false)
+            if (migrated) legacy.edit().clear().putBoolean("room_migration_complete", true).apply()
+        }
+    }
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var slot by rememberSaveable { mutableStateOf("Breakfast") }
     var name by rememberSaveable { mutableStateOf("") }
