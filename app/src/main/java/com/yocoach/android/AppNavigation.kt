@@ -170,7 +170,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.SUGGESTED_TOPICS) {
                     SuggestedTopicsScreen { topic -> navController.navigate("${AppRoutes.COACH_CHAT}?topic=${Uri.encode(topic)}") }
                 }
-                composable(AppRoutes.HOME_STATS) { HomeStatsScreen() }
+                composable(AppRoutes.HOME_STATS) { HomeStatsScreen(onOpenFeature = { navController.navigate(it) }) }
                 composable(AppRoutes.RECOVERY_CHECK_IN) { RecoveryCheckInScreen() }
                 composable(AppRoutes.WORKOUT_CALENDAR) { WorkoutCalendarScreen() }
                 composable(AppRoutes.WORKOUT_SCHEDULING) { WorkoutSchedulingScreen() }

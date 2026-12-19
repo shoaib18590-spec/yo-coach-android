@@ -83,7 +83,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 2 | Welcome | IMPLEMENTED | Onboarding is the first-run entry flow and now transitions into a dedicated saved-setup summary before app entry. | Complete onboarding journey, back navigation and age/guardian gates still require verification; not phone tested. |
 | 3 | Goal Selection | IMPLEMENTED | Onboarding goal selection persists through ProfilePreferences and is shown in the completion summary. | Retention and age-appropriate goal options still require verification; not phone tested. |
 | 4 | Home Dashboard | IMPLEMENTED | Main Home screen reads Room-backed dashboard summaries, weekly sessions, preferences and Health Connect steps subject to age/privacy gates. A dedicated Start Training hero now opens Train; the weekly tracker and daily metric cards precede the extended two-column Explore Features grid, while the existing quick navigation test tags remain available. | Dashboard repository integration test passed on the earlier baseline; the latest layout change remains unverified until the authorised verification stage. |
-| 5 | Home Stats | IMPLEMENTED | Dedicated route reads saved workout count, today's water volume, food-entry count and adult-only logged energy/macros, plus weight, measurement and strength history from Room-backed repositories. Youth mode hides personal body metrics and nutrition totals. | Earlier navigation sequence failure remains unverified; current source changes are deferred to the next authorised verification stage. |
+| 5 | Home Stats | IMPLEMENTED | Dedicated route reads saved workout count, today's water volume, food-entry count and adult-only logged energy/macros, plus weight, measurement and strength history from Room-backed repositories. Youth mode hides personal body metrics and nutrition totals. Metric tiles now navigate to their relevant Train, Nutrition, Progress, Measurements and Strength destinations. | Earlier navigation sequence failure remains unverified; current source changes are deferred to the next authorised verification stage. |
 | 6 | Recovery Check-in | IMPLEMENTED | Dedicated route; uses RecoveryCheckInRepository and persisted check-ins. | Persistence tests passed; Home shortcut sequence requires investigation. |
 | 7 | Train Overview | IMPLEMENTED | Existing TrainingScreen is the Train root destination. | Training persistence/UI tests exist; complete tab/overview acceptance. |
 | 8 | Workout Exercise | IMPLEMENTED | Active Train flow uses the published exercise library, programme prescriptions, exercise detail guidance, saved set history and a one-set-at-a-time sequence. The next set unlocks only after the rest phase; completed sets can be edited. | Verify exercise swaps, programme day progression, under-18 restrictions and full workout lifecycle; not phone tested. |
@@ -317,3 +317,9 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Preserved the existing quick-entry navigation shortcuts and their UI-test tags.
 - No data, permission, navigation framework or persistence changes.
 - No build, test, lint, emulator session or workflow run was started.
+
+
+### Home Stats tap-through integration (19 December 2026)
+- Connected the Home Stats metric tiles to their owning destinations: completed workouts to Train, water and food to Nutrition, energy to Nutrition Summary, weight to Progress, measurements to Measurements, and strength history to Strength Progress.
+- Navigation uses the existing Navigation Compose graph and preserves the six root tabs.
+- No new data or persistence was introduced. No verification run was started.
