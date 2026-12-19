@@ -527,6 +527,26 @@ fun ProgressionAssistantScreen(onOpenTraining: () -> Unit, onOpenApproval: () ->
         } else {
             FeatureCard("How suggestions are created", "The training progression rules look for repeated completion of prescribed sets and minimum reps at the current programme load, while checking recent recovery and pain reports. A suggestion is only a proposal.")
             FeatureCard("Waiting for your decision", pending.size.toString() + " load proposal(s) awaiting review.")
+            if (pending.isNotEmpty()) {
+                Text("Suggested adjustments", style = MaterialTheme.typography.titleMedium)
+                pending.forEach { proposal ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(proposal.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                (proposal.currentWeightKilograms?.let { "%.1f kg".format(it) } ?: "No current load") +
+                                    " → " + "%.1f kg".format(proposal.proposedWeightKilograms),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(proposal.reason, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = onOpenApproval) { Text("Review and decide") }
+                        }
+                    }
+                }
+            } else {
+                FeatureCard("No pending suggestions", "Complete prescribed sets at your current programme load. Eligible suggestions appear here only when the progression rules have enough evidence.")
+            }
             Button(onClick = onOpenTraining, modifier = Modifier.fillMaxWidth()) { Text("Open Train to review exercise evidence") }
             OutlinedButton(onClick = onOpenApproval, modifier = Modifier.fillMaxWidth()) { Text("Review proposals awaiting approval") }
         }
