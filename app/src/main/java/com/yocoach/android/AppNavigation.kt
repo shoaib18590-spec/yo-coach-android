@@ -36,7 +36,9 @@ internal object AppRoutes {
     const val HELP_SUPPORT = "help_support"
     const val PERSONAL_RECORDS = "personal_records"
     const val REWARDS = "rewards"
+    const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
+    fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
     fun exerciseDetails(id: String) = "exercise_details/$id"
 }
 private data class AppTab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val accent: Color)
@@ -62,7 +64,7 @@ internal fun AppNavigation(
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
-        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS -> AppRoutes.TRAIN
+        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         else -> route
@@ -105,6 +107,15 @@ internal fun AppNavigation(
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
                 composable(AppRoutes.PERSONAL_RECORDS) { PersonalRecordsScreen() }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
+                composable(
+                    AppRoutes.PROGRAMME_DETAILS,
+                    arguments = listOf(navArgument("programmeId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    ProgrammeDetailsScreen(
+                        programmeId = backStackEntry.arguments?.getString("programmeId").orEmpty(),
+                        onBackToTrain = { navController.popBackStack(AppRoutes.TRAIN, false) }
+                    )
+                }
                 composable(AppRoutes.EXERCISE_DETAILS, arguments = listOf(navArgument("exerciseId") { type = NavType.StringType })) {
                     ExerciseDetailsScreen(it.arguments?.getString("exerciseId").orEmpty())
                 }
