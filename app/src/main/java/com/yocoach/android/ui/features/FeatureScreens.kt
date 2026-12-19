@@ -425,8 +425,8 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         }
         if (catalogReady) visible.forEach { exercise ->
             Card(
-                Modifier.fillMaxWidth()
-                    .clickable { onOpenExercise(exercise.id) }
+                onClick = { onOpenExercise(exercise.id) },
+                modifier = Modifier.fillMaxWidth()
                     .testTag("exercise-library-item-${exercise.id}"),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
