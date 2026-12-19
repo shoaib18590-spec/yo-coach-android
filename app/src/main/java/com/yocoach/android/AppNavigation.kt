@@ -27,6 +27,8 @@ internal object AppRoutes {
     const val PROFILE = "profile"
     const val COACH = "coach"
     const val COACH_WITH_TOPIC = "coach?topic={topic}"
+    const val COACH_CHAT = "coach_chat"
+    const val COACH_CHAT_WITH_TOPIC = "coach_chat?topic={topic}"
     const val SUGGESTED_TOPICS = "suggested_topics"
     const val HOME_STATS = "home_stats"
     const val RECOVERY_CHECK_IN = "recovery_check_in"
@@ -92,7 +94,7 @@ internal fun AppNavigation(
     nutritionContent: @Composable (String?) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
-    coachContent: @Composable (String?, () -> Unit) -> Unit,
+    coachContent: @Composable (String?, () -> Unit, (String) -> Unit) -> Unit,
     onResetComplete: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -101,12 +103,13 @@ internal fun AppNavigation(
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
         AppRoutes.PROGRAMMES, AppRoutes.ACHIEVEMENTS, AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
-        AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
+        AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS, AppRoutes.COACH_CHAT_WITH_TOPIC -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
         AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
         AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
         AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS, AppRoutes.PLAN_APPROVAL, AppRoutes.PROGRESSION_ASSISTANT, AppRoutes.WEEKLY_COACH_REVIEW -> AppRoutes.PROFILE
+        AppRoutes.COACH_CHAT, AppRoutes.COACH_CHAT_WITH_TOPIC -> AppRoutes.COACH
         AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT, AppRoutes.WEEKLY_PLAN, AppRoutes.STRENGTH_PROGRESS, AppRoutes.TRAINING_ANALYSIS -> AppRoutes.PROGRESS
         AppRoutes.PERMISSIONS, AppRoutes.APP_SETTINGS, AppRoutes.EXPORT_SHARE -> AppRoutes.PROFILE
         AppRoutes.NUTRITION_SUMMARY, AppRoutes.NUTRITION_INSIGHTS -> AppRoutes.NUTRITION
@@ -137,12 +140,25 @@ internal fun AppNavigation(
                     nutritionContent(plannedMealName)
                 }
                 composable(AppRoutes.PROGRESS) { progressContent() }
-                composable(AppRoutes.PROFILE) { profileContent() }
+                composable(AppRoutes.PROFILE) { profileContent { navController.navigate(it) } }
                 composable(AppRoutes.COACH_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
-                    coachContent(backStackEntry.arguments?.getString("topic")) { navController.navigate(AppRoutes.SUGGESTED_TOPICS) }
+                    coachContent(
+                        backStackEntry.arguments?.getString("topic"),
+                        { navController.navigate(AppRoutes.SUGGESTED_TOPICS) },
+                        { destination -> navController.navigate(destination) }
+                    )
+                }
+                composable(AppRoutes.COACH_CHAT_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
+                    com.yocoach.android.ui.coach.CoachScreen(
+                        initialTopic = backStackEntry.arguments?.getString("topic"),
+                        showConnections = false,
+                        showConversation = true,
+                        onOpenSuggestedTopics = { navController.navigate(AppRoutes.SUGGESTED_TOPICS) },
+                        onOpenConnections = { navController.navigate(AppRoutes.COACH_WITH_TOPIC) }
+                    )
                 }
                 composable(AppRoutes.SUGGESTED_TOPICS) {
-                    SuggestedTopicsScreen { topic -> navController.navigate("${AppRoutes.COACH}?topic=${Uri.encode(topic)}") }
+                    SuggestedTopicsScreen { topic -> navController.navigate("${AppRoutes.COACH_CHAT}?topic=${Uri.encode(topic)}") }
                 }
                 composable(AppRoutes.HOME_STATS) { HomeStatsScreen() }
                 composable(AppRoutes.RECOVERY_CHECK_IN) { RecoveryCheckInScreen() }
