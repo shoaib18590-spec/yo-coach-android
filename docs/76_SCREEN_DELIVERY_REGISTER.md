@@ -91,7 +91,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 34 | Recovery Preferences | IN PROGRESS | Recovery readiness rules/check-in data exist; dedicated preference UI is incomplete. | Build preferences and approval-safe guidance. |
 | 35 | Notifications | IN PROGRESS | Reminder preferences and scheduling infrastructure exist in Profile. | Complete grouped toggles and permission state. |
 | 36 | App Settings | IN PROGRESS | Settings are grouped within ProfileScreen. | Complete dedicated grouped settings destination and back navigation. |
-| 37 | Home Widgets | NOT STARTED | No widget configuration destination found. | Build previews/toggles only for supported widgets. |
+| 37 | Home Widgets | IN PROGRESS | Added a nested configuration destination with local enabled/disabled preferences and previews for five existing in-app dashboard card categories. It explicitly does not claim Android launcher-widget support. | Home dashboard has not yet consumed the saved visibility preferences; no Android AppWidget provider exists. |
 | 38 | Workout Calendar | IMPLEMENTED | Dedicated calendar route; reads sessions for selected month and date. | Calendar data/navigation present; automated shortcut sequence needs acceptance. |
 | 39 | Achievements | IN PROGRESS | Achievement/milestone domain rules exist; full earned/locked screen not found. | Build UI from real achievements and progress. |
 | 40 | My Targets | IN PROGRESS | Target preferences are used in Home/profile; dedicated target editor incomplete. | Build editable target cards with validated persistence. |
@@ -105,29 +105,29 @@ The status describes screen-level implementation evidence, not merely the existe
 | 48 | Add Water Popup | IN PROGRESS | Hydration logging and persistence exist. | Complete presets/custom amount popup and validation. |
 | 49 | Log Weight Popup | IN PROGRESS | Weight logging exists in ProgressScreen. | Complete reusable popup and duplicate/invalid input handling. |
 | 50 | Log Measurement Popup | IN PROGRESS | Measurement logging exists in ProgressScreen. | Complete reusable popup and unit-aware validation. |
-| 51 | Confirm Delete Popup | NOT STARTED | No screen-specific destructive confirmation flow verified. | Add item-specific warning and explicit second-step delete. |
-| 52 | Sync Complete Popup | NOT STARTED | No dedicated result popup found. | Build success/failure UI driven only by actual Health Connect result. |
+| 51 | Confirm Delete Popup | IN PROGRESS | Added reusable item-specific destructive confirmation dialog with Cancel/Delete actions, red destructive styling and a deleting lock to prevent repeat taps. | Existing record-deletion workflows have not yet been migrated to this shared component. |
+| 52 | Sync Complete Popup | IN PROGRESS | Added reusable result dialog requiring an explicit SUCCESS/PARTIAL/FAILURE outcome, optional genuine last-sync label and optional retry action. | Not yet wired into Health Connect's read-only step refresh flow; no new sync capability or fabricated result was added. |
 | 53 | Permissions | IN PROGRESS | Health Connect rationale/permission controls exist. | Complete grouped permission status and OS settings routes; no new permissions by default. |
 | 54 | Data Backup | IN PROGRESS | Local backup/export infrastructure exists. | Complete screen with truthful local-only/manual export status. |
 | 55 | Export Data | IN PROGRESS | Export data layer exists. | Complete format/scope/privacy flow and result handling. |
 | 56 | Reset Options | IN PROGRESS | Reset repository and controls exist. | Complete separate safe reset vs record deletion confirmation flows. |
 | 57 | Help & Support | IMPLEMENTED | Dedicated searchable FAQ destination with category filters, expandable answers, empty-search recovery, navigation route and Home entry point. | Source implemented and committed; responsive filter row included. Not verified or phone tested. |
-| 58 | What's New | NOT STARTED | No versioned release-notes destination found. | Build release-note screen backed by actual app version content. |
-| 59 | Rate the App | NOT STARTED | No rating prompt/destination found. | Add optional, non-coercive rating entry point. |
-| 60 | Exit/Close Confirmation | NOT STARTED | No unsaved-work exit confirmation verified. | Implement only where unsaved work exists; otherwise normal Android back. |
+| 58 | What's New | IN PROGRESS | Added offline nested destination showing installed app version and concise notes for implemented Personal Records, Rewards, Quick Log and Help & Support work. | Release notes are source-maintained rather than generated from formal release metadata. |
+| 59 | Rate the App | IN PROGRESS | Added optional nested destination with explicit Google Play listing launch and web fallback; no repeated prompts or gating. | Uses the Play Store listing rather than the in-app review API; store availability is handled with a fallback message. |
+| 60 | Exit/Close Confirmation | IN PROGRESS | Added reusable unsaved-work dialog with Save, Discard and Cancel choices and save-in-progress locking. | No current editor exposes dirty-state/back interception to this component yet; normal Android back remains unchanged. |
 | 61 | Exercise Library | IMPLEMENTED | Dedicated route with published catalogue search, muscle/equipment filters and detail navigation. | Catalogue/media persistence tests passed; library/detail UI test currently has one failure. |
 | 62 | Workout Scheduling | IMPLEMENTED | Dedicated Train-nested route reads real session dates and stores planned days through the existing local WeeklyWorkoutPlanPreferences. Users can add/remove plans across a 21-day window; completed/in-progress dates are identified and protected from conflicting plan changes; removal requires confirmation. | Responsive, lifecycle and physical-device acceptance remain outstanding. Scheduling is local-only and does not create sessions or modify programmes. |
 | 63 | Coach Plan Approval | IN PROGRESS | Adjustment proposal persistence/rules and approval card exist. | Complete before/after review, approve/reject actions and no silent plan changes. |
 | 64 | Personal Records | IMPLEMENTED | Dedicated Home shortcut and nested Train route. Reads completed-set strength history from the existing Room DAO; derives per-exercise top logged load and top reps, with All/Load/Reps filters and empty/under-18 states. | Source implemented and committed. Uses actual completed workout records and preferred weight units; not verified or phone tested. |
 | 65 | AI Data Sharing | IN PROGRESS | Category-level sharing preferences and paid-AI controls exist. | Complete dedicated consent screen; preserve paid AI OFF by default and request-time gates. |
-| 66 | Meal Planner | NOT STARTED | No meal-planning destination found. | Build planner from editable meal data; do not add grocery list. |
-| 68 | Body Composition | NOT STARTED | No dedicated screen found. | Show only user-entered/supported measurements; never estimate missing values. |
+| 66 | Meal Planner | IN PROGRESS | Added day-specific meal planning destination with meal slots, add/edit/remove and local persistence; no grocery list. | Uses local preferences JSON pending a Room meal-plan entity/repository. Load-to-diary currently opens Nutrition but does not pre-populate a selected planned item. |
+| 68 | Body Composition | IN PROGRESS | Added dedicated age-gated destination with an honest empty state and explicit no-estimation policy. | Existing Room measurements are centimetre tape measurements only; no body-fat percentage or muscle-mass model/source exists, so trends and entry are blocked pending a correctly typed data model/source. |
 | 69 | Habit Tracker | IN PROGRESS | Routine pattern recognition exists; user-defined habit UI is absent. | Build user-defined habits and persisted weekly completion. |
 | 71 | Rewards | IMPLEMENTED | Dedicated nested Train destination and Home entry point. Shows earned/locked milestones from the existing completed-workout count and WorkoutAchievementRules; no streak penalties or scarcity mechanics. | Source implemented and committed. Uses real completed session count; not verified or phone tested. |
 | 72 | Progress Photo Comparison | IN PROGRESS | Private photo storage exists; comparison UI absent. | Build side-by-side private comparison and explicit deletion. |
 | 73 | Export & Share | IN PROGRESS | Export infrastructure exists; complete Android share destination not established. | Complete share sheet and privacy summary. |
 | 74 | Quick Log | IN PROGRESS | Added a dedicated Home-reachable Quick Log destination with five explicit shortcuts into the existing Train, Nutrition and Progress destinations. It clearly states that no record is created until the user completes and saves the existing form. | Direct routing to the individual workout/food/water/weight/measurement entry forms, save feedback and full acceptance remain outstanding. Not verified or phone tested. |
-| 75 | Tips & Guidance | NOT STARTED | No dedicated contextual tips destination found. | Build evidence-aware tips without diagnosis or fabricated claims. |
+| 75 | Tips & Guidance | IN PROGRESS | Added dedicated destination organised into Training, Nutrition, Recovery, Hydration and Progress, with general non-diagnostic guidance and limitations. | Add direct source links/review metadata and contextualisation before treating the guidance library as complete. |
 | 76 | Workout Interruption | IN PROGRESS | Added a Pause & leave confirmation that keeps the existing Room-backed session IN_PROGRESS, preserves completed sets and allows later Resume from Train without cloud transfer. | A true paused session state, explicit finish-later handling and lifecycle acceptance remain outstanding. |
 | 77 | Progression Assistant | IN PROGRESS | Progression rules/engine exist; dedicated assistant UI incomplete. | Show deterministic next-session suggestion with accept/edit/decline. |
 | 78 | Weekly Coach Review | IN PROGRESS | Coach context and summary logic exist; weekly review UI incomplete. | Build factual weekly review; AI commentary only with consent. |
@@ -145,8 +145,8 @@ The status describes screen-level implementation evidence, not merely the existe
 ## Current screen status after Personal Records batch
 
 - IMPLEMENTED: 20
-- IN PROGRESS: 47
-- NOT STARTED: 9
+- IN PROGRESS: 56
+- NOT STARTED: 0
 - VERIFIED: 0
 - PHONE TESTED: 0
 
@@ -246,3 +246,16 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Source and delivery-register review only. No builds, tests, emulator sessions, GitHub Actions runs, APK/AAB generation or releases were started. No screen is newly marked VERIFIED or PHONE TESTED.
 
 - Follow-up correction: the final CI branch filter explicitly excludes only this exact device-trial branch and retains the `work/**` trigger for other branches. Commit: `dd25a49c1c1c8bbb6095b1b3ef2ffbf920c7f782`.
+
+
+### Nine-screen foundation batch (19 December 2026)
+- Confirmed branch HEAD `0520a1cede5d32c19018b34df0eb6c6d4bd5d6ee` before editing and fetched the live source/specification.
+- Added nested destinations and Home entry points for Home Widgets, What's New, Rate the App, Meal Planner, Body Composition and Tips & Guidance. Exactly six primary tabs remain.
+- Added reusable Confirm Delete, Health Connect Sync Result and Unsaved Work Exit dialog components. Existing delete flows, Health Connect refresh and dirty-form back interception are not yet wired to them.
+- Meal Planner supports day/slot add, edit, remove and on-device persistence. It does not add grocery lists. Loading a planned meal currently opens Nutrition without pre-filling a diary record; persistence is SharedPreferences pending a Room model/repository.
+- Body Composition deliberately shows no fabricated values. The current measurement schema stores centimetre tape measurements and cannot safely represent body-fat percentage or muscle mass.
+- Home Widgets are in-app dashboard card preferences only. Android launcher widgets are not implemented, and Home card visibility still needs to consume these preferences.
+- What's New uses installed app version and offline source-maintained notes. Rate App opens the Play Store listing with a web fallback. Tips & Guidance is general and non-diagnostic; source links/review metadata remain outstanding.
+- All nine screens moved from NOT STARTED to IN PROGRESS. None is marked IMPLEMENTED, VERIFIED or PHONE TESTED.
+- Commits: `b8d564075c5ef7a604ab145fecdd54e534392efb` (screen foundations); `7454b65930fdee9cf116cf3e5abb2342fe2ae143` (nested navigation); `b9b22956be865f046a6157f4b1bb04e48313fbfe` (Home entry points); `bdc93edef7bd64848e312ea87b889d854d0ee84e` (unsaved-work confirmation).
+- No builds, tests, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
