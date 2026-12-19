@@ -12,6 +12,10 @@
 
 ## Overall implementation progress
 
+> **FROZEN PRE-PHASE 8 RECOVERY COPY — 19 DECEMBER 2026**
+>
+> The exact Phase 7-complete source baseline is preserved on `checkpoint/phase-7-complete-2026-12-19` at commit `a94dc0d075baa870c838ef29e0b8f4844969f04e`. This is the recovery point if Phase 8 integration introduces regressions. Do not develop on or move the recovery branch. Full recovery instructions: `docs/PHASE7_RECOVERY_BASELINE.md`.
+>
 **7/10 phases complete — 70% implementation progress.**
 
 This percentage tracks completion of the implementation phases, not verification or release. Phases 1–7 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
