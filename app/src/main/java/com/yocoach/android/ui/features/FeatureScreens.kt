@@ -393,11 +393,18 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
     var muscle by rememberSaveable { mutableStateOf("ALL") }
     var equipment by rememberSaveable { mutableStateOf("ALL") }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var catalogReady by remember(db) { mutableStateOf(false) }
     LaunchedEffect(db) {
+        catalogReady = false
+        loadError = null
         runCatching { withContext(Dispatchers.IO) {
             ExerciseCatalogSeeder.seedCatalog(db.exerciseCatalogDao())
             ExerciseMediaCatalogSeeder.seed(db.exerciseMediaAssetDao())
-        } }.onFailure { loadError = "The reviewed exercise catalogue could not be loaded. Open Train and retry." }
+        } }.onSuccess {
+            catalogReady = true
+        }.onFailure {
+            loadError = "The reviewed exercise catalogue could not be loaded. Open Train and retry."
+        }
     }
     val exercises by db.exerciseCatalogDao().searchPublished(query).collectAsStateWithLifecycle(emptyList())
     val visible = remember(exercises, muscle, equipment) { exercises.filter { (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) && (equipment == "ALL" || it.equipment.equals(equipment, true)) } }
@@ -410,9 +417,13 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
             listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "CABLE", "MACHINE", "BOX", "TREADMILL", "BIKE", "ELLIPTICAL", "PULL_UP_BAR").forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
-        if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
-        visible.forEach { exercise ->
+        if (!catalogReady && loadError == null) {
+            Text("Loading reviewed exercises…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (catalogReady) {
+            Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
+            if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
+        }
+        if (catalogReady) visible.forEach { exercise ->
             Card(
                 Modifier.fillMaxWidth()
                     .clickable { onOpenExercise(exercise.id) }

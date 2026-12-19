@@ -148,16 +148,14 @@ internal fun AppNavigation(
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
                         Toast.makeText(context, "Save or discard your changes before switching tabs.", Toast.LENGTH_SHORT).show()
                     } else if (tab.route == AppRoutes.HOME && route != AppRoutes.HOME) {
-                        // Home is the graph start destination. Pop every feature destination
-                        // above it and select the existing root entry; if a tab switch has
-                        // saved that entry, restore it through the normal root navigation path.
-                        navController.navigate(AppRoutes.HOME) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                inclusive = false
-                                saveState = false
+                        // Return to the actual Home entry when it is on the back stack.
+                        // If it was removed by a top-level tab switch, rebuild the root entry.
+                        val returnedToHome = navController.popBackStack(AppRoutes.HOME, inclusive = false)
+                        if (!returnedToHome) {
+                            navController.navigate(AppRoutes.HOME) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                                launchSingleTop = true
                             }
-                            launchSingleTop = true
-                            restoreState = false
                         }
                     } else if (tab.route == selectedRoot && route != tab.route) {
                         val returnedToRoot = navController.popBackStack(tab.route, inclusive = false)

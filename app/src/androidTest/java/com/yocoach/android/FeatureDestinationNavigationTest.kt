@@ -86,7 +86,10 @@ class FeatureDestinationNavigationTest {
             composeRule.onNodeWithText("Plan a workout").performClick()
             // Assert the visible state transition. The button label is driven by
             // the same persisted planned-date state used by the calendar summary.
-            waitForText("Remove planned workout")
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("Remove planned workout").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Remove planned workout").performScrollTo().assertIsDisplayed()
             assertTrue(
                 "The selected date should be saved as a planned workout",
                 selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
@@ -116,11 +119,13 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performClick()
-        // Wait for a detail-only element first. The outgoing library card can remain
-        // in the semantics tree briefly during navigation transitions.
-        waitForText("How to perform it")
-        waitForText("Machine Chest Press")
+        // Wait for the detail content to exist, then scroll it into view. The
+        // detail guide is below the fold on the emulator's compact display.
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("How to perform it").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("How to perform it").performScrollTo().assertIsDisplayed()
+        waitForText("Machine Chest Press")
         composeRule.onNodeWithText("Sit in the machine with your back flat against the pad.")
             .performScrollTo().assertIsDisplayed()
     }
