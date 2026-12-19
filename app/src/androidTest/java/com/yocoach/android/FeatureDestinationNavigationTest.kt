@@ -105,6 +105,13 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
         composeRule.onNodeWithText("Add planned meal").performClick()
         waitForText("Chicken Karahi")
+        composeRule.onNodeWithText("Remove").performClick()
+        waitForText("Delete Chicken Karahi?")
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Chicken Karahi").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        waitForText("Nothing planned for this day")
     }
 
     @Test
