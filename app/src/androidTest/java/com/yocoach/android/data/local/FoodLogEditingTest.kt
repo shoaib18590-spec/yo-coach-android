@@ -31,6 +31,7 @@ class FoodLogEditingTest {
                 proteinGrams = 43.0,
                 carbohydrateGrams = 48.0,
                 fatGrams = 17.0,
+                mealCategory = "LUNCH",
                 portionDescription = "1 large wrap",
                 source = "MEAL_SUGGESTION_ESTIMATE",
                 mealEstimateConfirmed = true
@@ -51,8 +52,12 @@ class FoodLogEditingTest {
             assertEquals("Smaller wrap, 280 g", entries.single().portionDescription)
             assertEquals("Adjusted to actual serving.", entries.single().notes)
             assertEquals("MEAL_SUGGESTION_ESTIMATE", entries.single().source)
+            assertEquals("LUNCH", entries.single().mealCategory)
 
             val invalid = repository.update(id, corrected.copy(energyKcal = Double.NaN))
+            val invalidCategory = repository.update(id, corrected.copy(mealCategory = "BRUNCH"))
+            assertTrue(invalidCategory.isFailure)
+            assertEquals("LUNCH", database.foodLogDao().observeForDate("2026-12-15").first().single().mealCategory)
             assertTrue(invalid.isFailure)
             assertEquals(465.0, database.foodLogDao().observeForDate("2026-12-15").first().single().energyKcal, 0.001)
 
