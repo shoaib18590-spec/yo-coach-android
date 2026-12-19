@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.features
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,7 +73,7 @@ fun HelpAndSupportScreen() {
             label = { Text("Search help") },
             singleLine = true
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             categories.forEach { item ->
                 TextButton(onClick = { category = item }) {
                     Text(if (category == item) "• $item" else item,
