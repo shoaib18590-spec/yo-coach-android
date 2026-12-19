@@ -104,6 +104,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
         WorkoutExerciseRepository(database.exerciseCatalogDao(), database.trainingSessionDao())
     }
     val programmes by programmeRepository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val selectableProgrammes = programmes.filter { it.completedAtEpochMillis == null }
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     // Refresh date-scoped data only while the app is visible; resume immediately after backgrounding.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -821,11 +822,11 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
         Text("Your programmes", style = MaterialTheme.typography.titleLarge)
         Text("You can keep more than one programme active. Home and gym plans stay separate.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (programmes.isEmpty()) {
+        if (selectableProgrammes.isEmpty()) {
             Text("No programmes yet. Create your first plan below.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            programmes.forEach { programme ->
+            selectableProgrammes.forEach { programme ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
