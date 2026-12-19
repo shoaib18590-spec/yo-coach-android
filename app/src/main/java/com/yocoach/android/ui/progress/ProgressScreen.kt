@@ -1,5 +1,8 @@
 package com.yocoach.android.ui.progress
 
+import androidx.activity.compose.BackHandler
+import com.yocoach.android.ui.features.UnsavedWorkExitDialog
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -135,8 +138,89 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
     var measurementType by rememberSaveable { mutableStateOf("WAIST") }
     var weightRange by rememberSaveable { mutableStateOf("All") }
     var error by remember { mutableStateOf<String?>(null) }
+    var showUnsavedProgressExitDialog by rememberSaveable { mutableStateOf(false) }
+    var savingProgressDraft by remember { mutableStateOf(false) }
+    val hasUnsavedProgressDraft = weightInput.isNotBlank() || weightNote.isNotBlank() || measurementInput.isNotBlank() || measurementNote.isNotBlank()
+    LaunchedEffect(hasUnsavedProgressDraft) { onDirtyStateChanged(hasUnsavedProgressDraft) }
 
 
+
+    fun saveProgressDraft(
+        exitAfterSave: Boolean = false,
+        includeWeight: Boolean = true,
+        includeMeasurement: Boolean = true
+    ) {
+        if (savingProgressDraft) return
+        val shouldSaveWeight = includeWeight && (weightInput.isNotBlank() || weightNote.isNotBlank())
+        val shouldSaveMeasurement = includeMeasurement && (measurementInput.isNotBlank() || measurementNote.isNotBlank())
+        if (!shouldSaveWeight && !shouldSaveMeasurement) {
+            error = "Enter a weight or measurement value before saving."
+            showUnsavedProgressExitDialog = false
+            return
+        }
+        val weightValue = if (shouldSaveWeight) {
+            weightInput.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeWeight(context, it) }
+        } else null
+        val measurementValue = if (shouldSaveMeasurement) {
+            measurementInput.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeMeasurement(context, it) }
+        } else null
+        if (shouldSaveWeight && (weightValue == null || weightValue !in 20.0..500.0)) {
+            error = if (ProfilePreferences.usesImperial(context)) "Enter a valid weight between 44 and 1,102 lb." else "Enter a valid weight between 20 and 500 kg."
+            showUnsavedProgressExitDialog = false
+            return
+        }
+        if (shouldSaveMeasurement && (measurementValue == null || measurementValue !in 5.0..300.0)) {
+            error = if (ProfilePreferences.usesImperial(context)) "Enter a valid measurement between 2 and 118 in." else "Enter a valid measurement between 5 and 300 cm."
+            showUnsavedProgressExitDialog = false
+            return
+        }
+        savingProgressDraft = true
+        scope.launch {
+            try {
+                if (shouldSaveWeight && weightValue != null) {
+                    progressDao.insertWeight(
+                        BodyWeightEntryEntity(
+                            id = UUID.randomUUID().toString(),
+                            weightKilograms = weightValue,
+                            loggedAtEpochMillis = System.currentTimeMillis(),
+                            localDate = today,
+                            note = weightNote.trim().ifBlank { null }
+                        )
+                    )
+                    weightInput = ""
+                    weightNote = ""
+                }
+                if (shouldSaveMeasurement && measurementValue != null) {
+                    progressDao.insertMeasurement(
+                        BodyMeasurementEntity(
+                            id = UUID.randomUUID().toString(),
+                            measurementType = measurementType,
+                            valueCentimetres = measurementValue,
+                            loggedAtEpochMillis = System.currentTimeMillis(),
+                            localDate = today,
+                            note = measurementNote.trim().ifBlank { null }
+                        )
+                    )
+                    measurementInput = ""
+                    measurementNote = ""
+                }
+                error = null
+                showUnsavedProgressExitDialog = false
+                if (exitAfterSave) onExit()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "Couldn't save your progress entry. Your draft is still here; please try again."
+                showUnsavedProgressExitDialog = false
+            } finally {
+                savingProgressDraft = false
+            }
+        }
+    }
+
+    BackHandler(enabled = hasUnsavedProgressDraft && !showUnsavedProgressExitDialog && !savingProgressDraft) {
+        showUnsavedProgressExitDialog = true
+    }
 
     if (under18) {
         Column(
@@ -188,6 +272,22 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (showUnsavedProgressExitDialog) {
+            UnsavedWorkExitDialog(
+                saving = savingProgressDraft,
+                onSave = { saveProgressDraft(exitAfterSave = true) },
+                onDiscard = {
+                    weightInput = ""
+                    weightNote = ""
+                    measurementInput = ""
+                    measurementNote = ""
+                    error = null
+                    showUnsavedProgressExitDialog = false
+                    onExit()
+                },
+                onCancel = { showUnsavedProgressExitDialog = false }
+            )
+        }
         Text("Progress", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.dashboard)
         Text("Your history, measured over time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -485,28 +585,7 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-                Button(onClick = {
-                    val displayedValue = weightInput.toDoubleOrNull()
-                    val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeWeight(context, it) }
-                    if (value == null || !value.isFinite() || value !in 20.0..500.0) {
-                        error = if (ProfilePreferences.usesImperial(context)) "Enter a valid weight between 44 and 1,102 lb." else "Enter a valid weight between 20 and 500 kg."
-                    } else {
-                        scope.launch {
-                            progressDao.insertWeight(
-                                BodyWeightEntryEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    weightKilograms = value,
-                                    loggedAtEpochMillis = System.currentTimeMillis(),
-                                    localDate = today,
-                                    note = weightNote.trim().ifBlank { null }
-                                )
-                            )
-                            weightInput = ""
-                            weightNote = ""
-                            error = null
-                        }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
+                Button(onClick = { saveProgressDraft(includeWeight = true, includeMeasurement = false) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else "Save weight") }
             }
         }
 
@@ -563,29 +642,7 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
             singleLine = true
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = {
-            val displayedValue = measurementInput.toDoubleOrNull()
-            val value = displayedValue?.takeIf { it.isFinite() }?.let { ProfilePreferences.storeMeasurement(context, it) }
-            if (value == null || !value.isFinite() || value !in 5.0..300.0) {
-                error = if (ProfilePreferences.usesImperial(context)) "Enter a valid measurement between 2 and 118 in." else "Enter a valid measurement between 5 and 300 cm."
-            } else {
-                scope.launch {
-                    progressDao.insertMeasurement(
-                        BodyMeasurementEntity(
-                            id = UUID.randomUUID().toString(),
-                            measurementType = measurementType,
-                            valueCentimetres = value,
-                            loggedAtEpochMillis = System.currentTimeMillis(),
-                            localDate = today,
-                            note = measurementNote.trim().ifBlank { null }
-                        )
-                    )
-                    measurementInput = ""
-                    measurementNote = ""
-                    error = null
-                }
-            }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
+        Button(onClick = { saveProgressDraft(includeWeight = false, includeMeasurement = true) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else "Save measurement") }
 
         Text("Recent weigh-ins", style = MaterialTheme.typography.titleLarge)
         if (weights.isEmpty()) {
