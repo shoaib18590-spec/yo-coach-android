@@ -135,6 +135,13 @@ This close-out does not claim that owner-side configuration or legal review has 
 | `83e11a8d091328fe8e4baf6b1c07e46a163b9724` | Record youth profile transition safeguard requirements |
 | `479ec83377ebb19cee72ff4f736afe68067c1a64` | Date the updated privacy notice |
 | `faa48c15ff1f984f958e4fe0689dc87c0a6d5089` | Create Phase 7 requirement-by-requirement close-out |
+| `f2452575cd6653cecb3001b4bf053fb445cefb3b` | Record Phase 7 completion in progress tracker |
+| `6a99da9d964acb938b5a3bc05b5c11cbe58edd13` | Mark Phase 7 complete in master checklist |
+| `22fcde7393287c758370fdabf3a7ae907b973c1f` | Advance permanent checkpoint to Phase 8 |
+| `d9f72054b0a458328ea8159aff04d030c98a06b4` | Record Phase 7 development status |
+| `1b8226cb2dcd02f79f1b86e7d8f3e31a12f59840` | Update README to Phase 7 checkpoint |
+| `39eebc3f98d896c6b15d611814ab263145ff895b` | Tidy remaining roadmap phase status |
+| `36a73337ff25119b5a5056d035075f2c0b76e5c6` | Complete Phase 7 commit register |
 
 ## Verification statement
 
