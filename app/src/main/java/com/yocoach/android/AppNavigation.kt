@@ -243,7 +243,7 @@ internal fun AppNavigation(
                     val programmeId = backStackEntry.arguments?.getString("programmeId").orEmpty()
                     ProgrammeDetailsScreen(
                         programmeId = programmeId,
-                        onBackToTrain = { navController.popBackStack(AppRoutes.TRAIN, false) },
+                        onBackToTrain = { navController.navigate(AppRoutes.TRAIN) { launchSingleTop = true } },
                         onStartProgramme = { id, day ->
                             navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_id", id)
                             navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_day", day)
