@@ -49,13 +49,22 @@ object TrainingDecisionRules {
     }
 }
 
-enum class WorkoutSessionStatus { IN_PROGRESS, COMPLETED, CANCELLED }
+enum class WorkoutSessionStatus { IN_PROGRESS, PAUSED, COMPLETED, CANCELLED }
 
+/** Mirrors the persisted workout lifecycle, including explicit pause/resume. */
 object WorkoutSessionTransitions {
     fun canTransition(from: WorkoutSessionStatus, to: WorkoutSessionStatus): Boolean =
         when (from) {
-            WorkoutSessionStatus.IN_PROGRESS ->
-                to == WorkoutSessionStatus.COMPLETED || to == WorkoutSessionStatus.CANCELLED
+            WorkoutSessionStatus.IN_PROGRESS -> to in setOf(
+                WorkoutSessionStatus.PAUSED,
+                WorkoutSessionStatus.COMPLETED,
+                WorkoutSessionStatus.CANCELLED
+            )
+            WorkoutSessionStatus.PAUSED -> to in setOf(
+                WorkoutSessionStatus.IN_PROGRESS,
+                WorkoutSessionStatus.COMPLETED,
+                WorkoutSessionStatus.CANCELLED
+            )
             WorkoutSessionStatus.COMPLETED,
             WorkoutSessionStatus.CANCELLED -> false
         }
