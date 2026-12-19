@@ -1,22 +1,5 @@
 package com.yocoach.android.ui.features
 
-@Composable
-internal fun UnsavedEditorExitGuard(
-    isDirty: Boolean,
-    onSave: () -> Unit,
-    onDiscard: () -> Unit
-) {
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = isDirty && !showDialog) { showDialog = true }
-    if (showDialog) {
-        UnsavedWorkExitDialog(
-            onSave = { showDialog = false; onSave() },
-            onDiscard = { showDialog = false; onDiscard() },
-            onCancel = { showDialog = false }
-        )
-    }
-}
-
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -89,6 +72,23 @@ import kotlinx.coroutines.CancellationException
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
+
+@Composable
+internal fun UnsavedEditorExitGuard(
+    isDirty: Boolean,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = isDirty && !showDialog) { showDialog = true }
+    if (showDialog) {
+        UnsavedWorkExitDialog(
+            onSave = { showDialog = false; onSave() },
+            onDiscard = { showDialog = false; onDiscard() },
+            onCancel = { showDialog = false }
+        )
+    }
+}
 
 @Composable
 fun WorkScheduleScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
