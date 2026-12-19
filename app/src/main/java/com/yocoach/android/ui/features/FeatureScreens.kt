@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yocoach.android.data.local.DatabaseProvider
@@ -845,6 +846,7 @@ fun BodyCompositionScreen() {
 
 @Composable
 fun TipsGuidanceScreen() {
+    val uriHandler = LocalUriHandler.current
     val sections = listOf(
         "Training" to listOf("Build consistency before adding complexity.", "Use a range of motion you can control and stop if movement causes sharp pain.", "Increase training difficulty gradually."),
         "Nutrition" to listOf("Choose varied meals with protein foods, vegetables or fruit, and fibre-rich carbohydrates.", "Treat food-database and recipe values as estimates; check portions and package labels."),
@@ -855,6 +857,10 @@ fun TipsGuidanceScreen() {
     FeaturePage("Tips & guidance", "Practical general education, not a diagnosis or personalised medical plan.") {
         sections.forEach { (title, tips) -> FeatureCard(title, tips.joinToString("\n\n")) }
         FeatureCard("Sources and limitations", "General principles align with NHS and WHO public-health guidance on physical activity and healthy eating. Individual needs vary; this screen does not diagnose conditions or change your programme.")
+        Text("Official guidance", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { uriHandler.openUri("https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/") }) { Text("NHS physical activity guidance") }
+        TextButton(onClick = { uriHandler.openUri("https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/") }) { Text("NHS Eatwell Guide") }
+        TextButton(onClick = { uriHandler.openUri("https://www.who.int/news-room/fact-sheets/detail/physical-activity") }) { Text("WHO physical activity fact sheet") }
     }
 }
 
