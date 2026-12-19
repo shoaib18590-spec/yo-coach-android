@@ -247,8 +247,8 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
     var sessionActionMessage by remember { mutableStateOf<String?>(null) }
     var completedSummarySessionId by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
-    val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
-        ?: activeSessions.firstOrNull()
+    val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId && it.status == "IN_PROGRESS" }
+        ?: activeSessions.firstOrNull { it.status == "IN_PROGRESS" }
     val activeWorkoutLocation = TrainingLocationRules.normalise(
         selectedSession?.programmeId
             ?.let { programmeId -> programmes.firstOrNull { it.id == programmeId }?.trainingLocation }
@@ -437,8 +437,14 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
             confirmButton = {
                 TextButton(onClick = {
                     pendingInterruptionSessionId = null
-                    if (selectedSessionId == interruptionSessionId) selectedSessionId = null
-                    sessionActionMessage = "Workout saved on this device. Resume it any time from Train."
+                    if (interruptionSessionId != null) {
+                        scope.launch {
+                            val paused = sessionRepository.pause(interruptionSessionId)
+                            if (selectedSessionId == interruptionSessionId) selectedSessionId = null
+                            sessionActionMessage = if (paused) "Workout paused and saved on this device. Resume it any time from Train."
+                            else "This workout could not be paused. Reopen it and try again."
+                        }
+                    }
                 }) { Text("Save and leave") }
             },
             dismissButton = {
@@ -585,24 +591,24 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
                         Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
                         Text("${session.programmeName ?: "Standalone session"} · ${session.status.replace('_', ' ')}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (session.status == "IN_PROGRESS") {
+                        if (session.status == "IN_PROGRESS" || session.status == "PAUSED") {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = {
                                     scope.launch {
-                                        sessionRepository.resume(session.id)
-                                        selectedSessionId = session.id
+                                        val resumed = sessionRepository.resume(session.id)
+                                        if (resumed != null) selectedSessionId = session.id
                                     }
-                                }) { Text(if (selectedSession?.id == session.id) "Selected" else "Resume") }
-                                TextButton(
-                                    onClick = { finishWorkout(session.id) },
-                                    modifier = Modifier.testTag("workout-finish-${session.id}")
-                                ) { Text("Finish") }
-                                TextButton(onClick = { pendingInterruptionSessionId = session.id }) {
-                                    Text("Pause & leave")
+                                }) { Text(if (session.status == "PAUSED") "Resume paused workout" else if (selectedSession?.id == session.id) "Selected" else "Resume") }
+                                if (session.status == "IN_PROGRESS") {
+                                    TextButton(
+                                        onClick = { finishWorkout(session.id) },
+                                        modifier = Modifier.testTag("workout-finish-${session.id}")
+                                    ) { Text("Finish") }
+                                    TextButton(onClick = { pendingInterruptionSessionId = session.id }) {
+                                        Text("Pause & leave")
+                                    }
                                 }
-                                TextButton(onClick = { pendingCancelSessionId = session.id }) {
-                                    Text("Cancel")
-                                }
+                                TextButton(onClick = { pendingCancelSessionId = session.id }) { Text("Cancel") }
                             }
                         }
                     }
