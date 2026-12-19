@@ -171,8 +171,8 @@ internal fun AppNavigation(
                 composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen() }
                 composable(AppRoutes.PROGRESS_PHOTOS) { ProgressPhotosScreen() }
                 composable(AppRoutes.MEASUREMENTS) { MeasurementsScreen(onAddMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }) }
-                composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen() }
-                composable(AppRoutes.LOG_MEASUREMENT) { LogMeasurementScreen() }
+                composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen(onExit = { navController.popBackStack() }) }
+                composable(AppRoutes.LOG_MEASUREMENT) { LogMeasurementScreen(onExit = { navController.popBackStack() }) }
                 composable(AppRoutes.WEEKLY_PLAN) { WeeklyPlanScreen() }
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
                 composable(AppRoutes.APP_SETTINGS) { AppSettingsScreen() }
