@@ -94,7 +94,7 @@ private val appTabs = listOf(
 @Composable
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
-    trainContent: @Composable (String?, String?, (String) -> Unit) -> Unit,
+    trainContent: @Composable (String?, String?, String?, (String) -> Unit) -> Unit,
     nutritionContent: @Composable (String?, String?) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
@@ -141,7 +141,8 @@ internal fun AppNavigation(
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
                     val startProgrammeId = previousState?.remove<String>("start_programme_id")
                     val startProgrammeDay = previousState?.remove<String>("start_programme_day")
-                    trainContent(startProgrammeId, startProgrammeDay) { navController.navigate(it) }
+                    val startExerciseId = previousState?.remove<String>("start_exercise_id")
+                    trainContent(startProgrammeId, startProgrammeDay, startExerciseId) { navController.navigate(it) }
                 }
                 composable(AppRoutes.NUTRITION) {
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
@@ -252,7 +253,13 @@ internal fun AppNavigation(
                     )
                 }
                 composable(AppRoutes.EXERCISE_DETAILS, arguments = listOf(navArgument("exerciseId") { type = NavType.StringType })) {
-                    ExerciseDetailsScreen(it.arguments?.getString("exerciseId").orEmpty())
+                    ExerciseDetailsScreen(
+                        exerciseId = it.arguments?.getString("exerciseId").orEmpty(),
+                        onAddToWorkout = { exerciseId ->
+                            navController.currentBackStackEntry?.savedStateHandle?.set("start_exercise_id", exerciseId)
+                            navController.navigate(AppRoutes.TRAIN)
+                        }
+                    )
                 }
             }
         }

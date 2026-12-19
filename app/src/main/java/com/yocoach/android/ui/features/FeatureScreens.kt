@@ -443,7 +443,7 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
 }
 
 @Composable
-fun ExerciseDetailsScreen(exerciseId: String) {
+fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit = {}) {
     val context = LocalContext.current
     val db = remember(context) { DatabaseProvider.get(context) }
     val exercise by db.exerciseCatalogDao().observePublishedById(exerciseId).collectAsStateWithLifecycle(null)
@@ -506,6 +506,15 @@ fun ExerciseDetailsScreen(exerciseId: String) {
                 FeatureCard("Movement pattern", item.movementPattern)
                 item.formTips?.takeIf { it.isNotBlank() }?.let { FeatureCard("Form tips", it) }
                 item.safetyNotes?.takeIf { it.isNotBlank() }?.let { FeatureCard("Safety notes", it) }
+                Button(
+                    onClick = { onAddToWorkout(item.id) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Add to Workout") }
+                Text(
+                    "This opens Train with the exercise selected. Choose or start a workout before adding it; no prescription or session is created automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             isLoading -> {
                 LinearProgressIndicator(Modifier.fillMaxWidth())

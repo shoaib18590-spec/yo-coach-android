@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: String? = null, initialProgrammeDay: String? = null) {
+fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: String? = null, initialProgrammeDay: String? = null, initialExerciseId: String? = null) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -278,6 +278,14 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
     val visibleExercises = exercises.filter {
         (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
             (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
+    }
+    LaunchedEffect(initialExerciseId, exercises) {
+        val requestedExercise = initialExerciseId?.let { id -> exercises.firstOrNull { it.id == id } }
+        if (requestedExercise != null) {
+            exerciseSearch = requestedExercise.name
+            exerciseMuscleFilter = requestedExercise.primaryMuscleGroup
+            expandedExerciseDetailsId = requestedExercise.id
+        }
     }
 
     var exerciseCatalogReady by remember { mutableStateOf(false) }
