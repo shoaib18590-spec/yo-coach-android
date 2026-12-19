@@ -49,6 +49,7 @@ import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
+import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
@@ -1063,5 +1064,97 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
             }
         }
         FeatureCard("Programme status", "This build tracks active and available programmes. It does not invent a completed status; completed workout sessions remain available in Workout History.")
+    }
+}
+
+@Composable
+fun NutritionSummaryScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    var range by rememberSaveable { mutableStateOf("7 days") }
+    val today = remember { LocalDate.now() }
+    val start = when (range) { "Today" -> today; "30 days" -> today.minusDays(29); else -> today.minusDays(6) }
+    val food by database.foodLogDao().observeBetweenDates(start.toString(), today.toString()).collectAsStateWithLifecycle(emptyList())
+    val hydration by database.hydrationEntryDao().observeSince(start.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsStateWithLifecycle(emptyList())
+    val totals = remember(food) { DailyNutritionCalculator.calculate(food) }
+    val days = remember(food) { food.groupBy { it.localDate } }
+    val dailyCalories = remember(food) {
+        food.groupBy { it.localDate }.mapValues { (_, entries) -> entries.sumOf { it.energyKcal } }
+    }
+    val waterMl = remember(hydration) { hydration.filter { it.drinkType == "WATER" }.sumOf { it.volumeMillilitres } }
+    FeaturePage("Nutrition summary", "A factual summary of entries saved in your food diary. Nutrition values are estimates.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Today", "7 days", "30 days").forEach { option ->
+                FilterChip(selected = range == option, onClick = { range = option }, label = { Text(option) })
+            }
+        }
+        if (food.isEmpty() && hydration.isEmpty()) {
+            FeatureCard("No entries in this period", "Save food or water entries in Nutrition to build your summary.")
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("Food entries", food.size.toString(), Modifier.weight(1f))
+                StatCard("Days logged", days.size.toString(), Modifier.weight(1f))
+                StatCard("Water", waterMl.toString() + " ml", Modifier.weight(1f))
+            }
+            if (!under18) {
+                FeatureCard("Estimated energy", "%.0f kcal".format(totals.energyKcal))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatCard("Protein", "%.0f g".format(totals.proteinGrams), Modifier.weight(1f))
+                    StatCard("Carbs", "%.0f g".format(totals.carbohydrateGrams), Modifier.weight(1f))
+                    StatCard("Fat", "%.0f g".format(totals.fatGrams), Modifier.weight(1f))
+                }
+                Text("Daily estimated energy", style = MaterialTheme.typography.titleMedium)
+                val ordered = (0..(if (range == "Today") 0 else if (range == "7 days") 6 else 29)).map { start.plusDays(it.toLong()).toString() }
+                val values = ordered.map { dailyCalories[it] ?: 0.0 }
+                val max = values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
+                Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+                    val gap = 5.dp.toPx()
+                    val barWidth = ((size.width - gap * (values.size + 1)) / values.size).coerceAtLeast(1f)
+                    values.forEachIndexed { index, value ->
+                        val barHeight = (value / max * size.height * 0.88f).toFloat()
+                        drawRoundRect(
+                            color = Color(0xFFD8AD45),
+                            topLeft = Offset(gap + index * (barWidth + gap), size.height - barHeight),
+                            size = Size(barWidth, barHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
+                        )
+                    }
+                }
+                Text("Blank days mean no diary entry was recorded, not zero food intake.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                FeatureCard("Youth-safe summary", "Food and hydration logging is shown without calorie or macro totals in under-18 mode.")
+            }
+        }
+        Text("Nutrition values depend on food database quality, portions and preparation. They are not clinical measurements.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun NutritionInsightsScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val today = remember { LocalDate.now() }
+    val start = today.minusDays(6)
+    val food by database.foodLogDao().observeBetweenDates(start.toString(), today.toString()).collectAsStateWithLifecycle(emptyList())
+    val hydration by database.hydrationEntryDao().observeSince(start.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsStateWithLifecycle(emptyList())
+    val loggedDays = food.map { it.localDate }.distinct().size
+    val waterDays = hydration.filter { it.drinkType == "WATER" }.map { it.localDate }.distinct().size
+    val mealCounts = food.groupingBy { it.mealType }.eachCount().toList().sortedByDescending { it.second }
+    val totals = remember(food) { DailyNutritionCalculator.calculate(food) }
+    FeaturePage("Nutrition insights", "Simple patterns from your last seven days of saved diary entries. These are observations, not medical advice.") {
+        FeatureCard("Food diary consistency", "You logged food on $loggedDays of the last 7 days. Unlogged days are unknown, not zero-intake days.")
+        FeatureCard("Hydration logging", "You recorded water on $waterDays of the last 7 days. This reflects entries, not a complete measurement of fluid intake.")
+        mealCounts.firstOrNull()?.let { (meal, count) ->
+            FeatureCard("Most frequently logged meal", "$meal · $count entries")
+        }
+        if (!under18 && food.isNotEmpty()) {
+            FeatureCard("Estimated logged protein", "%.0f g across %d diary entries".format(totals.proteinGrams, food.size))
+            FeatureCard("Estimated logged energy", "%.0f kcal across %d diary entries".format(totals.energyKcal, food.size))
+        } else if (under18) {
+            FeatureCard("Youth-safe insights", "Adult calorie and macro analysis is not shown in under-18 mode.")
+        }
+        FeatureCard("How to use these insights", "Look for patterns over several weeks. Food database values and portion estimates can be inaccurate. No diagnosis, restriction target or programme change is generated here.")
     }
 }
