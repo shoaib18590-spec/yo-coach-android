@@ -52,7 +52,7 @@ import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
 
 @Composable
-fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit = {}) {
+fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit = {}, showConnections: Boolean = true, showConversation: Boolean = true, onOpenChat: () -> Unit = {}, onOpenConnections: () -> Unit = {}) {
     val context = LocalContext.current
     val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
     val database = remember { DatabaseProvider.get(context) }
@@ -126,6 +126,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
             Text("Your coach", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.coach)
             TextButton(onClick = onOpenSuggestedTopics) { Text("Suggested topics") }
         }
+        if (showConnections) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your AI connections", style = MaterialTheme.typography.titleSmall)
@@ -245,6 +246,20 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                 )
             }
         }
+        }
+        if (showConversation && !showConnections) {
+            TextButton(onClick = onOpenConnections) { Text("Manage AI connections and sharing") }
+        }
+        if (!showConversation) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your coach is ready", style = MaterialTheme.typography.titleMedium)
+                    Text("Ask questions, review your progress or explore suggested topics. Messages are saved locally and shared only with the permissions you choose.", style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = onOpenChat, modifier = Modifier.fillMaxWidth()) { Text("Open Coach Chat") }
+                }
+            }
+        }
+        if (showConversation) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Conversation", style = MaterialTheme.typography.titleMedium)
             if (messages.isNotEmpty()) {
@@ -328,6 +343,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
             modifier = Modifier.fillMaxWidth()
         ) {
             if (sending) CircularProgressIndicator() else Text("Send to Yo! Coach")
+        }
         }
     }
 }
