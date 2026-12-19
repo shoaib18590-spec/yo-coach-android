@@ -194,7 +194,13 @@ private fun YoCoachApp() {
                 age = updatedAge
             })
         },
-        coachContent = { topic, openSuggestedTopics -> CoachScreen(initialTopic = topic, onOpenSuggestedTopics = openSuggestedTopics) }
+        coachContent = { topic, openSuggestedTopics -> CoachScreen(initialTopic = topic, onOpenSuggestedTopics = openSuggestedTopics) },
+        onResetComplete = {
+            age = ""
+            guardianReviewAcknowledged = false
+            onboardingCompleted = false
+            aiSetupCompleted = false
+        }
     )
 }
 
