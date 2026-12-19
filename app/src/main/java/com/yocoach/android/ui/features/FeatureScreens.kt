@@ -1,6 +1,14 @@
 package com.yocoach.android.ui.features
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +38,38 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
+
+
+@Composable
+fun SuggestedTopicsScreen(onSelectTopic: (String) -> Unit) {
+    val topics = listOf(
+        Triple("Training", "Build a routine, improve technique or plan your next session.", Icons.Filled.FitnessCenter),
+        Triple("Nutrition", "Understand meals, portions and practical food choices.", Icons.Filled.Restaurant),
+        Triple("Progress", "Review trends using the records saved in your app.", Icons.Filled.TrendingUp),
+        Triple("Recovery", "Talk through energy, soreness and sensible recovery.", Icons.Filled.SelfImprovement),
+        Triple("Goals", "Set realistic targets and break them into steps.", Icons.Filled.Flag),
+        Triple("Hydration", "Build a simple, consistent water routine.", Icons.Filled.WaterDrop)
+    )
+    FeaturePage("Suggested topics", "Choose a starting point. You can edit the message before sending it.") {
+        topics.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { (title, description, icon) ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { onSelectTopic(title.lowercase()) },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
 
 @Composable
 fun HomeStatsScreen() {
