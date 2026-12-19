@@ -1141,7 +1141,7 @@ fun NutritionInsightsScreen() {
     val hydration by database.hydrationEntryDao().observeSince(start.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).collectAsStateWithLifecycle(emptyList())
     val loggedDays = food.map { it.localDate }.distinct().size
     val waterDays = hydration.filter { it.drinkType == "WATER" }.map { it.localDate }.distinct().size
-    val mealCounts = food.groupingBy { it.mealType }.eachCount().toList().sortedByDescending { it.second }
+    val mealCounts = food.groupingBy { it.mealCategory ?: "Uncategorised" }.eachCount().toList().sortedByDescending { it.second }
     val totals = remember(food) { DailyNutritionCalculator.calculate(food) }
     FeaturePage("Nutrition insights", "Simple patterns from your last seven days of saved diary entries. These are observations, not medical advice.") {
         FeatureCard("Food diary consistency", "You logged food on $loggedDays of the last 7 days. Unlogged days are unknown, not zero-intake days.")
