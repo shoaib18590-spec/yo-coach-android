@@ -116,7 +116,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 59 | Rate the App | NOT STARTED | No rating prompt/destination found. | Add optional, non-coercive rating entry point. |
 | 60 | Exit/Close Confirmation | NOT STARTED | No unsaved-work exit confirmation verified. | Implement only where unsaved work exists; otherwise normal Android back. |
 | 61 | Exercise Library | IMPLEMENTED | Dedicated route with published catalogue search, muscle/equipment filters and detail navigation. | Catalogue/media persistence tests passed; library/detail UI test currently has one failure. |
-| 62 | Workout Scheduling | IN PROGRESS | Weekly planned dates exist; full reschedule/conflict workflow absent. | Build explicit reschedule and conflict confirmation with persisted plan. |
+| 62 | Workout Scheduling | IMPLEMENTED | Dedicated Train-nested route reads real session dates and stores planned days through the existing local WeeklyWorkoutPlanPreferences. Users can add/remove plans across a 21-day window; completed/in-progress dates are identified and protected from conflicting plan changes; removal requires confirmation. | Responsive, lifecycle and physical-device acceptance remain outstanding. Scheduling is local-only and does not create sessions or modify programmes. |
 | 63 | Coach Plan Approval | IN PROGRESS | Adjustment proposal persistence/rules and approval card exist. | Complete before/after review, approve/reject actions and no silent plan changes. |
 | 64 | Personal Records | IMPLEMENTED | Dedicated Home shortcut and nested Train route. Reads completed-set strength history from the existing Room DAO; derives per-exercise top logged load and top reps, with All/Load/Reps filters and empty/under-18 states. | Source implemented and committed. Uses actual completed workout records and preferred weight units; not verified or phone tested. |
 | 65 | AI Data Sharing | IN PROGRESS | Category-level sharing preferences and paid-AI controls exist. | Complete dedicated consent screen; preserve paid AI OFF by default and request-time gates. |
@@ -144,8 +144,8 @@ The status describes screen-level implementation evidence, not merely the existe
 
 ## Current screen status after Personal Records batch
 
-- IMPLEMENTED: 19
-- IN PROGRESS: 47
+- IMPLEMENTED: 20
+- IN PROGRESS: 46
 - NOT STARTED: 10
 - VERIFIED: 0
 - PHONE TESTED: 0
@@ -191,6 +191,15 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - Body-load volume is not shown in under-18 mode. The summary does not fabricate values or add persistence; it uses existing Room-backed session and set records.
 - Screen 42 is marked IMPLEMENTED at source level. Acceptance and verification remain outstanding.
 - Commit: `f9b70de1caa47371d1499b5afc59f0bf4cf690f7`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+
+### Workout scheduling continuation (19 December 2026)
+- Added a dedicated Workout Scheduling destination reachable from the Train tab without changing the six root navigation tabs.
+- The screen observes real workout sessions over the next 21 days, displays planned/rest/logged/in-progress states and persists planned dates through the existing local `WeeklyWorkoutPlanPreferences` store.
+- Users can add a planned day or explicitly reschedule by removing an existing plan after confirmation. Days with completed or in-progress sessions are protected from conflicting changes.
+- No Room schema change, new dependency, permission, AI call or cloud service was added. Screen 62 is marked IMPLEMENTED at source level; verification and device acceptance remain outstanding.
+- Commits: `e2b1d421c87f646c805fd00667a904d0eac3be29`, `8b783f97457f68daaa428e121a21fd10ea4080f3`, `6cf7988c23e7ff1cb05dbdd38d1ada35ab9085d8`, `898b2fcc5f786b4c3f665a6a510758695b6cda9f`, `7a2acd5875e0022e0e8e89f635838e1097554b59`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
