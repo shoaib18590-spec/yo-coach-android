@@ -46,6 +46,8 @@ Open Food Facts records are community-sourced and may be incomplete or inaccurat
 
 Google Sign-In is optional. If configured and used, Firebase Authentication processes the account identity needed to authenticate the app. Google and Firebase privacy terms apply. Google account sign-in does not itself enable cloud backup or upload workout, nutrition or health history.
 
+An eligible adult who has signed in can sign out or request deletion of the Yo! Coach Firebase Authentication account from the Profile screen. Account deletion requires a fresh Google reauthentication of the same account. It deletes the Yo! Coach Firebase sign-in account; it does not delete the person's Google Account. The current app does not synchronise personal fitness records to Firestore. Deleting the sign-in account therefore does not delete local workouts, nutrition, progress, photographs or Coach history. Those local records can be removed separately using Profile → Delete all local data.
+
 ## Permissions
 
 Yo! Coach requests permissions only for features you choose, including step reading through Health Connect and notifications for reminders. You can manage or revoke permissions through Android settings. Core manual workout and nutrition logging is designed to remain usable without Health Connect.
