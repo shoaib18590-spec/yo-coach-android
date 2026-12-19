@@ -301,6 +301,8 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
     var pendingDeleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteDrinkId by rememberSaveable { mutableStateOf<String?>(null) }
     var showQuickMealDialog by rememberSaveable { mutableStateOf(false) }
+    var showQuickMealExitDialog by rememberSaveable { mutableStateOf(false) }
+    var showHydrationExitDialog by rememberSaveable { mutableStateOf(false) }
     var showUnsavedFoodExitDialog by rememberSaveable { mutableStateOf(false) }
     var quickMealName by rememberSaveable { mutableStateOf("") }
     var quickMealPortion by rememberSaveable { mutableStateOf("") }
@@ -451,6 +453,112 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                     }
                 }
 
+    }
+
+    fun clearQuickMealDraft() {
+        quickMealName = ""
+        quickMealPortion = ""
+        quickMealCalories = ""
+        quickMealProtein = ""
+        quickMealCarbs = ""
+        quickMealFat = ""
+        quickMealError = null
+    }
+
+    fun saveQuickMeal() {
+        if (quickMealName.isBlank()) {
+            quickMealError = "Add a meal or food name."
+            showQuickMealExitDialog = false
+            showQuickMealDialog = true
+            return
+        }
+        val parsedValues = listOf(quickMealCalories, quickMealProtein, quickMealCarbs, quickMealFat)
+            .map { raw -> if (raw.isBlank()) 0.0 else raw.toDoubleOrNull() }
+        if (parsedValues.any { it == null || !it.isFinite() || it < 0.0 }) {
+            quickMealError = "Enter valid non-negative nutrition values, or leave a field blank."
+            showQuickMealExitDialog = false
+            showQuickMealDialog = true
+            return
+        }
+        if (savingQuickMeal) return
+        val values = parsedValues.filterNotNull()
+        savingQuickMeal = true
+        scope.launch {
+            val result = try {
+                foodRepository.add(FoodLogDraft(
+                    description = quickMealName.trim(),
+                    loggedAtEpochMillis = System.currentTimeMillis(),
+                    localDate = today,
+                    energyKcal = if (under18) 0.0 else values[0],
+                    proteinGrams = if (under18) 0.0 else values[1],
+                    carbohydrateGrams = if (under18) 0.0 else values[2],
+                    fatGrams = if (under18) 0.0 else values[3],
+                    portionDescription = quickMealPortion.trim().ifBlank { null },
+                    source = "MANUAL"
+                ))
+            } catch (cancelled: CancellationException) {
+                savingQuickMeal = false
+                throw cancelled
+            } catch (failure: Exception) {
+                savingQuickMeal = false
+                quickMealError = failure.message ?: "The meal could not be saved."
+                showQuickMealExitDialog = false
+                showQuickMealDialog = true
+                return@launch
+            }
+            savingQuickMeal = false
+            result.onSuccess {
+                showQuickMealDialog = false
+                showQuickMealExitDialog = false
+                clearQuickMealDraft()
+            }.onFailure {
+                quickMealError = it.message ?: "The meal could not be saved."
+                if (showQuickMealExitDialog) {
+                    showQuickMealExitDialog = false
+                    showQuickMealDialog = true
+                }
+            }
+        }
+    }
+
+    fun resetHydrationDraft() {
+        drinkVolume = "250"
+        drinkType = "WATER"
+        hydrationError = null
+    }
+
+    fun saveHydrationEntry() {
+        val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
+        if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
+            hydrationError = "Enter a drink volume between 1 and 5,000 ml."
+            showHydrationExitDialog = false
+            showHydrationDialog = true
+            return
+        }
+        if (savingHydrationEntry) return
+        savingHydrationEntry = true
+        scope.launch {
+            try {
+                hydrationDao.upsert(HydrationEntryEntity(
+                    id = UUID.randomUUID().toString(),
+                    loggedAtEpochMillis = System.currentTimeMillis(),
+                    localDate = today,
+                    volumeMillilitres = volume,
+                    drinkType = drinkType
+                ))
+                resetHydrationDraft()
+                showHydrationDialog = false
+                showHydrationExitDialog = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                hydrationError = "Couldn't save this drink. Please try again."
+                showHydrationExitDialog = false
+                showHydrationDialog = true
+            } finally {
+                savingHydrationEntry = false
+            }
+        }
     }
 
     fun lookupBarcode(value: String) {
@@ -608,7 +716,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         calories.isNotBlank() || protein.isNotBlank() || carbs.isNotBlank() || fat.isNotBlank()
     BackHandler(
         enabled = hasUnsavedFoodDraft && !showUnsavedFoodExitDialog &&
-            !showQuickMealDialog && !showHydrationDialog && !savingFoodEntry && !savingHydrationEntry
+            !showQuickMealDialog && !showHydrationDialog && !showQuickMealExitDialog && !showHydrationExitDialog && !savingFoodEntry && !savingHydrationEntry
     ) { showUnsavedFoodExitDialog = true }
 
     Column(
@@ -635,7 +743,19 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         Button(onClick = { showQuickMealDialog = true; quickMealError = null }, modifier = Modifier.fillMaxWidth()) { Text("Quick add meal") }
         if (showQuickMealDialog) {
             AlertDialog(
-                onDismissRequest = { if (!savingQuickMeal) showQuickMealDialog = false },
+                onDismissRequest = {
+                    if (!savingQuickMeal) {
+                        val hasDraft = quickMealName.isNotBlank() || quickMealPortion.isNotBlank() ||
+                            quickMealCalories.isNotBlank() || quickMealProtein.isNotBlank() ||
+                            quickMealCarbs.isNotBlank() || quickMealFat.isNotBlank()
+                        if (hasDraft) {
+                            showQuickMealDialog = false
+                            showQuickMealExitDialog = true
+                        } else {
+                            showQuickMealDialog = false
+                        }
+                    }
+                },
                 title = { Text("Add meal to diary") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -655,37 +775,37 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                     }
                 },
                 confirmButton = {
-                    Button(enabled = quickMealName.isNotBlank() && !savingQuickMeal, onClick = {
-                        val parsedValues = listOf(quickMealCalories, quickMealProtein, quickMealCarbs, quickMealFat)
-                            .map { raw -> if (raw.isBlank()) 0.0 else raw.toDoubleOrNull() }
-                        if (parsedValues.any { it == null || !it.isFinite() || it < 0.0 }) {
-                            quickMealError = "Enter valid non-negative nutrition values, or leave a field blank."
-                        } else {
-                            val values = parsedValues.filterNotNull()
-                            savingQuickMeal = true
-                            scope.launch {
-                                val result = foodRepository.add(FoodLogDraft(
-                                    description = quickMealName.trim(),
-                                    loggedAtEpochMillis = System.currentTimeMillis(),
-                                    localDate = today,
-                                    energyKcal = if (under18) 0.0 else values[0],
-                                    proteinGrams = if (under18) 0.0 else values[1],
-                                    carbohydrateGrams = if (under18) 0.0 else values[2],
-                                    fatGrams = if (under18) 0.0 else values[3],
-                                    portionDescription = quickMealPortion.trim().ifBlank { null },
-                                    source = "MANUAL"
-                                ))
-                                savingQuickMeal = false
-                                result.onSuccess {
-                                    showQuickMealDialog = false
-                                    quickMealName = ""; quickMealPortion = ""; quickMealCalories = ""
-                                    quickMealProtein = ""; quickMealCarbs = ""; quickMealFat = ""; quickMealError = null
-                                }.onFailure { quickMealError = it.message ?: "The meal could not be saved." }
-                            }
-                        }
-                    }) { Text(if (savingQuickMeal) "Saving…" else "Save meal") }
+                    Button(enabled = quickMealName.isNotBlank() && !savingQuickMeal, onClick = { saveQuickMeal() }) {
+                        Text(if (savingQuickMeal) "Saving…" else "Save meal")
+                    }
                 },
-                dismissButton = { TextButton(enabled = !savingQuickMeal, onClick = { showQuickMealDialog = false }) { Text("Cancel") } }
+                dismissButton = {
+                    TextButton(enabled = !savingQuickMeal, onClick = {
+                        val hasDraft = quickMealName.isNotBlank() || quickMealPortion.isNotBlank() ||
+                            quickMealCalories.isNotBlank() || quickMealProtein.isNotBlank() ||
+                            quickMealCarbs.isNotBlank() || quickMealFat.isNotBlank()
+                        if (hasDraft) {
+                            showQuickMealDialog = false
+                            showQuickMealExitDialog = true
+                        } else {
+                            showQuickMealDialog = false
+                        }
+                    }) { Text("Cancel") }
+                }
+            )
+        }
+        if (showQuickMealExitDialog) {
+            UnsavedWorkExitDialog(
+                saving = savingQuickMeal,
+                onSave = { saveQuickMeal() },
+                onDiscard = {
+                    clearQuickMealDraft()
+                    showQuickMealExitDialog = false
+                },
+                onCancel = {
+                    showQuickMealExitDialog = false
+                    showQuickMealDialog = true
+                }
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1359,7 +1479,16 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         }
         if (showHydrationDialog) {
             AlertDialog(
-                onDismissRequest = { if (!savingHydrationEntry) showHydrationDialog = false },
+                onDismissRequest = {
+                    if (!savingHydrationEntry) {
+                        if (drinkVolume != "250" || drinkType != "WATER") {
+                            showHydrationDialog = false
+                            showHydrationExitDialog = true
+                        } else {
+                            showHydrationDialog = false
+                        }
+                    }
+                },
                 title = { Text("Add water or drink") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1380,36 +1509,34 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                     }
                 },
                 confirmButton = {
-                    Button(enabled = !savingHydrationEntry, onClick = {
-                        val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
-                        if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
-                            hydrationError = "Enter a drink volume between 1 and 5,000 ml."
-                        } else if (!savingHydrationEntry) {
-                            savingHydrationEntry = true
-                            scope.launch {
-                                try {
-                                    hydrationDao.upsert(HydrationEntryEntity(
-                                        id = UUID.randomUUID().toString(),
-                                        loggedAtEpochMillis = System.currentTimeMillis(),
-                                        localDate = today,
-                                        volumeMillilitres = volume,
-                                        drinkType = drinkType
-                                    ))
-                                    hydrationError = null
-                                    drinkVolume = "250"
-                                    showHydrationDialog = false
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    hydrationError = "Couldn't save this drink. Please try again."
-                                } finally {
-                                    savingHydrationEntry = false
-                                }
-                            }
-                        }
-                    }) { Text(if (savingHydrationEntry) "Saving…" else "Save drink") }
+                    Button(enabled = !savingHydrationEntry, onClick = { saveHydrationEntry() }) {
+                        Text(if (savingHydrationEntry) "Saving…" else "Save drink")
+                    }
                 },
-                dismissButton = { TextButton(enabled = !savingHydrationEntry, onClick = { showHydrationDialog = false }) { Text("Cancel") } }
+                dismissButton = {
+                    TextButton(enabled = !savingHydrationEntry, onClick = {
+                        if (drinkVolume != "250" || drinkType != "WATER") {
+                            showHydrationDialog = false
+                            showHydrationExitDialog = true
+                        } else {
+                            showHydrationDialog = false
+                        }
+                    }) { Text("Cancel") }
+                }
+            )
+        }
+        if (showHydrationExitDialog) {
+            UnsavedWorkExitDialog(
+                saving = savingHydrationEntry,
+                onSave = { saveHydrationEntry() },
+                onDiscard = {
+                    resetHydrationDraft()
+                    showHydrationExitDialog = false
+                },
+                onCancel = {
+                    showHydrationExitDialog = false
+                    showHydrationDialog = true
+                }
             )
         }
         if (hydrationEntries.isNotEmpty()) {
