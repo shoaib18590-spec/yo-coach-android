@@ -125,10 +125,12 @@ class FeatureDestinationNavigationTest {
         // prove navigation completed. Wait for the details-only subtitle and
         // then for the asynchronously observed catalogue content.
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText(
-                "Technique and safety information from the reviewed catalogue."
-            ).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("exercise-details-screen").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNodeWithTag("exercise-details-screen").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Technique and safety information from the reviewed catalogue."
+        ).assertIsDisplayed()
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("How to perform it").fetchSemanticsNodes().isNotEmpty()
         }
