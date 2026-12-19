@@ -1,5 +1,7 @@
 package com.yocoach.android.ui.training
 
+import android.content.Intent
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -2038,10 +2040,32 @@ private fun WorkoutCompleteDialog(
             } else 0.0
         }
     }
+    val shareSummary = buildString {
+        append("Workout complete: ${session.sessionName}\n")
+        append("Duration: $durationMinutes min\n")
+        append("Exercises: ${exercises.size}\n")
+        append("Completed sets: $totalSets\n")
+        if (!under18) {
+            append("Logged weighted volume: %.1f %s-reps\n".format(
+                ProfilePreferences.displayWeight(context, weightedVolumeKilograms),
+                ProfilePreferences.weightLabel(context)
+            ))
+        }
+        completedSets.forEach { (exercise, sets) ->
+            append("• ${exercise.exerciseNameSnapshot}: ${sets.size} of ${exercise.targetSets} sets\n")
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Workout complete") },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("🎉", style = MaterialTheme.typography.displaySmall)
+                Text("Workout complete", style = MaterialTheme.typography.headlineSmall)
+                Text("Your session has been saved on this device.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -2084,6 +2108,18 @@ private fun WorkoutCompleteDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Done") }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !under18,
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareSummary)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share workout summary"))
+                }
+            ) { Text(if (under18) "Sharing unavailable" else "Share summary") }
         }
     )
 }
