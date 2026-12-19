@@ -37,6 +37,7 @@ import com.yocoach.android.ui.features.HealthSyncOutcome
 import com.yocoach.android.ui.features.SyncCompleteDialog
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -47,6 +48,7 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
     val repository = remember { HealthConnectStepsRepository(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var refreshKey by rememberSaveable { mutableIntStateOf(0) }
+    var isForeground by remember { mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var availability by remember { mutableIntStateOf(repository.availabilityStatus()) }
     var permissionGranted by remember { mutableStateOf(false) }
     var steps by remember { mutableStateOf<Long?>(null) }
@@ -65,10 +67,35 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshKey++
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    isForeground = true
+                    refreshKey++
+                }
+                Lifecycle.Event.ON_PAUSE -> isForeground = false
+                else -> Unit
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Refresh local-day totals if the device crosses midnight or changes timezone
+    // while this screen remains visible. Pause the lightweight monitor with the UI.
+    LaunchedEffect(isForeground) {
+        if (!isForeground) return@LaunchedEffect
+        var observedDate = LocalDate.now()
+        var observedZone = ZoneId.systemDefault()
+        while (true) {
+            delay(60_000L)
+            val currentDate = LocalDate.now()
+            val currentZone = ZoneId.systemDefault()
+            if (currentDate != observedDate || currentZone != observedZone) {
+                observedDate = currentDate
+                observedZone = currentZone
+                refreshKey++
+            }
+        }
     }
 
     LaunchedEffect(refreshKey) {
