@@ -1,152 +1,147 @@
 # Yo! Coach 76-screen delivery register
 
-Audit date: 18 December 2026  
-Repository: `shoaib18590-spec/yo-coach-android`  
-Audited branch: `work/device-trial-feedback-2026-12-18`  
-Audited commit: `4cd4ee02b5c26900d48056fb3dc6eafbf5e03506`  
-Authoritative scope: `docs/YO_COACH_UI_UX_DESIGN_SPEC.md`  
-Active inventory: 76 screens (numbered 1–66, 68–69, 71–78). Screens 67 Grocery List and 70 Challenges are retired and excluded.
+Audit date: 19 December 2026 (UTC)
+Repository: `shoaib18590-spec/yo-coach-android`
+Active branch: `work/device-trial-feedback-2026-12-18`
+Audited source commit: `60412996238fa1be521cf5cf77fc112e23faccf7`
+Specification: `docs/YO_COACH_UI_UX_DESIGN_SPEC.md`
+Scope: 76 active entries numbered 1–66, 68–69, 71–78. #67 Grocery List and #70 Challenges are retired.
 
-## Status rules
+## Status definitions
 
-- **Specified:** present in the approved UI/UX specification.
-- **Designed:** layout and interaction contract reviewed against the specification.
-- **Implemented:** actual screen UI exists, not merely a domain rule or storage class.
-- **Connected:** stable navigation, real state, repositories and required actions are wired.
-- **Tested:** relevant automated checks ran and passed against the exact commit.
-- **Device accepted:** physical-device journey passed at required compact/standard sizes and accessibility settings.
+- **NOT STARTED**: no adequate screen-level UI evidence.
+- **IN PROGRESS**: partial UI, embedded flow, or supporting domain/data implementation exists, but the screen does not yet meet the complete specification.
+- **IMPLEMENTED**: a real screen/destination and meaningful interactions/data are present. This does not mean the full acceptance criteria or CI verification have passed.
+- **VERIFIED**: screen-level acceptance evidence on the exact commit, including relevant automated checks.
+- **PHONE TESTED**: manually accepted by the owner on a physical Android device.
 
-This register is conservative. A repository, domain rule, composable fragment or data-entry form does not make a full screen complete. No screen is marked connected, tested or device accepted by this source audit alone.
+No screen is marked VERIFIED or PHONE TESTED in this audit.
 
-## Audit summary
+## Repository and CI baseline
 
-| Measure | Count |
-|---|---:|
-| Active screens specified | 76 |
-| Screens with partial UI and/or supporting implementation evidence | 62 |
-| Screens with no sufficient screen-level implementation evidence | 14 |
-| Fully implemented, connected and verified | 0 |
-| Awaiting screen-level integration verification | 76 |
-| Awaiting physical-device acceptance | 76 |
+- Working branch head is exactly `60412996238fa1be521cf5cf77fc112e23faccf7`, commit message `fix: connect Home shortcuts to feature navigation`.
+- Its parent is `ea11e2b81754a7be14cb8c5de2d97ef5c2a3edad`, which fixed Compose state/context access in feature screens.
+- The working branch is separate from `yo-coach-master`; master currently points to `f6fa713e5ab1afa1c3538c316c8ba3956c3651fd`. No master changes were made.
+- The latest commit changes only `MainActivity.kt` (26 additions, 2 deletions), wiring Home shortcuts to the feature navigation callback.
+- The approved UI/UX spec is 258 lines and defines 76 active screens. It also explicitly clarifies that the 76-screen inventory is intended product scope, not a claim that all screens already exist.
+- The source tree contains existing Kotlin/Compose, Material 3, Room entities/DAOs/migrations, repositories, domain rules, Health Connect step integration, AI provider/consent controls, local photo and backup infrastructure, and extensive unit/instrumentation tests.
+- `AppNavigation.kt` currently has six root tabs and six additional feature routes: Home Stats, Recovery Check-in, Workout Calendar, Workout History, Exercise Library and parameterised Exercise Details. The feature implementations live in `ui/features/FeatureScreens.kt`.
+- Main screen entry points remain in `MainActivity.kt` for Home, Train, Nutrition, Progress, Profile and Coach. Existing onboarding, age eligibility and AI setup gates execute before app navigation.
+- No database schema or migration changes are present in the latest navigation commit.
 
-“Partial” means evidence exists somewhere in the current application for part of the journey. It does not mean the screen meets acceptance criteria.
+### Existing workflow run #50411758137
 
-## Screen-by-screen register
+Run URL: https://github.com/shoaib18590-spec/yo-coach-android/actions/runs/50411758137
+Commit: `60412996238fa1be521cf5cf77fc112e23faccf7`
+Result: **FAILED**. No new run was started during this audit.
 
-| # | Screen | UI evidence | Audit evidence | Navigation | Real state/data | Automated tests | Device acceptance |
-|---:|---|---|---|---|---|---|---|
-| 1 | Splash | Partial | Startup splash is present and uses bundled artwork. | Not verified | Not verified | Not verified | Not accepted |
-| 2 | Welcome | Partial | Onboarding flow exists; no independent route. | Not verified | Not verified | Not verified | Not accepted |
-| 3 | Goal Selection | Partial | Goal choices exist within onboarding. | Not verified | Not verified | Not verified | Not accepted |
-| 4 | Home Dashboard | Partial | Dashboard reads Room-backed summaries and Health Connect steps. | Not verified | Not verified | Not verified | Not accepted |
-| 5 | Home Stats | Missing | No dedicated stats destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 6 | Recovery Check-in | Partial | Recovery card and persistence/repository logic exist. | Not verified | Not verified | Not verified | Not accepted |
-| 7 | Train Overview | Partial | Training screen contains programme/workout/history areas. | Not verified | Not verified | Not verified | Not accepted |
-| 8 | Workout Exercise | Partial | Active workout and set editor exist inside TrainingScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 9 | Rest Timer | Partial | Rest timer dialog exists; independent route absent. | Not verified | Not verified | Not verified | Not accepted |
-| 10 | Nutrition Overview | Partial | NutritionScreen exists and reads persisted diary totals. | Not verified | Not verified | Not verified | Not accepted |
-| 11 | Food Diary | Partial | Diary/logging functionality exists inside NutritionScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 12 | Add Food | Partial | Food search, barcode/photo and logging flows exist. | Not verified | Not verified | Not verified | Not accepted |
-| 13 | Progress Overview | Partial | ProgressScreen exists with persisted progress summaries. | Not verified | Not verified | Not verified | Not accepted |
-| 14 | Weight & Measurements | Partial | Weight and measurement charts/logging exist. | Not verified | Not verified | Not verified | Not accepted |
-| 15 | Strength Progress | Partial | Strength trends derive from saved workout history. | Not verified | Not verified | Not verified | Not accepted |
-| 16 | Training Analysis | Partial | Volume/consistency visualisations exist in ProgressScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 17 | Profile | Partial | ProfileScreen exists with editable preferences. | Not verified | Not verified | Not verified | Not accepted |
-| 18 | Settings & Integrations | Partial | Profile settings and Health Connect/AI controls exist. | Not verified | Not verified | Not verified | Not accepted |
-| 19 | Coach Overview | Partial | CoachScreen exists; nested destinations not separated. | Not verified | Not verified | Not verified | Not accepted |
-| 20 | Coach Chat | Partial | Local conversation UI/persistence exist; full route acceptance unverified. | Not verified | Not verified | Not verified | Not accepted |
-| 21 | Suggested Topics | Missing | No dedicated topic-grid destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 22 | Programmes | Partial | Programme listing and programme operations exist in TrainingScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 23 | Workout History | Partial | Workout history and detail UI exist in TrainingScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 24 | Nutrition Summary | Partial | Nutrition totals and summary views exist. | Not verified | Not verified | Not verified | Not accepted |
-| 25 | Personal Info | Partial | Personal details collected through onboarding/profile forms. | Not verified | Not verified | Not verified | Not accepted |
-| 26 | Goal Selection (Onboarding) | Partial | Goal selection is part of existing onboarding. | Not verified | Not verified | Not verified | Not accepted |
-| 27 | Training Setup | Partial | Home/gym and training preferences collected in onboarding/profile. | Not verified | Not verified | Not verified | Not accepted |
-| 28 | Work Schedule | Partial | Shift/work-context preferences and rules exist; dedicated screen absent. | Not verified | Not verified | Not verified | Not accepted |
-| 29 | Integrations | Partial | AI and Health Connect integration controls exist. | Not verified | Not verified | Not verified | Not accepted |
-| 30 | Onboarding Complete | Partial | Onboarding completion state exists; distinct completion destination unconfirmed. | Not verified | Not verified | Not verified | Not accepted |
-| 31 | Exercise Details | Partial | Exercise catalogue/media and workout cards exist; standalone journey incomplete. | Not verified | Not verified | Not verified | Not accepted |
-| 32 | Measurements | Partial | Measurement persistence/entry exist; body diagram absent. | Not verified | Not verified | Not verified | Not accepted |
-| 33 | Programme Details | Partial | Programme detail/start flow exists within TrainingScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 34 | Recovery Preferences | Partial | Recovery check-in/readiness rules exist; preference screen incomplete. | Not verified | Not verified | Not verified | Not accepted |
-| 35 | Notifications | Partial | Reminder preferences and scheduling exist within profile settings. | Not verified | Not verified | Not verified | Not accepted |
-| 36 | App Settings | Partial | Settings grouped within ProfileScreen; no separate route. | Not verified | Not verified | Not verified | Not accepted |
-| 37 | Home Widgets | Missing | No widget configuration destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 38 | Workout Calendar | Missing | No dedicated workout calendar destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 39 | Achievements | Partial | Achievement rules exist in domain; earned/locked UI not found. | Not verified | Not verified | Not verified | Not accepted |
-| 40 | My Targets | Partial | Targets stored/used in dashboard/profile; dedicated screen absent. | Not verified | Not verified | Not verified | Not accepted |
-| 41 | Progress Photos | Partial | Private photo storage/persistence exist; timeline UI not found. | Not verified | Not verified | Not verified | Not accepted |
-| 42 | Workout Complete | Partial | Workout completion operations exist; standalone summary route unconfirmed. | Not verified | Not verified | Not verified | Not accepted |
-| 43 | Nutrition Insights | Partial | Nutrition calculations/weekly summaries exist; dedicated insights absent. | Not verified | Not verified | Not verified | Not accepted |
-| 44 | Weekly Plan | Partial | Weekly planned dates/dashboard checklist exist; full weekly plan absent. | Not verified | Not verified | Not verified | Not accepted |
-| 45 | Rest Timer Popup | Partial | Rest timer dialog exists within workout flow. | Not verified | Not verified | Not verified | Not accepted |
-| 46 | Record Set Popup | Partial | Set editor exists within workout flow. | Not verified | Not verified | Not verified | Not accepted |
-| 47 | Add Meal Popup | Partial | Meal/food entry form exists within NutritionScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 48 | Add Water Popup | Partial | Hydration logging/persistence exist; popup acceptance unverified. | Not verified | Not verified | Not verified | Not accepted |
-| 49 | Log Weight Popup | Partial | Weight logging exists within ProgressScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 50 | Log Measurement Popup | Partial | Measurement logging exists within ProgressScreen. | Not verified | Not verified | Not verified | Not accepted |
-| 51 | Confirm Delete Popup | Missing | No screen-specific destructive confirmation flow verified. | Not implemented | Not verified | Not verified | Not accepted |
-| 52 | Sync Complete Popup | Missing | No dedicated sync-result popup verified. | Not implemented | Not verified | Not verified | Not accepted |
-| 53 | Permissions | Partial | Health Connect permission rationale and controls exist. | Not verified | Not verified | Not verified | Not accepted |
-| 54 | Data Backup | Partial | Local export/backup infrastructure exists; screen incomplete. | Not verified | Not verified | Not verified | Not accepted |
-| 55 | Export Data | Partial | Export functionality exists in data layer; full destination flow unverified. | Not verified | Not verified | Not verified | Not accepted |
-| 56 | Reset Options | Partial | Reset repository/controls exist; complete reset screen unverified. | Not verified | Not verified | Not verified | Not accepted |
-| 57 | Help & Support | Missing | No dedicated help/support destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 58 | What's New | Missing | No release-notes destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 59 | Rate the App | Missing | No rating destination or prompt found. | Not implemented | Not verified | Not verified | Not accepted |
-| 60 | Exit/Close Confirmation | Missing | No unsaved-work exit confirmation flow verified. | Not implemented | Not verified | Not verified | Not accepted |
-| 61 | Exercise Library | Partial | Exercise catalogue/search data exist; complete library destination unconfirmed. | Not verified | Not verified | Not verified | Not accepted |
-| 62 | Workout Scheduling | Partial | Weekly planned dates exist; calendar/reschedule/conflict flow absent. | Not verified | Not verified | Not verified | Not accepted |
-| 63 | Coach Plan Approval | Partial | Load-adjustment approval component and proposal persistence exist. | Not verified | Not verified | Not verified | Not accepted |
-| 64 | Personal Records | Partial | Workout history supports performance data; dedicated PR destination absent. | Not verified | Not verified | Not verified | Not accepted |
-| 65 | AI Data Sharing | Partial | Category-level sharing preferences/paid-AI controls exist; destination incomplete. | Not verified | Not verified | Not verified | Not accepted |
-| 66 | Meal Planner | Missing | No meal-planning destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 68 | Body Composition | Missing | No dedicated body-composition screen found. | Not implemented | Not verified | Not verified | Not accepted |
-| 69 | Habit Tracker | Partial | Routine-pattern recognition exists; user-facing habit tracking not found. | Not verified | Not verified | Not verified | Not accepted |
-| 71 | Rewards | Partial | Achievement/milestone rules exist; rewards UI not found. | Not verified | Not verified | Not verified | Not accepted |
-| 72 | Progress Photo Comparison | Partial | Photo storage exists but comparison UI not found. | Not verified | Not verified | Not verified | Not accepted |
-| 73 | Export & Share | Partial | Export infrastructure exists; complete share destination unverified. | Not verified | Not verified | Not verified | Not accepted |
-| 74 | Quick Log | Missing | No unified quick-log destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 75 | Tips & Guidance | Missing | No dedicated contextual tips/guidance destination found. | Not implemented | Not verified | Not verified | Not accepted |
-| 76 | Workout Interruption | Partial | In-progress workout persistence exists; interruption/resume journey unconfirmed. | Not verified | Not verified | Not verified | Not accepted |
-| 77 | Progression Assistant | Partial | Progression rules/engine exist; dedicated assistant UI incomplete. | Not verified | Not verified | Not verified | Not accepted |
-| 78 | Weekly Coach Review | Partial | Coach context/summaries exist; weekly review UI not found. | Not verified | Not verified | Not verified | Not accepted |
+Verified run outcomes:
+- Unit tests: passed.
+- Android lint: passed.
+- Debug app and instrumentation APK compilation: passed.
+- Unsigned release APK and App Bundle compilation: passed.
+- Emulator instrumentation: failed, causing the final verification gate to fail.
+- Instrumentation executed 59 tests; 2 failed and 57 passed.
 
-## Repository and architecture findings
+The two failures are:
+1. `FeatureDestinationNavigationTest.homeShortcutsOpenStatsRecoveryCalendarHistoryAndLibrary`: at test line 27, Compose could not find the `Recovery` text node after the earlier Home Stats navigation sequence. The report surfaces a failed touch injection. This needs investigation as a navigation/test interaction failure; do not dismiss it as a harmless emulator issue without reproducing the sequence.
+2. `FeatureDestinationNavigationTest.exerciseLibraryOpensPublishedExerciseDetails`: at test line 49, `How to perform it` was not displayed after opening Machine Chest Press. The implementation contains this section in ExerciseDetailsScreen, so inspect screen visibility/scrolling and test viewport behaviour before changing production content.
 
-### Confirmed source structure
+The workflow log also records intermittent ADB/emulator-console errors. These may contribute to the first failure, but do not explain away the second assertion failure. The diagnostic artifact is `yo-coach-android-verification-50411758137-1` (artifact ID `17278343226`).
 
-- 291 tracked files were returned by the recursive Git tree for the audited commit.
-- Main UI source is concentrated in `MainActivity.kt`, `TrainingScreen.kt`, `NutritionScreen.kt`, `ProgressScreen.kt`, `ProfileScreen.kt`, and `CoachScreen.kt`, with supporting cards and onboarding components.
-- Existing layers include Room entities/DAOs, repositories, domain rules, Health Connect, AI provider routing and consent, backup/export, notification scheduling and test sources.
-- Room schema snapshots are present for versions 7, 9, 10 and 11. Database/migration implementation must be reviewed before schema changes.
-- The supplied launcher icon is present at `app/src/main/res/mipmap-xxhdpi/ic_launcher.png`; splash artwork is referenced by the startup flow.
-- Android configuration uses Kotlin/Compose, Material 3, minSdk 28 (Android 9), compile/target SDK 36 and JDK 17.
+## Screen register
 
-### Critical navigation gap
+The status describes screen-level implementation evidence, not merely the existence of a related database class or domain rule. Navigation means a distinct reachable destination where the specification calls for one; an embedded flow is explicitly identified.
 
-The current `MainActivity.kt` selects one of six root composables with integer state and a `when` expression. Current dependency declarations include lifecycle Compose and Material 3 but do not include Navigation Compose. The approved design specification calls for nested destinations and specifically says to use Navigation Compose already in the project. That assumption is not true in this audited branch. Add Navigation Compose only after confirming a compatible version and migration approach; preserve the six root destinations and current onboarding/age/AI gates.
+| # | Screen | Status | UI / navigation / real-data evidence | Tests / outstanding work |
+|---:|---|---|---|---|
+| 1 | Splash | IMPLEMENTED | Startup splash uses bundled Yo! Coach artwork before app entry. | Splash artwork instrumentation passed in run; owner phone acceptance pending. |
+| 2 | Welcome | IN PROGRESS | Onboarding flow exists; standalone welcome-step acceptance not established. | Onboarding tests exist; verify complete flow and visual recipe. |
+| 3 | Goal Selection | IN PROGRESS | Goal selection exists within onboarding. | Validate retained selection and onboarding navigation. |
+| 4 | Home Dashboard | IMPLEMENTED | Main Home screen reads Room-backed dashboard summaries, weekly sessions, preferences and Health Connect steps subject to age/privacy gates. | Dashboard repository integration test passed; visual/shortcut flow still needs acceptance. |
+| 5 | Home Stats | IMPLEMENTED | Dedicated route and screen; reads saved weight, measurements and strength records. | Shortcut navigation is in failing test sequence; inspect route return behaviour. |
+| 6 | Recovery Check-in | IMPLEMENTED | Dedicated route; uses RecoveryCheckInRepository and persisted check-ins. | Persistence tests passed; Home shortcut sequence requires investigation. |
+| 7 | Train Overview | IMPLEMENTED | Existing TrainingScreen is the Train root destination. | Training persistence/UI tests exist; complete tab/overview acceptance. |
+| 8 | Workout Exercise | IN PROGRESS | Active workout and set entry are embedded in TrainingScreen with saved workout/set models. | Training persistence tests passed; verify complete one-set-at-a-time interaction. |
+| 9 | Rest Timer | IN PROGRESS | Rest timer logic and in-workout dialog exist. | Domain timer tests exist; standalone popup controls/accessibility need acceptance. |
+| 10 | Nutrition Overview | IMPLEMENTED | NutritionScreen is the Nutrition root and uses saved diary totals. | Nutrition tests passed; verify full layout and Today/Week control. |
+| 11 | Food Diary | IN PROGRESS | Food diary/logging is embedded in NutritionScreen and backed by Room. | Food log persistence/edit tests passed; dedicated diary journey remains. |
+| 12 | Add Food | IN PROGRESS | Search/catalogue/barcode/photo logging flows exist in NutritionScreen. | Parser/catalogue/log tests passed; verify portion validation and full save flow. |
+| 13 | Progress Overview | IMPLEMENTED | ProgressScreen is the Progress root and reads persisted progress data. | Domain/data tests exist; screen-level acceptance pending. |
+| 14 | Weight & Measurements | IN PROGRESS | Weight and body-measurement logging/trends exist within ProgressScreen. | Persistence/calculation tests exist; complete range selector and entry UX. |
+| 15 | Strength Progress | IN PROGRESS | Strength history derives from saved workout sets. | Data source exists; dedicated selector/PR trend UI remains incomplete. |
+| 16 | Training Analysis | IN PROGRESS | Training volume and consistency calculations exist; analysis UI is partial. | Domain tests exist; complete readable charts and muscle distribution. |
+| 17 | Profile | IMPLEMENTED | ProfileScreen is the Profile root with saved profile preferences. | Preference tests passed; verify full edit/settings grouping. |
+| 18 | Settings & Integrations | IN PROGRESS | Profile includes Health Connect, account, notification and AI controls. | AI preference tests passed; complete destination grouping and true connection states. |
+| 19 | Coach Overview | IMPLEMENTED | CoachScreen is the Coach root. | Coach tests exist; separate overview/chat/topic navigation remains. |
+| 20 | Coach Chat | IN PROGRESS | Conversation UI and local message persistence exist within CoachScreen. | Conversation persistence tests passed; verify consent/context indicators and chat lifecycle. |
+| 21 | Suggested Topics | NOT STARTED | No dedicated suggested-topic grid destination found. | Build topic tiles and connect them to safe, consent-gated coach context. |
+| 22 | Programmes | IN PROGRESS | Programme listing and operations exist within TrainingScreen. | Programme/domain tests exist; complete active/available/completed destination and controls. |
+| 23 | Workout History | IMPLEMENTED | Dedicated route; observes saved sessions and exposes per-session exercise/set details. | Persistence tests passed; current feature navigation suite has a failing combined journey. |
+| 24 | Nutrition Summary | IN PROGRESS | Nutrition totals and summaries exist in nutrition/data layers. | Complete Today/Week/Month chart and hydration/meal-count UI. |
+| 25 | Personal Info | IN PROGRESS | Personal details are collected in onboarding/profile forms. | Validate units, required fields and inline validation. |
+| 26 | Goal Selection (Onboarding) | IN PROGRESS | Goal selection is embedded in onboarding. | Verify state retention and back navigation. |
+| 27 | Training Setup | IN PROGRESS | Home/gym and training preferences exist in onboarding/profile. | Complete equipment/frequency flow and persist choices. |
+| 28 | Work Schedule | IN PROGRESS | Work-context preferences and shift rules exist; dedicated screen incomplete. | Complete editable rotating schedule UI and tests. |
+| 29 | Integrations | IN PROGRESS | Health Connect and AI connection controls exist. | Verify permission/connection status and disconnect behaviour. |
+| 30 | Onboarding Complete | IN PROGRESS | Onboarding completion state exists; distinct summary destination not established. | Add summary/edit links and verify gates remain intact. |
+| 31 | Exercise Details | IMPLEMENTED | Dedicated parameterised route; reads published exercise catalogue details and safety/instruction fields. | Exercise detail instrumentation currently fails visibility assertion for “How to perform it”; fix and rerun later. |
+| 32 | Measurements | IN PROGRESS | Measurement persistence and entry exist; requested labelled body diagram is absent. | Complete diagram and accessible fields without fabricated values. |
+| 33 | Programme Details | IN PROGRESS | Programme detail/start flow exists within TrainingScreen. | Complete dedicated detail route, exercise list and save/start actions. |
+| 34 | Recovery Preferences | IN PROGRESS | Recovery readiness rules/check-in data exist; dedicated preference UI is incomplete. | Build preferences and approval-safe guidance. |
+| 35 | Notifications | IN PROGRESS | Reminder preferences and scheduling infrastructure exist in Profile. | Complete grouped toggles and permission state. |
+| 36 | App Settings | IN PROGRESS | Settings are grouped within ProfileScreen. | Complete dedicated grouped settings destination and back navigation. |
+| 37 | Home Widgets | NOT STARTED | No widget configuration destination found. | Build previews/toggles only for supported widgets. |
+| 38 | Workout Calendar | IMPLEMENTED | Dedicated calendar route; reads sessions for selected month and date. | Calendar data/navigation present; automated shortcut sequence needs acceptance. |
+| 39 | Achievements | IN PROGRESS | Achievement/milestone domain rules exist; full earned/locked screen not found. | Build UI from real achievements and progress. |
+| 40 | My Targets | IN PROGRESS | Target preferences are used in Home/profile; dedicated target editor incomplete. | Build editable target cards with validated persistence. |
+| 41 | Progress Photos | IN PROGRESS | Private photo storage and persistence exist; timeline UI not found. | Build private timeline and picker/delete flows; test lifecycle and privacy. |
+| 42 | Workout Complete | IN PROGRESS | Workout completion operations/data exist; standalone summary destination incomplete. | Build summary from actual session totals and completion state. |
+| 43 | Nutrition Insights | IN PROGRESS | Nutrition calculations and weekly summary logic exist. | Build estimates-labelled insight cards and charts. |
+| 44 | Weekly Plan | IN PROGRESS | Weekly planned dates/checklist exist on Home. | Expand into complete seven-day workout/recovery/nutrition plan. |
+| 45 | Rest Timer Popup | IN PROGRESS | Rest timer dialog exists in workout flow. | Verify pause/resume/adjust controls and accessibility announcements. |
+| 46 | Record Set Popup | IN PROGRESS | Set editor exists in active workout flow. | Verify validation, one-set progression and save/error state. |
+| 47 | Add Meal Popup | IN PROGRESS | Food/meal entry form exists in NutritionScreen. | Complete reusable popup and actual diary save/error feedback. |
+| 48 | Add Water Popup | IN PROGRESS | Hydration logging and persistence exist. | Complete presets/custom amount popup and validation. |
+| 49 | Log Weight Popup | IN PROGRESS | Weight logging exists in ProgressScreen. | Complete reusable popup and duplicate/invalid input handling. |
+| 50 | Log Measurement Popup | IN PROGRESS | Measurement logging exists in ProgressScreen. | Complete reusable popup and unit-aware validation. |
+| 51 | Confirm Delete Popup | NOT STARTED | No screen-specific destructive confirmation flow verified. | Add item-specific warning and explicit second-step delete. |
+| 52 | Sync Complete Popup | NOT STARTED | No dedicated result popup found. | Build success/failure UI driven only by actual Health Connect result. |
+| 53 | Permissions | IN PROGRESS | Health Connect rationale/permission controls exist. | Complete grouped permission status and OS settings routes; no new permissions by default. |
+| 54 | Data Backup | IN PROGRESS | Local backup/export infrastructure exists. | Complete screen with truthful local-only/manual export status. |
+| 55 | Export Data | IN PROGRESS | Export data layer exists. | Complete format/scope/privacy flow and result handling. |
+| 56 | Reset Options | IN PROGRESS | Reset repository and controls exist. | Complete separate safe reset vs record deletion confirmation flows. |
+| 57 | Help & Support | NOT STARTED | No dedicated help/support destination found. | Build searchable help topics and real support routes. |
+| 58 | What's New | NOT STARTED | No versioned release-notes destination found. | Build release-note screen backed by actual app version content. |
+| 59 | Rate the App | NOT STARTED | No rating prompt/destination found. | Add optional, non-coercive rating entry point. |
+| 60 | Exit/Close Confirmation | NOT STARTED | No unsaved-work exit confirmation verified. | Implement only where unsaved work exists; otherwise normal Android back. |
+| 61 | Exercise Library | IMPLEMENTED | Dedicated route with published catalogue search, muscle/equipment filters and detail navigation. | Catalogue/media persistence tests passed; library/detail UI test currently has one failure. |
+| 62 | Workout Scheduling | IN PROGRESS | Weekly planned dates exist; full reschedule/conflict workflow absent. | Build explicit reschedule and conflict confirmation with persisted plan. |
+| 63 | Coach Plan Approval | IN PROGRESS | Adjustment proposal persistence/rules and approval card exist. | Complete before/after review, approve/reject actions and no silent plan changes. |
+| 64 | Personal Records | IN PROGRESS | Saved workout performance data can support records; dedicated PR screen absent. | Derive records from completed sets only and add filters/date. |
+| 65 | AI Data Sharing | IN PROGRESS | Category-level sharing preferences and paid-AI controls exist. | Complete dedicated consent screen; preserve paid AI OFF by default and request-time gates. |
+| 66 | Meal Planner | NOT STARTED | No meal-planning destination found. | Build planner from editable meal data; do not add grocery list. |
+| 68 | Body Composition | NOT STARTED | No dedicated screen found. | Show only user-entered/supported measurements; never estimate missing values. |
+| 69 | Habit Tracker | IN PROGRESS | Routine pattern recognition exists; user-defined habit UI is absent. | Build user-defined habits and persisted weekly completion. |
+| 71 | Rewards | IN PROGRESS | Milestone/achievement rules exist; rewards UI absent. | Build earned milestones from real activity, no scarcity mechanics. |
+| 72 | Progress Photo Comparison | IN PROGRESS | Private photo storage exists; comparison UI absent. | Build side-by-side private comparison and explicit deletion. |
+| 73 | Export & Share | IN PROGRESS | Export infrastructure exists; complete Android share destination not established. | Complete share sheet and privacy summary. |
+| 74 | Quick Log | NOT STARTED | No unified quick-log destination found. | Add shortcuts to existing workout/food/water/weight/measurement actions. |
+| 75 | Tips & Guidance | NOT STARTED | No dedicated contextual tips destination found. | Build evidence-aware tips without diagnosis or fabricated claims. |
+| 76 | Workout Interruption | IN PROGRESS | In-progress workout persistence exists; interruption/resume UI incomplete. | Preserve sets/timer and verify pause/resume/finish-later. |
+| 77 | Progression Assistant | IN PROGRESS | Progression rules/engine exist; dedicated assistant UI incomplete. | Show deterministic next-session suggestion with accept/edit/decline. |
+| 78 | Weekly Coach Review | IN PROGRESS | Coach context and summary logic exist; weekly review UI incomplete. | Build factual weekly review; AI commentary only with consent. |
 
-### Preservation and safety constraints
+## Immediate implementation blockers and next work
 
-- Keep all changes on `work/device-trial-feedback-2026-12-18`; do not update `yo-coach-master`.
-- Do not replace existing repositories, domain rules, database entities or migrations wholesale.
-- Preserve local-first logging, existing records, step-only Health Connect integration, category-level AI consent, paid AI OFF by default, and explicit user approval for plan changes.
-- No cloud backup/synchronisation or new permission may be silently enabled.
-- Preserve launcher and splash artwork.
-- Retired screens 67 and 70 must not be reintroduced.
+1. Investigate the two failing instrumentation tests above. Do not weaken assertions or mark them passed. The first needs a reliable navigation sequence and root cause; the second needs a correct visible/scrollable details experience and a meaningful UI test.
+2. Update the navigation delivery register after each batch. The previous register was stamped against an earlier commit and is superseded by this audit.
+3. Continue in dependency-aware batches. Current six root destinations must remain, with nested routes added without overcrowding the bottom bar.
+4. Preserve Room schema/migration history and existing repositories. Add persistence only where a feature genuinely requires it.
+5. Keep all work on this branch. Never force-push, rewrite history, or modify `yo-coach-master`.
+6. No new GitHub Actions run was started. The owner must authorise the next full verification run.
+7. No physical phone test has been performed or claimed in this audit.
 
-## Next implementation sequence
+## Explicitly preserved constraints
 
-1. Introduce route definitions and nested Navigation Compose architecture while retaining the six main sections and all startup gates.
-2. Standardise theme tokens and reusable screen components from the existing theme/scaffold.
-3. Convert existing six root experiences to route-backed destinations without breaking Room/repository connections.
-4. Add missing destinations in dependency-aware groups, mapping each to state owner, repository/domain contract and real user journey before UI coding.
-5. Add only persistence/migrations required by real new data features; preserve existing records and schema history.
-6. Add automated coverage for navigation, state, validation, persistence and destructive actions.
-7. Complete 320 dp/393 dp layout, TalkBack, keyboard/insets and physical-device acceptance.
-8. Update this register only with evidence from the exact commit. Never infer a pass from source presence.
-
-## Audit limitations
-
-This was a source-tree and source-file audit through the connected GitHub repository. No local Gradle build, test, emulator session, physical-device run or APK inspection was performed as part of this register creation. Compilation status and runtime behaviour remain unverified. This document is an audit artifact, not a claim of completion or release readiness.
+Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/gold visual identity, restrained accent colours, supplied app artwork, existing onboarding/age gates, Room/local-first records, Health Connect step integration, AI provider architecture and consent gates, paid AI disabled by default, and explicit user approval for programme changes. No cloud sync, sleep tracking, new permissions or retired screens are to be introduced without an explicit product decision.
