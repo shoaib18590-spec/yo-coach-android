@@ -463,7 +463,7 @@ fun CoachPlanApprovalScreen() {
 }
 
 @Composable
-fun ProgressionAssistantScreen(onOpenTraining: () -> Unit) {
+fun ProgressionAssistantScreen(onOpenTraining: () -> Unit, onOpenApproval: () -> Unit) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val pending by database.trainingAdjustmentProposalDao().observePending().collectAsStateWithLifecycle(emptyList())
@@ -475,7 +475,7 @@ fun ProgressionAssistantScreen(onOpenTraining: () -> Unit) {
             FeatureCard("How suggestions are created", "The training progression rules look for repeated completion of prescribed sets and minimum reps at the current programme load, while checking recent recovery and pain reports. A suggestion is only a proposal.")
             FeatureCard("Waiting for your decision", pending.size.toString() + " load proposal(s) awaiting review.")
             Button(onClick = onOpenTraining, modifier = Modifier.fillMaxWidth()) { Text("Open Train to review exercise evidence") }
-            Button(onClick = { /* approval screen is reached through the dedicated route */ }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Proposals are reviewed in Plan approval") }
+            OutlinedButton(onClick = onOpenApproval, modifier = Modifier.fillMaxWidth()) { Text("Review proposals awaiting approval") }
         }
     }
 }
