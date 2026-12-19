@@ -1,6 +1,6 @@
 # Yo! Coach Phase 10 — Device Acceptance and Release Preparation
 
-**Status:** In progress. Static audit completed; automated Phase 10 branch verification and physical-device acceptance are pending.  
+**Status:** IN PROGRESS. Phase 10 baseline automated CI passed; physical-device acceptance and owner-controlled production release requirements remain outstanding.  
 **Starting checkpoint:** `checkpoint/phase-9-complete-2026-12-19`  
 **Starting commit:** `58c1f91b0676a4ed97295b942ee4f361a4deeb94`  
 **Working branch:** `work/phase-10-device-acceptance`  
@@ -91,7 +91,7 @@ The manual signing workflow has not been run in this phase. No production signin
 - [x] Release signing configuration and manual signing workflow inspected.
 - [x] Health Connect read-only Steps and Samsung-origin filtering inspected.
 - [x] Room version, migration chain and local backup policy inspected.
-- [ ] Phase 10 branch automated unit/lint/build/instrumentation/release verification (pending CI run).
+- [x] Phase 10 baseline automated unit/lint/build/instrumentation/unsigned-release verification: run 1109 on exact baseline SHA `1e4d2997c877d4b3f4e8f10b4b09386e7f224581` passed. The later integrated Phase 11 branch also passed run 1125 on `014836d9a8169355c96f085544f49b5c57ec5e63`.
 - [ ] Release APK/AAB output existence and package metadata (pending CI artifacts).
 
 ### Verified on physical hardware
@@ -120,14 +120,14 @@ The manual signing workflow has not been run in this phase. No production signin
 ## 9. Current blockers / limitations
 
 1. **Physical device:** no S23 hardware session has occurred; Samsung One UI and Android 17 acceptance remain outstanding.
-2. **Automated Phase 10 verification:** the Phase 10 branch needs a full CI run on its exact commit.
+2. **Automated verification:** Phase 10 baseline CI run 1109 passed on its exact commit; the integrated Phase 11 branch's run 1125 also passed. A post-CI-workflow-change run is still required.
 3. **Signed production release:** owner-controlled signing keystore and protected Firebase/OAuth/privacy configuration are required. The signed workflow is not run.
 4. **Schema traceability:** Room version 18 is declared but only snapshots 7, 9, 10 and 11 are committed. Do not invent missing snapshots.
 5. **Production readiness:** public privacy-policy publication and Google/Firebase OAuth setup remain owner-side release requirements documented in `docs/EXTERNAL_CONFIGURATION.md`.
 
 ## 10. Phase 10 exit decision
 
-Phase 10 is **not complete** until its automated verification passes and the remaining device-dependent work is either genuinely completed on the Galaxy S23 or explicitly retained as a hardware acceptance dependency. A successful emulator run cannot be relabelled as physical-device acceptance. Phase 11 remains separate and has not started.
+Phase 10 is **not complete** until its automated verification passes and the remaining device-dependent work is either genuinely completed on the Galaxy S23 or explicitly retained as a hardware acceptance dependency. A successful emulator run cannot be relabelled as physical-device acceptance. Phase 11 is active on `work/phase-11-master-product-audit`; it is a separate whole-product audit and is not complete.
 
 
 ## Phase 10 branch verification trigger
@@ -151,3 +151,12 @@ The automated Phase 10 verification pending above has since completed successful
 - The workflow produced a diagnostic artifact. No signed production APK/AAB is claimed.
 
 **Updated exit position:** automated Phase 10 gates are green. Physical Galaxy S23 acceptance and owner-controlled signing, OAuth and published privacy-policy requirements remain outstanding. Phase 10 is therefore still in progress; no Phase 10 completion checkpoint is claimed.
+
+
+## Phase 10 / Phase 11 automated verification update — 19 December 2026
+
+The Phase 10 baseline verification is no longer pending. Android CI run **1109 / ID 50540372385** passed on the exact Phase 10 baseline SHA `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`. Its recorded result was 251 unit tests and 70 emulator instrumentation tests passing, with lint, debug/test APK and unsigned release APK/AAB compilation passing.
+
+The integrated Phase 11 branch subsequently passed Android CI **run 1125 / ID 50546634106** on `014836d9a8169355c96f085544f49b5c57ec5e63`: 251 unit tests passed, lint reported 0 errors (47 warnings, 11 hints), 70 emulator instrumentation tests passed, and debug/instrumentation plus unsigned release APK/AAB compilation passed.
+
+Neither run constitutes physical Galaxy S23 acceptance or signed production release acceptance. The latest Phase 11 CI workflow reliability change requires another run before the final verification record is closed.

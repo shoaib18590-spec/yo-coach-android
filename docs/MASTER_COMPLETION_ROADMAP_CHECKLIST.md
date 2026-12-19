@@ -18,20 +18,20 @@
 
 - Branch: `checkpoint/phase-9-complete-2026-12-19`
 - SHA: `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
-- Rule: never modify, delete, overwrite, move or develop directly on this branch.
+- Preservation rule: never modify, delete, overwrite, move or develop directly on this branch. GitHub currently reports branch protection disabled, so this is a project/process restriction rather than server-enforced protection.
 
 ## Phase 10 baseline
 
 - Branch: `work/phase-10-device-acceptance`
 - SHA: `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`
-- CI: run 1109 / `50540372385`, completed successfully on this exact SHA.
+- CI: Phase 10 baseline run 1109 / `50540372385` completed successfully on this exact SHA. Integrated Phase 11 branch run 1125 / `50546634106` also passed on `014836d9a8169355c96f085544f49b5c57ec5e63`.
 - Instrumentation: 70 tests, 0 failures, 0 errors, 0 skipped, on API 36 Google ATD with Pixel 6 profile.
 - Limitation: emulator success is not Samsung One UI / Galaxy S23 physical-device evidence. Unsigned release compilation is not signed production release acceptance.
 
 ## Phase 11 working branch
 
 - Branch: `work/phase-11-master-product-audit`
-- Created directly from the Phase 10 baseline SHA above.
+- Created directly from the Phase 10 baseline SHA above. The Phase 10 baseline branch exists, but no official Phase 10 completion checkpoint branch was created.
 - Do not develop on or modify the Phase 9 checkpoint.
 - Record every confirmed defect with repository location, evidence, severity, correction and verification.
 - Do not create `checkpoint/phase-11-complete-2026-12-19` unless the evidence genuinely supports Phase 11 completion and no mandatory acceptance condition is misrepresented.
@@ -56,3 +56,12 @@
 - Device procedure: `docs/DEVICE_TEST_CHECKLIST.md`
 - External owner configuration: `docs/EXTERNAL_CONFIGURATION.md`
 - Security/privacy review: `docs/SECURITY_PRIVACY_REVIEW.md`
+
+
+## 19 December 2026 verification update
+
+- Latest Phase 11 CI run 1125 / ID `50546634106` passed on branch HEAD `014836d9a8169355c96f085544f49b5c57ec5e63`.
+- Unit tests: 251 passed; lint: 0 errors, 47 warnings, 11 hints; emulator instrumentation: 70 passed; debug/instrumentation APK and unsigned release APK/AAB compilation passed.
+- Run artifact did not retain unsigned release APK/AAB packages, and no signed production package was generated.
+- The Phase 9 checkpoint SHA remains unchanged, but GitHub branch protection is disabled. No Phase 10 completion checkpoint exists.
+- Phase 10 remains open for physical-device and owner-controlled release requirements. Phase 11 remains open for the whole-product audit and final verification.

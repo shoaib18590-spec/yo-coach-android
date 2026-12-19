@@ -5,7 +5,8 @@
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
-**Current source commit:** `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`  
+**Current branch HEAD:** `014836d9a8169355c96f085544f49b5c57ec5e63`  
+**Latest application source repair commit:** `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
 ## 1. Baseline and change control
@@ -50,7 +51,7 @@ The retained artifact contains debug and instrumentation APKs, test reports, lin
 
 ### Phase 11 repair verification
 
-The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. A new CI run against this exact latest source is required before the fixes can be marked verified. Run **1123 / ID 50546592008** was also cancelled before it produced verification evidence. The latest branch-head documentation commit is `eb3b6d3931e8a7294d12930104370cb33ee17fe8`; the latest application source commit remains `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`.
+The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. Run **1125 / ID 50546634106** on branch HEAD `014836d9a8169355c96f085544f49b5c57ec5e63` subsequently passed all automated gates; detailed evidence is recorded in Section 12 below. Run **1123 / ID 50546592008** was also cancelled before it produced verification evidence. The latest branch-head documentation commit is `eb3b6d3931e8a7294d12930104370cb33ee17fe8`; the latest application source commit remains `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`.
 
 ## 4. Confirmed findings and repairs
 
@@ -59,9 +60,10 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-LOW-001 | Low | `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` still described a 10-phase roadmap, obsolete Phase 8 checkpoint and incorrect Phase 9 status. | Added a dated authoritative correction with the current 11-phase roadmap, Phase 9 checkpoint and Phase 10 CI evidence. | Reviewed updated tracker and checklist. |
 | P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite run 1109 passing on its exact baseline SHA. | Added exact run, commit and gate results; retained physical-device and signed-release limitations. | Compared with the workflow artifact and run/job outcomes. |
 | P11-MED-001 | Medium | Android 15+ edge-to-edge enforcement could obscure custom first-launch content because several full-screen Compose layouts lacked safe system-bar insets; the health rationale also lacked scrolling, and the age gate could be clipped when the keyboard reduced available height. | Applied safe-drawing insets to onboarding, AI setup, onboarding completion and Health Connect rationale; added IME-aware scrolling to onboarding and age gate; made the health rationale scrollable. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
-| P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | First CI exposed a missing coroutine import; import corrected in commit `67f480b`. Awaiting a fresh CI run. |
+| P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | Run 1125 passed on the final branch HEAD; see Section 12. |
+| P11-MED-003 | Medium | Android CI used `cancel-in-progress: true` for each branch concurrency group, so a newer push could cancel an in-flight verification run before evidence was produced. | Changed the concurrency policy to `cancel-in-progress: false`; same-branch runs queue rather than cancelling the active run. | Requires the post-change CI run on the resulting commit. |
 
-**Finding totals so far:** Critical 0 · High 0 · Medium 2 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
+**Finding totals so far:** Critical 0 · High 0 · Medium 3 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
 
 ## 5. Data, database and migration findings
 
@@ -125,9 +127,41 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-008 | Release artifact retention | CI compiled unsigned release APK/AAB but the diagnostic artifact retained only debug/test APKs; release outputs were not available for package inspection. |
 | P11-OBS-009 | Lint polish | Baseline lint task passed with 47 warnings and 11 hints; review/fix only issues justified by product or release risk. |
 | P11-OBS-010 | Health Connect test depth | Pure date-boundary rules are unit-tested; permission revocation, Samsung data-origin aggregation and real-device refresh still need device-level verification. |
+| P11-OBS-011 | Checkpoint enforcement | Phase 9 checkpoint branch resolves to the correct SHA, but GitHub reports branch protection disabled. Preserve it by project policy; do not claim server-side branch protection is active. No official Phase 10 completion checkpoint branch exists. |
 
 ## 11. Current completion decision
 
-**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The first CI attempt caught a compile error in the newly added refresh loop; the missing import has been fixed, but the latest source has not yet passed CI. The missing import is now present in source; CI must be rerun without being superseded or cancelled. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
+**Phase 11 is not complete.** Five confirmed findings have been identified: two documentation defects, two medium application defects and one CI workflow reliability defect. The two documentation defects and two application defects have been corrected. Run 1125 passed all automated gates on the exact branch HEAD before the CI concurrency-policy correction; the new policy must be verified on the next commit. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
 Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
+
+
+## 12. Latest complete automated verification
+
+GitHub Actions **Android CI run 1125**, run ID `50546634106`, completed successfully on **19 December 2026** against exact branch HEAD `014836d9a8169355c96f085544f49b5c57ec5e63`.
+
+| Gate | Result |
+|---|---|
+| Unit tests | **251 passed**, 0 failures, 0 errors, 0 skipped |
+| Android lint | Passed; **0 errors, 47 warnings, 11 hints** |
+| Debug app compilation | Passed |
+| Instrumentation APK compilation | Passed |
+| Emulator instrumentation | **70 passed**, 0 failures, 0 errors, 0 skipped |
+| Unsigned release APK compilation | Passed |
+| Unsigned release App Bundle compilation | Passed |
+| Final enforcement gate | Passed |
+
+The downloaded run artifact contains the debug APK, instrumentation APK, unit/instrumentation reports, lint report, build diagnostics and a genuine generated Room schema version 18 with 19 entities. The artifact does not contain the unsigned release APK/AAB outputs, so those packages cannot be inspected from this artifact. The emulator run is not Galaxy S23 acceptance.
+
+Lint warnings include an older target-API recommendation, dependency update suggestions, a discouraged resource-reflection call, SDK-version/resource-folder hints, KTX suggestions and launcher icon shape/duplicate-content warnings. No dependency or icon asset was changed solely to silence suggestions. The launcher artwork remains subject to visual acceptance.
+
+The workflow log also contains transient emulator/ADB diagnostic warnings, but the instrumentation XML report and final gate both confirm 70/70 passed.
+
+## 13. Current branch and checkpoint integrity
+
+- Phase 11 branch HEAD at the time of Run 1125: `014836d9a8169355c96f085544f49b5c57ec5e63`.
+- Phase 9 checkpoint branch remains at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`.
+- Phase 10 baseline branch remains at `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`; it is not an official completion checkpoint.
+- GitHub branch-protection settings are disabled on the Phase 9 checkpoint branch. Its preservation is currently a project/process rule, not server-enforced protection.
+- No Phase 11 completion checkpoint has been created.
+- The CI concurrency correction and documentation updates require a fresh final run on the resulting exact commit.
