@@ -61,13 +61,12 @@ The Phase 7 source close-out is recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICA
 ## Remaining roadmap
 
 - **Phase 8:** Full integration and product acceptance (not started).
-- **Phase 8:** Full integration and product acceptance (not started).
 - **Phase 9:** verification programme. Do not begin verification before implementation and integration are complete and the user authorises it.
 - **Phase 10:** physical-device acceptance and release.
 
 ## Outstanding acceptance work carried forward
 
-Although Phases 1–3 are implementation-complete, their outstanding verification and acceptance items remain open. These include schema evidence and migrations, screen-by-screen behaviour, lifecycle/process-recreation behaviour, workout timing and recovery, persistence, navigation, and real-device acceptance. Do not relabel these as missing implementation unless a later review establishes an actual source gap.
+Although Phases 1–7 are implementation-complete, their outstanding verification and acceptance items remain open. These include schema evidence and migrations, screen-by-screen behaviour, lifecycle/process-recreation behaviour, workout timing and recovery, persistence, navigation, and real-device acceptance. Do not relabel these as missing implementation unless a later review establishes an actual source gap.
 
 ## Working rule
 
