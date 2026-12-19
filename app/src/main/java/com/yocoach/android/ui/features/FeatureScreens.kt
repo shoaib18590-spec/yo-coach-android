@@ -572,3 +572,187 @@ fun QuickLogScreen(
         )
     }
 }
+
+
+@Composable
+fun HomeWidgetsScreen() {
+    val context = LocalContext.current
+    val keys = listOf("training", "nutrition", "hydration", "steps", "progress")
+    val labels = listOf("Training summary", "Nutrition summary", "Hydration", "Health Connect steps", "Progress snapshot")
+    val prefs = remember(context) { context.getSharedPreferences("yo_coach_dashboard", android.content.Context.MODE_PRIVATE) }
+    var enabled by remember { mutableStateOf(keys.associateWith { prefs.getBoolean("show_" + it, true) }) }
+    FeaturePage("Home widgets", "Configure supported in-app dashboard cards. These are not Android launcher widgets.") {
+        keys.forEachIndexed { index, key ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(labels[index], style = MaterialTheme.typography.titleMedium)
+                        Text("Dashboard card preview", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = enabled[key] == true, onCheckedChange = { value ->
+                        prefs.edit().putBoolean("show_" + key, value).apply()
+                        enabled = enabled.toMutableMap().apply { put(key, value) }
+                    })
+                }
+            }
+        }
+        Text("Preferences are saved locally. Home dashboard visibility still needs to consume these settings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun ConfirmDeleteDialog(itemName: String, onCancel: () -> Unit, onDelete: () -> Unit, deleting: Boolean = false) {
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onCancel() },
+        title = { Text("Delete " + itemName + "?") },
+        text = { Text("This action cannot be undone. The selected " + itemName + " will be permanently deleted.") },
+        confirmButton = { TextButton(enabled = !deleting, onClick = onDelete) { Text(if (deleting) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(enabled = !deleting, onClick = onCancel) { Text("Cancel") } }
+    )
+}
+
+enum class HealthSyncOutcome { SUCCESS, PARTIAL, FAILURE }
+
+@Composable
+fun SyncCompleteDialog(outcome: HealthSyncOutcome, detail: String, lastSyncLabel: String?, onDismiss: () -> Unit, onRetry: (() -> Unit)? = null) {
+    val heading = when (outcome) {
+        HealthSyncOutcome.SUCCESS -> "Health Connect updated"
+        HealthSyncOutcome.PARTIAL -> "Partially updated"
+        HealthSyncOutcome.FAILURE -> "Sync unavailable"
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(heading) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(detail)
+            lastSyncLabel?.let { Text("Last successful read: " + it, style = MaterialTheme.typography.bodySmall) }
+        } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { if (onRetry != null) TextButton(onClick = onRetry) { Text("Retry") } }
+    )
+}
+
+@Composable
+fun WhatsNewScreen() {
+    val context = LocalContext.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull()?.takeIf { it.isNotBlank() } ?: "Installed version"
+    }
+    FeaturePage("What's new", "A short guide to features available in this build.") {
+        FeatureCard("Version " + version + " · Yo! Coach", "Recent improvements")
+        FeatureCard("Personal records", "Review best recorded loads and repetitions from completed workouts.")
+        FeatureCard("Rewards", "See milestones earned from completed training sessions.")
+        FeatureCard("Quick Log", "Jump to workout, food, water, weight and measurement entry areas.")
+        FeatureCard("Help & Support", "Search practical answers and browse help topics.")
+        Text("Release notes are stored in the app and remain available offline. They describe implemented areas, not a claim that every feature is verified.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun RateAppScreen() {
+    val context = LocalContext.current
+    var unavailable by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("Rate Yo! Coach", "Feedback is optional. You can keep using the app without rating it.") {
+        FeatureCard("Enjoying the app?", "If you choose, leave an honest review. This screen does not repeatedly prompt you.")
+        Button(onClick = {
+            val market = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=" + context.packageName))
+            val web = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName))
+            runCatching { context.startActivity(market) }.onFailure {
+                runCatching { context.startActivity(web) }.onFailure { unavailable = true }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Open Google Play") }
+        if (unavailable) Text("Google Play is unavailable on this device. You can rate the app later from its Play Store listing.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private data class PlannedMealLocal(val id: String, val date: String, val slot: String, val name: String)
+
+@Composable
+fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("yo_coach_meal_planner", android.content.Context.MODE_PRIVATE) }
+    fun readMeals(): List<PlannedMealLocal> = runCatching {
+        val array = org.json.JSONArray(prefs.getString("planned_meals", "[]"))
+        (0 until array.length()).mapNotNull { i ->
+            val item = array.optJSONObject(i) ?: return@mapNotNull null
+            PlannedMealLocal(item.optString("id"), item.optString("date"), item.optString("slot"), item.optString("name"))
+        }
+    }.getOrDefault(emptyList())
+    var meals by remember { mutableStateOf(readMeals()) }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var slot by rememberSaveable { mutableStateOf("Breakfast") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun persist(updated: List<PlannedMealLocal>) {
+        val array = org.json.JSONArray()
+        updated.forEach { meal ->
+            array.put(org.json.JSONObject().put("id", meal.id).put("date", meal.date).put("slot", meal.slot).put("name", meal.name))
+        }
+        prefs.edit().putString("planned_meals", array.toString()).apply()
+        meals = updated
+    }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    FeaturePage("Meal planner", "Plan meals by day and meal slot. Plans stay on this device; no grocery list is created.") {
+        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Breakfast", "Lunch", "Dinner", "Snack").forEach { option ->
+                FilterChip(selected = slot == option, onClick = { slot = option }, label = { Text(option) })
+            }
+        }
+        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Meal name") }, singleLine = true)
+        Button(enabled = name.isNotBlank() && runCatching { LocalDate.parse(date); true }.getOrDefault(false), onClick = {
+            val entry = PlannedMealLocal(editingId ?: java.util.UUID.randomUUID().toString(), date, slot, name.trim())
+            persist(if (editingId == null) meals + entry else meals.map { if (it.id == editingId) entry else it })
+            editingId = null
+            name = ""
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (editingId == null) "Add planned meal" else "Save changes") }
+        val visible = meals.filter { it.date == date }.sortedBy { listOf("Breakfast", "Lunch", "Dinner", "Snack").indexOf(it.slot) }
+        if (visible.isEmpty()) FeatureCard("Nothing planned for this day", "Add a meal above to start your plan.")
+        visible.forEach { meal ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(meal.slot, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(meal.name, style = MaterialTheme.typography.titleMedium)
+                    Row {
+                        TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.slot }) { Text("Edit") }
+                        TextButton(onClick = { persist(meals.filterNot { it.id == meal.id }) }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        }
+        if (visible.isNotEmpty()) {
+            Button(onClick = onLoadToDiary, modifier = Modifier.fillMaxWidth()) { Text("Open editable food diary") }
+            Text("Select the planned item in Nutrition and save it as a diary entry. This shortcut does not silently create a food record.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (under18) Text("Under-18 meal-journal mode: calorie and macro targets are not shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun BodyCompositionScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    FeaturePage("Body composition", "Only measured values from you or a supported connected source belong here.") {
+        if (under18) FeatureCard("Not available in this mode", "Body-composition metrics are hidden in under-18 mode.")
+        else {
+            FeatureCard("No body-composition records", "No supported body-fat percentage or muscle-mass records are currently available. Yo! Coach will not estimate these values from weight, height or appearance.")
+            Text("Tape measurements are available separately in Progress. They are not body-fat or muscle-mass measurements.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun TipsGuidanceScreen() {
+    val sections = listOf(
+        "Training" to listOf("Build consistency before adding complexity.", "Use a range of motion you can control and stop if movement causes sharp pain.", "Increase training difficulty gradually."),
+        "Nutrition" to listOf("Choose varied meals with protein foods, vegetables or fruit, and fibre-rich carbohydrates.", "Treat food-database and recipe values as estimates; check portions and package labels."),
+        "Recovery" to listOf("Allow recovery between demanding sessions and adjust effort when unusually fatigued.", "Persistent or concerning symptoms deserve advice from a qualified health professional."),
+        "Hydration" to listOf("Drink regularly and increase fluids when heat or activity increases needs.", "Thirst and urine colour are everyday cues, not medical tests."),
+        "Progress" to listOf("Review trends over several weeks rather than reacting to one weigh-in.", "Compare like-for-like measurements and record them consistently.")
+    )
+    FeaturePage("Tips & guidance", "Practical general education, not a diagnosis or personalised medical plan.") {
+        sections.forEach { (title, tips) -> FeatureCard(title, tips.joinToString("\n\n")) }
+        FeatureCard("Sources and limitations", "General principles align with NHS and WHO public-health guidance on physical activity and healthy eating. Individual needs vary; this screen does not diagnose conditions or change your programme.")
+    }
+}
