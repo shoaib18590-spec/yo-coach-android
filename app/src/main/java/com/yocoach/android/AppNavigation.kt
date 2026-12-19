@@ -147,13 +147,19 @@ internal fun AppNavigation(
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
                         Toast.makeText(context, "Save or discard your changes before switching tabs.", Toast.LENGTH_SHORT).show()
-                    } else if (tab.route == selectedRoot) {
-                        // Selecting the already-active tab from one of its child screens
-                        // returns to that tab's root instead of navigating a second copy of it.
-                        if (route != tab.route) {
-                            navController.popBackStack(tab.route, inclusive = false)
+                    } else if (tab.route == selectedRoot && route != tab.route) {
+                        // Return to the root when it is already in this back stack. Some
+                        // feature routes can also be opened from another tab's dashboard,
+                        // so fall back to normal tab navigation when that root is absent.
+                        val returnedToRoot = navController.popBackStack(tab.route, inclusive = false)
+                        if (!returnedToRoot) {
+                            navController.navigate(tab.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
-                    } else {
+                    } else if (tab.route != selectedRoot) {
                         navController.navigate(tab.route) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
