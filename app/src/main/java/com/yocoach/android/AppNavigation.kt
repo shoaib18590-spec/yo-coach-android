@@ -98,7 +98,7 @@ internal fun AppNavigation(
     nutritionContent: @Composable (String?, String?, () -> Unit) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
-    coachContent: @Composable (String?, () -> Unit, (String) -> Unit) -> Unit,
+    coachContent: @Composable (String?, () -> Unit, (String) -> Unit, () -> Unit, () -> Unit) -> Unit,
     onResetComplete: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -156,7 +156,9 @@ internal fun AppNavigation(
                     coachContent(
                         backStackEntry.arguments?.getString("topic"),
                         { navController.navigate(AppRoutes.SUGGESTED_TOPICS) },
-                        { destination -> navController.navigate(destination) }
+                        { destination -> navController.navigate(destination) },
+                        { navController.navigate(AppRoutes.PLAN_APPROVAL) },
+                        { navController.navigate(AppRoutes.WEEKLY_COACH_REVIEW) }
                     )
                 }
                 composable(AppRoutes.COACH_CHAT_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->

@@ -97,7 +97,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 16 | Training Analysis | IMPLEMENTED | Dedicated rolling 28-day analysis shows completed sessions, set counts, logged weighted volume for adults, daily set chart and muscle-group set distribution. | Verify aggregation boundaries and chart accessibility; not phone tested. |
 | 17 | Profile | IMPLEMENTED | ProfileScreen is the Profile root with saved profile preferences. | Preference tests passed; verify full edit/settings grouping. |
 | 18 | Settings & Integrations | IMPLEMENTED | Profile now links to dedicated Work Schedule, My Targets, Recovery Preferences, Notifications, AI Data Sharing, Permissions, App Settings, Backup, Export, Reset and Habit destinations. Existing Health Connect and AI provider setup remain in their owning flows. | Verify permission/connect/disconnect states, navigation and age gates; not phone tested. |
-| 19 | Coach Overview | IMPLEMENTED | Coach root tab now presents provider connections, local context-sharing controls and a clear Coach Chat entry point; suggested topics remain available. | Verify connection, consent, provider fallback and navigation states; not phone tested. |
+| 19 | Coach Overview | IMPLEMENTED | Coach root tab presents provider connections, local context-sharing controls, Suggested Topics and Coach Chat. Added direct Plan Approvals and Weekly Review actions so users can inspect proposed changes and saved progress from the Coach hub. | Verify connection, consent, provider fallback and new navigation states; not phone tested. |
 | 20 | Coach Chat | IMPLEMENTED | Dedicated chat destination separates conversation from provider setup, supports topic prefill from Suggested Topics, retains local message history and links back to AI connections/sharing. | Verify provider unavailable, offline, consent revocation, send failure and process recreation; not phone tested. |
 | 21 | Suggested Topics | IMPLEMENTED | Dedicated six-tile topic destination is reachable from Coach; selecting a topic opens Coach with an editable draft prompt. No prompt is sent automatically. | Added navigation instrumentation coverage; not run yet. Verify responsive layout, TalkBack and the complete coach journey in the next authorised verification run. |
 | 22 | Programmes | IMPLEMENTED | Dedicated Room-backed Programme Management has Active, Available and Completed tabs, exercise/day counts, descriptions, explicit mark-complete confirmation, reactivation and Programme Details navigation. A prominent Create Programme action opens the existing Train programme builder. Completing archives without deleting programme or workout history and is blocked while its workout is active/paused. | Verify migration, state transitions, Train filtering and navigation; new create-programme handoff remains unverified and not phone tested. |
@@ -401,3 +401,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Save reuses the existing validated repository/DAO paths and retains the draft if validation or persistence fails. Discard resets the popup fields; Cancel returns to the popup.
 - The main Nutrition BackHandler yields to nested popup confirmations and in-progress saves to avoid stacking competing exit dialogs.
 - No new persistence or schema changes; no build, test, lint, emulator session or workflow run was started.
+
+
+### Coach Overview plan and review shortcuts (19 December 2026)
+- Added Plan Approvals and Weekly Review actions to the Coach overview alongside Suggested Topics and Coach Chat.
+- Both actions navigate to their existing dedicated destinations; no approval or AI action is performed automatically.
+- Provider connections and sharing controls remain on the Coach overview and continue to use existing consent gates.
+- No new data or persistence; no verification run started.

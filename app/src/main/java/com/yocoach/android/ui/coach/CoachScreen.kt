@@ -52,7 +52,7 @@ import com.yocoach.android.domain.coach.CoachDataSharingConsent
 import kotlinx.coroutines.launch
 
 @Composable
-fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit = {}, showConnections: Boolean = true, showConversation: Boolean = true, onOpenChat: () -> Unit = {}, onOpenConnections: () -> Unit = {}) {
+fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit = {}, showConnections: Boolean = true, showConversation: Boolean = true, onOpenChat: () -> Unit = {}, onOpenConnections: () -> Unit = {}, onOpenPlanApprovals: () -> Unit = {}, onOpenWeeklyReview: () -> Unit = {}) {
     val context = LocalContext.current
     val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
     val database = remember { DatabaseProvider.get(context) }
@@ -255,6 +255,12 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your coach is ready", style = MaterialTheme.typography.titleMedium)
                     Text("Ask questions, review your progress or explore suggested topics. Messages are saved locally and shared only with the permissions you choose.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = onOpenPlanApprovals, modifier = Modifier.fillMaxWidth()) {
+                        Text("Plan approvals")
+                    }
+                    OutlinedButton(onClick = onOpenWeeklyReview, modifier = Modifier.fillMaxWidth()) {
+                        Text("Weekly review")
+                    }
                     Button(onClick = onOpenChat, modifier = Modifier.fillMaxWidth()) { Text("Open Coach Chat") }
                 }
             }

@@ -197,13 +197,15 @@ private fun YoCoachApp() {
                 age = updatedAge
             })
         },
-        coachContent = { topic, openSuggestedTopics, openFeature ->
+        coachContent = { topic, openSuggestedTopics, openFeature, openPlanApprovals, openWeeklyReview ->
             CoachScreen(
                 initialTopic = topic,
                 onOpenSuggestedTopics = openSuggestedTopics,
                 showConnections = true,
                 showConversation = false,
-                onOpenChat = { openFeature(AppRoutes.COACH_CHAT) }
+                onOpenChat = { openFeature(AppRoutes.COACH_CHAT) },
+                onOpenPlanApprovals = openPlanApprovals,
+                onOpenWeeklyReview = openWeeklyReview
             )
         },
         onResetComplete = {
