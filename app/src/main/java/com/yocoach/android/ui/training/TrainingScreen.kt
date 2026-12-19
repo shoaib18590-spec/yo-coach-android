@@ -1812,24 +1812,55 @@ private fun WorkoutSetEditor(
 ) {
     val context = LocalContext.current
     val imperialUnits = ProfilePreferences.usesImperial(context)
-    var reps by rememberSaveable(set.id) {
-        mutableStateOf((set.completedReps ?: set.targetReps).toString())
-    }
+    var reps by rememberSaveable(set.id) { mutableStateOf((set.completedReps ?: set.targetReps).toString()) }
     var weight by rememberSaveable(set.id, imperialUnits, under18) {
-        mutableStateOf(
-            if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
-                "%.2f".format(ProfilePreferences.displayWeight(context, it))
-            } ?: ""
-        )
+        mutableStateOf(if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
+            "%.2f".format(ProfilePreferences.displayWeight(context, it))
+        } ?: "")
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
     var isSaving by remember(set.id) { mutableStateOf(false) }
     var supervisedLoadConfirmed by rememberSaveable(set.id, under18) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Set ${set.setNumber}${if (set.isCompleted) " · Completed" else ""}",
-            style = MaterialTheme.typography.labelLarge)
+    fun saveSet() {
+        if (isSaving) return
+        val repsValue = reps.toIntOrNull()
+        val displayedWeight = if (weight.isBlank()) null else weight.toDoubleOrNull()
+        val weightValue = displayedWeight?.takeIf { it.isFinite() }?.let {
+            ProfilePreferences.storeWeight(context, it)
+        }
+        if (repsValue == null) {
+            error = "Enter the reps completed."
+        } else if (weight.isNotBlank() && (displayedWeight == null || weightValue == null)) {
+            error = "Check the weight value."
+        } else {
+            isSaving = true
+            scope.launch {
+                runCancellable {
+                    repository.recordSet(
+                        setId = set.id,
+                        completedReps = repsValue,
+                        weightKilograms = weightValue,
+                        perceivedEffort = set.perceivedEffort,
+                        completedAtEpochMillis = System.currentTimeMillis(),
+                        under18 = under18,
+                        qualifiedSupervisionConfirmed = supervisedLoadConfirmed
+                    )
+                }.onSuccess {
+                    isSaving = false
+                    error = null
+                    onSaved()
+                }.onFailure {
+                    isSaving = false
+                    error = it.message ?: "Couldn't save this set."
+                }
+            }
+        }
+    }
+
+    val fields: @Composable ColumnScope.() -> Unit = {
+        Text("Set ${set.setNumber}${if (set.isCompleted) " · Completed" else ""}", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = reps,
@@ -1862,52 +1893,35 @@ private fun WorkoutSetEditor(
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
-            enabled = !isSaving,
-            onClick = {
-                if (isSaving) return@Button
-                val repsValue = reps.toIntOrNull()
-                val displayedWeight = if (weight.isBlank()) null else weight.toDoubleOrNull()
-                val weightValue = displayedWeight?.takeIf { it.isFinite() }?.let {
-                    ProfilePreferences.storeWeight(context, it)
-                }
-                if (repsValue == null) {
-                    error = "Enter the reps completed."
-                } else if (weight.isNotBlank() && (displayedWeight == null || weightValue == null)) {
-                    error = "Check the weight value."
-                } else {
-                    isSaving = true
-                    scope.launch {
-                        runCancellable {
-                            repository.recordSet(
-                                setId = set.id,
-                                completedReps = repsValue,
-                                weightKilograms = weightValue,
-                                perceivedEffort = set.perceivedEffort,
-                                completedAtEpochMillis = System.currentTimeMillis(),
-                                under18 = under18,
-                                qualifiedSupervisionConfirmed = supervisedLoadConfirmed
-                            )
-                        }.onSuccess {
-                            isSaving = false
-                            error = null
-                            onSaved()
-                        }.onFailure {
-                            isSaving = false
-                            error = it.message ?: "Couldn't save this set."
-                        }
-                    }
-                }
+    }
+    val saveButton: @Composable () -> Unit = {
+        Button(enabled = !isSaving, onClick = { saveSet() }, modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")) {
+            Text(when {
+                isSaving -> "Saving set…"
+                set.isCompleted -> "Update set"
+                else -> "Complete set"
+            })
+        }
+    }
+
+    if (set.isCompleted) {
+        AlertDialog(
+            onDismissRequest = { if (!isSaving) onSaved() },
+            title = { Text("Edit completed set") },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = fields
+                )
             },
-            modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")
-        ) {
-            Text(
-                when {
-                    isSaving -> "Saving set…"
-                    set.isCompleted -> "Update set"
-                    else -> "Complete set"
-                }
-            )
+            confirmButton = { saveButton() },
+            dismissButton = { TextButton(enabled = !isSaving, onClick = onSaved) { Text("Cancel") } }
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            fields()
+            saveButton()
         }
     }
 }
