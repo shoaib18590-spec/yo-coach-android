@@ -182,9 +182,9 @@ private fun YoCoachApp() {
     AppNavigation(
         homeContent = { openFeature -> HomeScreen(onOpenFeature = openFeature) },
         trainContent = { programmeId, programmeDay, exerciseId, openFeature -> TrainingScreen(onOpenFeature = openFeature, initialProgrammeId = programmeId, initialProgrammeDay = programmeDay, initialExerciseId = exerciseId) },
-        nutritionContent = { initialMealName, quickAction, onExit -> NutritionScreen(initialFoodName = initialMealName, initialQuickAction = quickAction, onExit = onExit) },
+        nutritionContent = { initialMealName, quickAction, onExit, onDirtyStateChanged -> NutritionScreen(initialFoodName = initialMealName, initialQuickAction = quickAction, onExit = onExit, onDirtyStateChanged = onDirtyStateChanged) },
         progressContent = { ProgressScreen() },
-        profileContent = { openFeature ->
+        profileContent = { openFeature, onDirtyStateChanged ->
             ProfileScreen(onOpenFeature = openFeature, onAgeSaved = { updatedAge ->
                 if (updatedAge != age) {
                     guardianReviewAcknowledged = false
@@ -195,7 +195,7 @@ private fun YoCoachApp() {
                     )
                 }
                 age = updatedAge
-            })
+            }, onDirtyStateChanged = onDirtyStateChanged)
         },
         coachContent = { topic, openSuggestedTopics, openFeature, openPlanApprovals, openWeeklyReview ->
             CoachScreen(

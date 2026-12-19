@@ -34,6 +34,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,7 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> Unit = {}) {
+fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val activityContext = LocalContext.current
     val context = activityContext.applicationContext
     val uriHandler = LocalUriHandler.current
@@ -110,6 +111,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
     val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
 
     fun changed() { saved = false; hasUnsavedChanges = true; validationError = null; notificationPermissionDenied = false }
+    LaunchedEffect(hasUnsavedChanges) { onDirtyStateChanged(hasUnsavedChanges) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationPermissionDenied = !granted
         if (granted) CoachReminderScheduler.scheduleAll(context)

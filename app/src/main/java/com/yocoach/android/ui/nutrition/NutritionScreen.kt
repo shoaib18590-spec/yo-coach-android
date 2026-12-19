@@ -194,7 +194,7 @@ private fun FoodLogPhotoPreview(path: String) {
 }
 
 @Composable
-fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String? = null, onExit: () -> Unit = {}) {
+fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String? = null, onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
@@ -714,6 +714,10 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         selectedPhotoPath != null || selectedCatalogFood != null || selectedMealSuggestion != null ||
         selectedBarcodeProduct != null || barcodeInput.isNotBlank() ||
         calories.isNotBlank() || protein.isNotBlank() || carbs.isNotBlank() || fat.isNotBlank()
+    val hasUnsavedNutritionChanges = hasUnsavedFoodDraft || showQuickMealDialog ||
+        showQuickMealExitDialog || showHydrationDialog || showHydrationExitDialog || showUnsavedFoodExitDialog
+    LaunchedEffect(hasUnsavedNutritionChanges) { onDirtyStateChanged(hasUnsavedNutritionChanges) }
+
     BackHandler(
         enabled = hasUnsavedFoodDraft && !showUnsavedFoodExitDialog &&
             !showQuickMealDialog && !showHydrationDialog && !showQuickMealExitDialog && !showHydrationExitDialog && !savingFoodEntry && !savingHydrationEntry

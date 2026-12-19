@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -8,9 +9,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -95,13 +98,16 @@ private val appTabs = listOf(
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
     trainContent: @Composable (String?, String?, String?, (String) -> Unit) -> Unit,
-    nutritionContent: @Composable (String?, String?, () -> Unit) -> Unit,
+    nutritionContent: @Composable (String?, String?, () -> Unit, (Boolean) -> Unit) -> Unit,
     progressContent: @Composable () -> Unit,
-    profileContent: @Composable ((String) -> Unit) -> Unit,
+    profileContent: @Composable ((String) -> Unit, (Boolean) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit, (String) -> Unit, () -> Unit, () -> Unit) -> Unit,
     onResetComplete: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val nutritionDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val profileDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
@@ -122,10 +128,19 @@ internal fun AppNavigation(
         NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
             appTabs.forEach { tab ->
                 NavigationBarItem(modifier = Modifier.testTag("nav-${tab.label.lowercase()}"), selected = selectedRoot == tab.route, onClick = {
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+                    val hasUnsavedEditorChanges = when (selectedRoot) {
+                        AppRoutes.NUTRITION -> nutritionDirtyState.value
+                        AppRoutes.PROFILE -> profileDirtyState.value
+                        else -> false
+                    }
+                    if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
+                        Toast.makeText(context, "Save or discard your changes before switching tabs.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        navController.navigate(tab.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }, icon = { Icon(tab.icon, contentDescription = tab.label) }, label = { Text(tab.label) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = tab.accent, selectedTextColor = tab.accent,
@@ -148,10 +163,10 @@ internal fun AppNavigation(
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
                     val plannedMealName = previousState?.remove<String>("planned_meal_name")
                     val quickAction = previousState?.remove<String>("nutrition_quick_action")
-                    nutritionContent(plannedMealName, quickAction) { navController.navigate(AppRoutes.HOME) { launchSingleTop = true } }
+                    nutritionContent(plannedMealName, quickAction, { navController.navigate(AppRoutes.HOME) { launchSingleTop = true } }, { nutritionDirtyState.value = it })
                 }
                 composable(AppRoutes.PROGRESS) { progressContent() }
-                composable(AppRoutes.PROFILE) { profileContent { navController.navigate(it) } }
+                composable(AppRoutes.PROFILE) { profileContent({ navController.navigate(it) }, { profileDirtyState.value = it }) }
                 composable(AppRoutes.COACH_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
                     coachContent(
                         backStackEntry.arguments?.getString("topic"),
