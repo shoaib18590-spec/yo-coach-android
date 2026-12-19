@@ -88,7 +88,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun TrainingScreen() {
+fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -516,6 +516,7 @@ fun TrainingScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.training)
+        TextButton(onClick = { onOpenFeature("workout_scheduling") }) { Text("Schedule workouts") }
         if (!exerciseCatalogReady) {
             Text(exerciseCatalogError ?: "Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
                 color = if (exerciseCatalogError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
