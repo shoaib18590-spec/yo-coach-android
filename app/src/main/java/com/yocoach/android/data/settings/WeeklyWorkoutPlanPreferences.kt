@@ -22,11 +22,12 @@ object WeeklyWorkoutPlanPreferences {
         val oldestRetainedDate = LocalDate.now().minusDays(90)
         updated.removeAll { it.isBefore(oldestRetainedDate) }
         val normalized = updated.sorted()
-        ProfilePreferences.save(
-            context.applicationContext,
-            mapOf(KEY to normalized.joinToString(",") { it.toString() }),
-            emptyMap()
-        )
-        return normalized.toSet()
+        val saved = context.applicationContext
+            .getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY, normalized.joinToString(",") { it.toString() })
+            .commit()
+        check(saved) { "Could not save planned workout dates." }
+        return plannedDates(context)
     }
 }

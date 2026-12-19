@@ -112,7 +112,7 @@ class FeatureDestinationNavigationTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Machine Chest Press").performClick()
+        composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performClick()
         // Wait for a detail-only element first. The outgoing library card can remain
         // in the semantics tree briefly during navigation transitions.
         waitForText("How to perform it")

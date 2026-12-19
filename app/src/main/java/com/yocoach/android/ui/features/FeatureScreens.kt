@@ -414,7 +414,9 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
         visible.forEach { exercise ->
             Card(
-                Modifier.fillMaxWidth().clickable { onOpenExercise(exercise.id) },
+                Modifier.fillMaxWidth()
+                    .clickable { onOpenExercise(exercise.id) }
+                    .testTag("exercise-library-item-${exercise.id}"),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Row(
@@ -446,7 +448,7 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
 fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit = {}) {
     val context = LocalContext.current
     val db = remember(context) { DatabaseProvider.get(context) }
-    val exercise by db.exerciseCatalogDao().observePublishedById(exerciseId).collectAsStateWithLifecycle(null)
+    var exercise by remember(exerciseId) { mutableStateOf<ExerciseEntity?>(null) }
     var isLoading by remember(exerciseId) { mutableStateOf(true) }
     var loadError by remember(exerciseId) { mutableStateOf<String?>(null) }
     var retryToken by rememberSaveable(exerciseId) { mutableIntStateOf(0) }
@@ -458,8 +460,10 @@ fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit =
             withContext(Dispatchers.IO) {
                 ExerciseCatalogSeeder.seedCatalog(db.exerciseCatalogDao())
                 ExerciseMediaCatalogSeeder.seed(db.exerciseMediaAssetDao())
+                db.exerciseCatalogDao().getPublishedById(exerciseId)
             }
         }
+        exercise = result.getOrNull()
         loadError = result.exceptionOrNull()?.message
         isLoading = false
     }

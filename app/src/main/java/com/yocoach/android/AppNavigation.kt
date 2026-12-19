@@ -83,7 +83,7 @@ internal object AppRoutes {
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
-    fun exerciseDetails(id: String) = "exercise_details/$id"
+    fun exerciseDetails(id: String) = "exercise_details/${Uri.encode(id)}"
 }
 private data class AppTab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val accent: Color)
 private val appTabs = listOf(
@@ -147,10 +147,19 @@ internal fun AppNavigation(
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
                         Toast.makeText(context, "Save or discard your changes before switching tabs.", Toast.LENGTH_SHORT).show()
+                    } else if (tab.route == AppRoutes.HOME && route != AppRoutes.HOME) {
+                        // Feature destinations can be opened directly from Home even when
+                        // their usual tab is Train or Progress. Always restore the existing
+                        // Home entry rather than creating a second root destination.
+                        val returnedHome = navController.popBackStack(AppRoutes.HOME, inclusive = false)
+                        if (!returnedHome) {
+                            navController.navigate(AppRoutes.HOME) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
                     } else if (tab.route == selectedRoot && route != tab.route) {
-                        // Return to the root when it is already in this back stack. Some
-                        // feature routes can also be opened from another tab's dashboard,
-                        // so fall back to normal tab navigation when that root is absent.
                         val returnedToRoot = navController.popBackStack(tab.route, inclusive = false)
                         if (!returnedToRoot) {
                             navController.navigate(tab.route) {
