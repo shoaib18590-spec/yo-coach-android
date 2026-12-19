@@ -756,3 +756,26 @@ fun TipsGuidanceScreen() {
         FeatureCard("Sources and limitations", "General principles align with NHS and WHO public-health guidance on physical activity and healthy eating. Individual needs vary; this screen does not diagnose conditions or change your programme.")
     }
 }
+
+
+/** Only render this dialog when the owning form has unsaved user changes. */
+@Composable
+fun UnsavedWorkExitDialog(
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+    onCancel: () -> Unit,
+    saving: Boolean = false
+) {
+    AlertDialog(
+        onDismissRequest = { if (!saving) onCancel() },
+        title = { Text("Leave without saving?") },
+        text = { Text("You have unsaved changes. Save them, discard them, or return to your work.") },
+        confirmButton = { TextButton(enabled = !saving, onClick = onSave) { Text(if (saving) "Saving…" else "Save") } },
+        dismissButton = {
+            Row {
+                TextButton(enabled = !saving, onClick = onCancel) { Text("Cancel") }
+                TextButton(enabled = !saving, onClick = onDiscard) { Text("Discard", color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    )
+}
