@@ -18,11 +18,9 @@ This is the agreed continuation point for all future Yo! Coach development conve
 
 ## Last completed implementation baseline
 
-The Phase 5 implementation baseline (historical) was:
+The Phase 5 implementation baseline (historical) was `24dcd33952d1d5b8e6c17a1e7d77367828e5a944`.
 
-`24dcd33952d1d5b8e6c17a1e7d77367828e5a944`
-
-This commit includes the Phase 5 implementation and its close-out records. Phase 6 is closed on top of the later checkpoint commits; its source close-out is recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`. Continue from the branch's latest HEAD, not from an older ZIP, local copy, or earlier phase commit.
+The Phase 6 source implementation close-out is recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`; its final Phase 6 source/test commit before documentation close-out is `acb47039710a62d83493dd323238511197ed4918`. The later documentation commits record the 6/10 checkpoint. Continue from the branch's latest HEAD, not from an older ZIP, local copy, or earlier phase commit.
 
 ## Phase status
 
@@ -41,7 +39,7 @@ This commit includes the Phase 5 implementation and its close-out records. Phase
 
 ## Verification boundary
 
-The first five phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
+The first six phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
 
 - Gradle builds and Kotlin compilation
 - Unit and instrumentation tests
@@ -64,7 +62,7 @@ Test source may exist in the repository, but it has not been executed. Do not de
 
 ## Related records
 
-- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–5 crossed off.
+- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–6 crossed off.
 - `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` — detailed phase status and evidence.
 - `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md` — Phase 5 requirement-by-requirement close-out.
 - `docs/PHASE6_AI_COACH_INTELLIGENCE.md` — Phase 6 requirement-by-requirement close-out.
