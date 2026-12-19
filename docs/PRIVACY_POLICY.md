@@ -2,7 +2,7 @@
 
 **Status:** Draft for owner review and publication. The bracketed controller contact must be completed before public release.
 
-**Last updated:** 17 December 2026
+**Last updated:** 19 December 2026
 
 ## Who operates Yo! Coach
 
