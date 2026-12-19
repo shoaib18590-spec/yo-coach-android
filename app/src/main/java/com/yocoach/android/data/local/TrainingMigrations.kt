@@ -322,3 +322,20 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_habit_completions_localDate ON habit_completions(localDate)")
     }
 }
+
+/** Adds local meal planning records, separate from saved food diary entries. */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS planned_meals (
+                id TEXT NOT NULL PRIMARY KEY,
+                localDate TEXT NOT NULL,
+                mealSlot TEXT NOT NULL,
+                name TEXT NOT NULL,
+                createdAtEpochMillis INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_planned_meals_localDate ON planned_meals(localDate)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_planned_meals_mealSlot ON planned_meals(mealSlot)")
+    }
+}
