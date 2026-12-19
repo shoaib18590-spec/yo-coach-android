@@ -5,7 +5,7 @@
 **Checkpoint name:** Phase 7 Complete — Pre-Phase 8 Baseline  
 **Checkpoint date:** 19 December 2026  
 **Repository:** `shoaib18590-spec/yo-coach-android`  
-**Protected recovery branch:** `checkpoint/phase-7-complete-2026-12-19`  
+**Frozen recovery branch:** `checkpoint/phase-7-complete-2026-12-19`  
 **Exact baseline commit:** `a94dc0d075baa870c838ef29e0b8f4844969f04e`  
 **Development branch:** `work/device-trial-feedback-2026-12-18`  
 **Roadmap position at this snapshot:** Phases 1–7 implementation complete; 7/10 (70%). Phase 8 not started.
