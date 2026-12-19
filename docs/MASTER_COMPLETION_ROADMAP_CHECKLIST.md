@@ -2,8 +2,8 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active working branch:** `work/device-trial-feedback-2026-12-18`  
-**Checkpoint:** Phases 1–5 implementation complete  
-**Progress:** 5 of 10 phases complete (50%)
+**Checkpoint:** Phases 1–6 implementation complete  
+**Progress:** 6 of 10 phases complete (60%)
 
 > **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
 >
@@ -55,8 +55,9 @@
 
 ## Phase records
 
-- Phase 1–5 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
+- Phase 1–6 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
 - Phase 5 detailed close-out: `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`
+- Phase 6 detailed close-out: `docs/PHASE6_AI_COACH_INTELLIGENCE.md`
 - Current checkpoint and baseline commit: `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`
 - Screen inventory: `docs/76_SCREEN_DELIVERY_REGISTER.md`
 
