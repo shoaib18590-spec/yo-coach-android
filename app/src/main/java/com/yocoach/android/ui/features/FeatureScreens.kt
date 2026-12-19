@@ -326,7 +326,7 @@ fun WorkoutCalendarScreen() {
                 plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
             },
             enabled = !hasProtectedSession,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("workout-calendar-plan-toggle")
         ) {
             Text(if (selectedIsPlanned) "Remove planned workout" else "Plan a workout")
         }
