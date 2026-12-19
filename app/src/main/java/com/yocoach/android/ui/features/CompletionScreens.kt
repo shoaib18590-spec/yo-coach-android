@@ -1204,6 +1204,9 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
         else -> available
     }
     FeaturePage("Programmes", "Manage active, available and completed programmes saved on this device.") {
+        Button(onClick = onManageInTrain, modifier = Modifier.fillMaxWidth()) {
+            Text("Create programme")
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Active", "Available", "Completed").forEach { tab ->
                 val count = when (tab) { "Active" -> active.size; "Completed" -> completed.size; else -> available.size }
