@@ -1073,21 +1073,35 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val repository = remember(database) { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
+    val scope = rememberCoroutineScope()
     val programmes by repository.observeAll().collectAsStateWithLifecycle(emptyList())
     var selectedTab by rememberSaveable { mutableStateOf("Active") }
-    val active = programmes.filter { it.isActive }
-    val available = programmes.filterNot { it.isActive }
-    val visible = if (selectedTab == "Active") active else available
-    FeaturePage("Programmes", "Manage the programmes saved on this device. Starting a programme happens from Train.") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Active", "Available").forEach { tab ->
-                FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab + " (" + (if (tab == "Active") active.size else available.size) + ")") })
+    var pendingCompleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var actionMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val active = programmes.filter { it.isActive && it.completedAtEpochMillis == null }
+    val available = programmes.filter { !it.isActive && it.completedAtEpochMillis == null }
+    val completed = programmes.filter { it.completedAtEpochMillis != null }
+    val visible = when (selectedTab) {
+        "Active" -> active
+        "Completed" -> completed
+        else -> available
+    }
+    FeaturePage("Programmes", "Manage active, available and completed programmes saved on this device.") {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Active", "Available", "Completed").forEach { tab ->
+                val count = when (tab) { "Active" -> active.size; "Completed" -> completed.size; else -> available.size }
+                FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab + " (" + count + ")") })
             }
         }
+        actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         if (programmes.isEmpty()) {
             FeatureCard("No programmes yet", "Create your first programme in Train. You can build one manually and review it before starting.")
         } else if (visible.isEmpty()) {
-            FeatureCard(if (selectedTab == "Active") "No active programmes" else "No available programmes", "Switch tabs or manage your programmes in Train.")
+            FeatureCard("No ${selectedTab.lowercase()} programmes", when (selectedTab) {
+                "Active" -> "Activate an available programme in Train to see it here."
+                "Completed" -> "Programmes you explicitly mark as completed will be kept here for reference."
+                else -> "Create or deactivate a programme in Train to make it available here."
+            })
         } else {
             visible.forEach { programme ->
                 val exercises by repository.observeExercises(programme.id).collectAsStateWithLifecycle(emptyList())
@@ -1096,16 +1110,52 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
                         Text(programme.name, style = MaterialTheme.typography.titleMedium)
                         Text(programme.goal.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() } + " · " + programme.trainingLocation.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(exercises.map { it.dayLabel }.distinct().size.toString() + " training days · " + exercises.size.toString() + " prescribed exercises")
+                        programme.completedAtEpochMillis?.let {
+                            Text("Completed " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate(), style = MaterialTheme.typography.labelSmall)
+                        }
                         programme.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onOpenProgramme(programme.id) }, modifier = Modifier.weight(1f)) { Text("View details") }
-                            OutlinedButton(onClick = onManageInTrain, modifier = Modifier.weight(1f)) { Text("Manage") }
+                            if (programme.completedAtEpochMillis != null) {
+                                OutlinedButton(onClick = {
+                                    scope.launch {
+                                        val result = runCatching { repository.reactivate(programme.id, System.currentTimeMillis()) }
+                                        actionMessage = if (result.getOrDefault(false)) "Programme reactivated." else "Could not reactivate this programme."
+                                        if (result.isSuccess && result.getOrDefault(false)) selectedTab = "Active"
+                                    }
+                                }, modifier = Modifier.weight(1f)) { Text("Reactivate") }
+                            } else if (programme.isActive) {
+                                OutlinedButton(onClick = { pendingCompleteId = programme.id }, modifier = Modifier.weight(1f)) { Text("Mark completed") }
+                            } else {
+                                OutlinedButton(onClick = onManageInTrain, modifier = Modifier.weight(1f)) { Text("Manage in Train") }
+                            }
                         }
                     }
                 }
             }
         }
-        FeatureCard("Programme status", "This build tracks active and available programmes. It does not invent a completed status; completed workout sessions remain available in Workout History.")
+        FeatureCard("Programme history", "Marking a programme complete archives it without deleting its prescriptions or workout history. Reactivating it restores it to Active.")
+        pendingCompleteId?.let { id ->
+            val programme = programmes.firstOrNull { it.id == id }
+            if (programme != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingCompleteId = null },
+                    title = { Text("Complete programme?") },
+                    text = { Text("This will move ${programme.name} to Completed. Your saved workouts and programme details will be kept.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            scope.launch {
+                                val result = runCatching { repository.markCompleted(id, System.currentTimeMillis()) }
+                                actionMessage = if (result.getOrDefault(false)) "Programme marked completed." else "Could not complete this programme."
+                                pendingCompleteId = null
+                                if (result.getOrDefault(false)) selectedTab = "Completed"
+                            }
+                        }) { Text("Mark completed") }
+                    },
+                    dismissButton = { TextButton(onClick = { pendingCompleteId = null }) { Text("Cancel") } }
+                )
+            } else pendingCompleteId = null
+        }
     }
 }
 
