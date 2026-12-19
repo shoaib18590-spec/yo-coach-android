@@ -27,8 +27,14 @@ interface ProgrammeDao {
         if (exercises.isNotEmpty()) insertProgrammeExercises(exercises)
     }
 
-    @Query("UPDATE programmes SET isActive = :active, updatedAtEpochMillis = :updatedAt WHERE id = :programmeId")
+    @Query("UPDATE programmes SET isActive = :active, updatedAtEpochMillis = :updatedAt WHERE id = :programmeId AND completedAtEpochMillis IS NULL")
     suspend fun setActive(programmeId: String, active: Boolean, updatedAt: Long)
+
+    @Query("UPDATE programmes SET isActive = 0, completedAtEpochMillis = :completedAt, updatedAtEpochMillis = :completedAt WHERE id = :programmeId AND completedAtEpochMillis IS NULL")
+    suspend fun markCompleted(programmeId: String, completedAt: Long): Int
+
+    @Query("UPDATE programmes SET isActive = 1, completedAtEpochMillis = NULL, updatedAtEpochMillis = :updatedAt WHERE id = :programmeId")
+    suspend fun reactivate(programmeId: String, updatedAt: Long): Int
 
     @Query("SELECT * FROM programmes WHERE id = :programmeId LIMIT 1")
     suspend fun getById(programmeId: String): ProgrammeEntity?
