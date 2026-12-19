@@ -89,7 +89,7 @@ object CoachContextSummaryFormatter {
             }.joinToString(", ")
         } else null
 
-        val nutritionWithWeekly = nutrition?.let { todaySummary ->
+        val nutritionWithWeekly = run {
             val weeklyValues = listOf(
                 facts.lastSevenDaysCaloriesKcal,
                 facts.lastSevenDaysProteinGrams,
@@ -97,17 +97,21 @@ object CoachContextSummaryFormatter {
                 facts.lastSevenDaysFatGrams
             )
             val weeklyHasValues = weeklyValues.any { it?.isFinite() == true && it >= 0.0 }
-            if (!weeklyHasValues) todaySummary else {
-                val weekly = buildList {
-                    facts.lastSevenDaysCaloriesKcal?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} kcal") }
-                    facts.lastSevenDaysProteinGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g protein") }
-                    facts.lastSevenDaysCarbohydrateGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g carbohydrate") }
-                    facts.lastSevenDaysFatGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g fat") }
-                }.joinToString(", ")
-                val days = facts.lastSevenDaysFoodDays?.takeIf { it in 1..7 }
-                todaySummary + " Last 7 days" +
-                    (days?.let { " across $it logged day(s)" } ?: "") +
-                    ": " + weekly + "."
+            when {
+                !weeklyHasValues -> nutrition
+                else -> {
+                    val weekly = buildList {
+                        facts.lastSevenDaysCaloriesKcal?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} kcal") }
+                        facts.lastSevenDaysProteinGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g protein") }
+                        facts.lastSevenDaysCarbohydrateGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g carbohydrate") }
+                        facts.lastSevenDaysFatGrams?.takeIf { it.isFinite() && it >= 0.0 }?.let { add("${number(it)} g fat") }
+                    }.joinToString(", ")
+                    val days = facts.lastSevenDaysFoodDays?.takeIf { it in 1..7 }
+                    listOfNotNull(
+                        nutrition ?: "No food logged today.",
+                        "Last 7 days" + (days?.let { " across $it logged day(s)" } ?: "") + ": " + weekly + "."
+                    ).joinToString(" ")
+                }
             }
         }
 
