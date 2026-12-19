@@ -51,7 +51,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Home").performClick()
         waitForText("Calendar")
         composeRule.onNodeWithTag("home-open-calendar").performClick()
-        waitForText("Browse sessions recorded on this device.")
+        waitForText("Browse completed sessions, active workouts and your planned training days.")
 
         composeRule.onNodeWithText("Home").performClick()
         waitForText("History")
@@ -84,7 +84,10 @@ class FeatureDestinationNavigationTest {
             waitForText("Browse completed sessions, active workouts and your planned training days.")
             composeRule.onNodeWithTag("workout-calendar-day-$selectedDate").performClick()
             composeRule.onNodeWithText("Plan a workout").performClick()
-            waitForText("Workout planned")
+            composeRule.waitUntil(10_000) {
+                selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
+            }
+            waitForText("Remove planned workout")
             composeRule.onNodeWithText("Remove planned workout").performClick()
             waitForText("Rest day")
         } finally {
@@ -132,6 +135,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Body composition").performScrollTo().performClick()
         waitForText("Enter values from a measurement device or qualified assessment. Yo! Coach never estimates these metrics.")
         composeRule.onNodeWithText("Home").performClick()
+        waitForText("Your day. Your progress.")
 
         composeRule.onNodeWithText("Tips & guidance").performScrollTo().performClick()
         waitForText("Practical general education, not a diagnosis or personalised medical plan.")
