@@ -1,3 +1,18 @@
+# Phase 7 Profile, Privacy and Application Infrastructure source close-out (19 December 2026)
+
+- Phase 7 is implementation/source COMPLETE; the 15-requirement register and evidence are in `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`.
+- Audited onboarding, age restrictions/youth safeguards, profile settings, work schedules, Health Connect, Samsung Health step filtering, notifications, reminder scheduling, Google Sign-In/configuration, local persistence, backup export/restore, personal-data reset, privacy/consent, Android backup exclusions and no-sleep boundaries.
+- Corrected the Profile age-transition gap: moving an existing profile into the 14–17 age band now resets the old acknowledgement and requires a fresh parent/guardian review acknowledgement before save. The acknowledgement remains self-attestation, not verified parental identity or legal consent.
+- The under-18 privacy guard now clears any existing Firebase Authentication session as well as external AI credentials and sharing permissions.
+- Added Firebase account deletion for eligible adults. It requires a fresh Google credential, checks that the selected account matches the currently signed-in Firebase account, reauthenticates, and only then deletes the Yo! Coach Firebase Authentication account. Local app data remains unless the user separately chooses local-data deletion. No Firestore personal-record repository or automatic sync is currently enabled.
+- Google sign-out failures are surfaced instead of silently being reported as successful. Added pure account lifecycle rules and regression-test source for adult eligibility, same-account reauthentication and youth age acknowledgement. No tests were executed.
+- Existing local-first persistence, Health Connect read-only Samsung Health step integration, notification/reminder controls, adult-only manual ZIP export, personal-data deletion, Android backup exclusions, no-sleep rule and six-tab UI remain intact.
+- Known limitations: Google/Firebase OAuth setup and signing fingerprints require owner configuration; the privacy notice remains a draft with controller/contact placeholders and requires publication/legal review; UK child privacy review remains outstanding; backup ZIP export is unencrypted; restore remains disabled pending Phase 9 verification; no Firebase personal-record sync is enabled and App Check must be assessed before any future Firestore data feature.
+- **No verification was performed.** No Gradle build, Kotlin compilation, unit/instrumentation tests, lint, emulator, APK/AAB generation/installation or GitHub Actions/CI workflow was started. Test source was added/updated only. Phase 9 remains the verification phase.
+- Roadmap progress: **7/10 phases (70%)**. Phases 1–7 COMPLETE for implementation; Phases 8–10 NOT STARTED.
+
+---
+
 # Phase 6 AI Coach and Intelligence source close-out (19 December 2026)
 
 - Phase 6 is implementation/source COMPLETE; the detailed requirement register and evidence are in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`.
