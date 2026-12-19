@@ -1,86 +1,133 @@
 # Yo! Coach Phase 11 — Master Product Audit
 
-**Status:** IN PROGRESS. This is the live evidence register, not a final acceptance declaration.  
+**Status:** IN PROGRESS. This is the live audit/evidence register, not a final acceptance declaration.  
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
+**Current source commit:** `8ffbfd8a1e0daafcb93ac98f30198775ae18de29`  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
 ## 1. Baseline and change control
 
-- Repository identity and admin/push access confirmed.
+- Repository identity and GitHub write access confirmed.
 - Phase 10 branch resolved to the exact requested baseline SHA.
-- Phase 9 checkpoint resolved to the exact protected SHA.
+- Phase 9 checkpoint resolved to the exact protected SHA and rechecked after Phase 11 changes; it remains unchanged.
 - Phase 11 branch was created directly from the Phase 10 baseline SHA.
-- The Phase 11 branch initially contained no commits beyond the Phase 10 baseline; no local developer working tree is exposed by the GitHub repository API, so uncommitted local changes cannot be asserted absent.
-- The Phase 9 checkpoint ref was re-read after Phase 11 branch creation and still resolves to the protected SHA.
-- No application source, resource or build configuration has been changed in Phase 11 so far. Changes to date are evidence and roadmap documentation corrections only.
+- No local developer working tree is exposed by the GitHub repository API. Therefore, the absence of uncommitted local changes cannot be asserted.
+- Changes are confined to six application source files and four audit/roadmap documents. No application feature was removed, no dependencies were added, no manifest permission was added, and no SDK/minimum-version setting was changed.
+- No Phase 11 completion checkpoint has been created.
 
-## 2. Repository inventory
+## 2. Repository inventory and review depth
 
-At the starting SHA, the recursive Git tree contained **319 tracked blobs**, including **244 Kotlin files**, **90 test files** (unit and instrumentation), **35 documentation files**, and **10 main-resource files**. This is the repository inventory, not a claim that every file has already been read line by line.
+At the starting SHA, the recursive Git tree contained **319 tracked blobs**, including **244 Kotlin files**, **90 unit/instrumentation test files**, **35 documentation files**, and **10 main-resource files**.
 
-Detailed source/config review completed so far: **26 files** covering Gradle release configuration, Android manifest, navigation, theme, primary feature screens, Room database and migration chain, repositories, AI provider/security boundaries, Health Connect, credential storage, backup/export/restore, notifications and migration/preferences instrumentation tests. Six core policy/roadmap/release documents and both Android CI/release workflow definitions were also reviewed.
+**26 source/config files** received detailed review, covering Gradle/release configuration, manifest, navigation, theme, primary screens, Room database and migrations, data repositories/DAOs, AI provider and consent boundaries, Health Connect, credential storage, backup/export/restore, notifications and migration/preferences tests. Additional targeted review covered first-launch screens, feature navigation, UI tests, workflow scripts, security/config files and the Android CI/release workflows.
 
-The whole-product audit remains in progress. Visual appearance on actual devices, every screen state and all code paths have not yet been exhaustively verified.
+This is not a claim that all 319 files, every screen state or every rendered layout have been exhaustively inspected. The whole-product audit remains open.
 
-## 3. Automated verification evidence
+## 3. Verification evidence
 
-The Phase 10 baseline commit was verified by GitHub Actions **Android CI run 1109**, run ID `50540372385`, on SHA `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`.
+### Phase 10 baseline run
 
-| Gate | Observed result |
+GitHub Actions **Android CI run 1109**, run ID `50540372385`, ran on the exact Phase 10 baseline SHA.
+
+The downloaded workflow artifact was parsed directly:
+
+| Gate | Exact result |
 |---|---|
-| Unit tests | PASS |
-| Android lint | PASS |
-| Debug app and instrumentation APK compilation | PASS |
-| Emulator instrumentation | PASS: 70 tests, 0 failures, 0 errors, 0 skipped |
-| Unsigned release APK compilation | PASS |
-| Unsigned release App Bundle compilation | PASS |
-| Workflow enforcement | PASS |
+| Unit tests | **251 passed**, 0 failures, 0 errors, 0 skipped |
+| Android lint | Task passed; **47 warnings, 11 hints, 0 errors** |
+| Debug app compilation | Passed |
+| Instrumentation APK compilation | Passed |
+| Emulator instrumentation | **70 passed**, 0 failures, 0 errors, 0 skipped |
+| Unsigned release APK compilation | Passed |
+| Unsigned release App Bundle compilation | Passed |
 
-The emulator was API 36 Google Android Test Device with a Pixel 6 profile. It is not Samsung One UI or Galaxy S23 evidence. No production signing verification is claimed. The workflow diagnostic artifact was retained; the run does not establish a signed production release.
+Instrumentation used API 36 Google Android Test Device with a Pixel 6 profile. This is emulator evidence, not Samsung One UI / Galaxy S23 acceptance. No signed production APK/AAB is claimed.
 
-## 4. Audit register
+The retained artifact contains debug and instrumentation APKs, test reports, lint reports, logs and generated Room schema 18. It does **not** retain release APK/AAB outputs, so package metadata/signature inspection of those release outputs was not possible from that artifact even though the compile tasks passed.
 
-### Confirmed findings
+### Phase 11 repair verification
 
-| ID | Severity | Finding and evidence | Correction | Verification |
+The source fixes are committed on the Phase 11 branch. Android CI was triggered for the changed source. The latest run associated with source commit `8ffbfd8a1e0daafcb93ac98f30198775ae18de29` is **run 1121 / ID 50545596335** and was pending at the time of this register update. The preceding run was superseded during the sequence of small commits and is not counted as a passing run. Do not treat the fixes as verified until run 1121 (or a later run on the final source) completes successfully.
+
+## 4. Confirmed findings and repairs
+
+| ID | Severity | Finding and evidence | Actual correction | Verification |
 |---|---|---|---|---|
-| P11-LOW-001 | Low | `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` still described a 10-phase roadmap, old Phase 8 checkpoint and Phase 9 as not started, conflicting with the current 11-phase checklist and verified Phase 9/10 history. | Added a dated authoritative correction with current phase states, checkpoint SHA, Phase 10 baseline and CI evidence. | Reviewed updated file and matching checklist. |
-| P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite successful CI run 1109 on its exact baseline SHA. | Added the exact workflow/run/commit and gate outcomes while retaining physical-device and signed-release limitations. | Compared update against completed run/job steps and log summary. |
+| P11-LOW-001 | Low | `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` still described a 10-phase roadmap, obsolete Phase 8 checkpoint and incorrect Phase 9 status. | Added a dated authoritative correction with the current 11-phase roadmap, Phase 9 checkpoint and Phase 10 CI evidence. | Reviewed updated tracker and checklist. |
+| P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite run 1109 passing on its exact baseline SHA. | Added exact run, commit and gate results; retained physical-device and signed-release limitations. | Compared with the workflow artifact and run/job outcomes. |
+| P11-MED-001 | Medium | Android 15+ edge-to-edge enforcement could obscure custom first-launch content because several full-screen Compose layouts lacked safe system-bar insets; the health rationale also lacked scrolling, and the age gate could be clipped when the keyboard reduced available height. | Applied safe-drawing insets to onboarding, AI setup, onboarding completion and Health Connect rationale; added IME-aware scrolling to onboarding and age gate; made the health rationale scrollable. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
+| P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
 
-### Observations / outstanding evidence (not confirmed source defects)
+**Finding totals so far:** Critical 0 · High 0 · Medium 2 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
 
-| ID | Area | Evidence and current position |
+## 5. Data, database and migration findings
+
+- Room database version: **18**.
+- `exportSchema = true`; explicit migrations are registered through the migration chain.
+- The migration instrumentation test creates a genuine version-1 database, upgrades through the production migration chain and opens version 18 while checking retained legacy records.
+- Committed schema snapshots in the repository are versions **7, 9, 10 and 11**. Snapshots 8 and 12–17 are absent; GitHub path history returned no commits for those missing files.
+- The Phase 10 CI artifact contains a genuine KSP-generated version-18 schema (19 entities). It is evidence for the current schema but is not yet committed in the repository.
+- No historical schema was reconstructed or fabricated. The missing historical snapshots remain a traceability gap.
+- Backup export excludes AI provider credentials and Keystore material. Android cloud backup and device transfer are disabled. Restore is deliberately gated off and the UI/docs disclose that restriction.
+
+## 6. AI architecture and product-boundary findings
+
+- Source review confirms a provider interface, on-device Gemini Nano path, Gemini developer API and OpenAI-compatible provider paths, provider routing/fallback, explicit data-sharing consent, prompt allow-listing and response validation.
+- API keys are stored using Android Keystore-backed AES-GCM; the HTTP provider uses fixed HTTPS endpoints and sends keys in headers rather than URL query parameters.
+- Consent is re-read before provider requests; selected context categories are filtered again in the prompt builder. Programme/target changes remain proposals requiring user approval.
+- External AI is release-gated and no live provider call with owner credentials was made.
+- The app offers supported provider connections and on-device Gemini Nano availability. It does not universally discover arbitrary AI apps or subscriptions installed on the phone. The provider screen states this limitation. This is a known Android integration boundary, not a confirmed defect; the original discovery wish was previously discussed as unfinished because Android has no universal installed-AI access mechanism.
+- No shared paid API key was introduced.
+
+## 7. Health Connect and Samsung Health findings
+
+- Only read-only Steps permission is requested; no sleep, heart-rate, location or write permission is declared.
+- Records are filtered to Samsung Health's package origin.
+- Day boundaries use the local date and system timezone; unit tests cover a 23-hour London daylight-saving day and a normal 24-hour day.
+- Missing permission returns an unavailable state; an empty aggregate becomes zero steps; permission revocation is caught and the card clears the displayed value.
+- The newly found foreground midnight/timezone refresh issue has been corrected in source, pending CI verification.
+- No genuine Samsung Health / Galaxy S23 hardware acceptance has been performed. Health Connect UI permission/revocation behaviour still needs a real-device pass.
+
+## 8. Security, privacy and release observations
+
+- Manifest permissions are limited to INTERNET, Health Connect READ_STEPS, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED.
+- Cleartext traffic is disabled. Reminder receiver is non-exported. Health Connect rationale activities are exported for the required platform intent actions; the permission-usage alias is protected by `START_VIEW_PERMISSION_USAGE`.
+- Android backup and device transfer are disabled.
+- Firestore rules scope user documents and subcollections to the authenticated UID and deny all other paths.
+- Repository filename scan found no keystore, private-key, PEM, P12 or service-account file. `google-services.json` contains Firebase client configuration and a public Firebase API key, not a service-account private key. No secret values are reproduced in this report.
+- Firebase OAuth client entries are absent from the checked config; the owner-controlled web client ID remains an external configuration requirement.
+- The privacy policy remains a draft with controller identity/contact placeholders. It must be completed, reviewed and published at the configured HTTPS URL before release.
+- No upload keystore/signing secrets were supplied. Unsigned release compilation is not production signing.
+- External AI runtime remains disabled pending provider privacy, safeguarding and cost review.
+
+## 9. Visual, accessibility and usability observations
+
+- The premium dark/gold theme, main navigation, splash resource and core screen source were inspected.
+- The first-launch safe-area/IME defects listed above have been corrected in source.
+- Lint reported a launcher round-icon shape warning and duplicate icon-resource warning; these were not changed because the approved artwork should not be altered without visual review.
+- Lint also reports dependency-version suggestions, KTX style suggestions and obsolete SDK-check hints. These are not automatically upgraded/refactored during this repair pass.
+- No screenshot-based audit across display densities, font scales, gesture/three-button navigation or Galaxy S23 has yet been completed. Source inspection cannot prove rendered pixel-level quality.
+
+## 10. Remaining observations and external acceptance gates
+
+| ID | Area | Current position |
 |---|---|---|
-| P11-OBS-001 | Room schema traceability | Database is version 18 with an explicit 1→2 through 17→18 migration chain. Committed schema snapshots are 7, 9, 10 and 11 only. The instrumentation migration test seeds a genuine version-1 database and opens it through the production chain to version 18. Missing historical snapshots remain an evidence/traceability gap; no schema was fabricated. |
-| P11-OBS-002 | Privacy publication | `docs/PRIVACY_POLICY.md` is explicitly a draft and still contains controller-name and monitored-contact placeholders. Publication, controller review and a configured public HTTPS URL are owner-side release blockers. |
-| P11-OBS-003 | Physical device | No Galaxy S23 session is available in this audit. Samsung Health sharing, One UI layout, notification behaviour and real-device lifecycle remain unverified. |
-| P11-OBS-004 | Signing and OAuth | CI built unsigned release outputs. No owner-controlled upload keystore, signing secrets or completed OAuth Web client evidence was supplied; no signed production APK/AAB is claimed. |
-| P11-OBS-005 | External AI | External AI release enablement is guarded by build configuration and release policy. Provider architecture and consent controls were source-reviewed, but no live external-provider request with owner credentials was performed. |
-| P11-OBS-006 | Restore | Backup restore code is deliberately gated off (`isRestoreEnabled() == false`) and the UI/docs disclose that state. This is an intentional safety restriction, not a dead-button defect; do not enable it without separate recovery acceptance. |
-| P11-OBS-007 | Visual acceptance | Theme, resources and Compose screen source were inspected, but source review cannot prove rendered spacing, text scaling, contrast, touch targets or image presentation on physical devices. |
+| P11-OBS-001 | Historical Room schemas | Versions 8 and 12–17 are absent and have no recoverable GitHub path history. Current version 18 was generated in CI; do not fabricate historical versions. |
+| P11-OBS-002 | Privacy publication | Real controller identity/contact, review and public HTTPS publication remain owner-side release blockers. |
+| P11-OBS-003 | Physical device | Galaxy S23 / Samsung One UI / Samsung Health sharing, notification delivery and lifecycle acceptance remain outstanding. |
+| P11-OBS-004 | Signing and OAuth | Owner-controlled upload keystore/signing inputs and Google OAuth web client configuration remain outstanding. |
+| P11-OBS-005 | External AI | No live external-provider call was tested; release gate remains disabled pending owner review. |
+| P11-OBS-006 | AI app discovery | Arbitrary installed-AI app discovery is not implemented; supported integrations are disclosed accurately. |
+| P11-OBS-007 | Visual acceptance | No full device screenshot, font-scale, density or navigation-mode audit has been completed. |
+| P11-OBS-008 | Release artifact retention | CI compiled unsigned release APK/AAB but the diagnostic artifact retained only debug/test APKs; release outputs were not available for package inspection. |
+| P11-OBS-009 | Lint polish | Baseline lint task passed with 47 warnings and 11 hints; review/fix only issues justified by product or release risk. |
+| P11-OBS-010 | Health Connect test depth | Pure date-boundary rules are unit-tested; permission revocation, Samsung data-origin aggregation and real-device refresh still need device-level verification. |
 
-## 5. Source-level findings reviewed
+## 11. Current completion decision
 
-- **Build/release:** namespace/application ID `com.yocoach.android`; min SDK 28; compile/target SDK 36; Java/JVM 17; release minification and resource shrinking enabled; signing attached only when owner signing path is supplied.
-- **Manifest:** INTERNET, Health Connect READ_STEPS, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED; launcher and Health Connect rationale components intentionally exported; reminder receiver non-exported; cleartext disabled; Android auto-backup disabled.
-- **Room:** version 18; `exportSchema = true`; explicit migrations registered centrally; migration test exercises version 1 to 18 and preserves representative legacy records.
-- **Health Connect:** read-only Steps permission; Samsung package-origin filter; local-day boundaries use system zone; missing permission returns null; absent aggregate total becomes zero; UI distinguishes unavailable, denied and zero-step states and refreshes on resume.
-- **AI:** provider interface, Gemini/on-device provider, HTTP provider, routing, consent wrapper and prompt allow-list exist. API credentials are encrypted using Android Keystore AES-GCM and excluded from backup. User-approved context categories are re-filtered before provider calls; suggested actions remain proposals.
-- **Backup/privacy:** export excludes provider credentials and Keystore material; archive is not encrypted and this is disclosed; restore is deliberately disabled; Android automatic backup/device transfer are disabled.
-- **Navigation/UI:** six root tabs, nested feature destinations, dirty-editor guard and shared dark/gold theme are present in source. Detailed screen and state audit remains in progress.
+**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The source changes are awaiting the latest Android CI run. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
-## 6. Release and acceptance limitations
-
-1. Galaxy S23 physical acceptance has not occurred.
-2. The privacy notice needs real controller identity/contact, legal review and publication.
-3. Google/Firebase OAuth configuration and protected release signing inputs remain owner-controlled.
-4. Schema snapshots 8 and 12–18 are not present; retain this evidence gap unless genuine generated files can be recovered.
-5. External AI provider runtime and billing/retention terms need owner-controlled review before enabling external AI in a release.
-6. Restore remains disabled by design pending separate approval and full recovery verification.
-
-## 7. Current decision
-
-**Phase 11 is not complete.** Two low-severity documentation findings have been corrected. No confirmed application source defect has yet justified a source-code change. The audit must continue across remaining screens, interactions, repositories, persistence paths, privacy boundaries and performance/lifecycle behaviours. No Phase 11 completion checkpoint is created at this stage.
+Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
