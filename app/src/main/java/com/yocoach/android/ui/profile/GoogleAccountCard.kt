@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,7 @@ fun GoogleAccountCard() {
     var account by remember { mutableStateOf(GoogleSignInManager.currentAccount(context)) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     Card(Modifier.fillMaxWidth()) {
         Column(
@@ -49,16 +52,32 @@ fun GoogleAccountCard() {
                 OutlinedButton(
                     onClick = {
                         busy = true
+                        message = null
                         scope.launch {
                             runCatching { GoogleSignInManager.signOut(context) }
-                            account = null
-                            message = "Signed out. Your locally stored training and nutrition records remain on this device."
+                                .onSuccess {
+                                    account = null
+                                    message = "Signed out. Your locally stored training and nutrition records remain on this device."
+                                }
+                                .onFailure {
+                                    message = it.message ?: "Google Sign-Out could not be completed."
+                                }
                             busy = false
                         }
                     },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Sign out") }
+                OutlinedButton(
+                    onClick = { confirmDelete = true; message = null },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Delete Yo! Coach account", color = MaterialTheme.colorScheme.error) }
+                Text(
+                    "Account deletion permanently removes the Firebase sign-in account after fresh Google reauthentication. It does not delete your Google Account or local Yo! Coach records. No fitness or nutrition records are currently synchronised to Firestore.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
                 Text(
                     "Sign in to connect your Google account. Core workout, nutrition and progress records remain stored locally.",
@@ -103,7 +122,10 @@ fun GoogleAccountCard() {
                     color = if (
                         message?.contains("could not", ignoreCase = true) == true ||
                         message?.contains("not configured", ignoreCase = true) == true ||
-                        message?.contains("needs an", ignoreCase = true) == true
+                        message?.contains("needs an", ignoreCase = true) == true ||
+                        message?.contains("could not", ignoreCase = true) == true ||
+                        message?.contains("select the same", ignoreCase = true) == true ||
+                        message?.contains("required", ignoreCase = true) == true
                     ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             }
@@ -113,6 +135,47 @@ fun GoogleAccountCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmDelete = false },
+            title = { Text("Delete your Yo! Coach account?") },
+            text = {
+                Text(
+                    "This permanently deletes the Firebase authentication account used to sign in to Yo! Coach. You will be asked to select and reauthenticate the same Google account. Your local workouts, nutrition, progress, photos and Coach history will remain on this device. To erase those too, use Profile → Delete all local data. This does not delete your Google Account."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        confirmDelete = false
+                        val activity = context.findActivity()
+                        if (activity == null) {
+                            message = "Open Yo! Coach from its normal app screen to delete the account."
+                        } else {
+                            busy = true
+                            message = null
+                            scope.launch {
+                                runCatching { GoogleSignInManager.deleteAccount(activity) }
+                                    .onSuccess {
+                                        account = null
+                                        message = "Your Yo! Coach Firebase account has been deleted. Local app data remains on this device."
+                                    }
+                                    .onFailure {
+                                        message = it.message ?: "Account deletion could not be completed. Your account has not been confirmed as deleted."
+                                    }
+                                busy = false
+                            }
+                        }
+                    }
+                ) { Text(if (busy) "Deleting…" else "Continue to Google reauthentication", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { confirmDelete = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
