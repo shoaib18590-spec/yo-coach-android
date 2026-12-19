@@ -120,6 +120,7 @@ private fun YoCoachApp() {
     var onboardingCompleted by rememberSaveable {
         mutableStateOf(ProfilePreferences.readFlag(appContext, "onboarding_completed"))
     }
+    var showOnboardingComplete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(age) {
         if (AgeEligibility.isUnder18(age)) {
@@ -135,8 +136,14 @@ private fun YoCoachApp() {
                 guardianReviewAcknowledged = ProfilePreferences.readFlag(appContext, "guardian_review_acknowledged")
                 if (AgeEligibility.isUnder18(age)) Under18PrivacyGuard.enforce(appContext)
                 onboardingCompleted = true
+                showOnboardingComplete = true
             }
         )
+        return
+    }
+
+    if (showOnboardingComplete) {
+        OnboardingCompleteScreen(onStartJourney = { showOnboardingComplete = false })
         return
     }
 
