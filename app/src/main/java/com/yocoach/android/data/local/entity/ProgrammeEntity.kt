@@ -17,5 +17,7 @@ data class ProgrammeEntity(
     val goal: String,
     val isActive: Boolean = true,
     val createdAtEpochMillis: Long,
-    val updatedAtEpochMillis: Long
+    val updatedAtEpochMillis: Long,
+    /** Null while available/active; populated when the user explicitly completes this programme. */
+    val completedAtEpochMillis: Long? = null
 )
