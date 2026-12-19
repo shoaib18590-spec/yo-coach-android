@@ -5,7 +5,7 @@
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
-**Current source commit:** `8ffbfd8a1e0daafcb93ac98f30198775ae18de29`  
+**Current source commit:** `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
 ## 1. Baseline and change control
@@ -50,7 +50,7 @@ The retained artifact contains debug and instrumentation APKs, test reports, lin
 
 ### Phase 11 repair verification
 
-The source fixes are committed on the Phase 11 branch. Android CI was triggered for the changed source. The latest run associated with source commit `8ffbfd8a1e0daafcb93ac98f30198775ae18de29` is **run 1121 / ID 50545596335** and was pending at the time of this register update. The preceding run was superseded during the sequence of small commits and is not counted as a passing run. Do not treat the fixes as verified until run 1121 (or a later run on the final source) completes successfully.
+The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. A new CI run against this exact latest source is required before the fixes can be marked verified.
 
 ## 4. Confirmed findings and repairs
 
@@ -59,7 +59,7 @@ The source fixes are committed on the Phase 11 branch. Android CI was triggered 
 | P11-LOW-001 | Low | `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` still described a 10-phase roadmap, obsolete Phase 8 checkpoint and incorrect Phase 9 status. | Added a dated authoritative correction with the current 11-phase roadmap, Phase 9 checkpoint and Phase 10 CI evidence. | Reviewed updated tracker and checklist. |
 | P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite run 1109 passing on its exact baseline SHA. | Added exact run, commit and gate results; retained physical-device and signed-release limitations. | Compared with the workflow artifact and run/job outcomes. |
 | P11-MED-001 | Medium | Android 15+ edge-to-edge enforcement could obscure custom first-launch content because several full-screen Compose layouts lacked safe system-bar insets; the health rationale also lacked scrolling, and the age gate could be clipped when the keyboard reduced available height. | Applied safe-drawing insets to onboarding, AI setup, onboarding completion and Health Connect rationale; added IME-aware scrolling to onboarding and age gate; made the health rationale scrollable. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
-| P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
+| P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | First CI exposed a missing coroutine import; import corrected in commit `67f480b`. Awaiting a fresh CI run. |
 
 **Finding totals so far:** Critical 0 · High 0 · Medium 2 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
 
@@ -128,6 +128,6 @@ The source fixes are committed on the Phase 11 branch. Android CI was triggered 
 
 ## 11. Current completion decision
 
-**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The source changes are awaiting the latest Android CI run. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
+**Phase 11 is not complete.** Four confirmed findings have been identified; two documentation defects and two medium application defects have been corrected in the Phase 11 branch. The first CI attempt caught a compile error in the newly added refresh loop; the missing import has been fixed, but the latest source has not yet passed CI. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
 Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
