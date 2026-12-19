@@ -91,7 +91,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 10 | Nutrition Overview | IMPLEMENTED | NutritionScreen is the Nutrition root and uses saved diary totals. | Nutrition tests passed; verify full layout and Today/Week control. |
 | 11 | Food Diary | IMPLEMENTED | Nutrition provides date-scoped Room-backed food history with manual, catalogue, barcode, photo/recipe and quick-add entries, edit and confirmed delete flows. | Verify diary date boundaries, portion editing, photo cleanup, database failure and age-safe presentation; not phone tested. |
 | 12 | Add Food | IMPLEMENTED | Food entry supports manual nutrition values, food catalogue search, barcode scan, photo/recipe suggestions and a quick-add meal popup through FoodLogRepository validation. | Verify barcode/catalogue/photo permissions, source attribution and invalid portion/nutrition handling; not phone tested. |
-| 13 | Progress Overview | IMPLEMENTED | ProgressScreen is the Progress root and reads persisted progress data. | Domain/data tests exist; screen-level acceptance pending. |
+| 13 | Progress Overview | IMPLEMENTED | ProgressScreen is the Progress root and reads persisted progress data. When a weight target and at least two saved weigh-ins exist, it shows an accessible circular progress ring and target card based on movement from the earliest recorded value; otherwise it explains what data is needed. | Domain/data tests exist; latest progress ring and screen-level acceptance remain unverified. |
 | 14 | Weight & Measurements | IMPLEMENTED | Progress shows Room-backed weight and circumference history, trends and unit-aware displays; the weight chart now has 1M/3M/6M/All date filters with range-specific empty states. Dedicated Log Weight and Log Measurement dialogs validate and save new entries. | Verify range boundaries, history edits, unit conversion and under-18 restrictions; latest range selector remains unverified and not phone tested. |
 | 15 | Strength Progress | IMPLEMENTED | Dedicated exercise selector, logged best load/reps, session-by-session maximum-load chart and dated set summaries derive only from completed Room workout sets. | Verify trends, unit changes, empty states and chart accessibility; not phone tested. |
 | 16 | Training Analysis | IMPLEMENTED | Dedicated rolling 28-day analysis shows completed sessions, set counts, logged weighted volume for adults, daily set chart and muscle-group set distribution. | Verify aggregation boundaries and chart accessibility; not phone tested. |
@@ -359,3 +359,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Added 1M, 3M, 6M and All filters to the weight trend using the actual local dates on saved weigh-ins.
 - The chart and record count update with the selected range, with distinct empty and insufficient-data messages.
 - No changes to weight records, units, targets or age safeguards. No verification run started.
+
+
+### Progress Overview weight goal indicator (19 December 2026)
+- Added an accessible circular progress ring and target summary to Progress when a valid adult weight target and at least two real weigh-ins exist.
+- Progress is direction-aware and based on the earliest and latest saved records; it is clamped and never displays a fabricated starting point. When evidence is insufficient, the screen explains how to establish a baseline.
+- Under-18 mode remains unchanged and does not display body-weight progress.
+- No data model or persistence changes; no verification run started.

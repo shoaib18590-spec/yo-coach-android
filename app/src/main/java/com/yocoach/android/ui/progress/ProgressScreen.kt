@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -154,6 +155,16 @@ fun ProgressScreen() {
     val latestWeight = weights.firstOrNull()
     val oldestWeight = weights.lastOrNull()
     val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
+    val targetWeightKilograms = ProfilePreferences.read(context, "target_weight").toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it in 20.0..500.0 }
+    val weightGoalProgress = if (weights.size >= 2 && targetWeightKilograms != null) {
+        val baseline = oldestWeight!!.weightKilograms
+        val current = latestWeight!!.weightKilograms
+        val targetDelta = targetWeightKilograms - baseline
+        if (kotlin.math.abs(targetDelta) < 0.01) {
+            if (kotlin.math.abs(current - targetWeightKilograms) <= 0.5) 1f else 0f
+        } else ((current - baseline) / targetDelta).toFloat().coerceIn(0f, 1f)
+    } else null
     val weightCutoff = when (weightRange) {
         "1M" -> LocalDate.parse(today).minusDays(29)
         "3M" -> LocalDate.parse(today).minusDays(89)
@@ -183,6 +194,45 @@ fun ProgressScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCard("Current weight", latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)}" } ?: "Not logged", Modifier.weight(1f))
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.weight(1f))
+        }
+        if (targetWeightKilograms != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (weightGoalProgress != null) {
+                        WeightGoalProgressRing(weightGoalProgress)
+                    } else {
+                        Box(
+                            Modifier.size(88.dp).clip(RoundedCornerShape(44.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("—", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Weight goal", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Target %.1f %s".format(
+                                ProfilePreferences.displayWeight(context, targetWeightKilograms),
+                                ProfilePreferences.weightLabel(context)
+                            ),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            if (weightGoalProgress == null) "Add two weigh-ins to see progress from your starting point."
+                            else "Progress from your earliest saved weigh-in · ${"%.0f".format(weightGoalProgress * 100f)}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
         if (weightChange != null) {
             Text(
@@ -724,4 +774,36 @@ private fun trendDirection(first: Double, last: Double): String = when {
     last > first + 0.05 -> "increasing"
     last < first - 0.05 -> "decreasing"
     else -> "roughly unchanged"
+}
+
+
+@Composable
+private fun WeightGoalProgressRing(progress: Float) {
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val progressColor = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier.size(88.dp).semantics {
+            contentDescription = "Weight goal progress ${(progress * 100f).toInt()} percent"
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val strokeWidth = 8.dp.toPx()
+            drawArc(
+                color = trackColor,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(strokeWidth, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(strokeWidth, cap = StrokeCap.Round)
+            )
+        }
+        Text("${(progress * 100f).toInt()}%", style = MaterialTheme.typography.titleMedium)
+    }
 }
