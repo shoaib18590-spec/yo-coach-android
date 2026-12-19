@@ -4,6 +4,8 @@
 **Protected master:** `yo-coach-master` (do not update before acceptance gates pass).  
 **Verification policy:** The owner authorised autonomous implementation and a consolidated verification campaign in the Trial 2 mission on 2026-12-18. Run automated gates only after implementation and source/diff review are complete. Do not install on the owner's phone until all mandatory gates pass.
 
+> **Roadmap version notice (19 December 2026):** This checklist contains an earlier phase numbering and must not be used to determine current phase scope. The confirmed ten-phase roadmap and its current phase status are tracked in `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`; the current Phase 5 requirements and close-out are in `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`. Do not interpret the legacy “Phase 5: Nutrition” or “Phase 6: Progress” headings below as the current roadmap.
+
 Status key:
 - [x] Implemented in code, not yet fully verified.
 - [ ] Outstanding implementation, external configuration or verification.
