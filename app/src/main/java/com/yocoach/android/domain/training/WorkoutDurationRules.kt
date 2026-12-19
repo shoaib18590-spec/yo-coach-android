@@ -11,8 +11,8 @@ object WorkoutDurationRules {
         if (startedAtEpochMillis <= 0L || nowEpochMillis < 0L || totalPausedDurationMillis < 0L) return 0L
         val effectiveNow = pausedAtEpochMillis?.let { minOf(nowEpochMillis, it) } ?: nowEpochMillis
         if (effectiveNow < startedAtEpochMillis) return 0L
-        val currentPause = pausedAtEpochMillis?.let { (nowEpochMillis - it).coerceAtLeast(0L) } ?: 0L
-        val totalPaused = totalPausedDurationMillis + currentPause
-        return ((effectiveNow - startedAtEpochMillis - totalPaused).coerceAtLeast(0L) / 1_000L)
+        // When currently paused, effectiveNow is the pause boundary. The open
+        // pause must not also be subtracted from that already-clamped interval.
+        return ((effectiveNow - startedAtEpochMillis - totalPausedDurationMillis).coerceAtLeast(0L) / 1_000L)
     }
 }
