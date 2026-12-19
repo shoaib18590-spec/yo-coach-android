@@ -244,6 +244,7 @@ fun TrainingScreen() {
     var pendingInterruptionSessionId by remember { mutableStateOf<String?>(null) }
     var pendingRecoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessionActionMessage by remember { mutableStateOf<String?>(null) }
+    var completedSummarySessionId by remember { mutableStateOf<String?>(null) }
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId }
         ?: activeSessions.firstOrNull()
@@ -330,6 +331,7 @@ fun TrainingScreen() {
                 val previousCount = trainingDao.completedWorkoutCountWithSets()
                 val finished = sessionRepository.finish(sessionId, System.currentTimeMillis())
                 if (finished) {
+                    completedSummarySessionId = sessionId
                     sessionActionMessage = null
                     if (RecoveryCheckInPromptRules.shouldShow(
                             under18 = under18,
@@ -410,6 +412,16 @@ fun TrainingScreen() {
             confirmButton = {
                 TextButton(onClick = { unlockedAchievements = emptyList() }) { Text("Continue") }
             }
+        )
+    }
+
+    val completedSummarySession = allSessions.firstOrNull { it.id == completedSummarySessionId }
+    if (completedSummarySession != null && completedSummarySession.status == "COMPLETED") {
+        WorkoutCompleteDialog(
+            session = completedSummarySession,
+            repository = exerciseRepository,
+            under18 = under18,
+            onDismiss = { completedSummarySessionId = null }
         )
     }
 
@@ -1846,6 +1858,80 @@ private fun WorkoutSetEditor(
             Text(if (set.isCompleted) "Update set" else "Complete set")
         }
     }
+}
+
+
+@Composable
+private fun WorkoutCompleteDialog(
+    session: WorkoutSessionEntity,
+    repository: WorkoutExerciseRepository,
+    under18: Boolean,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val exercises by repository.observeExercises(session.id).collectAsStateWithLifecycle(emptyList())
+    val completedSets = exercises.map { exercise ->
+        val sets by repository.observeSets(exercise.id).collectAsStateWithLifecycle(emptyList())
+        exercise to sets.filter { it.isCompleted }
+    }
+    val totalSets = completedSets.sumOf { it.second.size }
+    val durationMinutes = ((session.completedAtEpochMillis ?: session.startedAtEpochMillis) -
+        session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L
+    val weightedVolumeKilograms = completedSets.sumOf { (_, sets) ->
+        sets.sumOf { set ->
+            if (set.weightKilograms != null && set.completedReps != null) {
+                set.weightKilograms * set.completedReps
+            } else 0.0
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Workout complete") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Duration", style = MaterialTheme.typography.labelSmall)
+                        Text("$durationMinutes min", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Exercises", style = MaterialTheme.typography.labelSmall)
+                        Text(exercises.size.toString(), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Sets", style = MaterialTheme.typography.labelSmall)
+                        Text(totalSets.toString(), style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+                if (!under18) {
+                    Text(
+                        "Logged weighted volume · %.1f %s".format(
+                            ProfilePreferences.displayWeight(context, weightedVolumeKilograms),
+                            ProfilePreferences.weightLabel(context)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                completedSets.forEach { (exercise, sets) ->
+                    Text(
+                        "\${exercise.exerciseNameSnapshot} · \${sets.size} of \${exercise.targetSets} sets",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (totalSets == 0) {
+                    Text("No completed sets were recorded for this session.")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        }
+    )
 }
 
 private suspend fun <T> runCancellable(block: suspend () -> T): Result<T> = try {
