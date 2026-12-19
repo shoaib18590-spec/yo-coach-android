@@ -1191,7 +1191,6 @@ fun PermissionsScreen() {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
         }, modifier = Modifier.fillMaxWidth()) { Text("Open Android app permissions") }
         FeatureCard("Photos and files", "Photo selection uses Android's system photo picker or document picker. Yo! Coach does not request broad storage access.")
-        }
     }
 }
 
