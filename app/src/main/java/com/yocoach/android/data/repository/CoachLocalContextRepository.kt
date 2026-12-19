@@ -43,6 +43,14 @@ class CoachLocalContextRepository(
         val routineWorkouts = allWorkouts.filter { it.status == "COMPLETED" && it.startedAtEpochMillis >= routineStart }
         val routineFood = database.foodLogDao().observeSince(routineStart).first()
         val routineHydration = database.hydrationEntryDao().observeSince(routineStart).first()
+        // Weekly reviews must use a real seven-day window. The 28-day observations above
+        // remain available separately for routine recognition.
+        val weeklyFood = routineFood.filter { it.localDate in startDate..todayString }
+        val weeklyWaterEntries = routineHydration.filter {
+            it.localDate in startDate..todayString && it.drinkType == "WATER"
+        }
+        val weeklyWaterMillilitres = weeklyWaterEntries.sumOf { it.volumeMillilitres.toLong() }
+            .takeIf { it in 0L..Long.MAX_VALUE }
         val activeProgrammes = database.programmeDao().observeActiveProgrammes().first()
             .map { "${it.name} (${it.trainingLocation.lowercase()})" }.take(4)
         val food = database.foodLogDao().observeForDate(todayString).first()
@@ -105,7 +113,14 @@ class CoachLocalContextRepository(
             todayProteinGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.proteinGrams },
             todayCarbohydrateGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.carbohydrateGrams },
             todayFatGrams = food.takeIf { it.isNotEmpty() }?.sumOf { it.fatGrams },
+            lastSevenDaysCaloriesKcal = weeklyFood.takeIf { it.isNotEmpty() }?.sumOf { it.energyKcal },
+            lastSevenDaysProteinGrams = weeklyFood.takeIf { it.isNotEmpty() }?.sumOf { it.proteinGrams },
+            lastSevenDaysCarbohydrateGrams = weeklyFood.takeIf { it.isNotEmpty() }?.sumOf { it.carbohydrateGrams },
+            lastSevenDaysFatGrams = weeklyFood.takeIf { it.isNotEmpty() }?.sumOf { it.fatGrams },
+            lastSevenDaysFoodDays = weeklyFood.map { it.localDate }.distinct().size.takeIf { it > 0 },
             todayWaterMillilitres = water,
+            lastSevenDaysWaterMillilitres = weeklyWaterMillilitres.takeIf { weeklyWaterEntries.isNotEmpty() },
+            lastSevenDaysHydrationDays = weeklyWaterEntries.map { it.localDate }.distinct().size.takeIf { it > 0 },
             latestWeightKilograms = weights.getOrNull(0)?.weightKilograms,
             latestWeightDate = weights.getOrNull(0)?.localDate,
             previousWeightKilograms = weights.getOrNull(1)?.weightKilograms,
