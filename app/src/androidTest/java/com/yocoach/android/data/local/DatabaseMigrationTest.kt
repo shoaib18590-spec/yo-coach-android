@@ -119,7 +119,7 @@ class DatabaseMigrationTest {
 
             try {
                 val migrated = roomDatabase.openHelper.writableDatabase
-                assertEquals(16, migrated.version)
+                assertEquals(17, migrated.version)
 
                 migrated.query("SELECT description, energyKcal, photoPath FROM food_logs WHERE id = 'food-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
@@ -130,6 +130,11 @@ class DatabaseMigrationTest {
                 migrated.query("SELECT sessionName FROM workout_sessions WHERE id = 'workout-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals("Upper body", cursor.getString(0))
+                }
+                migrated.query("SELECT pausedAtEpochMillis, totalPausedDurationMillis FROM workout_sessions WHERE id = 'workout-1'").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertTrue("Legacy workout must not be marked as paused", cursor.isNull(0))
+                    assertEquals("Legacy workout must start with zero accumulated pause time", 0L, cursor.getLong(1))
                 }
                 migrated.query("SELECT volumeMillilitres FROM hydration_entries WHERE id = 'drink-1'").use { cursor ->
                     assertTrue(cursor.moveToFirst())
