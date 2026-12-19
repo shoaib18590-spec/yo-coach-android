@@ -185,7 +185,7 @@ fun WorkoutSchedulingScreen() {
                         Text(
                             when {
                                 hasActive -> "Workout in progress"
-                                hasCompleted -> "\${daySessions.count { it.status == "COMPLETED" }} workout(s) completed"
+                                hasCompleted -> "${daySessions.count { it.status == "COMPLETED" }} workout(s) completed"
                                 isPlanned -> "Planned training day"
                                 else -> "Rest or unplanned day"
                             },
