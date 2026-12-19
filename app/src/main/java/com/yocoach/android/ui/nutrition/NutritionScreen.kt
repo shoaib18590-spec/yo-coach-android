@@ -280,6 +280,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
 
     var description by rememberSaveable { mutableStateOf("") }
     var portionDescription by rememberSaveable { mutableStateOf("") }
+    var mealCategory by rememberSaveable { mutableStateOf("DINNER") }
     var foodNotes by rememberSaveable { mutableStateOf("") }
     var foodSearch by rememberSaveable { mutableStateOf("") }
     var selectedPhotoPath by remember { mutableStateOf<String?>(null) }
@@ -356,6 +357,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         editingFoodEntrySource = null
         description = ""
         portionDescription = ""
+        mealCategory = "DINNER"
         foodNotes = ""
         foodSearch = ""
         selectedPhotoPath = null
@@ -415,6 +417,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                                 proteinGrams = proteinValue ?: 0.0,
                                 carbohydrateGrams = carbsValue ?: 0.0,
                                 fatGrams = fatValue ?: 0.0,
+                                mealCategory = mealCategory,
                                 portionDescription = portionDescription.trim().ifBlank { null },
                                 notes = foodNotes.trim().ifBlank { null },
                                 photoPath = selectedPhotoPath,
@@ -493,6 +496,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                     proteinGrams = if (under18) 0.0 else values[1],
                     carbohydrateGrams = if (under18) 0.0 else values[2],
                     fatGrams = if (under18) 0.0 else values[3],
+                    mealCategory = mealCategory,
                     portionDescription = quickMealPortion.trim().ifBlank { null },
                     source = "MANUAL"
                 ))
@@ -713,7 +717,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         description.isNotBlank() || portionDescription.isNotBlank() || foodNotes.isNotBlank() ||
         selectedPhotoPath != null || selectedCatalogFood != null || selectedMealSuggestion != null ||
         selectedBarcodeProduct != null || barcodeInput.isNotBlank() ||
-        calories.isNotBlank() || protein.isNotBlank() || carbs.isNotBlank() || fat.isNotBlank()
+        calories.isNotBlank() || protein.isNotBlank() || carbs.isNotBlank() || fat.isNotBlank() || mealCategory != "DINNER"
     val hasUnsavedNutritionChanges = hasUnsavedFoodDraft || showQuickMealDialog ||
         showQuickMealExitDialog || showHydrationDialog || showHydrationExitDialog || showUnsavedFoodExitDialog
     LaunchedEffect(hasUnsavedNutritionChanges) { onDirtyStateChanged(hasUnsavedNutritionChanges) }
@@ -1375,6 +1379,12 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
             modifier = Modifier.fillMaxWidth().testTag("nutrition-food-description"),
             singleLine = true
         )
+        Text("Meal category", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("BREAKFAST" to "Breakfast", "LUNCH" to "Lunch", "DINNER" to "Dinner", "SNACK" to "Snack").forEach { (value, label) ->
+                FilterChip(selected = mealCategory == value, onClick = { mealCategory = value }, label = { Text(label) })
+            }
+        }
         OutlinedTextField(
             value = portionDescription,
             onValueChange = { portionDescription = it.take(120); if (selectedMealSuggestion != null) mealEstimateConfirmed = false; error = null },
@@ -1561,6 +1571,9 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.description, style = MaterialTheme.typography.titleMedium)
+                            entry.mealCategory?.let { category ->
+                                Text(category.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
                             entry.photoPath?.let { path -> FoodLogPhotoPreview(path) }
                             entry.portionDescription?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1585,6 +1598,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                                 selectedMealSuggestion = null
                                 mealEstimateConfirmed = entry.source == "MEAL_SUGGESTION_ESTIMATE"
                                 description = entry.description
+                                mealCategory = entry.mealCategory ?: "DINNER"
                                 portionDescription = entry.portionDescription.orEmpty()
                                 foodNotes = entry.notes.orEmpty()
                                 calories = entry.energyKcal.toString()
