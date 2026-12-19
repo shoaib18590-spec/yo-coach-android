@@ -6,7 +6,7 @@
 
 ## Overall implementation progress
 
-**3/10 phases complete — 30% implementation progress.**
+**3/10 phases complete — 30% implementation progress. Phase 4 is IN PROGRESS.**
 
 This percentage tracks completion of the implementation phases, not verification or release. Phases 1–3 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
@@ -17,7 +17,7 @@ This percentage tracks completion of the implementation phases, not verification
 | 1 | Repository stabilisation and source corrections | COMPLETE |
 | 2 | Complete the 76-screen experience | COMPLETE |
 | 3 | Training and programme management | COMPLETE |
-| 4 | Nutrition, hydration and meal planning | NOT STARTED |
+| 4 | Nutrition, hydration and meal planning | IN PROGRESS |
 | 5 | Progress, habits and achievements | NOT STARTED |
 | 6 | AI Coach and intelligence | NOT STARTED |
 | 7 | Profile, privacy and application infrastructure | NOT STARTED |
@@ -35,6 +35,9 @@ The 76-screen implementation pass is closed on the active working branch. The de
 
 ### Phase 3 — COMPLETE (implementation)
 The Phase 3 source close-out is recorded in `docs/PHASE3_TRAINING_PROGRAMME_MANAGEMENT.md`. Its 14 agreed requirements cover programme lifecycle, exercise library, workout sessions, set logging, rest timer, pause/resume, history, strength progression, overload proposals and achievements. A missing PAUSED domain transition was corrected and source regression coverage was added. No tests or builds were run.
+
+### Phase 4 — IN PROGRESS (implementation)
+The baseline audit and first source correction are recorded in `docs/PHASE4_NUTRITION_HYDRATION_MEAL_PLANNING.md`. Existing diary, catalogue, manual entry, barcode, photo, meal suggestions, planner, hydration, summaries, target-progress and Room persistence implementations were found. The diary meal-category data path has been completed in source, with regression coverage authored but not run. Phase 4 is not closed and the overall percentage remains 30%. No verification has been run.
 
 ## Remaining roadmap
 
