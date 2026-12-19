@@ -99,7 +99,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 42 | Workout Complete | IN PROGRESS | Workout completion operations/data exist; standalone summary destination incomplete. | Build summary from actual session totals and completion state. |
 | 43 | Nutrition Insights | IN PROGRESS | Nutrition calculations and weekly summary logic exist. | Build estimates-labelled insight cards and charts. |
 | 44 | Weekly Plan | IN PROGRESS | Weekly planned dates/checklist exist on Home. | Expand into complete seven-day workout/recovery/nutrition plan. |
-| 45 | Rest Timer Popup | IN PROGRESS | Rest timer dialog exists in workout flow. | Verify pause/resume/adjust controls and accessibility announcements. |
+| 45 | Rest Timer Popup | IMPLEMENTED | Workout rest dialog now has live countdown, pause/resume, +15/-15 second adjustment and skip; deadline-based timing remains accurate when the app backgrounds. | Screen-level accessibility, lifecycle and physical-device acceptance remain outstanding; no verification is claimed. |
 | 46 | Record Set Popup | IN PROGRESS | Set editor exists in active workout flow. | Verify validation, one-set progression and save/error state. |
 | 47 | Add Meal Popup | IN PROGRESS | Food/meal entry form exists in NutritionScreen. | Complete reusable popup and actual diary save/error feedback. |
 | 48 | Add Water Popup | IN PROGRESS | Hydration logging and persistence exist. | Complete presets/custom amount popup and validation. |
@@ -128,7 +128,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 73 | Export & Share | IN PROGRESS | Export infrastructure exists; complete Android share destination not established. | Complete share sheet and privacy summary. |
 | 74 | Quick Log | NOT STARTED | No unified quick-log destination found. | Add shortcuts to existing workout/food/water/weight/measurement actions. |
 | 75 | Tips & Guidance | NOT STARTED | No dedicated contextual tips destination found. | Build evidence-aware tips without diagnosis or fabricated claims. |
-| 76 | Workout Interruption | IN PROGRESS | In-progress workout persistence exists; interruption/resume UI incomplete. | Preserve sets/timer and verify pause/resume/finish-later. |
+| 76 | Workout Interruption | IN PROGRESS | Added a Pause & leave confirmation that keeps the existing Room-backed session IN_PROGRESS, preserves completed sets and allows later Resume from Train without cloud transfer. | A true paused session state, explicit finish-later handling and lifecycle acceptance remain outstanding. |
 | 77 | Progression Assistant | IN PROGRESS | Progression rules/engine exist; dedicated assistant UI incomplete. | Show deterministic next-session suggestion with accept/edit/decline. |
 | 78 | Weekly Coach Review | IN PROGRESS | Coach context and summary logic exist; weekly review UI incomplete. | Build factual weekly review; AI commentary only with consent. |
 
@@ -144,13 +144,13 @@ The status describes screen-level implementation evidence, not merely the existe
 
 ## Current screen status after Personal Records batch
 
-- IMPLEMENTED: 17
-- IN PROGRESS: 49
+- IMPLEMENTED: 18
+- IN PROGRESS: 48
 - NOT STARTED: 10
 - VERIFIED: 0
 - PHONE TESTED: 0
 
-These counts cover the 76 active entries only. The 16 IMPLEMENTED entries include the earlier Help & Support destination and this Personal Records destination. Status is source-level only; no new verification evidence is claimed.
+These counts cover the 76 active entries only. The IMPLEMENTED entries include Help & Support, Personal Records, Rewards and the completed Rest Timer Popup interaction. Status is source-level only; no new verification evidence is claimed.
 
 ### Rewards destination
 - Added a dedicated Rewards screen backed by the existing completed-workout count and deterministic `WorkoutAchievementRules`.
@@ -175,6 +175,15 @@ These counts cover the 76 active entries only. The 16 IMPLEMENTED entries includ
 - Made the category filter row horizontally scrollable so all categories remain reachable on compact phone widths.
 - No Room schema, repository, permission, AI-consent or cloud-storage changes.
 - No tests, builds, emulator sessions, GitHub Actions workflows or releases were started. This batch is coded but not verified or phone tested.
+
+
+### Training foundation continuation (19 December 2026)
+- Added a safe Pause & leave interruption confirmation to active workouts. It leaves the existing Room session in progress, clears the selected workout editor and exposes the existing Resume action; completed set data remains in the same session. The user is explicitly told that the session stays on-device.
+- Expanded the rest timer popup with a live deadline-based countdown, pause/resume, +15/-15 second adjustment and skip-rest action. Timer ticking remains lifecycle-aware; adjustment and pause controls are local UI state and do not create duplicate workout records.
+- Reordered Exercise Details so the actual catalogue instructions appear before secondary overview metadata, improving first-screen visibility for the movement guidance assertion.
+- Screen 45 is marked IMPLEMENTED because the popup and meaningful timer interactions now exist. Screen 76 remains IN PROGRESS because the app does not yet persist a distinct paused state or provide the complete finish-later lifecycle.
+- Commits: `cdf782f3ef61884b1f7c6b603c220be576c6abe3`, `ff6e9915c890f8d9a5925306f85f0a8e70da264e`, `c0323408d27cbfa5be54ef2950134bcd2dc062f3`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
 
