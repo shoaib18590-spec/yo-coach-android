@@ -44,7 +44,7 @@ class FeatureDestinationNavigationTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithTag("home-open-recovery").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("home-open-recovery").performClick()
+        composeRule.onNodeWithTag("home-open-recovery").assertIsDisplayed().performClick()
         waitForText("A quick snapshot of how you feel today.")
 
         composeRule.onNodeWithText("Home").performClick()
@@ -109,6 +109,9 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Machine Chest Press").performClick()
+        // Wait for a detail-only element first. The outgoing library card can remain
+        // in the semantics tree briefly during navigation transitions.
+        waitForText("How to perform it")
         waitForText("Machine Chest Press")
         composeRule.onNodeWithText("How to perform it").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Sit in the machine with your back flat against the pad.")
