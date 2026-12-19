@@ -616,9 +616,9 @@ enum class HealthSyncOutcome { SUCCESS, PARTIAL, FAILURE }
 @Composable
 fun SyncCompleteDialog(outcome: HealthSyncOutcome, detail: String, lastSyncLabel: String?, onDismiss: () -> Unit, onRetry: (() -> Unit)? = null) {
     val heading = when (outcome) {
-        HealthSyncOutcome.SUCCESS -> "Health Connect updated"
-        HealthSyncOutcome.PARTIAL -> "Partially updated"
-        HealthSyncOutcome.FAILURE -> "Sync unavailable"
+        HealthSyncOutcome.SUCCESS -> "Health Connect read complete"
+        HealthSyncOutcome.PARTIAL -> "Partially read"
+        HealthSyncOutcome.FAILURE -> "Read unavailable"
     }
     AlertDialog(
         onDismissRequest = onDismiss,
