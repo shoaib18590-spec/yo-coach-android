@@ -64,6 +64,7 @@ internal object AppRoutes {
     const val PERMISSIONS = "permissions"
     const val APP_SETTINGS = "app_settings"
     const val EXPORT_SHARE = "export_share"
+    const val ONBOARDING_COMPLETE = "onboarding_complete"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -167,6 +168,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
                 composable(AppRoutes.APP_SETTINGS) { AppSettingsScreen() }
                 composable(AppRoutes.EXPORT_SHARE) { ExportAndShareScreen() }
+                composable(AppRoutes.ONBOARDING_COMPLETE) { OnboardingCompleteScreen(onStartJourney = { navController.navigate(AppRoutes.HOME) { popUpTo(AppRoutes.ONBOARDING_COMPLETE) { inclusive = true } } }) }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
                         onOpenWorkout = { navController.navigate(AppRoutes.TRAIN) },
