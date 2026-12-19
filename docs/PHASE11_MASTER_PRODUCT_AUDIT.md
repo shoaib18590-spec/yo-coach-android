@@ -61,9 +61,10 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite run 1109 passing on its exact baseline SHA. | Added exact run, commit and gate results; retained physical-device and signed-release limitations. | Compared with the workflow artifact and run/job outcomes. |
 | P11-MED-001 | Medium | Android 15+ edge-to-edge enforcement could obscure custom first-launch content because several full-screen Compose layouts lacked safe system-bar insets; the health rationale also lacked scrolling, and the age gate could be clipped when the keyboard reduced available height. | Applied safe-drawing insets to onboarding, AI setup, onboarding completion and Health Connect rationale; added IME-aware scrolling to onboarding and age gate; made the health rationale scrollable. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
 | P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | Run 1125 passed on the final branch HEAD; see Section 12. |
-| P11-MED-003 | Medium | Android CI used `cancel-in-progress: true` for each branch concurrency group, so a newer push could cancel an in-flight verification run before evidence was produced. | Changed the concurrency policy to `cancel-in-progress: false`; same-branch runs queue rather than cancelling the active run. | Requires the post-change CI run on the resulting commit. |
+| P11-MED-003 | Medium | Android CI and targeted navigation workflow allowed a newer same-branch push to cancel an in-flight verification run. | Main Android CI changed to `cancel-in-progress: false`; targeted workflow is being aligned to the same queue-not-cancel policy. | Run 1126 verifies main CI; next full run verifies both workflows. |
+| P11-MED-004 | Medium | CI diagnostic artifact retained debug/test APKs but omitted generated unsigned release APK/AAB outputs, preventing package-size/content inspection despite successful compilation. | Add unsigned release APK/AAB output paths to the diagnostic artifact. | Next full CI run must verify artifact retention.
 
-**Finding totals so far:** Critical 0 · High 0 · Medium 3 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
+**Finding totals so far:** Critical 0 · High 0 · Medium 4 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
 
 ## 5. Data, database and migration findings
 
@@ -128,10 +129,16 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-009 | Lint polish | Baseline lint task passed with 47 warnings and 11 hints; review/fix only issues justified by product or release risk. |
 | P11-OBS-010 | Health Connect test depth | Pure date-boundary rules are unit-tested; permission revocation, Samsung data-origin aggregation and real-device refresh still need device-level verification. |
 | P11-OBS-011 | Checkpoint enforcement | Phase 9 checkpoint branch resolves to the correct SHA, but GitHub reports branch protection disabled. Preserve it by project policy; do not claim server-side branch protection is active. No official Phase 10 completion checkpoint branch exists. |
+| P11-OBS-012 | Screen acceptance coverage | The 76-screen register reports 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED. The 70 CI instrumentation tests cover selected journeys, not all 76 screens. Full screen-by-screen functional and visual acceptance remains open. |
+| P11-OBS-013 | Firebase rules verification | Firestore rules are UID-scoped and deny unmatched paths, but no Firebase Rules emulator test is configured. Firestore personal-record sync is not implemented. |
+| P11-OBS-014 | Youth/privacy review | Current minimum age is 14. Ages 14–17 receive a guardian-review acknowledgement, but it is self-attestation rather than verified guardian identity/consent. UK child privacy and age-appropriate design review remains mandatory. |
+| P11-OBS-015 | Backup limitation | Adult manual ZIP export is unencrypted and restore is disabled for every profile. Both limitations are disclosed; restore must not be re-enabled without separate approval and round-trip/rollback/photo tests. |
+| P11-OBS-016 | Release package size | Run 1125's debug APK is approximately 132 MiB. Optimized release APK/AAB size is unknown because the previous CI artifact omitted those outputs. Retain and inspect them before release. |
+| P11-OBS-017 | Approved brand assets | Launcher bitmap, adaptive icon XML, foreground vector and splash resource blob IDs are unchanged from Phase 9 and Phase 10 baselines. Lint still reports icon shape/duplicate-content warnings; physical visual acceptance remains open. |
 
 ## 11. Current completion decision
 
-**Phase 11 is not complete.** Five confirmed findings have been identified: two documentation defects, two medium application defects and one CI workflow reliability defect. The two documentation defects and two application defects have been corrected. Run 1125 passed all automated gates on the exact branch HEAD before the CI concurrency-policy correction; the new policy must be verified on the next commit. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
+**Phase 11 is not complete.** Five confirmed findings have been identified: two documentation defects, two medium application defects and one CI workflow reliability defect. The two documentation defects and two application defects have been corrected. The main CI concurrency correction is under verification in Run 1126. The targeted workflow alignment and unsigned release artifact retention require the next full run. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
 Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
 
@@ -165,3 +172,14 @@ The workflow log also contains transient emulator/ADB diagnostic warnings, but t
 - GitHub branch-protection settings are disabled on the Phase 9 checkpoint branch. Its preservation is currently a project/process rule, not server-enforced protection.
 - No Phase 11 completion checkpoint has been created.
 - The CI concurrency correction and documentation updates require a fresh final run on the resulting exact commit.
+
+
+## 14. Expanded acceptance gaps and workflow corrections
+
+- The 76 active screen inventory remains 76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED. The 70 instrumentation tests are not equivalent to 76 individual screen checks. Typography, spelling, spacing, small/large screens, font scale, TalkBack, keyboard, edge-to-edge and visual state acceptance remain open.
+- Firestore rules were statically reviewed: authenticated users can access only their own `users/{uid}` tree and unmatched paths are denied. No Firebase Rules emulator test is configured, and the app does not implement Firestore personal-record sync.
+- The age policy is currently 14+. Under-18 safeguards restrict adult metrics and external AI, but guardian review is self-attestation, not identity verification. UK child privacy/age-appropriate design review is a production blocker.
+- Manual ZIP export is unencrypted and restore is disabled. This is documented behavior, not permission to enable restore.
+- Run 1125's debug APK is approximately 132 MiB. Optimized release package size remains unknown until unsigned release outputs are retained and inspected.
+- Launcher/splash resource blob IDs are identical across Phase 9, Phase 10 baseline and current Phase 11 branch. No approved branding asset has been modified during this mission.
+- Run 1126 is in progress on commit `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`; unit tests, lint and debug/instrumentation compilation passed. Emulator and release gates remain pending.

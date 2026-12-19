@@ -50,9 +50,9 @@ No background-read, history, write, sleep, heart-rate or location permissions ar
 
 ## App artwork status
 
-The approved launcher bitmap is already present at `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (blob SHA-1 `b35c91ef770e99fd26fe90200355fbe8466e6c80`). The adaptive icon now uses a byte-for-byte copy of that bitmap as its foreground, with the existing vector retained for Android's monochrome themed-icon layer.
+The approved launcher bitmap is present at `app/src/main/res/mipmap-xxhdpi/ic_launcher.png` (Git blob SHA `1084c2bef19ffe188cb14f3f68a6393925baf847`); adaptive icon and foreground XML are unchanged from the Phase 9 checkpoint and Phase 10 baseline. The adaptive icon now uses a byte-for-byte copy of that bitmap as its foreground, with the existing vector retained for Android's monochrome themed-icon layer.
 
-The supplied portrait splash artwork is present at repository root as `1797527762685.jpg`. Although its filename ends in `.jpg`, the file is WebP-encoded and measures 864 × 1536. Its bytes are copied unchanged to `app/src/main/res/drawable-nodpi/yo_coach_splash.webp` and the app displays it on startup without cropping. The separate square artwork `1797527760871.png` remains unused; do not silently substitute it for the approved launcher bitmap.
+The supplied portrait splash artwork is present at repository root as `1797527762685.jpg`. The current app resource is `app/src/main/res/drawable-nodpi/yo_coach_splash.jpg`. Its binary content is unchanged from the Phase 9 checkpoint and Phase 10 baseline. Physical-device crop/appearance acceptance remains outstanding. The separate square artwork `1797527760871.png` remains unused; do not silently substitute it for the approved launcher bitmap.
 
 The Android 9–11 launch window uses the dark Yo! Coach theme before the Compose splash appears. Android 12+ uses the same dark background and launcher mark for the platform splash, followed by the portrait artwork. Physical-device visual acceptance remains outstanding.
 

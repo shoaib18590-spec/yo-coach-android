@@ -2,7 +2,7 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Current working branch:** `work/phase-11-master-product-audit`  
-**Current branch HEAD before this documentation/CI update:** `014836d9a8169355c96f085544f49b5c57ec5e63`  
+**Current branch HEAD before this documentation/CI update:** `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`  
 **Roadmap:** 11 phases
 
 ## Current position
@@ -50,7 +50,7 @@ Implementation completion in earlier phases must not be confused with physical-d
 - Unsigned release APK and App Bundle compilation: passed.
 - The CI artifact retained debug/test APKs and reports, but not the unsigned release APK/AAB packages. No signed production build is claimed.
 
-The Phase 11 CI workflow is being adjusted so a new push queues behind an active run rather than cancelling it. A fresh verification run on the resulting commit is required.
+The main Phase 11 CI workflow now queues same-branch runs rather than cancelling them. Run 1126 is verifying this change. The targeted navigation workflow is being aligned and unsigned release APK/AAB outputs are being added to the retained artifact; the next full run will verify those changes.
 
 ## Checkpoint register
 
@@ -84,3 +84,13 @@ The Phase 11 CI workflow is being adjusted so a new push queues behind an active
 - Security/privacy review: `docs/SECURITY_PRIVACY_REVIEW.md`
 
 No Phase 11 completion checkpoint has been created.
+
+
+## Additional Phase 11 acceptance gaps — 19 December 2026
+
+- The 76-screen register remains 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED.
+- Firestore rules have static UID-scope review only; no Firebase Rules emulator test is configured and no Firestore personal-record sync is implemented.
+- Under-18 guardian review is self-attestation; UK child privacy review remains outstanding.
+- Manual ZIP export is unencrypted; restore remains disabled for all profiles.
+- Launcher, adaptive icon, foreground vector and splash resource blobs are unchanged from Phase 9 and Phase 10 baselines.
+- Run 1125 debug APK size is approximately 132 MiB; optimized release package size remains unverified.

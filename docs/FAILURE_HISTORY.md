@@ -18,4 +18,14 @@
 
 ## Current unresolved failures
 
-No successful complete Android build, lint, unit-test and instrumentation result has yet been recorded for the final candidate commit. The next report must identify the exact first failing gate and attach its run-specific logs/artifacts. A cancelled workflow is not a test failure and is not a passing result.
+Run 1125 completed successfully on exact commit `014836d9a8169355c96f085544f49b5c57ec5e63`: 251 unit tests and 70 emulator tests passed; lint, debug/instrumentation and unsigned release APK/AAB compilation passed. Run 1126 is in progress on `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`; unit tests, lint and debug/instrumentation compilation have passed, with emulator and release gates pending. The main CI workflow now queues rather than cancels same-branch runs. A cancelled workflow is neither a test failure nor a passing result.
+
+
+## Current unresolved acceptance gates
+
+- Complete Run 1126 and the next full run after targeted workflow/artifact changes.
+- Finish individual verification of all 76 screens and their visual/accessibility states.
+- Complete Samsung Galaxy S23 physical-device acceptance.
+- Commit genuine Room version-18 schema if exact generated artifact can be added; do not fabricate historical versions 8 and 12–17.
+- Complete privacy-policy publication, UK child privacy review, Firebase OAuth, signing and Play Console declarations.
+- No Phase 11 completion checkpoint until all mandatory acceptance gates pass.

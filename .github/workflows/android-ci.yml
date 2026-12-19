@@ -253,6 +253,8 @@ jobs:
             app/build/outputs/androidTest-results/
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/androidTest/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
             app/schemas/
           if-no-files-found: warn
           retention-days: 14

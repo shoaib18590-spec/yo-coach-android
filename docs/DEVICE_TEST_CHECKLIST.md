@@ -1,7 +1,7 @@
 # Yo! Coach real-device acceptance checklist
 
 **Target device:** Samsung Galaxy S23 (Android version as installed at test time)  
-**Build:** Integrated debug APK produced only after the agreed final verification run  
+**Build:** Integrated debug APK from the final passing application-source verification; debug-signed test build only, not a production release  
 **Purpose:** Validate real Android behavior that an emulator cannot fully prove.
 
 Do not start this checklist until the integrated build has passed the final automated verification.
@@ -61,7 +61,7 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Confirm only the next incomplete set editor is shown.
 - [ ] Record reps and load for a set and confirm the set completes.
 - [ ] Confirm the rest-timer dialog opens after set completion and counts down.
-- [ ] Background/close and reopen the app during a session; confirm the active session and timer state recover correctly.
+- [ ] Background and resume the app during a session; confirm persisted session and set records remain. Separately observe force-stop/reboot recovery and record the state. An abruptly interrupted in-progress session has a known duration-reconciliation limitation and must not be treated as fully accepted until a recovery decision flow is verified.
 - [ ] Complete a session and confirm it appears in history and updates the weekly checklist.
 - [ ] Confirm manual completed/incomplete/missed day statuses persist.
 - [ ] Confirm the weekly percentage uses the selected target days and its ring transitions red at 0%, amber around 50%, and green at 100%.
@@ -94,14 +94,14 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 ## 7. Profile, notifications and data safety
 
 - [ ] Change profile and weekly workout target settings.
-- [ ] Enable a reminder and grant Android notification permission; confirm it fires at the selected time.
+- [ ] Enable a reminder and grant Android notification permission; confirm it fires within Android's inexact-alarm delivery window around the selected local time.
 - [ ] Deny notification permission and confirm the app explains that reminders are blocked.
 - [ ] Export a manual backup and confirm the unencrypted-archive warning is shown.
 - [ ] Confirm the Restore control remains disabled and no file picker or destructive restore confirmation can be opened. Do not attempt restore while the global safeguard is active.
-- [ ] Confirm food and progress photographs restore and database photo paths resolve.
-- [ ] Attempt to restore a damaged or modified archive and confirm it is rejected without losing current data.
-- [ ] Defer database replacement, rollback and photo-reconciliation device tests until restore is separately approved and re-enabled after automated round-trip coverage passes.
-- [ ] Confirm AI credentials are not restored and must be connected again.
+- [ ] Confirm the exported ZIP includes the intended food/progress photographs and manifest/hash entries; do not attempt a restore.
+- [ ] Confirm API credentials and Android Keystore secrets are excluded from the export.
+- [ ] Do not open a restore file picker or attempt a damaged-archive restore while the global restore-disabled safeguard is active.
+- [ ] Defer database replacement, rollback, corruption rejection and photo-reconciliation tests until restore is separately approved and re-enabled after automated round-trip coverage passes.
 - [ ] Confirm 14–17 profiles cannot export backups. Restore remains disabled for all ages.
 - [ ] Confirm planned workout dates are included in the adult-only export archive settings payload; restore remains unavailable.
 - [ ] Confirm Health Connect permission must be granted again where Android does not preserve it.

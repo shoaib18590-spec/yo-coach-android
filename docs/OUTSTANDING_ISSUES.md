@@ -1,41 +1,53 @@
-# Yo! Coach 2.0 Outstanding Issues and Release Dependencies
+# Yo! Coach — Outstanding Issues and Release Dependencies
 
-**Last updated:** 2026-12-17  
-**Source-of-truth branch:** `yo-coach-master`  
-**Current candidate branch:** `pre-ci-readiness`
+**Last updated:** 19 December 2026  
+**Working branch:** `work/phase-11-master-product-audit`  
+**Current audited HEAD:** `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`
 
-## Release-blocking verification
+## Current status
 
-- [ ] Complete a clean Android debug build and compile the instrumentation APK on the final candidate commit.
-- [ ] Complete unit tests and Android lint; resolve every failure rather than waive it.
-- [ ] Complete emulator instrumentation, including migration, navigation, training, nutrition, AI safety, dashboard, photo and backup/restore cases.
-- [x] Add the genuine Room/KSP-generated version-13 schema snapshot produced by the successful baseline CI run on `3447b3d1b403152908128f4a71d1479c276e4a46`.\n- [ ] Generate the missing version-12 schema snapshot through Room/KSP using the matching historical source. Version 11 is already present; do not hand-author schema JSON.
-- [ ] Verify every historical Room migration and backup restore from the supported legacy schemas.
-- [ ] Complete failure testing for offline/network errors, provider timeout/quota/invalid key, Health Connect denial/revocation, corrupt backup, insufficient storage, process interruption and duplicate actions.
-- [ ] Produce a final release APK/AAB and retain exact commit SHA, build artifacts, reports and diagnostic logs.
+Phase 11 is **IN PROGRESS**. Run 1125 passed on exact commit `014836d9a8169355c96f085544f49b5c57ec5e63`. Run 1126 is running on the current audited HEAD; unit tests, lint and debug/instrumentation compilation have passed, while emulator and unsigned release gates remain outstanding.
 
-## Owner-controlled external dependencies
+No critical or high application defect has been confirmed in the reviewed scope. The full audit is not complete: the 76-screen register remains 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED.
+
+## Repository follow-ups
+
+- [x] Run full CI on the Phase 11 branch: Run 1125 passed 251 unit tests, 70 emulator tests, lint (0 errors), debug/instrumentation compilation and unsigned release APK/AAB compilation.
+- [x] Main Android CI now uses `cancel-in-progress: false` so a newer same-branch push queues rather than cancelling an active verification.
+- [ ] Align the targeted navigation workflow with the same non-cancelling policy.
+- [ ] Retain unsigned release APK/AAB outputs in the CI artifact so package size/content can be inspected.
+- [ ] Complete individual functional and visual acceptance of all 76 active screens.
+- [ ] Commit the genuine Room/KSP-generated version-18 schema snapshot from CI if the exact generated file can be added. Do not hand-author it.
+- [ ] Recover historical Room schema exports only from matching historical source/build evidence. Versions 8 and 12–17 are missing; do not fabricate them.
+- [x] Confirm Room version 18 has a contiguous registered migration chain from 1→2 through 17→18 and that the emulator migration test from a genuine version-1 database passes.
+- [ ] Add Firebase Rules emulator/integration tests before relying on Firestore rules for any future user-data sync.
+- [ ] Complete Galaxy S23 lifecycle, accessibility, visual, performance and Health Connect acceptance.
+
+## Owner-controlled production release dependencies
 
 - [ ] Enable Google as a Firebase Authentication provider.
-- [ ] Create/configure the OAuth 2.0 Web client and set `YOCOACH_GOOGLE_WEB_CLIENT_ID`.
-- [ ] Register debug and release signing-certificate SHA-1 fingerprints with Firebase.
-- [ ] Supply protected `YOCOACH_FIREBASE_API_KEY`, `YOCOACH_FIREBASE_APP_ID`, `YOCOACH_FIREBASE_PROJECT_ID` and `YOCOACH_PRIVACY_POLICY_URL` build values.
-- [ ] Complete the public privacy notice with the actual controller name and monitored contact address, then publish it over HTTPS.
-- [ ] Provide and securely retain the release upload keystore and protected signing secrets.
-- [ ] Complete the Play Console Health Connect declaration and related privacy disclosures.
-- [ ] Install the exact owner-supplied PNG icon and portrait splash binaries unchanged; current source-writing tools cannot transfer the binary files into Android resources.
-- [ ] Use user-owned provider API keys for live provider integration testing. Paid usage remains disabled unless explicitly approved.
+- [ ] Create/configure the OAuth 2.0 Web client and supply `YOCOACH_GOOGLE_WEB_CLIENT_ID` through protected configuration.
+- [ ] Register debug and release signing-certificate SHA-1 fingerprints in Firebase.
+- [ ] Supply protected Firebase build values: `YOCOACH_FIREBASE_API_KEY`, `YOCOACH_FIREBASE_APP_ID`, `YOCOACH_FIREBASE_PROJECT_ID`. The Android client API key in `google-services.json` is public client configuration, not a service-account secret; apply suitable API restrictions in Google Cloud.
+- [ ] Generate and securely retain the upload keystore. Supply `YOCOACH_UPLOAD_KEYSTORE_BASE64`, store password, key alias and key password through protected GitHub secrets. Never send them in chat or commit them.
+- [ ] Complete and publish the privacy notice with the real data-controller name and monitored contact address; complete lawful-basis, retention and UK child-privacy review.
+- [ ] Complete the Google Play Console Health Connect declaration and related privacy disclosures.
+- [ ] Supply user-owned AI provider credentials only for deliberate live integration tests. Paid use remains off unless explicitly approved.
+- [ ] Obtain explicit owner approval before any Google Play publication.
 
-## Product/privacy limitations to resolve before production
+## Product/privacy limitations
 
-- The manual ZIP backup is not encrypted. Export is adult-only; restore is disabled for all profiles until separate approval and end-to-end recovery verification. Users must be warned and keep the file private.
-- UK child privacy and age-appropriate design review is required for the 14–17 age band. External AI API providers are disabled for this band; only supported on-device Gemini Nano is allowed.
-- Firebase Firestore rules are present, but Firestore personal-record sync is not implemented. Do not imply that Google sign-in backs up or synchronises app records.
-- The AI providers are direct HTTPS API connections from the device. Provider privacy, retention, regional processing, training use and billing terms must be assessed before production.
-- The committed Room entity retains a nullable legacy `sleepHours` column for compatibility. Current UI and Coach context do not collect or share sleep data, and migration 12→13 clears historical values.
+- Manual ZIP export is unencrypted. Export is adult-only; restore is deliberately disabled for every profile pending separate approval and complete round-trip/rollback/photo-reconciliation verification.
+- Do not claim Google sign-in backs up or synchronises workout, nutrition or health records. Firestore rules exist, but personal-record sync is not implemented.
+- Health Connect access is read-only for Samsung Health step records. No sleep, heart-rate, location or write permissions are requested. A nullable legacy sleep column remains only for migration compatibility; historical values are cleared by migration 12→13.
+- External AI providers use direct HTTPS requests from the device. Provider privacy, retention, regional processing, training use and billing terms require owner review. Release cloud AI is disabled by default.
+- The guardian-review step for ages 14–17 is self-attestation, not independent guardian identity verification. UK child privacy/age-appropriate design review is mandatory.
+- Run 1125's debug APK is approximately 132 MiB. Optimized release package size remains unknown until unsigned release outputs are retained and inspected.
+- The 70 emulator tests do not individually verify all 76 screens.
 
-## Deferred by design
+## Checkpoint register
 
-- Do not install a half-built app on the user's phone.
-- Do not merge into `main` until all release acceptance criteria pass and the owner reviews the candidate.
-- Do not enable cloud backup or personal-record sync without separate approval.
+- Phase 9 checkpoint branch `checkpoint/phase-9-complete-2026-12-19`: `58c1f91b0676a4ed97295b942ee4f361a4deeb94`.
+- Phase 10 baseline branch `work/phase-10-device-acceptance`: `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`; no official Phase 10 completion checkpoint exists.
+- GitHub branch protection is disabled on the Phase 9 and Phase 10 branches. Preserve them by project policy; do not claim server-side protection is active.
+- No Phase 11 completion checkpoint exists. Do not create one until mandatory acceptance gates pass.
