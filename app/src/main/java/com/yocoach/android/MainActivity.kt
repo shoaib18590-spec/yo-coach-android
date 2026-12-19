@@ -194,7 +194,15 @@ private fun YoCoachApp() {
                 age = updatedAge
             })
         },
-        coachContent = { topic, openSuggestedTopics -> CoachScreen(initialTopic = topic, onOpenSuggestedTopics = openSuggestedTopics) },
+        coachContent = { topic, openSuggestedTopics, openFeature ->
+            CoachScreen(
+                initialTopic = topic,
+                onOpenSuggestedTopics = openSuggestedTopics,
+                showConnections = true,
+                showConversation = false,
+                onOpenChat = { openFeature(AppRoutes.COACH_CHAT) }
+            )
+        },
         onResetComplete = {
             age = ""
             guardianReviewAcknowledged = false
