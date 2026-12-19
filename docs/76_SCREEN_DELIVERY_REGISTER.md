@@ -126,7 +126,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 71 | Rewards | IMPLEMENTED | Dedicated nested Train destination and Home entry point. Shows earned/locked milestones from the existing completed-workout count and WorkoutAchievementRules; no streak penalties or scarcity mechanics. | Source implemented and committed. Uses real completed session count; not verified or phone tested. |
 | 72 | Progress Photo Comparison | IN PROGRESS | Private photo storage exists; comparison UI absent. | Build side-by-side private comparison and explicit deletion. |
 | 73 | Export & Share | IN PROGRESS | Export infrastructure exists; complete Android share destination not established. | Complete share sheet and privacy summary. |
-| 74 | Quick Log | NOT STARTED | No unified quick-log destination found. | Add shortcuts to existing workout/food/water/weight/measurement actions. |
+| 74 | Quick Log | IN PROGRESS | Added a dedicated Home-reachable Quick Log destination with five explicit shortcuts into the existing Train, Nutrition and Progress destinations. It clearly states that no record is created until the user completes and saves the existing form. | Direct routing to the individual workout/food/water/weight/measurement entry forms, save feedback and full acceptance remain outstanding. Not verified or phone tested. |
 | 75 | Tips & Guidance | NOT STARTED | No dedicated contextual tips destination found. | Build evidence-aware tips without diagnosis or fabricated claims. |
 | 76 | Workout Interruption | IN PROGRESS | Added a Pause & leave confirmation that keeps the existing Room-backed session IN_PROGRESS, preserves completed sets and allows later Resume from Train without cloud transfer. | A true paused session state, explicit finish-later handling and lifecycle acceptance remain outstanding. |
 | 77 | Progression Assistant | IN PROGRESS | Progression rules/engine exist; dedicated assistant UI incomplete. | Show deterministic next-session suggestion with accept/edit/decline. |
@@ -222,6 +222,14 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - Screen 33 remains IN PROGRESS because start/edit remain in the Train management flow and the dedicated destination still needs fuller loading/error and save/action acceptance. Screen 22 remains IN PROGRESS because its active/available/completed management views are outstanding.
 - Commits: `65175f3d5e9f3caa3b4664c914722d08bb9884e0`, `e4a5794d5a9e127946efe29d0354642acfa5f810`, `9b0ca8630188e78baec778abc4ea8c042a3e51fb`, `b336c9ccd46f51edd57641595bb87e79b9304248`, `1f5106db282f207c94989edab0836b679b43640d`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+
+
+### Quick Log navigation foundation (19 December 2026)
+- Added a dedicated `quick_log` nested destination and a Home entry point without changing the six primary tabs.
+- Added five explicit shortcuts for workout, food, water, weight and measurement. They route to the existing Train, Nutrition and Progress destinations and do not create records or bypass the existing save flows.
+- Screen 74 remains IN PROGRESS: direct entry-form routing and complete save/error feedback remain outstanding. No fabricated records or new persistence were added.
+- No builds, tests, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
 
