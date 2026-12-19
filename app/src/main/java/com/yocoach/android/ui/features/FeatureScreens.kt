@@ -684,6 +684,7 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
     var slot by rememberSaveable { mutableStateOf("Breakfast") }
     var name by rememberSaveable { mutableStateOf("") }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     fun persist(updated: List<PlannedMealLocal>) {
         val array = org.json.JSONArray()
         updated.forEach { meal ->
@@ -716,7 +717,7 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Row {
                         TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.slot }) { Text("Edit") }
-                        TextButton(onClick = { persist(meals.filterNot { it.id == meal.id }) }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                        TextButton(onClick = { pendingDeleteId = meal.id }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                     }
                 }
             }
@@ -724,6 +725,21 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
         if (visible.isNotEmpty()) {
             Button(onClick = onLoadToDiary, modifier = Modifier.fillMaxWidth()) { Text("Open editable food diary") }
             Text("Select the planned item in Nutrition and save it as a diary entry. This shortcut does not silently create a food record.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        pendingDeleteId?.let { id ->
+            val selectedMeal = meals.firstOrNull { it.id == id }
+            if (selectedMeal != null) {
+                ConfirmDeleteDialog(
+                    itemName = selectedMeal.name,
+                    onCancel = { pendingDeleteId = null },
+                    onDelete = {
+                        persist(meals.filterNot { it.id == id })
+                        pendingDeleteId = null
+                    }
+                )
+            } else {
+                pendingDeleteId = null
+            }
         }
         if (under18) Text("Under-18 meal-journal mode: calorie and macro targets are not shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
