@@ -551,10 +551,12 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
                 },
                 confirmButton = {
                     Button(enabled = quickMealName.isNotBlank() && !savingQuickMeal, onClick = {
-                        val values = listOf(quickMealCalories, quickMealProtein, quickMealCarbs, quickMealFat).map { it.toDoubleOrNull() ?: 0.0 }
-                        if (values.any { !it.isFinite() || it < 0.0 }) {
-                            quickMealError = "Enter valid non-negative nutrition values."
+                        val parsedValues = listOf(quickMealCalories, quickMealProtein, quickMealCarbs, quickMealFat)
+                            .map { raw -> if (raw.isBlank()) 0.0 else raw.toDoubleOrNull() }
+                        if (parsedValues.any { it == null || !it.isFinite() || it < 0.0 }) {
+                            quickMealError = "Enter valid non-negative nutrition values, or leave a field blank."
                         } else {
+                            val values = parsedValues.filterNotNull()
                             savingQuickMeal = true
                             scope.launch {
                                 val result = foodRepository.add(FoodLogDraft(
