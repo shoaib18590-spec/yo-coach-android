@@ -13,6 +13,7 @@ import com.yocoach.android.data.local.dao.RecoveryCheckInDao
 import com.yocoach.android.data.local.dao.ProgressDao
 import com.yocoach.android.data.local.dao.PersonalDataResetDao
 import com.yocoach.android.data.local.dao.ProgressPhotoDao
+import com.yocoach.android.data.local.dao.HabitDao
 import com.yocoach.android.data.local.dao.TrainingSessionDao
 import com.yocoach.android.data.local.dao.TrainingAdjustmentProposalDao
 import com.yocoach.android.data.local.dao.WorkoutSessionDao
@@ -23,6 +24,8 @@ import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.RecoveryCheckInEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
 import com.yocoach.android.data.local.entity.ProgressPhotoEntity
+import com.yocoach.android.data.local.entity.HabitEntity
+import com.yocoach.android.data.local.entity.HabitCompletionEntity
 import com.yocoach.android.data.local.entity.FoodLogEntity
 import com.yocoach.android.data.local.entity.FoodCatalogEntity
 import com.yocoach.android.data.local.entity.HydrationEntryEntity
@@ -50,9 +53,11 @@ import com.yocoach.android.data.local.entity.TrainingAdjustmentProposalEntity
         RecoveryCheckInEntity::class,
         TrainingAdjustmentProposalEntity::class,
         CoachMessageEntity::class,
-        ProgressPhotoEntity::class
+        ProgressPhotoEntity::class,
+        HabitEntity::class,
+        HabitCompletionEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class YoCoachDatabase : RoomDatabase() {
@@ -70,4 +75,5 @@ abstract class YoCoachDatabase : RoomDatabase() {
     abstract fun trainingAdjustmentProposalDao(): TrainingAdjustmentProposalDao
     abstract fun coachMessageDao(): CoachMessageDao
     abstract fun personalDataResetDao(): PersonalDataResetDao
+    abstract fun habitDao(): HabitDao
 }
