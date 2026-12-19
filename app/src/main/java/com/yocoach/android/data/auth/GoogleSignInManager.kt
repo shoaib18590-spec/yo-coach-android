@@ -15,7 +15,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.yocoach.android.BuildConfig
 import com.yocoach.android.data.settings.ProfilePreferences
-import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.auth.AccountLifecycleRules
 import kotlinx.coroutines.tasks.await
 
