@@ -278,7 +278,7 @@ fun WorkoutCalendarScreen() {
                             else -> "Rest"
                         }
                         Surface(
-                            Modifier.weight(1f).clickable { selected = date.toString() },
+                            Modifier.weight(1f).clickable { selected = date.toString() }.testTag("workout-calendar-day-$date"),
                             color = if (selected == date.toString()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                             shape = MaterialTheme.shapes.small
                         ) {
