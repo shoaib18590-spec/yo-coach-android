@@ -886,7 +886,7 @@ fun RateAppScreen() {
 }
 
 @Composable
-fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
+fun MealPlannerScreen(onLoadToDiary: (String) -> Unit, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val dao = remember(database) { database.plannedMealDao() }
@@ -927,6 +927,8 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
     var showMealDialog by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val hasUnsavedMealDraft = showMealDialog || showUnsavedExitDialog || name.isNotBlank() || editingId != null
+    LaunchedEffect(hasUnsavedMealDraft) { onDirtyStateChanged(hasUnsavedMealDraft) }
 
     fun saveMeal() {
         val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()

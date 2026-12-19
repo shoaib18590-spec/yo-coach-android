@@ -923,7 +923,7 @@ fun MeasurementsScreen(onAddMeasurement: (String) -> Unit) {
 }
 
 @Composable
-fun LogWeightScreen(onExit: () -> Unit = {}) {
+fun LogWeightScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
@@ -933,6 +933,8 @@ fun LogWeightScreen(onExit: () -> Unit = {}) {
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
     var showEntryDialog by rememberSaveable { mutableStateOf(true) }
+    val hasUnsavedWeightDraft = (showEntryDialog && (value.isNotBlank() || note.isNotBlank())) || showExitDialog
+    LaunchedEffect(hasUnsavedWeightDraft) { onDirtyStateChanged(hasUnsavedWeightDraft) }
 
     fun saveWeight(exitAfterSave: Boolean) {
         val parsed = value.toDoubleOrNull()
@@ -995,7 +997,7 @@ fun LogWeightScreen(onExit: () -> Unit = {}) {
     }
 }
 @Composable
-fun LogMeasurementScreen(initialType: String? = null, onExit: () -> Unit = {}) {
+fun LogMeasurementScreen(initialType: String? = null, onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
@@ -1007,6 +1009,8 @@ fun LogMeasurementScreen(initialType: String? = null, onExit: () -> Unit = {}) {
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
     var showEntryDialog by rememberSaveable { mutableStateOf(true) }
+    val hasUnsavedMeasurementDraft = (showEntryDialog && (value.isNotBlank() || note.isNotBlank())) || showExitDialog
+    LaunchedEffect(hasUnsavedMeasurementDraft) { onDirtyStateChanged(hasUnsavedMeasurementDraft) }
 
     fun saveMeasurement(exitAfterSave: Boolean) {
         val parsed = value.toDoubleOrNull()

@@ -138,7 +138,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 57 | Help & Support | IMPLEMENTED | Dedicated searchable FAQ destination with category filters, expandable answers, empty-search recovery, navigation route and Home entry point. | Source implemented and committed; responsive filter row included. Not verified or phone tested. |
 | 58 | What's New | IMPLEMENTED | Offline What's New destination shows the installed app version and source-maintained summaries of recent implemented features without claiming that unverified features are complete. | Version-specific release-note publishing and final content review remain release tasks; not phone tested. |
 | 59 | Rate the App | IMPLEMENTED | Optional screen uses Google Play's in-app review flow with a direct Play Store listing/web fallback. It does not repeatedly prompt and does not claim that a review was submitted. | Verify behaviour from an installed Play-distributed build; not phone tested. |
-| 60 | Exit/Close Confirmation | IMPLEMENTED | Reusable Save/Discard/Cancel dialog is wired to Meal Planner, weight entry, measurement entry, Progress inline weight/measurement forms, Profile edits and My Targets, the main Nutrition food-entry editor, quick-meal popup and hydration popup. Android Back during an active workout opens interruption choices; save actions lock while pending. Bottom-tab navigation is blocked while Progress, Profile (including My Targets) or Nutrition reports an unsaved draft, with a prompt to resolve it before switching. | Verify all dirty-state paths and bottom-tab guard on device; latest editor changes remain unverified and not phone tested. |
+| 60 | Exit/Close Confirmation | IMPLEMENTED | Reusable Save/Discard/Cancel dialog is wired to Meal Planner, dedicated Log Weight/Log Measurement screens, Progress inline weight/measurement forms, Profile edits and My Targets, the main Nutrition food-entry editor, quick-meal popup and hydration popup. Android Back during an active workout opens interruption choices; save actions lock while pending. Bottom-tab navigation is blocked while Progress (including log screens), Profile (including My Targets) or Nutrition (including Meal Planner) reports an unsaved draft, with a prompt to resolve it before switching. | Verify all dirty-state paths and bottom-tab guard on device; latest editor changes remain unverified and not phone tested. |
 | 61 | Exercise Library | IMPLEMENTED | Dedicated route with published catalogue search, muscle/equipment filters, approved offline demonstration thumbnails, descriptive exercise cards and parameterised detail navigation. | Catalogue/media persistence tests passed in the earlier baseline; current UI changes remain unverified until the authorised verification stage. |
 | 62 | Workout Scheduling | IMPLEMENTED | Dedicated Train-nested route reads real session dates and stores planned days through the existing local WeeklyWorkoutPlanPreferences. Users can add/remove plans across a 21-day window; completed/in-progress dates are identified and protected from conflicting plan changes; removal requires confirmation. | Responsive, lifecycle and physical-device acceptance remain outstanding. Scheduling is local-only and does not create sessions or modify programmes. |
 | 63 | Coach Plan Approval | IMPLEMENTED | Dedicated approval queue displays exercise, current/proposed load and reason; Approve atomically updates the programme only if its current value is unchanged, while Reject leaves the programme untouched. Under-18 mode is blocked. | Verify conflict handling and approval/rejection lifecycle; not phone tested. |
@@ -418,7 +418,7 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 
 
 ### Dirty-editor bottom-tab guard (19 December 2026)
-- Profile, My Targets and Nutrition now report unsaved state to the root navigation host.
+- Profile, My Targets, Progress, Log Weight, Log Measurement, Nutrition and Meal Planner now report unsaved state to the root navigation host.
 - The six-tab bar blocks a root-tab change while either editor reports a dirty draft and displays a clear prompt to save or discard in the current editor first.
 - The guard covers the main food form, quick-meal and hydration popups, and Profile form edits. The existing local Save/Discard/Cancel dialogs remain responsible for resolving the draft.
 - No persistence changes; no build, test, lint, emulator session or workflow run was started.
@@ -443,3 +443,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Validation is completed before writes; on failure the draft is retained. Discard clears both forms and returns to Home.
 - Progress reports dirty state to the navigation host, so bottom-tab changes are blocked until the draft is resolved.
 - No schema changes; no build, test, lint, emulator session or workflow run was started.
+
+
+### Nested editor bottom-tab state reporting (19 December 2026)
+- The navigation guard now tracks each nested editor independently so a clean screen cannot clear a dirty editor's state during a route transition.
+- Meal Planner reports into the Nutrition tab guard; My Targets reports into the Profile guard; Log Weight and Log Measurement report into the Progress guard.
+- Root tab changes remain blocked until the active editor's own Save/Discard/Cancel flow resolves its draft.
+- No schema changes; no verification run started.

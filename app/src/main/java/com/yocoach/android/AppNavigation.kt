@@ -109,6 +109,10 @@ internal fun AppNavigation(
     val nutritionDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val profileDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val progressDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val weightLogDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val measurementLogDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val mealPlannerDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val targetsDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
@@ -130,9 +134,9 @@ internal fun AppNavigation(
             appTabs.forEach { tab ->
                 NavigationBarItem(modifier = Modifier.testTag("nav-${tab.label.lowercase()}"), selected = selectedRoot == tab.route, onClick = {
                     val hasUnsavedEditorChanges = when (selectedRoot) {
-                        AppRoutes.NUTRITION -> nutritionDirtyState.value
-                        AppRoutes.PROFILE -> profileDirtyState.value
-                        AppRoutes.PROGRESS -> progressDirtyState.value
+                        AppRoutes.NUTRITION -> nutritionDirtyState.value || mealPlannerDirtyState.value
+                        AppRoutes.PROFILE -> profileDirtyState.value || targetsDirtyState.value
+                        AppRoutes.PROGRESS -> progressDirtyState.value || weightLogDirtyState.value || measurementLogDirtyState.value
                         else -> false
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
@@ -211,11 +215,11 @@ internal fun AppNavigation(
                 composable(AppRoutes.MEAL_PLANNER) { MealPlannerScreen(onLoadToDiary = { mealName ->
                     navController.currentBackStackEntry?.savedStateHandle?.set("planned_meal_name", mealName)
                     navController.navigate(AppRoutes.NUTRITION)
-                }) }
+                }, onDirtyStateChanged = { mealPlannerDirtyState.value = it }) }
                 composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
                 composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
-                composable(AppRoutes.MY_TARGETS) { MyTargetsScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { profileDirtyState.value = it }) }
+                composable(AppRoutes.MY_TARGETS) { MyTargetsScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { targetsDirtyState.value = it }) }
                 composable(AppRoutes.RECOVERY_PREFERENCES) { RecoveryPreferencesScreen() }
                 composable(AppRoutes.NOTIFICATIONS) { NotificationsSettingsScreen() }
                 composable(AppRoutes.AI_DATA_SHARING) { AiDataSharingScreen() }
@@ -233,10 +237,10 @@ internal fun AppNavigation(
                         navController.navigate(AppRoutes.LOG_MEASUREMENT)
                     })
                 }
-                composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen(onExit = { navController.popBackStack() }) }
+                composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { weightLogDirtyState.value = it }) }
                 composable(AppRoutes.LOG_MEASUREMENT) {
                     val initialType = navController.previousBackStackEntry?.savedStateHandle?.remove<String>("measurement_type")
-                    LogMeasurementScreen(initialType = initialType, onExit = { navController.popBackStack() })
+                    LogMeasurementScreen(initialType = initialType, onExit = { navController.popBackStack() }, onDirtyStateChanged = { measurementLogDirtyState.value = it })
                 }
                 composable(AppRoutes.WEEKLY_PLAN) { WeeklyPlanScreen() }
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
