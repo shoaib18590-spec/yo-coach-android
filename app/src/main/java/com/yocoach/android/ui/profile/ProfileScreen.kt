@@ -196,8 +196,11 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                 ) {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-            } else saved = false
+            } else {
+                saved = false
+                showUnsavedExitDialog = false
             }
+    }
 
     fun resetProfileForm() {
         units = ProfilePreferences.read(context, "units", "Metric (kg / cm)")
