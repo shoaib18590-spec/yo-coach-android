@@ -84,6 +84,34 @@ class TrainingDecisionRulesTest {
             true,
             WorkoutSessionTransitions.canTransition(
                 WorkoutSessionStatus.IN_PROGRESS,
+                WorkoutSessionStatus.PAUSED
+            )
+        )
+        assertEquals(
+            true,
+            WorkoutSessionTransitions.canTransition(
+                WorkoutSessionStatus.PAUSED,
+                WorkoutSessionStatus.IN_PROGRESS
+            )
+        )
+        assertEquals(
+            true,
+            WorkoutSessionTransitions.canTransition(
+                WorkoutSessionStatus.PAUSED,
+                WorkoutSessionStatus.COMPLETED
+            )
+        )
+        assertEquals(
+            true,
+            WorkoutSessionTransitions.canTransition(
+                WorkoutSessionStatus.PAUSED,
+                WorkoutSessionStatus.CANCELLED
+            )
+        )
+        assertEquals(
+            true,
+            WorkoutSessionTransitions.canTransition(
+                WorkoutSessionStatus.IN_PROGRESS,
                 WorkoutSessionStatus.COMPLETED
             )
         )
