@@ -646,15 +646,21 @@ fun ProgressPhotosScreen() {
                 onCancel = { pendingDelete = null },
                 onDelete = {
                     scope.launch {
-                        withContext(Dispatchers.IO) {
-                            dao.delete(photo.id)
-                            if (dao.countByPhotoPath(photo.photoPath) == 0) {
-                                check(ProgressPhotoStorage.delete(context, photo.photoPath)) { "The private photo file could not be deleted." }
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                dao.delete(photo.id)
+                                if (dao.countByPhotoPath(photo.photoPath) == 0) {
+                                    check(ProgressPhotoStorage.delete(context, photo.photoPath)) { "The private photo file could not be deleted." }
+                                }
                             }
                         }
-                        selectedIds = selectedIds - photo.id
-                        pendingDelete = null
-                        status = "Photo deleted."
+                        if (result.isSuccess) {
+                            selectedIds = selectedIds - photo.id
+                            pendingDelete = null
+                            status = "Photo deleted."
+                        } else {
+                            status = result.exceptionOrNull()?.message ?: "The photo could not be deleted."
+                        }
                     }
                 }
             )
