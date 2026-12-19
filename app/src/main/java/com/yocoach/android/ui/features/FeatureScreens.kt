@@ -246,11 +246,11 @@ fun ExerciseDetailsScreen(exerciseId: String) {
         val item = exercise
         if (item == null) FeatureCard("Exercise unavailable", "This exercise is not in the published catalogue.")
         else {
+            FeatureCard("How to perform it", item.instructions.ifBlank { "No detailed instructions have been published yet." })
             FeatureCard("Overview", item.description)
             FeatureCard("Muscle group", item.primaryMuscleGroup)
             FeatureCard("Equipment and difficulty", item.equipment + " · " + item.difficulty)
             FeatureCard("Movement pattern", item.movementPattern)
-            FeatureCard("How to perform it", item.instructions.ifBlank { "No detailed instructions have been published yet." })
             item.formTips?.takeIf { it.isNotBlank() }?.let { FeatureCard("Form tips", it) }
             item.safetyNotes?.takeIf { it.isNotBlank() }?.let { FeatureCard("Safety notes", it) }
         }
