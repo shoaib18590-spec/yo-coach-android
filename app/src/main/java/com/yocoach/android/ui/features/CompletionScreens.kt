@@ -884,3 +884,25 @@ fun ExportAndShareScreen() {
         status?.let { Text(it, color = if (it.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
+
+@Composable
+fun OnboardingCompleteScreen(onStartJourney: () -> Unit) {
+    val context = LocalContext.current
+    val age = ProfilePreferences.read(context, "age")
+    val under18 = AgeEligibility.isUnder18(age)
+    val goals = ProfilePreferences.readGoals(context)
+    val location = ProfilePreferences.read(context, "training_location", "GYM")
+    val sessions = ProfilePreferences.read(context, "target_sessions_per_week").takeIf { it.isNotBlank() }
+    val equipment = ProfilePreferences.read(context, "home_equipment", "None")
+    FeaturePage("Your journey is ready", "Your setup has been saved on this device. You can change these choices later in Profile.") {
+        FeatureCard("Your goals", goals.joinToString(" · ").ifBlank { "General fitness" })
+        FeatureCard("Training setup", location.lowercase().replaceFirstChar { it.uppercase() } + if (location == "Home") " · " + equipment else "")
+        if (!under18) {
+            sessions?.let { FeatureCard("Weekly training target", "$it days per week") }
+            FeatureCard("Nutrition setup", if (ProfilePreferences.readFlag(context, "nutrition_enabled")) "Optional nutrition tracking enabled" else "Nutrition tracking can be set up later")
+        } else {
+            FeatureCard("Youth-safe setup", "Body-weight and calorie targets are not enabled. You can focus on activity, skills and healthy habits.")
+        }
+        Button(onClick = onStartJourney, modifier = Modifier.fillMaxWidth()) { Text("Start my journey") }
+    }
+}
