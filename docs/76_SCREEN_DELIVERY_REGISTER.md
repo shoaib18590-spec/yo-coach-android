@@ -1,3 +1,5 @@
+> **Phase 1 repository note (19 December 2026):** The 76-screen status labels below are source-inventory classifications only. At the Phase 1 starting commit `31d402c898b3c7ec6eefa5fe856d3358f96b2c39`, no screen was recorded as VERIFIED or PHONE TESTED. The pause-duration source correction and reminder wording correction do not constitute screen acceptance. Current Room source version is 17 following the Phase 1 migration; schema exports are incomplete (7, 9, 10 and 11 only at starting HEAD), and verification remains outstanding.
+
 # Yo! Coach 76-screen delivery register
 
 Audit date: 19 December 2026 (UTC)

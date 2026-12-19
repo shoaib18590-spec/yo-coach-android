@@ -1,3 +1,16 @@
+# Phase 1 source status (19 December 2026)
+
+This section is the current branch-specific source review. Older snapshots below are retained as dated engineering history and must not be read as current branch/version claims.
+
+- Working branch: `work/device-trial-feedback-2026-12-18`
+- Audited starting HEAD: `31d402c898b3c7ec6eefa5fe856d3358f96b2c39`
+- Room database source version after Phase 1 change: **17**.
+- Room migration chain now includes 16→17 for workout pause accounting.
+- Schema exports present at audit start: 7, 9, 10 and 11 only. Missing exports: 8 and 12–16. Version 17 export is pending a matching KSP generation during a separately authorised build. Do not claim schema history is reconciled until all required exports are regenerated from their matching source versions.
+- Workout duration now stores pause boundaries and cumulative pause time; duration calculations exclude paused intervals. Source changed, not compiled or tested.
+- Recovery reminder copy no longer mentions sleep. No sleep tracking is added.
+- This is implementation/source-review evidence only. Automated verification and physical-device acceptance remain outstanding.
+
 # Yo! Coach app readiness register
 
 ## Trial 2 authoritative update (18 December 2026)
@@ -274,3 +287,14 @@ The 16–17 December historical notes below that describe an 18+ entry gate or a
 - The portrait splash artwork was found at repository root as `1797527762685.jpg` (WebP-encoded, 864 × 1536), copied unchanged to Android resources and displayed during startup.
 - The separate square coach artwork `1797527760871.png` remains unused and was not substituted for the approved launcher image.
 - Galaxy S23 visual acceptance, API-provider live checks, Google Sign-In and signed release remain outstanding.
+
+
+## Phase 1 source stabilisation update (19 December 2026)
+
+- Audited against working-branch HEAD `31d402c898b3c7ec6eefa5fe856d3358f96b2c39`; branch: `work/device-trial-feedback-2026-12-18`. GitHub exposes committed repository state only, so local uncommitted workspace changes cannot be observed through this audit.
+- Confirmed the Room database was version 16 and the production migration chain ended at 15→16. The committed schema directory contained snapshots 7, 9, 10 and 11 only; snapshots 8 and 12–16 were absent. This gap is documented rather than fabricated. Version 17 is introduced for pause accounting; its KSP-generated schema snapshot must be committed after the separately authorised verification/build stage.
+- Added explicit workout pause-start and accumulated-pause fields, a non-destructive 16→17 migration, atomic pause/resume DAO transitions, repository timestamps, and active-duration calculations that exclude completed and currently open pause intervals. Completed-history and workout-completion summaries use the same duration rule. Existing session rows and set history are retained.
+- Updated duration-rule test source for completed pauses, open pauses, repeated pause intervals and invalid inputs. These tests were authored but not executed.
+- Changed recovery reminder copy to refer to energy and soreness, not sleep. No sleep collection or permissions were introduced.
+- Home's numerous feature shortcuts are confirmed to be explicit feature-entry points, not proven debug-only controls. Removing them in Phase 1 would risk hiding destinations that do not yet have alternate discoverable entry points. A dashboard information-architecture pass is deferred to Phase 2.
+- This source-only update is not a verification report. No build, tests, lint, emulator, APK or GitHub Actions workflow was run.

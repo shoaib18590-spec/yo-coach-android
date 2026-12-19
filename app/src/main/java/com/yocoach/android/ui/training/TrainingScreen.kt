@@ -689,7 +689,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
             Text("Build your workout", style = MaterialTheme.typography.titleLarge)
             Text("Adding exercises to: ${selectedSession.sessionName}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            WorkoutDurationCard(startedAtEpochMillis = selectedSession.startedAtEpochMillis)
+            WorkoutDurationCard(startedAtEpochMillis = selectedSession.startedAtEpochMillis, totalPausedDurationMillis = selectedSession.totalPausedDurationMillis, pausedAtEpochMillis = selectedSession.pausedAtEpochMillis)
             WorkoutSessionExerciseList(
                 sessionId = selectedSession.id,
                 repository = exerciseRepository,
@@ -1329,7 +1329,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
 }
 
 @Composable
-private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
+private fun WorkoutDurationCard(startedAtEpochMillis: Long, totalPausedDurationMillis: Long, pausedAtEpochMillis: Long?) {
     var nowEpochMillis by remember(startedAtEpochMillis) { mutableStateOf(System.currentTimeMillis()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(startedAtEpochMillis, lifecycleOwner) {
@@ -1341,7 +1341,7 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
         }
     }
     val elapsed = com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(
-        startedAtEpochMillis, nowEpochMillis
+        startedAtEpochMillis, nowEpochMillis, totalPausedDurationMillis, pausedAtEpochMillis
     )
     val hours = elapsed / 3_600L
     val minutes = (elapsed % 3_600L) / 60L
@@ -1356,7 +1356,7 @@ private fun WorkoutDurationCard(startedAtEpochMillis: Long) {
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                "Calculated from the saved start time, so it remains accurate when the app is backgrounded or the phone is locked.",
+                "Active workout time excludes pauses and remains accurate when the app is backgrounded or the phone is locked.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1372,7 +1372,7 @@ private fun WorkoutHistoryCard(
 ) {
     var expanded by remember(session.id) { mutableStateOf(false) }
     val durationMinutes = session.completedAtEpochMillis
-        ?.let { ((it - session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L) }
+        ?.let { com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(session.startedAtEpochMillis, it, session.totalPausedDurationMillis) / 60L }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(session.sessionName, style = MaterialTheme.typography.titleMedium)
@@ -1967,8 +1967,7 @@ private fun WorkoutCompleteDialog(
         exercise to sets.filter { it.isCompleted }
     }
     val totalSets = completedSets.sumOf { it.second.size }
-    val durationMinutes = ((session.completedAtEpochMillis ?: session.startedAtEpochMillis) -
-        session.startedAtEpochMillis).coerceAtLeast(0L) / 60_000L
+    val durationMinutes = com.yocoach.android.domain.training.WorkoutDurationRules.elapsedSeconds(session.startedAtEpochMillis, session.completedAtEpochMillis ?: session.startedAtEpochMillis, session.totalPausedDurationMillis) / 60L
     val weightedVolumeKilograms = completedSets.sumOf { (_, sets) ->
         sets.sumOf { set ->
             if (set.weightKilograms != null && set.completedReps != null) {
