@@ -1,5 +1,23 @@
 package com.yocoach.android.ui.features
 
+@Composable
+internal fun UnsavedEditorExitGuard(
+    isDirty: Boolean,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = isDirty && !showDialog) { showDialog = true }
+    if (showDialog) {
+        UnsavedWorkExitDialog(
+            onSave = { showDialog = false; onSave() },
+            onDiscard = { showDialog = false; onDiscard() },
+            onCancel = { showDialog = false }
+        )
+    }
+}
+
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -73,47 +91,70 @@ import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.domain.coach.CoachContextCategory
 
 @Composable
-fun WorkScheduleScreen() {
+fun WorkScheduleScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
-    var situation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
-    var pattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
-    var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "")) }
-    var start by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start", "")) }
-    var end by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end", "")) }
-    var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
+    var situation by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
+    var pattern by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
+    var nextShift by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "next_shift", "")) }
+    var start by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift_start", "")) }
+    var end by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "shift_end", "")) }
+    var availability by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var dirty by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(dirty) { onDirtyStateChanged(dirty) }
+
+    fun save(exit: Boolean = false) {
+        ProfilePreferences.save(context, mapOf(
+            "work_situation" to situation, "shift" to pattern, "next_shift" to nextShift,
+            "shift_start" to start, "shift_end" to end, "availability" to availability
+        ), emptyMap())
+        saved = true
+        dirty = false
+        if (exit) onExit()
+    }
+    fun discard() {
+        situation = ProfilePreferences.read(context, "work_situation", "Not set")
+        pattern = ProfilePreferences.read(context, "shift", "")
+        nextShift = ProfilePreferences.read(context, "next_shift", "")
+        start = ProfilePreferences.read(context, "shift_start", "")
+        end = ProfilePreferences.read(context, "shift_end", "")
+        availability = ProfilePreferences.read(context, "availability", "")
+        saved = false
+        dirty = false
+        onExit()
+    }
+    fun changed() { saved = false; dirty = true }
+
     FeaturePage("Work schedule", "Optional context to help place sessions around your real availability.") {
+        UnsavedEditorExitGuard(isDirty = dirty, onSave = { save(exit = true) }, onDiscard = { discard() })
         listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { choice ->
             Row(Modifier.fillMaxWidth().clickable {
                 situation = choice
                 if (choice == "Not set" || choice == "Not working") {
                     pattern = ""; nextShift = ""; start = ""; end = ""; availability = ""
                 }
-                saved = false
+                changed()
             }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RadioButton(selected = situation == choice, onClick = {
                     situation = choice
                     if (choice == "Not set" || choice == "Not working") {
                         pattern = ""; nextShift = ""; start = ""; end = ""; availability = ""
                     }
-                    saved = false
+                    changed()
                 })
                 Text(choice, modifier = Modifier.padding(top = 12.dp))
             }
         }
         if (situation != "Not set" && situation != "Not working") {
-            OutlinedTextField(pattern, { pattern = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Shift pattern / rotation") })
-            OutlinedTextField(nextShift, { nextShift = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Next shift or working day") })
+            OutlinedTextField(pattern, { pattern = it; changed() }, Modifier.fillMaxWidth(), label = { Text("Shift pattern / rotation") })
+            OutlinedTextField(nextShift, { nextShift = it; changed() }, Modifier.fillMaxWidth(), label = { Text("Next shift or working day") })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(start, { start = it; saved = false }, Modifier.weight(1f), label = { Text("Start (HH:MM)") }, singleLine = true)
-                OutlinedTextField(end, { end = it; saved = false }, Modifier.weight(1f), label = { Text("End (HH:MM)") }, singleLine = true)
+                OutlinedTextField(start, { start = it; changed() }, Modifier.weight(1f), label = { Text("Start (HH:MM)") }, singleLine = true)
+                OutlinedTextField(end, { end = it; changed() }, Modifier.weight(1f), label = { Text("End (HH:MM)") }, singleLine = true)
             }
-            OutlinedTextField(availability, { availability = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Preferred training availability") })
+            OutlinedTextField(availability, { availability = it; changed() }, Modifier.fillMaxWidth(), label = { Text("Preferred training availability") })
         }
-        Button(onClick = {
-            ProfilePreferences.save(context, mapOf("work_situation" to situation, "shift" to pattern, "next_shift" to nextShift, "shift_start" to start, "shift_end" to end, "availability" to availability), emptyMap())
-            saved = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save work schedule") }
+        Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text("Save work schedule") }
         if (saved) Text("Your work schedule has been saved on this device.", color = MaterialTheme.colorScheme.primary)
         Text("This context helps suggest realistic timing. It never changes your programme automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -1662,86 +1703,141 @@ fun AchievementsScreen() {
 }
 
 @Composable
-fun PersonalInfoScreen() {
+fun PersonalInfoScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", ProfilePreferences.METRIC_UNITS)) }
-    val imperial = units == ProfilePreferences.IMPERIAL_UNITS
-    var height by remember { mutableStateOf(ProfilePreferences.heightCentimetres(context)?.let {
-        if (imperial) UnitConversions.centimetresToInches(it).toString() else it.toString()
+    var units by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "units", ProfilePreferences.METRIC_UNITS)) }
+    var height by rememberSaveable { mutableStateOf(ProfilePreferences.heightCentimetres(context)?.let {
+        if (ProfilePreferences.usesImperial(context)) UnitConversions.centimetresToInches(it).toString() else it.toString()
     }.orEmpty()) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var dirty by rememberSaveable { mutableStateOf(false) }
+    val imperial = units == ProfilePreferences.IMPERIAL_UNITS
+    val parsed = height.toDoubleOrNull()
+    val heightCm = parsed?.let { if (imperial) UnitConversions.inchesToCentimetres(it) else it }
+    val valid = height.isBlank() || heightCm?.let { it in 50.0..260.0 } == true
+    LaunchedEffect(dirty) { onDirtyStateChanged(dirty) }
+
+    fun save(exit: Boolean = false) {
+        if (!valid) return
+        ProfilePreferences.save(context, mapOf("units" to units, "height" to (heightCm?.toString() ?: "")), emptyMap())
+        saved = true
+        dirty = false
+        if (exit) onExit()
+    }
+    fun discard() {
+        units = ProfilePreferences.read(context, "units", ProfilePreferences.METRIC_UNITS)
+        height = ProfilePreferences.heightCentimetres(context)?.let {
+            if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.centimetresToInches(it).toString() else it.toString()
+        }.orEmpty()
+        saved = false
+        dirty = false
+        onExit()
+    }
+
     FeaturePage("Personal information", "Review the basic profile details used for units and progress references.") {
+        UnsavedEditorExitGuard(isDirty = dirty, onSave = { save(exit = true) }, onDiscard = { discard() })
         FeatureCard("Age", ProfilePreferences.read(context, "age").ifBlank { "Not set" } + " years")
         Text("Age is managed through the age-eligibility flow so its safeguards and guardian review remain intact.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Preferred units", style = MaterialTheme.typography.titleMedium)
         listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable { units = option; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioButton(selected = units == option, onClick = { units = option; saved = false })
+            Row(Modifier.fillMaxWidth().clickable { units = option; saved = false; dirty = true }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = units == option, onClick = { units = option; saved = false; dirty = true })
                 Text(option, modifier = Modifier.padding(top = 12.dp))
             }
         }
         if (under18) {
             FeatureCard("Height", "Height entry is unavailable in under-18 mode.")
+            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text("Save preferred units") }
         } else {
-            OutlinedTextField(height, { height = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Height (${if (imperial) "in" else "cm"})") }, singleLine = true)
-            val parsed = height.toDoubleOrNull()
-            val heightCm = parsed?.let { if (imperial) UnitConversions.inchesToCentimetres(it) else it }
-            val valid = height.isBlank() || heightCm?.let { it in 50.0..260.0 } == true
+            OutlinedTextField(height, { height = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; dirty = true }, Modifier.fillMaxWidth(), label = { Text("Height (${if (imperial) "in" else "cm"})") }, singleLine = true)
             if (!valid) Text("Enter a height between 50 and 260 cm, or leave it blank.", color = MaterialTheme.colorScheme.error)
-            Button(enabled = valid, onClick = {
-                ProfilePreferences.save(context, mapOf("units" to units, "height" to (heightCm?.toString() ?: "")), emptyMap())
-                saved = true
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save personal information") }
-            if (saved) Text("Profile details saved.", color = MaterialTheme.colorScheme.primary)
+            Button(enabled = valid, onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text("Save personal information") }
         }
-        if (under18) {
-            Button(onClick = { ProfilePreferences.save(context, mapOf("units" to units), emptyMap()); saved = true }, modifier = Modifier.fillMaxWidth()) { Text("Save preferred units") }
-            if (saved) Text("Preferred units saved.", color = MaterialTheme.colorScheme.primary)
-        }
+        if (saved) Text("Profile details saved.", color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
-fun GoalSelectionScreen() {
+fun GoalSelectionScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val allowed = if (under18) listOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
         else listOf("Build muscle", "Lose body fat", "Improve strength", "Improve fitness", "General fitness")
-    var selected by remember { mutableStateOf(ProfilePreferences.readGoals(context).filter { it in allowed }.toSet()) }
+    var selected by rememberSaveable { mutableStateOf(ProfilePreferences.readGoals(context).filter { it in allowed }.toSet()) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var dirty by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(dirty) { onDirtyStateChanged(dirty) }
+
+    fun save(exit: Boolean = false) {
+        if (selected.isEmpty()) return
+        ProfilePreferences.save(context, mapOf("goals" to selected.joinToString("|"), "goal" to selected.first()), emptyMap())
+        saved = true
+        dirty = false
+        if (exit) onExit()
+    }
+    fun discard() {
+        selected = ProfilePreferences.readGoals(context).filter { it in allowed }.toSet()
+        saved = false
+        dirty = false
+        onExit()
+    }
+
     FeaturePage("Choose your goals", "Select the outcomes that matter to you. Yo! Coach balances these goals and never changes them without your approval.") {
+        UnsavedEditorExitGuard(isDirty = dirty, onSave = { save(exit = true) }, onDiscard = { discard() })
         allowed.forEach { goal ->
             Row(Modifier.fillMaxWidth().clickable {
                 selected = if (goal in selected) selected - goal else selected + goal
                 saved = false
+                dirty = true
             }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Checkbox(checked = goal in selected, onCheckedChange = {
                     selected = if (it) selected + goal else selected - goal
                     saved = false
+                    dirty = true
                 })
                 Text(goal, modifier = Modifier.padding(top = 12.dp))
             }
         }
-        Button(enabled = selected.isNotEmpty(), onClick = {
-            ProfilePreferences.save(context, mapOf("goals" to selected.joinToString("|"), "goal" to selected.first()), emptyMap())
-            saved = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save goals") }
+        Button(enabled = selected.isNotEmpty(), onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text("Save goals") }
+        if (selected.isEmpty()) Text("Choose at least one goal before saving.", color = MaterialTheme.colorScheme.error)
         if (saved) Text("Goals saved.", color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
-fun TrainingSetupScreen() {
+fun TrainingSetupScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    var location by remember { mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM")) }
-    var days by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4) }
+    var location by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM")) }
+    var days by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var dirty by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(dirty) { onDirtyStateChanged(dirty) }
+
+    fun save(exit: Boolean = false) {
+        ProfilePreferences.save(context, mapOf(
+            "training_location" to location,
+            "home_equipment" to if (location == "HOME") "None" else "",
+            "target_sessions_per_week" to if (under18) "" else days.toString()
+        ), emptyMap())
+        saved = true
+        dirty = false
+        if (exit) onExit()
+    }
+    fun discard() {
+        location = ProfilePreferences.read(context, "training_location", "GYM")
+        days = ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4
+        saved = false
+        dirty = false
+        onExit()
+    }
+
     FeaturePage("Training setup", "Choose where you train and the equipment available. Home training starts with no equipment assumed.") {
+        UnsavedEditorExitGuard(isDirty = dirty, onSave = { save(exit = true) }, onDiscard = { discard() })
         listOf("GYM", "HOME", "OTHER").forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable { location = option; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioButton(selected = location == option, onClick = { location = option; saved = false })
+            Row(Modifier.fillMaxWidth().clickable { location = option; saved = false; dirty = true }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = location == option, onClick = { location = option; saved = false; dirty = true })
                 Text(option.lowercase().replaceFirstChar { it.uppercase() }, modifier = Modifier.padding(top = 12.dp))
             }
         }
@@ -1750,18 +1846,11 @@ fun TrainingSetupScreen() {
         }
         if (!under18) {
             Text("Weekly training target: $days days", style = MaterialTheme.typography.titleMedium)
-            Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(1, 7); saved = false }, valueRange = 1f..7f, steps = 5)
+            Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(1, 7); saved = false; dirty = true }, valueRange = 1f..7f, steps = 5)
         } else {
             FeatureCard("Youth-safe setup", "No weekly exercise target is set. Focus on enjoyable movement and age-appropriate activity.")
         }
-        Button(onClick = {
-            ProfilePreferences.save(context, mapOf(
-                "training_location" to location,
-                "home_equipment" to if (location == "HOME") "None" else "",
-                "target_sessions_per_week" to if (under18) "" else days.toString()
-            ), emptyMap())
-            saved = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save training setup") }
+        Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text("Save training setup") }
         if (saved) Text("Training setup saved.", color = MaterialTheme.colorScheme.primary)
     }
 }

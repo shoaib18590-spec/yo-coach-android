@@ -113,6 +113,10 @@ internal fun AppNavigation(
     val measurementLogDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val mealPlannerDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val targetsDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val personalInfoDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val goalSelectionDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val trainingSetupDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val workScheduleDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
@@ -135,7 +139,7 @@ internal fun AppNavigation(
                 NavigationBarItem(modifier = Modifier.testTag("nav-${tab.label.lowercase()}"), selected = selectedRoot == tab.route, onClick = {
                     val hasUnsavedEditorChanges = when (selectedRoot) {
                         AppRoutes.NUTRITION -> nutritionDirtyState.value || mealPlannerDirtyState.value
-                        AppRoutes.PROFILE -> profileDirtyState.value || targetsDirtyState.value
+                        AppRoutes.PROFILE -> profileDirtyState.value || targetsDirtyState.value || personalInfoDirtyState.value || goalSelectionDirtyState.value || trainingSetupDirtyState.value || workScheduleDirtyState.value
                         AppRoutes.PROGRESS -> progressDirtyState.value || weightLogDirtyState.value || measurementLogDirtyState.value
                         else -> false
                     }
@@ -218,7 +222,7 @@ internal fun AppNavigation(
                 }, onDirtyStateChanged = { mealPlannerDirtyState.value = it }) }
                 composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { progressDirtyState.value = it }) }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
-                composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
+                composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { workScheduleDirtyState.value = it }) }
                 composable(AppRoutes.MY_TARGETS) { MyTargetsScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { targetsDirtyState.value = it }) }
                 composable(AppRoutes.RECOVERY_PREFERENCES) { RecoveryPreferencesScreen() }
                 composable(AppRoutes.NOTIFICATIONS) { NotificationsSettingsScreen() }
@@ -246,9 +250,9 @@ internal fun AppNavigation(
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
                 composable(AppRoutes.APP_SETTINGS) { AppSettingsScreen() }
                 composable(AppRoutes.EXPORT_SHARE) { ExportAndShareScreen() }
-                composable(AppRoutes.PERSONAL_INFO) { PersonalInfoScreen() }
-                composable(AppRoutes.GOAL_SELECTION) { GoalSelectionScreen() }
-                composable(AppRoutes.TRAINING_SETUP) { TrainingSetupScreen() }
+                composable(AppRoutes.PERSONAL_INFO) { PersonalInfoScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { personalInfoDirtyState.value = it }) }
+                composable(AppRoutes.GOAL_SELECTION) { GoalSelectionScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { goalSelectionDirtyState.value = it }) }
+                composable(AppRoutes.TRAINING_SETUP) { TrainingSetupScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { trainingSetupDirtyState.value = it }) }
                 composable(AppRoutes.INTEGRATIONS) { IntegrationsScreen(onOpenSharing = { navController.navigate(AppRoutes.AI_DATA_SHARING) }) }
                 composable(AppRoutes.ONBOARDING_COMPLETE) { OnboardingCompleteScreen(onStartJourney = { navController.navigate(AppRoutes.HOME) { popUpTo(AppRoutes.ONBOARDING_COMPLETE) { inclusive = true } } }) }
                 composable(AppRoutes.QUICK_LOG) {
