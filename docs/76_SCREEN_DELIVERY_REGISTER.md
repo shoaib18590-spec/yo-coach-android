@@ -96,7 +96,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 39 | Achievements | IN PROGRESS | Achievement/milestone domain rules exist; full earned/locked screen not found. | Build UI from real achievements and progress. |
 | 40 | My Targets | IN PROGRESS | Target preferences are used in Home/profile; dedicated target editor incomplete. | Build editable target cards with validated persistence. |
 | 41 | Progress Photos | IN PROGRESS | Private photo storage and persistence exist; timeline UI not found. | Build private timeline and picker/delete flows; test lifecycle and privacy. |
-| 42 | Workout Complete | IN PROGRESS | Workout completion operations/data exist; standalone summary destination incomplete. | Build summary from actual session totals and completion state. |
+| 42 | Workout Complete | IMPLEMENTED | Finishing a session opens a completion summary sourced from the completed Room session and saved exercises/sets: duration, exercise count, completed-set count and logged weighted volume. Under-18 mode omits weighted-load volume. | Visual, lifecycle, accessibility and physical-device acceptance remain outstanding; no verification is claimed. |
 | 43 | Nutrition Insights | IN PROGRESS | Nutrition calculations and weekly summary logic exist. | Build estimates-labelled insight cards and charts. |
 | 44 | Weekly Plan | IN PROGRESS | Weekly planned dates/checklist exist on Home. | Expand into complete seven-day workout/recovery/nutrition plan. |
 | 45 | Rest Timer Popup | IMPLEMENTED | Workout rest dialog now has live countdown, pause/resume, +15/-15 second adjustment and skip; deadline-based timing remains accurate when the app backgrounds. | Screen-level accessibility, lifecycle and physical-device acceptance remain outstanding; no verification is claimed. |
@@ -144,8 +144,8 @@ The status describes screen-level implementation evidence, not merely the existe
 
 ## Current screen status after Personal Records batch
 
-- IMPLEMENTED: 18
-- IN PROGRESS: 48
+- IMPLEMENTED: 19
+- IN PROGRESS: 47
 - NOT STARTED: 10
 - VERIFIED: 0
 - PHONE TESTED: 0
@@ -183,6 +183,14 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - Reordered Exercise Details so the actual catalogue instructions appear before secondary overview metadata, improving first-screen visibility for the movement guidance assertion.
 - Screen 45 is marked IMPLEMENTED because the popup and meaningful timer interactions now exist. Screen 76 remains IN PROGRESS because the app does not yet persist a distinct paused state or provide the complete finish-later lifecycle.
 - Commits: `cdf782f3ef61884b1f7c6b603c220be576c6abe3`, `ff6e9915c890f8d9a5925306f85f0a8e70da264e`, `c0323408d27cbfa5be54ef2950134bcd2dc062f3`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+
+### Workout completion summary continuation (19 December 2026)
+- Added a Workout Complete summary after a successful finish. It reads the actual completed session, saved exercise list and completed sets; displays elapsed duration, exercise count, completed set count and logged weighted volume.
+- Body-load volume is not shown in under-18 mode. The summary does not fabricate values or add persistence; it uses existing Room-backed session and set records.
+- Screen 42 is marked IMPLEMENTED at source level. Acceptance and verification remain outstanding.
+- Commit: `f9b70de1caa47371d1499b5afc59f0bf4cf690f7`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
