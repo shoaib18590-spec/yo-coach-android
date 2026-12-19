@@ -100,8 +100,74 @@ object GoogleSignInManager {
         return Account(user.displayName, user.email)
     }
 
+    /**
+     * Permanently deletes the signed-in Yo! Coach Firebase Authentication account.
+     * Google requires a recent sign-in, so the user must complete a fresh Google
+     * credential flow and reauthenticate the exact account before deletion.
+     *
+     * This does not delete the user's Google Account or local Yo! Coach records.
+     * The app currently has no Firestore personal-record sync/repository.
+     */
+    suspend fun deleteAccount(activity: Activity) {
+        val age = ProfilePreferences.read(activity, "age")
+        check(AgeEligibility.isAdult(age) && ProfilePreferences.readFlag(activity, "onboarding_completed")) {
+            "Google account deletion is available only for eligible adult profiles."
+        }
+        val firebaseAuth = auth(activity)
+            ?: throw IllegalStateException("Firebase is not configured. The account cannot be managed from this installation.")
+        val user = firebaseAuth.currentUser
+            ?: throw IllegalStateException("There is no signed-in Yo! Coach Google account to delete.")
+        val email = user.email?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("The signed-in account has no email address for secure reauthentication.")
+        val clientId = webClientId(activity).takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Google Sign-In needs its OAuth Web client ID before account deletion can continue.")
+
+        val option = GetGoogleIdOption.Builder()
+            .setServerClientId(clientId)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(option)
+            .build()
+        val response = try {
+            CredentialManager.create(activity).getCredential(activity, request)
+        } catch (exception: NoCredentialException) {
+            throw IllegalStateException(
+                "A Google account is required to confirm deletion. Add or select the account used by Yo! Coach and try again.",
+                exception
+            )
+        }
+        val credential = response.credential
+        if (credential !is CustomCredential ||
+            credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            throw IllegalStateException("Google did not return a supported reauthentication credential.")
+        }
+        val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+        require(googleCredential.id.equals(email, ignoreCase = true)) {
+            "Select the same Google account currently connected to Yo! Coach ($email) to confirm deletion."
+        }
+        val firebaseCredential = GoogleAuthProvider.getCredential(googleCredential.idToken, null)
+        user.reauthenticate(firebaseCredential).await()
+        user.delete().await()
+        firebaseAuth.signOut()
+        clearCredentialState(activity)
+    }
+
+    /** Clears only the Firebase session without initialising Firebase or suspending. */
+    fun signOutFirebaseSession(context: Context) {
+        val app = FirebaseApp.getApps(context.applicationContext)
+            .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        app?.let { FirebaseAuth.getInstance(it).signOut() }
+    }
+
     suspend fun signOut(context: Context) {
-        auth(context)?.signOut()
+        signOutFirebaseSession(context)
+        clearCredentialState(context)
+    }
+
+    private suspend fun clearCredentialState(context: Context) {
         runCatching {
             CredentialManager.create(context)
                 .clearCredentialState(ClearCredentialStateRequest())
