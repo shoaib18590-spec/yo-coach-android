@@ -84,6 +84,8 @@ class NutritionWorkflowUiTest {
             assertEquals(created.localDate, updated.single().localDate)
 
             composeRule.onNodeWithTag("nutrition-delete-" + created.id).performScrollTo().performClick()
+            composeRule.onNodeWithText("Delete " + description + "?").assertIsDisplayed()
+            composeRule.onNodeWithText("Delete").performClick()
             composeRule.waitUntil(10_000) {
                 runBlocking { dao.observeAll().first().none { it.id == created.id } }
             }
@@ -161,10 +163,11 @@ class NutritionWorkflowUiTest {
         val beforeWater = beforeEntries.filter { it.localDate == LocalDate.now().toString() && it.drinkType == "WATER" }.sumOf { it.volumeMillilitres }
         try {
             openNutrition()
+            composeRule.onNodeWithText("Log a drink").performScrollTo().performClick()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performScrollTo()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performTextClearance()
             composeRule.onNodeWithTag("nutrition-hydration-volume").performTextInput("500")
-            composeRule.onNodeWithTag("nutrition-log-drink").performScrollTo().performClick()
+            composeRule.onNodeWithText("Save drink").performClick()
 
             composeRule.waitUntil(10_000) {
                 runBlocking {
@@ -181,6 +184,8 @@ class NutritionWorkflowUiTest {
             assertEquals(beforeWater.toLong() + 500L, dao.observeWaterMillilitres(LocalDate.now().toString()).first())
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("nutrition-delete-drink-" + added.id).performScrollTo().performClick()
+            composeRule.onNodeWithText("Delete hydration entry?").assertIsDisplayed()
+            composeRule.onNodeWithText("Delete").performClick()
             composeRule.waitUntil(10_000) {
                 runBlocking { dao.observeAll().first().none { it.id == added.id } }
             }
