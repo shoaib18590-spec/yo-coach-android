@@ -87,7 +87,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 30 | Onboarding Complete | IN PROGRESS | Onboarding completion state exists; distinct summary destination not established. | Add summary/edit links and verify gates remain intact. |
 | 31 | Exercise Details | IMPLEMENTED | Dedicated parameterised route; reads published exercise catalogue details and safety/instruction fields. | Exercise detail instrumentation currently fails visibility assertion for “How to perform it”; fix and rerun later. |
 | 32 | Measurements | IN PROGRESS | Measurement persistence and entry exist; requested labelled body diagram is absent. | Complete diagram and accessible fields without fabricated values. |
-| 33 | Programme Details | IN PROGRESS | Dedicated `programme_details/{programmeId}` destination is now reachable from each saved programme card. It reads the selected programme and its prescriptions from Room, groups exercises by saved programme day, shows sets/reps/rest/notes and adult-only starting loads, and provides a return-to-Train action. | Full start/edit actions remain in Train; dedicated screen loading/error distinction, Save action and complete acceptance remain outstanding. Navigation/content coverage added to the existing workout UI test but not executed. |
+| 33 | Programme Details | IN PROGRESS | Dedicated `programme_details/{programmeId}` destination is reachable from each saved programme card. It reads the selected programme and prescriptions from Room, groups exercises by saved programme day, shows sets/reps/rest/notes and adult-only starting loads, includes loading and unavailable/empty states, and provides a return-to-Train action. | Full start/edit actions remain in Train; Save action and complete acceptance remain outstanding. Navigation/content coverage added to the existing workout UI test but not executed. |
 | 34 | Recovery Preferences | IN PROGRESS | Recovery readiness rules/check-in data exist; dedicated preference UI is incomplete. | Build preferences and approval-safe guidance. |
 | 35 | Notifications | IN PROGRESS | Reminder preferences and scheduling infrastructure exist in Profile. | Complete grouped toggles and permission state. |
 | 36 | App Settings | IN PROGRESS | Settings are grouped within ProfileScreen. | Complete dedicated grouped settings destination and back navigation. |
@@ -207,6 +207,12 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - While saving, the reps and load inputs and youth supervision switch are disabled; the action displays “Saving set…” and is disabled until the operation succeeds or fails. Failure restores editing and shows the repository error; success continues the existing one-set-at-a-time flow.
 - Screen 46 remains IN PROGRESS: the editor is still embedded in the active workout rather than a dedicated popup, and no verification is claimed.
 - Commits: `8ff6f8b6c82e3d73bdbc77686a14757ff84c2dcb`, `8ff0473b1dd12c30ef11a1241a17d9f5e877bd90`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+### Programme Details loading-state refinement (19 December 2026)
+- Added explicit loading states while the programme record and saved exercise prescriptions are being read from Room, preventing a transient “Programme unavailable” message during initial collection.
+- Kept the unavailable, empty-programme and empty-exercise states distinct. No fake data or alternate storage was introduced.
+- Commit: `3cb907b3758396ced878f06bc5ba07208ef6c7b9`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ### Programme Details destination (19 December 2026)
