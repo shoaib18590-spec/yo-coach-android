@@ -22,7 +22,7 @@ No screen is marked VERIFIED or PHONE TESTED in this audit.
 - The working branch now includes the first screen-expansion batch: Suggested Topics navigation, editable Coach topic prompts and instrumentation coverage. Earlier CI baseline remains run #50411758137 on commit `60412996238fa1be521cf5cf77fc112e23faccf7`.
 - Its parent is `ea11e2b81754a7be14cb8c5de2d97ef5c2a3edad`, which fixed Compose state/context access in feature screens.
 - The working branch is separate from `yo-coach-master`; master currently points to `f6fa713e5ab1afa1c3538c316c8ba3956c3651fd`. No master changes were made.
-- The branch includes the Suggested Topics batch and the Help & Support batch. Help & Support adds a searchable, category-filtered FAQ destination, expandable answers, a Home entry point and a dedicated navigation route. Latest implementation commit before this register update: `386fe01b447135835d57deb4837a2b8f5588943f`.
+- The branch includes the Suggested Topics batch and the Help & Support batch. Help & Support adds a searchable, category-filtered FAQ destination, expandable answers, a Home entry point and a dedicated navigation route. The latest Help & Support responsive-layout refinement is commit `3beb6984da6cba8e9a1f76bbb687b638f9933b15`.
 - The approved UI/UX spec is 258 lines and defines 76 active screens. It also explicitly clarifies that the 76-screen inventory is intended product scope, not a claim that all screens already exist.
 - The source tree contains existing Kotlin/Compose, Material 3, Room entities/DAOs/migrations, repositories, domain rules, Health Connect step integration, AI provider/consent controls, local photo and backup infrastructure, and extensive unit/instrumentation tests.
 - `AppNavigation.kt` currently has six root tabs and six additional feature routes: Home Stats, Recovery Check-in, Workout Calendar, Workout History, Exercise Library and parameterised Exercise Details. The feature implementations live in `ui/features/FeatureScreens.kt`.
@@ -148,6 +148,7 @@ The status describes screen-level implementation evidence, not merely the existe
 - Added `ui/features/HelpAndSupportScreen.kt` with searchable help articles, category filters, expandable answers and a recoverable empty state.
 - Registered `help_support` in the existing Navigation Compose graph; Profile remains the selected root tab while the nested destination is open.
 - Added a Home shortcut so the destination is reachable without changing the six-tab bottom navigation.
+- Made the category filter row horizontally scrollable so all categories remain reachable on compact phone widths.
 - No Room schema, repository, permission, AI-consent or cloud-storage changes.
 - No tests, builds, emulator sessions, GitHub Actions workflows or releases were started. This batch is coded but not verified or phone tested.
 
