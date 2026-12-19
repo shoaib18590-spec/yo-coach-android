@@ -36,4 +36,10 @@ class OnboardingRulesTest {
         assertFalse(OnboardingRules.isHeightValid("20", "Metric (kg / cm)"))
         assertTrue(OnboardingRules.isHeightValid("", "Metric (kg / cm)"))
     }
+
+    @Test fun profileAgeChangeToYouthRequiresARecordedGuardianReviewAgain() {
+        assertFalse(com.yocoach.android.domain.eligibility.AgeEligibility.canEnterApp("17", false))
+        assertTrue(com.yocoach.android.domain.eligibility.AgeEligibility.canEnterApp("17", true))
+        assertTrue(com.yocoach.android.domain.eligibility.AgeEligibility.canEnterApp("18", false))
+    }
 }
