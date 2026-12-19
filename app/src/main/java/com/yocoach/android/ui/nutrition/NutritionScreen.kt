@@ -295,6 +295,7 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var error by remember { mutableStateOf<String?>(null) }
     var pendingDeleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteDrinkId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showHydrationDialog by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(initialFoodName) {
         initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
             description = plannedName
@@ -1237,56 +1238,63 @@ fun NutritionScreen(initialFoodName: String? = null) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedTextField(
-                    value = drinkVolume,
-                    onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
-                    label = { Text("Drink volume (ml)") },
-                    modifier = Modifier.fillMaxWidth().testTag("nutrition-hydration-volume"),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("WATER", "MILK", "JUICE", "OTHER").forEach { type ->
-                        FilterChip(
-                            selected = drinkType == type,
-                            onClick = { drinkType = type },
-                            label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) }
+                Button(onClick = { showHydrationDialog = true }, modifier = Modifier.fillMaxWidth()) { Text("Log a drink") }
+            }
+        }
+        if (showHydrationDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!savingHydrationEntry) showHydrationDialog = false },
+                title = { Text("Add water or drink") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = drinkVolume,
+                            onValueChange = { drinkVolume = it.filter(Char::isDigit).take(5); hydrationError = null },
+                            label = { Text("Drink volume (ml)") },
+                            modifier = Modifier.fillMaxWidth().testTag("nutrition-hydration-volume"),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("WATER", "MILK", "JUICE", "OTHER").forEach { type ->
+                                FilterChip(selected = drinkType == type, onClick = { drinkType = type }, label = { Text(type.lowercase().replaceFirstChar { it.uppercase() }) })
+                            }
+                        }
+                        hydrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
-                }
-                hydrationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(onClick = {
-                    val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
-                    if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
-                        hydrationError = "Enter a drink volume between 1 and 5,000 ml."
-                    } else if (!savingHydrationEntry) {
-                        savingHydrationEntry = true
-                        scope.launch {
-                            try {
-                                hydrationDao.upsert(
-                                    HydrationEntryEntity(
+                },
+                confirmButton = {
+                    Button(enabled = !savingHydrationEntry, onClick = {
+                        val volume = HydrationEntryRules.parseVolumeMillilitres(drinkVolume)
+                        if (volume == null || HydrationEntryRules.normalizeDrinkType(drinkType) == null) {
+                            hydrationError = "Enter a drink volume between 1 and 5,000 ml."
+                        } else if (!savingHydrationEntry) {
+                            savingHydrationEntry = true
+                            scope.launch {
+                                try {
+                                    hydrationDao.upsert(HydrationEntryEntity(
                                         id = UUID.randomUUID().toString(),
                                         loggedAtEpochMillis = System.currentTimeMillis(),
                                         localDate = today,
                                         volumeMillilitres = volume,
                                         drinkType = drinkType
-                                    )
-                                )
-                                hydrationError = null
-                                drinkVolume = "250"
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                hydrationError = "Couldn't save this drink. Please try again."
-                            } finally {
-                                savingHydrationEntry = false
+                                    ))
+                                    hydrationError = null
+                                    drinkVolume = "250"
+                                    showHydrationDialog = false
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    hydrationError = "Couldn't save this drink. Please try again."
+                                } finally {
+                                    savingHydrationEntry = false
+                                }
                             }
                         }
-                    }
-                }, enabled = !savingHydrationEntry, modifier = Modifier.fillMaxWidth().testTag("nutrition-log-drink")) {
-                    Text(if (savingHydrationEntry) "Saving…" else "Log drink")
-                }
-            }
+                    }) { Text(if (savingHydrationEntry) "Saving…" else "Save drink") }
+                },
+                dismissButton = { TextButton(enabled = !savingHydrationEntry, onClick = { showHydrationDialog = false }) { Text("Cancel") } }
+            )
         }
         if (hydrationEntries.isNotEmpty()) {
             hydrationEntries.asReversed().forEach { drink ->
