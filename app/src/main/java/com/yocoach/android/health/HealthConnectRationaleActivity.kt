@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import com.yocoach.android.BuildConfig
 import com.yocoach.android.ui.theme.YoCoachTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ class HealthConnectRationaleActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val uriHandler = LocalUriHandler.current
+            val policyUrl = BuildConfig.PRIVACY_POLICY_URL.trim()
             YoCoachTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
@@ -32,8 +34,12 @@ class HealthConnectRationaleActivity : ComponentActivity() {
                         Text("Yo! Coach requests read-only access to step records in Health Connect.")
                         Text("Step totals are filtered to records written by Samsung Health. The app uses the total for today's dashboard and does not request permission to write health records.")
                         Text("Yo! Coach does not request sleep, heart rate, location, or other Health Connect data in this integration. You can revoke access at any time in Health Connect settings.")
-                        TextButton(onClick = { uriHandler.openUri("https://github.com/shoaib18590-spec/yo-coach-android/blob/draft/yo-coach-full-integration/docs/PRIVACY_POLICY.md") }) {
-                            Text("Read the full privacy policy")
+                        if (policyUrl.startsWith("https://")) {
+                            TextButton(onClick = { uriHandler.openUri(policyUrl) }) {
+                                Text("Read the full privacy policy")
+                            }
+                        } else {
+                            Text("The public privacy notice is being prepared. Check Profile for the current privacy notice status.")
                         }
                         Button(onClick = { finish() }) { Text("Close") }
                     }
