@@ -1095,6 +1095,7 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
     val repository = remember(database) { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
     val scope = rememberCoroutineScope()
     val programmes by repository.observeAll().collectAsStateWithLifecycle(emptyList())
+    val activeSessions by database.workoutSessionDao().observeInProgress().collectAsStateWithLifecycle(emptyList())
     var selectedTab by rememberSaveable { mutableStateOf("Active") }
     var pendingCompleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var actionMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1165,10 +1166,14 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
                     confirmButton = {
                         TextButton(onClick = {
                             scope.launch {
-                                val result = runCatching { repository.markCompleted(id, System.currentTimeMillis()) }
-                                actionMessage = if (result.getOrDefault(false)) "Programme marked completed." else "Could not complete this programme."
+                                if (activeSessions.any { it.programmeId == id }) {
+                                    actionMessage = "Finish or cancel this programme's active or paused workout before marking it completed."
+                                } else {
+                                    val result = runCatching { repository.markCompleted(id, System.currentTimeMillis()) }
+                                    actionMessage = if (result.getOrDefault(false)) "Programme marked completed." else "Could not complete this programme."
+                                    if (result.getOrDefault(false)) selectedTab = "Completed"
+                                }
                                 pendingCompleteId = null
-                                if (result.getOrDefault(false)) selectedTab = "Completed"
                             }
                         }) { Text("Mark completed") }
                     },
