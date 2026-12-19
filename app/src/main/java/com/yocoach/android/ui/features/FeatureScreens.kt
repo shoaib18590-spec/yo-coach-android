@@ -238,16 +238,26 @@ fun WorkoutCalendarScreen() {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val month = remember(monthText) { runCatching { YearMonth.parse(monthText) }.getOrDefault(YearMonth.now()) }
     var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var plannedDates by remember(context) {
+        mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
+    }
     val sessions by db.workoutSessionDao().observeBetweenDates(month.atDay(1).toString(), month.atEndOfMonth().toString()).collectAsStateWithLifecycle(emptyList())
     val grouped = remember(sessions) { sessions.groupBy { it.localDate } }
-    FeaturePage("Workout calendar", "Browse sessions recorded on this device.") {
+    val selectedDate = remember(selected) { runCatching { LocalDate.parse(selected) }.getOrDefault(LocalDate.now()) }
+    val selectedSessions = grouped[selectedDate.toString()].orEmpty()
+    val hasProtectedSession = selectedSessions.any { it.status == "COMPLETED" || it.status == "IN_PROGRESS" || it.status == "PAUSED" }
+    val selectedIsPlanned = selectedDate in plannedDates
+
+    FeaturePage("Workout calendar", "Browse completed sessions, active workouts and your planned training days.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { monthText = month.minusMonths(1).toString(); selected = month.minusMonths(1).atDay(1).toString() }) { Text("Previous") }
             Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { monthText = month.plusMonths(1).toString(); selected = month.plusMonths(1).atDay(1).toString() }) { Text("Next") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+                Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
         }
         val calendarCells = List(month.atDay(1).dayOfWeek.value - 1) { 0 } + (1..month.lengthOfMonth()).toList()
         calendarCells.chunked(7).forEach { week ->
@@ -255,24 +265,81 @@ fun WorkoutCalendarScreen() {
                 week.forEach { day ->
                     if (day == 0) Spacer(Modifier.weight(1f))
                     else {
-                        val date = month.atDay(day).toString()
-                        val count = grouped[date].orEmpty().size
-                        Surface(Modifier.weight(1f).clickable { selected = date }, color = if (selected == date) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.small) {
+                        val date = month.atDay(day)
+                        val daySessions = grouped[date.toString()].orEmpty()
+                        val completedCount = daySessions.count { it.status == "COMPLETED" }
+                        val activeCount = daySessions.count { it.status == "IN_PROGRESS" || it.status == "PAUSED" }
+                        val marker = when {
+                            completedCount > 0 -> "✓" + if (completedCount > 1) completedCount.toString() else ""
+                            activeCount > 0 -> "●"
+                            date in plannedDates -> "Plan"
+                            else -> "Rest"
+                        }
+                        Surface(
+                            Modifier.weight(1f).clickable { selected = date.toString() },
+                            color = if (selected == date.toString()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = MaterialTheme.shapes.small
+                        ) {
                             Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                                 Text(day.toString())
-                                Text(if (count == 0) "·" else count.toString(), style = MaterialTheme.typography.labelSmall)
+                                Text(marker, style = MaterialTheme.typography.labelSmall,
+                                    color = when {
+                                        completedCount > 0 -> MaterialTheme.colorScheme.primary
+                                        activeCount > 0 -> MaterialTheme.colorScheme.tertiary
+                                        date in plannedDates -> MaterialTheme.colorScheme.secondary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    })
                             }
                         }
                     }
                 }
-                repeat(7-week.size) { Spacer(Modifier.weight(1f)) }
+                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        val selectedSessions = grouped[selected].orEmpty()
-        FeatureCard("Selected date", selected)
-        if (selectedSessions.isEmpty()) FeatureCard("No sessions recorded", "There are no saved workouts for this date.")
-        else selectedSessions.forEach { FeatureCard(it.sessionName, (it.programmeName ?: "Standalone workout") + " · " + it.status) }
-        FeatureCard("Monthly total", sessions.count { it.status == "COMPLETED" }.toString() + " completed workouts")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("✓ Completed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text("● Active / paused", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Plan = planned workout", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            Text("Rest = no plan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FeatureCard("Selected date", selectedDate.toString())
+        if (selectedSessions.isEmpty()) {
+            FeatureCard(
+                if (selectedIsPlanned) "Workout planned" else "Rest day",
+                if (selectedIsPlanned) "You have marked this date for training. Choose a programme in Train when you're ready."
+                else "No workout is planned or recorded for this date. Unplanned days are treated as rest days, not missed sessions."
+            )
+        } else {
+            selectedSessions.forEach { session ->
+                FeatureCard(
+                    session.sessionName,
+                    (session.programmeName ?: "Standalone workout") + " · " + session.status.lowercase().replaceFirstChar { it.uppercase() }
+                )
+            }
+        }
+        OutlinedButton(
+            onClick = {
+                plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
+            },
+            enabled = !hasProtectedSession,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (selectedIsPlanned) "Remove planned workout" else "Plan a workout")
+        }
+        if (hasProtectedSession) {
+            Text(
+                "This date already has a saved or active workout. Its plan cannot be changed here.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        FeatureCard(
+            "Monthly total",
+            sessions.count { it.status == "COMPLETED" }.toString() + " completed workouts · " +
+                sessions.count { it.localDate in plannedDates.map(LocalDate::toString) }.toString() + " planned days"
+        )
     }
 }
 

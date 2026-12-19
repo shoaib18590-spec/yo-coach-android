@@ -116,7 +116,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 35 | Notifications | IMPLEMENTED | Dedicated grouped Workout, Nutrition and Recovery reminder controls with editable 24-hour times, Android 13+ notification permission request and local scheduler updates. | Verify scheduled delivery, disabled states and permission denial on physical devices; not phone tested. |
 | 36 | App Settings | IMPLEMENTED | Dedicated settings destination provides Metric/Imperial display-unit selection, privacy/storage explanation, app version and Android app-settings shortcut. | Verify unit changes propagate across all screens and physical devices; not phone tested. |
 | 37 | Home Widgets | IMPLEMENTED | Five locally saved in-app dashboard card preferences now directly control matching Home cards and refresh when settings change. Explicitly in-app cards, not Android launcher widgets. | UI coverage for disabling a card is authored but unexecuted; verify state retention and Home refresh. Not phone tested. |
-| 38 | Workout Calendar | IMPLEMENTED | Dedicated calendar route; reads sessions for selected month and date. | Calendar data/navigation present; automated shortcut sequence needs acceptance. |
+| 38 | Workout Calendar | IMPLEMENTED | Dedicated calendar route reads selected-month sessions and the user's persisted planned dates. Each day distinguishes completed, active/paused, planned and unplanned/rest states; selecting a date shows its sessions or planning state and allows adding/removing a plan unless a completed or active session already protects that date. | Calendar data/navigation and new plan interactions remain unverified; automated shortcut sequence and physical-device acceptance are outstanding. |
 | 39 | Achievements | IMPLEMENTED | Dedicated earned/locked milestone list derives only from the completed-workout count; paused, cancelled and unfinished sessions do not unlock achievements. | Verify milestone boundaries and UI accessibility; not phone tested. |
 | 40 | My Targets | IMPLEMENTED | Dedicated editor saves optional weight, weekly workout, calorie and macro targets with unit conversion and range validation. Under-18 mode shows activity goals only and hides weight/calorie targets. | Verify target propagation into Home, Coach context and unit changes; not phone tested. |
 | 41 | Progress Photos | IMPLEMENTED | Dedicated private timeline supports Android photo picking, app-private storage, dated previews, explicit deletion confirmation and age gating. | Verify import lifecycle, rotation, backup/restore and private-file cleanup; not phone tested. |
@@ -301,3 +301,11 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - The decision is remembered for the lifetime of the current process so ordinary recomposition or returning to Train does not repeatedly prompt.
 - The existing saved rest timer remains derived from the completed set timestamp and prescribed rest duration; no additional timer state or schema was fabricated.
 - No database migration, new permission, dependency, cloud service, build, test, emulator session or workflow run was added.
+
+
+### Workout Calendar planning integration (19 December 2026)
+- Connected the calendar to the existing local planned-workout date preferences as well as Room-backed workout sessions.
+- Calendar cells distinguish completed sessions, active/paused sessions, planned workouts and unplanned rest days, with a textual legend so status is not colour-only.
+- Selecting a date shows its saved sessions or its plan/rest state. Users can plan or unplan a day directly; dates with completed, active or paused sessions are protected from conflicting changes.
+- No new persistence, schema, migration, permission, dependency or cloud service was added.
+- No build, test, lint, emulator session or workflow run was started.
