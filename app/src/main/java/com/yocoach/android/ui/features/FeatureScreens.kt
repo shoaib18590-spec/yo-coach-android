@@ -912,7 +912,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit, onDirtyStateChanged: (Boo
                         createdAtEpochMillis = System.currentTimeMillis()
                     )
                 }
-                withContext(Dispatchers.IO) { entries.forEach { dao.insert(it) } }
+                withContext(Dispatchers.IO) { if (entries.isNotEmpty()) dao.insertAllIgnore(entries) }
                 true
             }.getOrDefault(false)
             if (migrated) legacy.edit().clear().putBoolean("room_migration_complete", true).apply()
