@@ -1377,7 +1377,7 @@ fun TrainingAnalysisScreen() {
                             Text(item.muscleGroup.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() })
                             Text(item.completedSets.toString() + " sets")
                         }
-                        LinearProgressIndicator(progress = { item.completedSets.toFloat() / maxSets }, modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(progress = item.completedSets.toFloat() / maxSets, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
