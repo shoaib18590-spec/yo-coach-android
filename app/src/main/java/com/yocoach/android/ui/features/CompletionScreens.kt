@@ -500,17 +500,21 @@ fun ProgressionAssistantScreen(onOpenTraining: () -> Unit, onOpenApproval: () ->
 fun WeeklyCoachReviewScreen() {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
-    var loading by remember { mutableStateOf(true) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    var loading by remember { mutableStateOf(!under18) }
     var review by remember { mutableStateOf<com.yocoach.android.domain.coach.CoachUserContext?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(database) {
+    LaunchedEffect(database, under18) {
+        if (under18) return@LaunchedEffect
         runCatching { CoachLocalContextRepository(database, context).build() }
             .onSuccess { review = it }
             .onFailure { error = "Your local review could not be prepared. Try again." }
         loading = false
     }
     FeaturePage("Weekly coach review", "A factual summary of the latest seven days using records saved on this device.") {
-        if (loading) {
+        if (under18) {
+            FeatureCard("Youth-safe review", "Weekly coaching summaries with adult body-weight and calorie metrics are not shown in under-18 mode.")
+        } else if (loading) {
             CircularProgressIndicator()
         } else if (error != null) {
             FeatureCard("Review unavailable", error ?: "")
