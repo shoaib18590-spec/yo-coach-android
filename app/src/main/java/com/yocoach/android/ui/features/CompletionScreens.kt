@@ -87,9 +87,9 @@ fun MyTargetsScreen() {
                 OutlinedTextField(fat, { fat = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Fat g") })
             }
             val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
-                (sessions.isBlank() || sessions.toIntOrNull() in 1..7) &&
-                (calories.isBlank() || calories.toIntOrNull() in 500..10000) &&
-                listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull() in 1..1000 }
+                (sessions.isBlank() || sessions.toIntOrNull()?.let { it in 1..7 } == true) &&
+                (calories.isBlank() || calories.toIntOrNull()?.let { it in 500..10000 } == true) &&
+                listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull()?.let { value -> value in 1..1000 } == true }
             Button(enabled = valid, onClick = {
                 ProfilePreferences.save(context, mapOf(
                     "target_weight" to (weight.toDoubleOrNull()?.let { if (imperial) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""),
@@ -177,9 +177,13 @@ fun NotificationsSettingsScreen() {
 @Composable
 fun AiDataSharingScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var consent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     var paidEnabled by remember { mutableStateOf(AiConnectionPreferences.paidAiServicesEnabled(context)) }
-    FeaturePage("AI data sharing", "Nothing is shared by these switches unless you choose a connected AI feature that needs the selected information.") {
+    FeaturePage("AI data sharing", "Choose what may be shared with a connected AI provider.") {
+        if (under18) {
+            FeatureCard("AI sharing is unavailable", "External AI data sharing and paid AI services are disabled in under-18 mode.")
+        } else {
         CoachContextCategory.entries.forEach { category ->
             val checked = category in consent.enabledCategories
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -209,5 +213,6 @@ fun AiDataSharingScreen() {
             AiConnectionPreferences.setPaidAiServicesEnabled(context, false)
             paidEnabled = false
         }) { Text("Turn off all AI sharing and paid services", color = MaterialTheme.colorScheme.error) }
+        }
     }
 }
