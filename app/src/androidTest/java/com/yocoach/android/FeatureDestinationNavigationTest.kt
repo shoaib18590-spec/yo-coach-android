@@ -100,6 +100,7 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun mealPlannerCanCreateAndDisplayAPlannedMeal() {
+        composeRule.activity.getSharedPreferences("yo_coach_meal_planner", 0).edit().clear().commit()
         composeRule.onNodeWithText("Meal planner").performScrollTo().performClick()
         waitForText("Plan meals by day and meal slot.")
         composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
@@ -116,11 +117,14 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun homeWidgetPreferencesControlDashboardCards() {
+        composeRule.activity.getSharedPreferences("yo_coach_dashboard", 0).edit().putBoolean("show_training", true).commit()
         composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
         waitForText("Configure supported in-app dashboard cards.")
         composeRule.onNodeWithTag("home-widget-training").performClick()
         composeRule.onNodeWithTag("nav-home").performClick()
         composeRule.onNodeWithText("Training today").assertDoesNotExist()
+        composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
+        composeRule.onNodeWithTag("home-widget-training").performClick()
     }
 
     @Test
