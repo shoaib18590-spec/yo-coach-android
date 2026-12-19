@@ -95,7 +95,7 @@ private val appTabs = listOf(
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
     trainContent: @Composable ((String) -> Unit) -> Unit,
-    nutritionContent: @Composable (String?) -> Unit,
+    nutritionContent: @Composable (String?, String?) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit, (String) -> Unit) -> Unit,
@@ -139,8 +139,10 @@ internal fun AppNavigation(
                 composable(AppRoutes.HOME) { homeContent { navController.navigate(it) } }
                 composable(AppRoutes.TRAIN) { trainContent { navController.navigate(it) } }
                 composable(AppRoutes.NUTRITION) {
-                    val plannedMealName = navController.previousBackStackEntry?.savedStateHandle?.remove<String>("planned_meal_name")
-                    nutritionContent(plannedMealName)
+                    val previousState = navController.previousBackStackEntry?.savedStateHandle
+                    val plannedMealName = previousState?.remove<String>("planned_meal_name")
+                    val quickAction = previousState?.remove<String>("nutrition_quick_action")
+                    nutritionContent(plannedMealName, quickAction)
                 }
                 composable(AppRoutes.PROGRESS) { progressContent() }
                 composable(AppRoutes.PROFILE) { profileContent { navController.navigate(it) } }
@@ -218,7 +220,15 @@ internal fun AppNavigation(
                         onOpenNutrition = { navController.navigate(AppRoutes.NUTRITION) },
                         onOpenProgress = { navController.navigate(AppRoutes.PROGRESS) },
                         onOpenWeight = { navController.navigate(AppRoutes.LOG_WEIGHT) },
-                        onOpenMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }
+                        onOpenMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) },
+                        onOpenFood = {
+                            navController.currentBackStackEntry?.savedStateHandle?.set("nutrition_quick_action", "FOOD")
+                            navController.navigate(AppRoutes.NUTRITION)
+                        },
+                        onOpenWater = {
+                            navController.currentBackStackEntry?.savedStateHandle?.set("nutrition_quick_action", "WATER")
+                            navController.navigate(AppRoutes.NUTRITION)
+                        }
                     )
                 }
                 composable(
