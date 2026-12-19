@@ -796,10 +796,9 @@ fun WeeklyPlanScreen() {
     val weekEnd = weekStart.plusDays(6)
     val sessions by database.workoutSessionDao().observeBetweenDates(weekStart.toString(), weekEnd.toString()).collectAsStateWithLifecycle(emptyList())
     var plannedDates by remember { mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context)) }
-    val prefs = remember(context) { context.getSharedPreferences("yo_coach_weekly_plan_notes", 0) }
     var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var recoveryFocus by rememberSaveable { mutableStateOf(prefs.getString("recovery_$selectedDate", "").orEmpty()) }
-    var nutritionFocus by rememberSaveable { mutableStateOf(prefs.getString("nutrition_$selectedDate", "").orEmpty()) }
+    var recoveryFocus by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "weekly_plan_recovery_$selectedDate")) }
+    var nutritionFocus by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "weekly_plan_nutrition_$selectedDate")) }
     FeaturePage("Weekly plan", "Plan the week around your real training schedule. Nothing is added to your workout history until you start and save a session.") {
         Text(weekStart.toString() + " to " + weekEnd.toString(), style = MaterialTheme.typography.titleMedium)
         (0..6).forEach { offset ->
@@ -824,8 +823,8 @@ fun WeeklyPlanScreen() {
                         }
                         TextButton(onClick = {
                             selectedDate = dateText
-                            recoveryFocus = prefs.getString("recovery_$dateText", "").orEmpty()
-                            nutritionFocus = prefs.getString("nutrition_$dateText", "").orEmpty()
+                            recoveryFocus = ProfilePreferences.read(context, "weekly_plan_recovery_$dateText")
+                            nutritionFocus = ProfilePreferences.read(context, "weekly_plan_nutrition_$dateText")
                         }) { Text("Edit focus") }
                     }
                 }
@@ -835,8 +834,10 @@ fun WeeklyPlanScreen() {
         OutlinedTextField(recoveryFocus, { recoveryFocus = it.take(180) }, Modifier.fillMaxWidth(), label = { Text("Recovery focus") })
         OutlinedTextField(nutritionFocus, { nutritionFocus = it.take(180) }, Modifier.fillMaxWidth(), label = { Text("Nutrition focus") })
         Button(onClick = {
-            prefs.edit().putString("recovery_$selectedDate", recoveryFocus.trim())
-                .putString("nutrition_$selectedDate", nutritionFocus.trim()).apply()
+            ProfilePreferences.save(context, mapOf(
+                "weekly_plan_recovery_$selectedDate" to recoveryFocus.trim(),
+                "weekly_plan_nutrition_$selectedDate" to nutritionFocus.trim()
+            ), emptyMap())
         }, modifier = Modifier.fillMaxWidth()) { Text("Save day focus") }
         Text("Plans and notes are stored locally. A planned day does not create a workout or change your active programme.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
