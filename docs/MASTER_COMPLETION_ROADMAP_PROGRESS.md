@@ -6,7 +6,7 @@
 
 > **CURRENT CHECKPOINT — PHASES 1–8 COMPLETE (80%)**
 >
-> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 9 — First complete verification programme**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–7.
+> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 9 — First complete verification programme**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–8.
 >
 > Completion means implementation/source close-out only. Verification remains deferred until Phase 9.
 
