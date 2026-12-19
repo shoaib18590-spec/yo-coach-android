@@ -1389,7 +1389,6 @@ fun TrainingSetupScreen() {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var location by remember { mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM")) }
-    var equipment by remember { mutableStateOf(ProfilePreferences.read(context, "home_equipment", "None")) }
     var days by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4) }
     var saved by rememberSaveable { mutableStateOf(false) }
     FeaturePage("Training setup", "Choose where you train and the equipment available. Home training starts with no equipment assumed.") {
@@ -1400,8 +1399,7 @@ fun TrainingSetupScreen() {
             }
         }
         if (location == "HOME") {
-            OutlinedTextField(equipment, { equipment = it.take(200); saved = false }, Modifier.fillMaxWidth(), label = { Text("Available home equipment") })
-            Text("Enter 'None' if you train without equipment. Exercise choices will respect this setting.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FeatureCard("Home training", "Home workouts assume no equipment. The exercise library will show bodyweight options rather than assuming you own weights or machines.")
         }
         if (!under18) {
             Text("Weekly training target: $days days", style = MaterialTheme.typography.titleMedium)
@@ -1412,7 +1410,7 @@ fun TrainingSetupScreen() {
         Button(onClick = {
             ProfilePreferences.save(context, mapOf(
                 "training_location" to location,
-                "home_equipment" to if (location == "HOME") equipment.trim().ifBlank { "None" } else "",
+                "home_equipment" to if (location == "HOME") "None" else "",
                 "target_sessions_per_week" to if (under18) "" else days.toString()
             ), emptyMap())
             saved = true
