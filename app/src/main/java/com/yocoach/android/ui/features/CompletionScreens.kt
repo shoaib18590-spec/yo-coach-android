@@ -151,16 +151,20 @@ fun MyTargetsScreen() {
 @Composable
 fun RecoveryPreferencesScreen() {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("yo_coach_recovery_preferences", 0) }
-    var askReadiness by remember { mutableStateOf(prefs.getBoolean("readiness_prompt", true)) }
-    var painCaution by remember { mutableStateOf(prefs.getBoolean("pain_caution", true)) }
-    var recoverySuggestions by remember { mutableStateOf(prefs.getBoolean("recovery_suggestions", true)) }
+    var askReadiness by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_readiness_prompt", true)) }
+    var painCaution by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_pain_caution", true)) }
+    var recoverySuggestions by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_suggestions", true)) }
     FeaturePage("Recovery preferences", "Choose how Yo! Coach presents recovery check-ins and guidance.") {
         listOf(Triple("readiness_prompt", "Readiness check-in reminders", askReadiness), Triple("pain_caution", "Highlight pain or unusual symptoms", painCaution), Triple("recovery_suggestions", "Show recovery suggestions", recoverySuggestions)).forEach { (key, label, checked) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(label, modifier = Modifier.weight(1f).padding(end = 12.dp))
                 Switch(checked = checked, onCheckedChange = { value ->
-                    prefs.edit().putBoolean(key, value).apply()
+                    val preferenceKey = when (key) {
+                        "readiness_prompt" -> "recovery_readiness_prompt"
+                        "pain_caution" -> "recovery_pain_caution"
+                        else -> "recovery_suggestions"
+                    }
+                    ProfilePreferences.save(context, emptyMap(), mapOf(preferenceKey to value))
                     when (key) { "readiness_prompt" -> askReadiness = value; "pain_caution" -> painCaution = value; else -> recoverySuggestions = value }
                 })
             }
