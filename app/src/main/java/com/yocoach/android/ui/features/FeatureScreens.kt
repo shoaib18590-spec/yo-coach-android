@@ -844,7 +844,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
             UnsavedWorkExitDialog(
                 onSave = { saveMeal() },
                 onDiscard = { editingId = null; name = ""; showMealDialog = false; showUnsavedExitDialog = false },
-                onCancel = { showUnsavedExitDialog = false }
+                onCancel = { showUnsavedExitDialog = false; showMealDialog = true }
             )
         }
         pendingDeleteId?.let { id ->
