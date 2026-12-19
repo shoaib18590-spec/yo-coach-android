@@ -186,7 +186,7 @@ private fun YoCoachApp() {
                 age = updatedAge
             })
         },
-        coachContent = { CoachScreen() }
+        coachContent = { topic, openSuggestedTopics -> CoachScreen(initialTopic = topic, onOpenSuggestedTopics = openSuggestedTopics) }
     )
 }
 
