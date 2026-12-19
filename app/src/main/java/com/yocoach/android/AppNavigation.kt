@@ -73,6 +73,10 @@ internal object AppRoutes {
     const val STRENGTH_PROGRESS = "strength_progress"
     const val TRAINING_ANALYSIS = "training_analysis"
     const val ACHIEVEMENTS = "achievements"
+    const val PERSONAL_INFO = "personal_info"
+    const val GOAL_SELECTION = "goal_selection"
+    const val TRAINING_SETUP = "training_setup"
+    const val INTEGRATIONS = "integrations"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -111,7 +115,7 @@ internal fun AppNavigation(
         AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS, AppRoutes.PLAN_APPROVAL, AppRoutes.PROGRESSION_ASSISTANT, AppRoutes.WEEKLY_COACH_REVIEW -> AppRoutes.PROFILE
         AppRoutes.COACH_CHAT, AppRoutes.COACH_CHAT_WITH_TOPIC -> AppRoutes.COACH
         AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT, AppRoutes.WEEKLY_PLAN, AppRoutes.STRENGTH_PROGRESS, AppRoutes.TRAINING_ANALYSIS -> AppRoutes.PROGRESS
-        AppRoutes.PERMISSIONS, AppRoutes.APP_SETTINGS, AppRoutes.EXPORT_SHARE -> AppRoutes.PROFILE
+        AppRoutes.PERMISSIONS, AppRoutes.APP_SETTINGS, AppRoutes.EXPORT_SHARE, AppRoutes.PERSONAL_INFO, AppRoutes.GOAL_SELECTION, AppRoutes.TRAINING_SETUP, AppRoutes.INTEGRATIONS -> AppRoutes.PROFILE
         AppRoutes.NUTRITION_SUMMARY, AppRoutes.NUTRITION_INSIGHTS -> AppRoutes.NUTRITION
         else -> route
     }
@@ -204,6 +208,10 @@ internal fun AppNavigation(
                 composable(AppRoutes.PERMISSIONS) { PermissionsScreen() }
                 composable(AppRoutes.APP_SETTINGS) { AppSettingsScreen() }
                 composable(AppRoutes.EXPORT_SHARE) { ExportAndShareScreen() }
+                composable(AppRoutes.PERSONAL_INFO) { PersonalInfoScreen() }
+                composable(AppRoutes.GOAL_SELECTION) { GoalSelectionScreen() }
+                composable(AppRoutes.TRAINING_SETUP) { TrainingSetupScreen() }
+                composable(AppRoutes.INTEGRATIONS) { IntegrationsScreen(onOpenSharing = { navController.navigate(AppRoutes.AI_DATA_SHARING) }) }
                 composable(AppRoutes.ONBOARDING_COMPLETE) { OnboardingCompleteScreen(onStartJourney = { navController.navigate(AppRoutes.HOME) { popUpTo(AppRoutes.ONBOARDING_COMPLETE) { inclusive = true } } }) }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
