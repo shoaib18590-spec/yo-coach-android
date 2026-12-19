@@ -44,6 +44,11 @@ internal object AppRoutes {
     const val MEAL_PLANNER = "meal_planner"
     const val BODY_COMPOSITION = "body_composition"
     const val TIPS_GUIDANCE = "tips_guidance"
+    const val WORK_SCHEDULE = "work_schedule"
+    const val MY_TARGETS = "my_targets"
+    const val RECOVERY_PREFERENCES = "recovery_preferences"
+    const val NOTIFICATIONS = "notifications_settings"
+    const val AI_DATA_SHARING = "ai_data_sharing"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -64,7 +69,7 @@ internal fun AppNavigation(
     trainContent: @Composable ((String) -> Unit) -> Unit,
     nutritionContent: @Composable () -> Unit,
     progressContent: @Composable () -> Unit,
-    profileContent: @Composable () -> Unit,
+    profileContent: @Composable ((String) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit) -> Unit
 ) {
     val navController = rememberNavController()
@@ -78,7 +83,7 @@ internal fun AppNavigation(
         AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
         AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
         AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
-        AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE -> AppRoutes.PROFILE
+        AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING -> AppRoutes.PROFILE
         else -> route
     }
     Scaffold(bottomBar = {
@@ -125,6 +130,11 @@ internal fun AppNavigation(
                 composable(AppRoutes.MEAL_PLANNER) { MealPlannerScreen(onLoadToDiary = { navController.navigate(AppRoutes.NUTRITION) }) }
                 composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
+                composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
+                composable(AppRoutes.MY_TARGETS) { MyTargetsScreen() }
+                composable(AppRoutes.RECOVERY_PREFERENCES) { RecoveryPreferencesScreen() }
+                composable(AppRoutes.NOTIFICATIONS) { NotificationsSettingsScreen() }
+                composable(AppRoutes.AI_DATA_SHARING) { AiDataSharingScreen() }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
                         onOpenWorkout = { navController.navigate(AppRoutes.TRAIN) },
