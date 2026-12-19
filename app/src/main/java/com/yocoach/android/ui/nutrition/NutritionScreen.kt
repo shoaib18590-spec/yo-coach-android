@@ -295,6 +295,15 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var error by remember { mutableStateOf<String?>(null) }
     var pendingDeleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteDrinkId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showQuickMealDialog by rememberSaveable { mutableStateOf(false) }
+    var quickMealName by rememberSaveable { mutableStateOf("") }
+    var quickMealPortion by rememberSaveable { mutableStateOf("") }
+    var quickMealCalories by rememberSaveable { mutableStateOf("") }
+    var quickMealProtein by rememberSaveable { mutableStateOf("") }
+    var quickMealCarbs by rememberSaveable { mutableStateOf("") }
+    var quickMealFat by rememberSaveable { mutableStateOf("") }
+    var quickMealError by rememberSaveable { mutableStateOf<String?>(null) }
+    var savingQuickMeal by rememberSaveable { mutableStateOf(false) }
     var showHydrationDialog by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(initialFoodName) {
         initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
@@ -514,6 +523,60 @@ fun NutritionScreen(initialFoodName: String? = null) {
     ) {
         Text("Nutrition", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.nutrition)
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { showQuickMealDialog = true; quickMealError = null }, modifier = Modifier.fillMaxWidth()) { Text("Quick add meal") }
+        if (showQuickMealDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!savingQuickMeal) showQuickMealDialog = false },
+                title = { Text("Add meal to diary") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(quickMealName, { quickMealName = it.take(160); quickMealError = null }, Modifier.fillMaxWidth(), label = { Text("Meal or food name") }, singleLine = true)
+                        OutlinedTextField(quickMealPortion, { quickMealPortion = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Portion (optional)") }, singleLine = true)
+                        if (!under18) {
+                            OutlinedTextField(quickMealCalories, { quickMealCalories = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth(), label = { Text("Estimated calories (kcal)") }, singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(quickMealProtein, { quickMealProtein = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text("Protein g") }, singleLine = true)
+                                OutlinedTextField(quickMealCarbs, { quickMealCarbs = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text("Carbs g") }, singleLine = true)
+                                OutlinedTextField(quickMealFat, { quickMealFat = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.weight(1f), label = { Text("Fat g") }, singleLine = true)
+                            }
+                        } else {
+                            Text("Under-18 meal-journal mode records the meal name and portion without calorie or macro totals.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        quickMealError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = quickMealName.isNotBlank() && !savingQuickMeal, onClick = {
+                        val values = listOf(quickMealCalories, quickMealProtein, quickMealCarbs, quickMealFat).map { it.toDoubleOrNull() ?: 0.0 }
+                        if (values.any { !it.isFinite() || it < 0.0 }) {
+                            quickMealError = "Enter valid non-negative nutrition values."
+                        } else {
+                            savingQuickMeal = true
+                            scope.launch {
+                                val result = foodRepository.add(FoodLogDraft(
+                                    description = quickMealName.trim(),
+                                    loggedAtEpochMillis = System.currentTimeMillis(),
+                                    localDate = today,
+                                    energyKcal = if (under18) 0.0 else values[0],
+                                    proteinGrams = if (under18) 0.0 else values[1],
+                                    carbohydrateGrams = if (under18) 0.0 else values[2],
+                                    fatGrams = if (under18) 0.0 else values[3],
+                                    portionDescription = quickMealPortion.trim().ifBlank { null },
+                                    source = "MANUAL"
+                                ))
+                                savingQuickMeal = false
+                                result.onSuccess {
+                                    showQuickMealDialog = false
+                                    quickMealName = ""; quickMealPortion = ""; quickMealCalories = ""
+                                    quickMealProtein = ""; quickMealCarbs = ""; quickMealFat = ""; quickMealError = null
+                                }.onFailure { quickMealError = it.message ?: "The meal could not be saved." }
+                            }
+                        }
+                    }) { Text(if (savingQuickMeal) "Saving…" else "Save meal") }
+                },
+                dismissButton = { TextButton(enabled = !savingQuickMeal, onClick = { showQuickMealDialog = false }) { Text("Cancel") } }
+            )
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (under18) {
