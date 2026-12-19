@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -137,6 +138,10 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
     var measurementInput by rememberSaveable { mutableStateOf("") }
     var measurementNote by rememberSaveable { mutableStateOf("") }
     var measurementType by rememberSaveable { mutableStateOf("WAIST") }
+    var editingWeightId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingMeasurementId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDeleteType by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var weightRange by rememberSaveable { mutableStateOf("All") }
     var error by remember { mutableStateOf<String?>(null) }
     var showUnsavedProgressExitDialog by rememberSaveable { mutableStateOf(false) }
@@ -179,31 +184,33 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
         scope.launch {
             try {
                 if (shouldSaveWeight && weightValue != null) {
-                    progressDao.insertWeight(
-                        BodyWeightEntryEntity(
-                            id = UUID.randomUUID().toString(),
-                            weightKilograms = weightValue,
-                            loggedAtEpochMillis = System.currentTimeMillis(),
-                            localDate = today,
-                            note = weightNote.trim().ifBlank { null }
-                        )
+                    val editing = editingWeightId?.let { id -> weights.firstOrNull { it.id == id } }
+                    val entry = BodyWeightEntryEntity(
+                        id = editing?.id ?: UUID.randomUUID().toString(),
+                        weightKilograms = weightValue,
+                        loggedAtEpochMillis = editing?.loggedAtEpochMillis ?: System.currentTimeMillis(),
+                        localDate = editing?.localDate ?: today,
+                        note = weightNote.trim().ifBlank { null }
                     )
+                    if (editing == null) progressDao.insertWeight(entry) else progressDao.updateWeight(entry)
                     weightInput = ""
                     weightNote = ""
+                    editingWeightId = null
                 }
                 if (shouldSaveMeasurement && measurementValue != null) {
-                    progressDao.insertMeasurement(
-                        BodyMeasurementEntity(
-                            id = UUID.randomUUID().toString(),
-                            measurementType = measurementType,
-                            valueCentimetres = measurementValue,
-                            loggedAtEpochMillis = System.currentTimeMillis(),
-                            localDate = today,
-                            note = measurementNote.trim().ifBlank { null }
-                        )
+                    val editing = editingMeasurementId?.let { id -> measurements.firstOrNull { it.id == id } }
+                    val entry = BodyMeasurementEntity(
+                        id = editing?.id ?: UUID.randomUUID().toString(),
+                        measurementType = editing?.measurementType ?: measurementType,
+                        valueCentimetres = measurementValue,
+                        loggedAtEpochMillis = editing?.loggedAtEpochMillis ?: System.currentTimeMillis(),
+                        localDate = editing?.localDate ?: today,
+                        note = measurementNote.trim().ifBlank { null }
                     )
+                    if (editing == null) progressDao.insertMeasurement(entry) else progressDao.updateMeasurement(entry)
                     measurementInput = ""
                     measurementNote = ""
+                    editingMeasurementId = null
                 }
                 error = null
                 showUnsavedProgressExitDialog = false
@@ -228,7 +235,31 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Progress", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.dashboard)
+            if (pendingDeleteType != null && pendingDeleteId != null) {
+            AlertDialog(
+                onDismissRequest = { pendingDeleteType = null; pendingDeleteId = null },
+                title = { Text("Delete progress record?") },
+                text = { Text("This permanently removes the selected saved entry from your progress history.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val type = pendingDeleteType
+                        val id = pendingDeleteId
+                        scope.launch {
+                            runCatching {
+                                if (type == "WEIGHT" && id != null) progressDao.deleteWeight(id)
+                                if (type == "MEASUREMENT" && id != null) progressDao.deleteMeasurement(id)
+                            }.onFailure { error = "Could not delete this progress record. Please try again." }
+                            if (editingWeightId == id) { editingWeightId = null; weightInput = ""; weightNote = "" }
+                            if (editingMeasurementId == id) { editingMeasurementId = null; measurementInput = ""; measurementNote = "" }
+                            pendingDeleteType = null
+                            pendingDeleteId = null
+                        }
+                    }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = { pendingDeleteType = null; pendingDeleteId = null }) { Text("Cancel") } }
+            )
+        }
+        Text("Progress", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.dashboard)
             Text("Build confidence through consistency, skills and enjoyable activity.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             SummaryCard("Workouts completed", completedSessions.toString(), Modifier.fillMaxWidth())
@@ -586,7 +617,7 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-                Button(onClick = { saveProgressDraft(includeWeight = true, includeMeasurement = false) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else "Save weight") }
+                Button(onClick = { saveProgressDraft(includeWeight = true, includeMeasurement = false) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else if (editingWeightId != null) "Update weight" else "Save weight") }
             }
         }
 
@@ -643,21 +674,30 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
             singleLine = true
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = { saveProgressDraft(includeWeight = false, includeMeasurement = true) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else "Save measurement") }
+        Button(onClick = { saveProgressDraft(includeWeight = false, includeMeasurement = true) }, enabled = !savingProgressDraft, modifier = Modifier.fillMaxWidth()) { Text(if (savingProgressDraft) "Saving…" else if (editingMeasurementId != null) "Update measurement" else "Save measurement") }
 
         Text("Recent weigh-ins", style = MaterialTheme.typography.titleLarge)
         if (weights.isEmpty()) {
             Text("Your weight history will appear here once you log your first entry.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            weights.take(10).forEach { entry ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            weights.forEach { entry ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${"%.1f".format(ProfilePreferences.displayWeight(context, entry.weightKilograms))} ${ProfilePreferences.weightLabel(context)}")
-                        Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
+                        Text(entry.localDate + (entry.note?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { scope.launch { progressDao.deleteWeight(entry.id) } }) { Text("Delete") }
+                    TextButton(onClick = {
+                        editingWeightId = entry.id
+                        editingMeasurementId = null
+                        weightInput = "%.1f".format(ProfilePreferences.displayWeight(context, entry.weightKilograms))
+                        weightNote = entry.note.orEmpty()
+                        measurementInput = ""
+                        measurementNote = ""
+                        error = null
+                    }) { Text("Edit") }
+                    TextButton(onClick = { pendingDeleteType = "WEIGHT"; pendingDeleteId = entry.id }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
@@ -667,14 +707,24 @@ fun ProgressScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Un
             Text("Your measurement history will appear here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            measurementsForType.take(12).forEach { entry ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            measurementsForType.forEach { entry ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${entry.measurementType.lowercase().replaceFirstChar { it.uppercase() }} · ${"%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))} ${ProfilePreferences.measurementLabel(context)}")
-                        Text(entry.localDate, style = MaterialTheme.typography.bodySmall,
+                        Text(entry.localDate + (entry.note?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { scope.launch { progressDao.deleteMeasurement(entry.id) } }) { Text("Delete") }
+                    TextButton(onClick = {
+                        editingMeasurementId = entry.id
+                        editingWeightId = null
+                        measurementType = entry.measurementType
+                        measurementInput = "%.1f".format(ProfilePreferences.displayMeasurement(context, entry.valueCentimetres))
+                        measurementNote = entry.note.orEmpty()
+                        weightInput = ""
+                        weightNote = ""
+                        error = null
+                    }) { Text("Edit") }
+                    TextButton(onClick = { pendingDeleteType = "MEASUREMENT"; pendingDeleteId = entry.id }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
