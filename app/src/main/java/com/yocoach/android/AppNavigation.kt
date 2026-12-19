@@ -37,6 +37,12 @@ internal object AppRoutes {
     const val PERSONAL_RECORDS = "personal_records"
     const val REWARDS = "rewards"
     const val QUICK_LOG = "quick_log"
+    const val HOME_WIDGETS = "home_widgets"
+    const val WHATS_NEW = "whats_new"
+    const val RATE_APP = "rate_app"
+    const val MEAL_PLANNER = "meal_planner"
+    const val BODY_COMPOSITION = "body_composition"
+    const val TIPS_GUIDANCE = "tips_guidance"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -68,7 +74,10 @@ internal fun AppNavigation(
         AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
-        AppRoutes.QUICK_LOG -> AppRoutes.HOME
+        AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
+        AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
+        AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
+        AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE -> AppRoutes.PROFILE
         else -> route
     }
     Scaffold(bottomBar = {
@@ -109,6 +118,12 @@ internal fun AppNavigation(
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
                 composable(AppRoutes.PERSONAL_RECORDS) { PersonalRecordsScreen() }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
+                composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
+                composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
+                composable(AppRoutes.RATE_APP) { RateAppScreen() }
+                composable(AppRoutes.MEAL_PLANNER) { MealPlannerScreen(onLoadToDiary = { navController.navigate(AppRoutes.NUTRITION) }) }
+                composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
+                composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
                         onOpenWorkout = { navController.navigate(AppRoutes.TRAIN) },
