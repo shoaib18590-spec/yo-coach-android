@@ -210,8 +210,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 ### Autonomous continuation (19 December 2026)
 - Confirmed the live working branch HEAD before editing: `77d12b738831e6b67f2e1ee744541f3919550807`.
 - Inspected both workflow definitions. The CI workflow previously included `work/**` in its push branch filters, which would automatically run tests, lint, builds and emulator instrumentation after a working-branch push.
-- Removed only the broad `work/**` push filter in this working-branch copy. Push triggers for the other named branch families remain; `workflow_dispatch` remains available for separately authorised verification. The release workflow remains manual-only. No workflow was dispatched or started.
+- Changed the CI push filter to retain `work/**` for other working branches while explicitly excluding only `work/device-trial-feedback-2026-12-18`. All other push branch families remain; `workflow_dispatch` remains available for separately authorised verification. The release workflow remains manual-only. No workflow was dispatched or started.
 - Added expandable Room-backed programme detail previews in TrainingScreen. Exercise prescriptions are grouped by saved programme day and show the stored sets, rep range, rest, notes and, for adults only, optional starting load. Under-18 mode never displays prescribed starting loads. No new data source, schema, migration, dependency or permission was added.
 - Screen 22 and 33 remain IN PROGRESS because full dedicated programme-management/detail destinations and acceptance work remain outstanding.
-- Commits: `ad706e848b4ae6b06310da073218c536ecdd640e` (working-branch CI push trigger safeguard); `abff713bc24d3923e0d6b1f5deb8c4705708ec15` (programme detail previews).
+- Commits: `ad706e848b4ae6b06310da073218c536ecdd640e` (initial CI push trigger safeguard); `abff713bc24d3923e0d6b1f5deb8c4705708ec15` (programme detail previews); `dd25a49c1c1c8bbb6095b1b3ef2ffbf920c7f782` (narrowed CI exclusion to this exact working branch).
 - Source and delivery-register review only. No builds, tests, emulator sessions, GitHub Actions runs, APK/AAB generation or releases were started. No screen is newly marked VERIFIED or PHONE TESTED.
+
+- Follow-up correction: the final CI branch filter explicitly excludes only this exact device-trial branch and retains the `work/**` trigger for other branches. Commit: `dd25a49c1c1c8bbb6095b1b3ef2ffbf920c7f782`.
