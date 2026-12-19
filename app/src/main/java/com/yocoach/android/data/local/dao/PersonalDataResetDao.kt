@@ -47,4 +47,10 @@ interface PersonalDataResetDao {
 
     @Query("DELETE FROM progress_photos")
     suspend fun deleteProgressPhotos()
+
+    @Query("DELETE FROM habit_completions")
+    suspend fun deleteHabitCompletions()
+
+    @Query("DELETE FROM habits")
+    suspend fun deleteHabits()
 }
