@@ -260,3 +260,12 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Added unexecuted UI test source for new utility destination navigation, meal-plan entry creation/display and optional rating screen. Commit: `eff370ac520459cd7f42d1ae2ad2b5620f30f15f`. Added scroll-to-item behaviour for Home entry points in the new destination UI journeys; commit `58968803c90f07cf3f03474966ffe99a761a336f`.
 - Commits: `b8d564075c5ef7a604ab145fecdd54e534392efb` (screen foundations); `7454b65930fdee9cf116cf3e5abb2342fe2ae143` (nested navigation); `b9b22956be865f046a6157f4b1bb04e48313fbfe` (Home entry points); `bdc93edef7bd64848e312ea87b889d854d0ee84e` (unsaved-work confirmation); `eff370ac520459cd7f42d1ae2ad2b5620f30f15f` (unexecuted UI test source); `58968803c90f07cf3f03474966ffe99a761a336f` (scroll-safe test navigation).
 - No builds, tests, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+### Current implementation status (19 December 2026)
+
+- The active screen inventory contains 76 screens: **76 IMPLEMENTED, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED**.
+- IMPLEMENTED means the screen's source, data flow and navigation are in place. It does not mean the code has compiled or passed runtime acceptance.
+- The implementation now includes Room-backed meal plans and habits, completed-programme lifecycle, paused workout sessions, focused entry dialogs, dedicated Coach overview/chat, nutrition and training analysis, progress/achievement screens, backup/export/reset flows and the remaining utility destinations.
+- Manual backup/export is available to eligible adult profiles. Archive restore remains deliberately disabled pending separate recovery verification and release approval. No automatic cloud backup is enabled.
+- The working branch remains excluded from automatic push CI and retains manual `workflow_dispatch`. No Gradle build, unit test, instrumentation test, emulator session, GitHub Actions run, APK/AAB build or release has been started against the current HEAD.
+- The earlier CI failure at commit `77d12b738831e6b67f2e1ee744541f3919550807` is historical and has not been re-run against the current implementation.
