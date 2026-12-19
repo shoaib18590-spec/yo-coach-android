@@ -740,6 +740,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
+    var showMealDialog by rememberSaveable { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
 
@@ -767,6 +768,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
                 editingId = null
                 status = "Meal plan saved."
                 showUnsavedExitDialog = false
+                showMealDialog = false
             } else {
                 status = result.exceptionOrNull()?.message ?: "The meal plan could not be saved."
             }
@@ -780,15 +782,43 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
         .sortedBy { listOf("Breakfast", "Lunch", "Dinner", "Snack").indexOf(it.mealSlot) }
 
     FeaturePage("Meal planner", "Plan meals by day and meal slot. Plans are stored locally; no grocery list is created.") {
-        OutlinedTextField(date, { date = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Breakfast", "Lunch", "Dinner", "Snack").forEach { option ->
-                FilterChip(selected = slot == option, onClick = { slot = option }, label = { Text(option) })
-            }
-        }
-        OutlinedTextField(name, { name = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Meal name") }, singleLine = true)
-        Button(enabled = name.isNotBlank() && runCatching { LocalDate.parse(date); true }.getOrDefault(false), onClick = { saveMeal() }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (editingId == null) "Add planned meal" else "Save changes")
+        Button(onClick = {
+            editingId = null
+            name = ""
+            status = null
+            showMealDialog = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Add planned meal") }
+        if (showMealDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showMealDialog = false
+                    if (name.isNotBlank() || editingId != null) showUnsavedExitDialog = true
+                },
+                title = { Text(if (editingId == null) "Add planned meal" else "Edit planned meal") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(date, { date = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Breakfast", "Lunch", "Dinner", "Snack").forEach { option ->
+                                FilterChip(selected = slot == option, onClick = { slot = option }, label = { Text(option) })
+                            }
+                        }
+                        OutlinedTextField(name, { name = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Meal name") }, singleLine = true)
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = name.isNotBlank() && runCatching { LocalDate.parse(date); true }.getOrDefault(false),
+                        onClick = { saveMeal() }
+                    ) { Text("Save meal") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showMealDialog = false
+                        if (name.isNotBlank() || editingId != null) showUnsavedExitDialog = true
+                    }) { Text("Cancel") }
+                }
+            )
         }
         status?.let { Text(it, color = if (it.contains("saved")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
         if (visible.isEmpty()) FeatureCard("Nothing planned for this day", "Add a meal above to start your plan.")
@@ -798,7 +828,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
                     Text(meal.mealSlot, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.mealSlot; status = null }) { Text("Edit") }
+                        TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.mealSlot; status = null; showMealDialog = true }) { Text("Edit") }
                         TextButton(onClick = { pendingDeleteId = meal.id }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                         TextButton(onClick = { onLoadToDiary(meal.name) }) { Text("Load to diary") }
                     }
@@ -810,7 +840,7 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
         if (showUnsavedExitDialog) {
             UnsavedWorkExitDialog(
                 onSave = { saveMeal() },
-                onDiscard = { editingId = null; name = ""; showUnsavedExitDialog = false },
+                onDiscard = { editingId = null; name = ""; showMealDialog = false; showUnsavedExitDialog = false },
                 onCancel = { showUnsavedExitDialog = false }
             )
         }
