@@ -95,7 +95,7 @@ private val appTabs = listOf(
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
     trainContent: @Composable (String?, String?, String?, (String) -> Unit) -> Unit,
-    nutritionContent: @Composable (String?, String?) -> Unit,
+    nutritionContent: @Composable (String?, String?, () -> Unit) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit, (String) -> Unit) -> Unit,
@@ -148,7 +148,7 @@ internal fun AppNavigation(
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
                     val plannedMealName = previousState?.remove<String>("planned_meal_name")
                     val quickAction = previousState?.remove<String>("nutrition_quick_action")
-                    nutritionContent(plannedMealName, quickAction)
+                    nutritionContent(plannedMealName, quickAction) { navController.navigate(AppRoutes.HOME) { launchSingleTop = true } }
                 }
                 composable(AppRoutes.PROGRESS) { progressContent() }
                 composable(AppRoutes.PROFILE) { profileContent { navController.navigate(it) } }

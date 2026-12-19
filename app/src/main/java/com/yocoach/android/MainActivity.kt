@@ -182,7 +182,7 @@ private fun YoCoachApp() {
     AppNavigation(
         homeContent = { openFeature -> HomeScreen(onOpenFeature = openFeature) },
         trainContent = { programmeId, programmeDay, exerciseId, openFeature -> TrainingScreen(onOpenFeature = openFeature, initialProgrammeId = programmeId, initialProgrammeDay = programmeDay, initialExerciseId = exerciseId) },
-        nutritionContent = { initialMealName, quickAction -> NutritionScreen(initialFoodName = initialMealName, initialQuickAction = quickAction) },
+        nutritionContent = { initialMealName, quickAction, onExit -> NutritionScreen(initialFoodName = initialMealName, initialQuickAction = quickAction, onExit = onExit) },
         progressContent = { ProgressScreen() },
         profileContent = { openFeature ->
             ProfileScreen(onOpenFeature = openFeature, onAgeSaved = { updatedAge ->

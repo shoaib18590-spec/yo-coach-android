@@ -1,5 +1,8 @@
 package com.yocoach.android.ui.nutrition
 
+import androidx.activity.compose.BackHandler
+import com.yocoach.android.ui.features.UnsavedWorkExitDialog
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -191,7 +194,7 @@ private fun FoodLogPhotoPreview(path: String) {
 }
 
 @Composable
-fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String? = null) {
+fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String? = null, onExit: () -> Unit = {}) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
@@ -298,6 +301,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
     var pendingDeleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteDrinkId by rememberSaveable { mutableStateOf<String?>(null) }
     var showQuickMealDialog by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedFoodExitDialog by rememberSaveable { mutableStateOf(false) }
     var quickMealName by rememberSaveable { mutableStateOf("") }
     var quickMealPortion by rememberSaveable { mutableStateOf("") }
     var quickMealCalories by rememberSaveable { mutableStateOf("") }
@@ -373,6 +377,80 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         carbs = ""
         fat = ""
         error = null
+    }
+
+    fun saveFoodEntry(exitAfterSave: Boolean = false) {
+                val kcalValue = if (under18) 0.0 else calories.toDoubleOrNull()
+                val proteinValue = if (under18) 0.0 else protein.toDoubleOrNull()
+                val carbsValue = if (under18) 0.0 else carbs.toDoubleOrNull()
+                val fatValue = if (under18) 0.0 else fat.toDoubleOrNull()
+                if (description.isBlank()) {
+                    error = "Add a food or drink description."
+                } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
+                    error = "The selected photo is no longer available. Remove it or choose another photo."
+                } else if (!under18 && (selectedCatalogFood != null || selectedBarcodeProduct != null) && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
+                    error = "Enter a portion greater than 0 g and no more than 5,000 g."
+                } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
+                    error = "Enter between 0.1 and 10 servings for this recipe estimate."
+                } else if (!MealEstimateConfirmationRules.canSave(!under18 && selectedMealSuggestion != null, mealEstimateConfirmed)) {
+                    error = "Confirm that the recipe and serving match what you ate before saving this estimate."
+                } else if (!under18 && (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null)) {
+                    error = "Enter a valid number for each nutrition value."
+                } else if (!under18 && listOf(kcalValue, proteinValue, carbsValue, fatValue).any { it == null || !it.isFinite() || it < 0.0 }) {
+                    error = "Nutrition values must be zero or higher."
+                } else if (savingFoodEntry) {
+                    Unit
+                } else {
+                    savingFoodEntry = true
+                    scope.launch {
+                        try {
+                            val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
+                            val draft = FoodLogDraft(
+                                description = description.trim(),
+                                loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
+                                localDate = existingEntry?.localDate ?: today,
+                                energyKcal = kcalValue ?: 0.0,
+                                proteinGrams = proteinValue ?: 0.0,
+                                carbohydrateGrams = carbsValue ?: 0.0,
+                                fatGrams = fatValue ?: 0.0,
+                                portionDescription = portionDescription.trim().ifBlank { null },
+                                notes = foodNotes.trim().ifBlank { null },
+                                photoPath = selectedPhotoPath,
+                                mealEstimateConfirmed = mealEstimateConfirmed,
+                                source = when {
+                                    selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
+                                    selectedBarcodeProduct != null -> "BARCODE_PRODUCT_LOOKUP"
+                                    selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
+                                    confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
+                                    editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
+                                    selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
+                                    else -> "MANUAL"
+                                },
+                            )
+                            val oldPhotoPath = existingEntry?.photoPath
+                            val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
+                                ?: foodRepository.add(draft)
+                            result.onSuccess {
+                                if (oldPhotoPath != null && oldPhotoPath != selectedPhotoPath &&
+                                    dao.countByPhotoPath(oldPhotoPath) == 0
+                                ) {
+                                    FoodPhotoStorage.delete(context, oldPhotoPath)
+                                }
+                                clearFoodForm()
+                                if (exitAfterSave) onExit()
+                            }.onFailure {
+                                error = it.message ?: "Couldn't save this entry."
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = failure.message ?: "Couldn't save this entry."
+                        } finally {
+                            savingFoodEntry = false
+                        }
+                    }
+                }
+
     }
 
     fun lookupBarcode(value: String) {
@@ -523,11 +601,36 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
     val totalCarbs = if (under18) 0.0 else entries.sumOf { it.carbohydrateGrams }
     val totalFat = if (under18) 0.0 else entries.sumOf { it.fatGrams }
 
+    val hasUnsavedFoodDraft = editingFoodEntryId != null ||
+        description.isNotBlank() || portionDescription.isNotBlank() || foodNotes.isNotBlank() ||
+        selectedPhotoPath != null || selectedCatalogFood != null || selectedMealSuggestion != null ||
+        selectedBarcodeProduct != null || barcodeInput.isNotBlank() ||
+        calories.isNotBlank() || protein.isNotBlank() || carbs.isNotBlank() || fat.isNotBlank()
+    BackHandler(
+        enabled = hasUnsavedFoodDraft && !showUnsavedFoodExitDialog &&
+            !showQuickMealDialog && !showHydrationDialog && !savingFoodEntry && !savingHydrationEntry
+    ) { showUnsavedFoodExitDialog = true }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Nutrition", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.nutrition)
+        if (showUnsavedFoodExitDialog) {
+            UnsavedWorkExitDialog(
+                saving = savingFoodEntry,
+                onSave = {
+                    showUnsavedFoodExitDialog = false
+                    saveFoodEntry(exitAfterSave = true)
+                },
+                onDiscard = {
+                    clearFoodForm()
+                    showUnsavedFoodExitDialog = false
+                    onExit()
+                },
+                onCancel = { showUnsavedFoodExitDialog = false }
+            )
+        }
         Text("Your food diary", style = MaterialTheme.typography.titleMedium)
         Button(onClick = { showQuickMealDialog = true; quickMealError = null }, modifier = Modifier.fillMaxWidth()) { Text("Quick add meal") }
         if (showQuickMealDialog) {
@@ -1233,77 +1336,7 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
-            onClick = {
-                val kcalValue = if (under18) 0.0 else calories.toDoubleOrNull()
-                val proteinValue = if (under18) 0.0 else protein.toDoubleOrNull()
-                val carbsValue = if (under18) 0.0 else carbs.toDoubleOrNull()
-                val fatValue = if (under18) 0.0 else fat.toDoubleOrNull()
-                if (description.isBlank()) {
-                    error = "Add a food or drink description."
-                } else if (selectedPhotoPath?.let { !File(it).isFile } == true) {
-                    error = "The selected photo is no longer available. Remove it or choose another photo."
-                } else if (!under18 && (selectedCatalogFood != null || selectedBarcodeProduct != null) && FoodNutritionCalculator.parsePortionGrams(foodPortionGrams) == null) {
-                    error = "Enter a portion greater than 0 g and no more than 5,000 g."
-                } else if (!under18 && selectedMealSuggestion != null && MealEstimateConfirmationRules.parseServings(mealEstimateServings) == null) {
-                    error = "Enter between 0.1 and 10 servings for this recipe estimate."
-                } else if (!MealEstimateConfirmationRules.canSave(!under18 && selectedMealSuggestion != null, mealEstimateConfirmed)) {
-                    error = "Confirm that the recipe and serving match what you ate before saving this estimate."
-                } else if (!under18 && (kcalValue == null || proteinValue == null || carbsValue == null || fatValue == null)) {
-                    error = "Enter a valid number for each nutrition value."
-                } else if (!under18 && listOf(kcalValue, proteinValue, carbsValue, fatValue).any { it == null || !it.isFinite() || it < 0.0 }) {
-                    error = "Nutrition values must be zero or higher."
-                } else if (savingFoodEntry) {
-                    Unit
-                } else {
-                    savingFoodEntry = true
-                    scope.launch {
-                        try {
-                            val existingEntry = editingFoodEntryId?.let { id -> entries.firstOrNull { it.id == id } }
-                            val draft = FoodLogDraft(
-                                description = description.trim(),
-                                loggedAtEpochMillis = existingEntry?.loggedAtEpochMillis ?: System.currentTimeMillis(),
-                                localDate = existingEntry?.localDate ?: today,
-                                energyKcal = kcalValue ?: 0.0,
-                                proteinGrams = proteinValue ?: 0.0,
-                                carbohydrateGrams = carbsValue ?: 0.0,
-                                fatGrams = fatValue ?: 0.0,
-                                portionDescription = portionDescription.trim().ifBlank { null },
-                                notes = foodNotes.trim().ifBlank { null },
-                                photoPath = selectedPhotoPath,
-                                mealEstimateConfirmed = mealEstimateConfirmed,
-                                source = when {
-                                    selectedCatalogFood != null -> "USDA_FOOD_DATABASE"
-                                    selectedBarcodeProduct != null -> "BARCODE_PRODUCT_LOOKUP"
-                                    selectedMealSuggestion != null -> "MEAL_SUGGESTION_ESTIMATE"
-                                    confirmedPhotoLabel != null -> "PHOTO_RECOGNITION_CONFIRMED"
-                                    editingFoodEntrySource != null -> editingFoodEntrySource ?: "MANUAL"
-                                    selectedPhotoPath != null -> "PHOTO_REVIEWED_MANUAL"
-                                    else -> "MANUAL"
-                                },
-                            )
-                            val oldPhotoPath = existingEntry?.photoPath
-                            val result = editingFoodEntryId?.let { foodRepository.update(it, draft) }
-                                ?: foodRepository.add(draft)
-                            result.onSuccess {
-                                if (oldPhotoPath != null && oldPhotoPath != selectedPhotoPath &&
-                                    dao.countByPhotoPath(oldPhotoPath) == 0
-                                ) {
-                                    FoodPhotoStorage.delete(context, oldPhotoPath)
-                                }
-                                clearFoodForm()
-                            }.onFailure {
-                                error = it.message ?: "Couldn't save this entry."
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            error = failure.message ?: "Couldn't save this entry."
-                        } finally {
-                            savingFoodEntry = false
-                        }
-                    }
-                }
-            },
+            onClick = { saveFoodEntry() },
             enabled = !savingFoodEntry,
             modifier = Modifier.fillMaxWidth().testTag("nutrition-save-entry")
         ) { Text(if (savingFoodEntry) "Saving…" else if (editingFoodEntryId == null) "Save entry" else "Update entry") }

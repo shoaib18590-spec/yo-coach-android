@@ -1,5 +1,9 @@
 package com.yocoach.android.ui.profile
 
+import androidx.activity.compose.BackHandler
+import com.yocoach.android.AppRoutes
+import com.yocoach.android.ui.features.UnsavedWorkExitDialog
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -92,6 +96,8 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
     var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
     var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
     var saved by remember { mutableStateOf(false) }
+    var hasUnsavedChanges by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
     var notificationPermissionDenied by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
@@ -103,7 +109,7 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
     val under18 = AgeEligibility.isUnder18(age)
     val youthGoals = setOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
 
-    fun changed() { saved = false; validationError = null; notificationPermissionDenied = false }
+    fun changed() { saved = false; hasUnsavedChanges = true; validationError = null; notificationPermissionDenied = false }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationPermissionDenied = !granted
         if (granted) CoachReminderScheduler.scheduleAll(context)
@@ -126,6 +132,111 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
             }
         }
     }
+    fun saveProfile(exitAfterSave: Boolean = false) {
+            val heightValue = height.toDoubleOrNull()
+            val targetWeightValue = targetWeight.toDoubleOrNull()
+            val targetSessionsValue = targetSessions.toIntOrNull()
+            val targetCaloriesValue = targetCalories.toDoubleOrNull()
+            val targetProteinValue = targetProtein.toDoubleOrNull()
+            val targetCarbsValue = targetCarbs.toDoubleOrNull()
+            val targetFatValue = targetFat.toDoubleOrNull()
+            fun validNutritionTarget(raw: String, parsed: Double?, range: ClosedFloatingPointRange<Double>) =
+                raw.isBlank() || (parsed != null && parsed.isFinite() && parsed in range)
+            fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
+            fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
+            validationError = when {
+                !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120."
+                goal.length > 80 || (!under18 && (imagery.length > 40 || workSituation.length > 40 ||
+                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250)) ->
+                    "Some profile text is too long. Shorten the relevant field and try again."
+                !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
+                !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
+                !under18 && (targetSessionsValue == null || targetSessionsValue !in 1..7) -> "Enter a weekly workout target from 1 to 7 days."
+                !under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
+                !under18 && (!validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
+                    !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
+                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0)) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
+                !under18 && (!validTime(shiftStart) || !validTime(shiftEnd)) -> "Enter shift times in 24-hour HH:mm format."
+                !under18 && (!validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime)) -> "Enter reminder times in 24-hour HH:mm format."
+                !under18 && shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
+                else -> null
+            }
+            if (validationError == null) {
+                ProfilePreferences.save(context,
+                    mapOf(
+                        "height" to if (under18) "" else (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to if (under18) "" else imagery, "units" to units,
+                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to if (under18) "" else targetSessions,
+                        "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
+                        "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
+                        "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
+                        "workout_time" to if (under18) "" else workoutTime, "nutrition_time" to if (under18) "" else nutritionTime, "recovery_time" to if (under18) "" else recoveryTime
+                    ),
+                    mapOf(
+                        "workout_notifications" to (workoutNotifications && !under18),
+                        "nutrition_notifications" to (nutritionNotifications && !under18),
+                        "recovery_notifications" to (recoveryNotifications && !under18),
+                        "guardian_review_acknowledged" to if (age != savedAgeAtOpen && under18) false else ProfilePreferences.readFlag(context, "guardian_review_acknowledged")
+                    ))
+                if (under18) Under18PrivacyGuard.enforce(context)
+                onAgeSaved(age)
+                saved = true
+                hasUnsavedChanges = false
+                if (exitAfterSave) {
+                    showUnsavedExitDialog = false
+                    onOpenFeature(AppRoutes.HOME)
+                }
+                // Alarm scheduling is independent of notification permission. This also
+                // cancels disabled reminders even when Android notifications are denied.
+                CoachReminderScheduler.scheduleAll(context)
+                if (!under18 && (workoutNotifications || nutritionNotifications || recoveryNotifications) &&
+                    Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            } else saved = false
+            }
+
+    fun resetProfileForm() {
+        units = ProfilePreferences.read(context, "units", "Metric (kg / cm)")
+        val imperial = units == ProfilePreferences.IMPERIAL_UNITS
+        height = ProfilePreferences.read(context, "height").toDoubleOrNull()?.let {
+            if (imperial) UnitConversions.centimetresToInches(it).toString() else it.toString()
+        }.orEmpty()
+        age = ProfilePreferences.read(context, "age")
+        imagery = ProfilePreferences.read(context, "sex", "Not set")
+        goal = ProfilePreferences.read(context, "goal", "General fitness")
+        bodyGoal = ProfilePreferences.read(context, "body_goal", "Not set")
+        targetWeight = ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
+            if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
+        }.orEmpty()
+        targetSessions = ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7)?.toString() ?: "4"
+        targetCalories = ProfilePreferences.read(context, "target_calories_kcal")
+        targetProtein = ProfilePreferences.read(context, "target_protein_grams")
+        targetCarbs = ProfilePreferences.read(context, "target_carbs_grams")
+        targetFat = ProfilePreferences.read(context, "target_fat_grams")
+        workSituation = ProfilePreferences.read(context, "work_situation", "Not set")
+        shiftPattern = ProfilePreferences.read(context, "shift", "")
+        availability = ProfilePreferences.read(context, "availability", "")
+        nextShift = ProfilePreferences.read(context, "next_shift", "Not set")
+        shiftStart = ProfilePreferences.read(context, "shift_start")
+        shiftEnd = ProfilePreferences.read(context, "shift_end")
+        workoutNotifications = ProfilePreferences.readFlag(context, "workout_notifications", false)
+        nutritionNotifications = ProfilePreferences.readFlag(context, "nutrition_notifications", false)
+        recoveryNotifications = ProfilePreferences.readFlag(context, "recovery_notifications", false)
+        workoutTime = ProfilePreferences.read(context, "workout_time", "18:00")
+        nutritionTime = ProfilePreferences.read(context, "nutrition_time", "12:30")
+        recoveryTime = ProfilePreferences.read(context, "recovery_time", "21:00")
+        saved = false
+        validationError = null
+        notificationPermissionDenied = false
+        hasUnsavedChanges = false
+    }
+
+    BackHandler(
+        enabled = hasUnsavedChanges && !showUnsavedExitDialog && !showDeleteConfirmation && !backupInProgress && !deleteInProgress
+    ) { showUnsavedExitDialog = true }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -506,66 +617,19 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
             }
         }
 
-        Button(onClick = {
-            val heightValue = height.toDoubleOrNull()
-            val targetWeightValue = targetWeight.toDoubleOrNull()
-            val targetSessionsValue = targetSessions.toIntOrNull()
-            val targetCaloriesValue = targetCalories.toDoubleOrNull()
-            val targetProteinValue = targetProtein.toDoubleOrNull()
-            val targetCarbsValue = targetCarbs.toDoubleOrNull()
-            val targetFatValue = targetFat.toDoubleOrNull()
-            fun validNutritionTarget(raw: String, parsed: Double?, range: ClosedFloatingPointRange<Double>) =
-                raw.isBlank() || (parsed != null && parsed.isFinite() && parsed in range)
-            fun validTime(value: String) = value.isBlank() || ReminderTimeParser.parse(value) != null
-            fun validReminderTime(value: String) = ReminderTimeParser.parse(value) != null
-            validationError = when {
-                !AgeEligibility.isEligible(age) -> "Yo! Coach is available to people aged 14 to 120."
-                goal.length > 80 || (!under18 && (imagery.length > 40 || workSituation.length > 40 ||
-                    shiftPattern.length > 80 || nextShift.length > 40 || availability.length > 250)) ->
-                    "Some profile text is too long. Shorten the relevant field and try again."
-                !under18 && height.isNotBlank() && (heightValue == null || !heightValue.isFinite() || heightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 19.7..102.4 else 50.0..260.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a height between 19.7 and 102.4 in." else "Enter a height between 50 and 260 cm."
-                !under18 && targetWeight.isNotBlank() && (targetWeightValue == null || !targetWeightValue.isFinite() || targetWeightValue !in if (units == ProfilePreferences.IMPERIAL_UNITS) 44.0..1102.0 else 20.0..500.0) -> if (units == ProfilePreferences.IMPERIAL_UNITS) "Enter a target weight between 44 and 1,102 lb." else "Enter a target weight between 20 and 500 kg."
-                !under18 && (targetSessionsValue == null || targetSessionsValue !in 1..7) -> "Enter a weekly workout target from 1 to 7 days."
-                !under18 && !validNutritionTarget(targetCalories, targetCaloriesValue, 500.0..10000.0) -> "Enter a calorie target between 500 and 10,000 kcal, or leave it blank."
-                !under18 && (!validNutritionTarget(targetProtein, targetProteinValue, 1.0..1000.0) ||
-                    !validNutritionTarget(targetCarbs, targetCarbsValue, 1.0..1000.0) ||
-                    !validNutritionTarget(targetFat, targetFatValue, 1.0..1000.0)) -> "Enter macro targets between 1 and 1,000 g, or leave them blank."
-                !under18 && (!validTime(shiftStart) || !validTime(shiftEnd)) -> "Enter shift times in 24-hour HH:mm format."
-                !under18 && (!validReminderTime(workoutTime) || !validReminderTime(nutritionTime) || !validReminderTime(recoveryTime)) -> "Enter reminder times in 24-hour HH:mm format."
-                !under18 && shiftStart.isBlank() != shiftEnd.isBlank() -> "Enter both shift start and end times, or leave both blank."
-                else -> null
-            }
-            if (validationError == null) {
-                ProfilePreferences.save(context,
-                    mapOf(
-                        "height" to if (under18) "" else (heightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.inchesToCentimetres(it) else it }?.toString() ?: ""), "age" to age, "sex" to if (under18) "" else imagery, "units" to units,
-                        "goal" to if (under18 && goal !in youthGoals) "Build healthy habits" else goal, "body_goal" to if (under18) "Not set" else bodyGoal, "target_weight" to if (under18) "" else (targetWeightValue?.let { if (units == ProfilePreferences.IMPERIAL_UNITS) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""), "target_sessions_per_week" to if (under18) "" else targetSessions,
-                        "target_calories_kcal" to if (under18) "" else targetCalories, "target_protein_grams" to if (under18) "" else targetProtein,
-                        "target_carbs_grams" to if (under18) "" else targetCarbs, "target_fat_grams" to if (under18) "" else targetFat,
-                        "work_situation" to if (under18) "Not set" else workSituation, "shift" to if (under18) "" else shiftPattern, "next_shift" to if (under18) "Not set" else nextShift, "shift_start" to if (under18) "" else shiftStart, "shift_end" to if (under18) "" else shiftEnd, "availability" to if (under18) "" else availability,
-                        "workout_time" to if (under18) "" else workoutTime, "nutrition_time" to if (under18) "" else nutritionTime, "recovery_time" to if (under18) "" else recoveryTime
-                    ),
-                    mapOf(
-                        "workout_notifications" to (workoutNotifications && !under18),
-                        "nutrition_notifications" to (nutritionNotifications && !under18),
-                        "recovery_notifications" to (recoveryNotifications && !under18),
-                        "guardian_review_acknowledged" to if (age != savedAgeAtOpen && under18) false else ProfilePreferences.readFlag(context, "guardian_review_acknowledged")
-                    ))
-                if (under18) Under18PrivacyGuard.enforce(context)
-                onAgeSaved(age)
-                saved = true
-                // Alarm scheduling is independent of notification permission. This also
-                // cancels disabled reminders even when Android notifications are denied.
-                CoachReminderScheduler.scheduleAll(context)
-                if (!under18 && (workoutNotifications || nutritionNotifications || recoveryNotifications) &&
-                    Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            } else saved = false
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
+        Button(onClick = { saveProfile() }, modifier = Modifier.fillMaxWidth()) { Text("Save profile") }
 
+        if (showUnsavedExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = { saveProfile(exitAfterSave = true) },
+                onDiscard = {
+                    showUnsavedExitDialog = false
+                    resetProfileForm()
+                    onOpenFeature(AppRoutes.HOME)
+                },
+                onCancel = { showUnsavedExitDialog = false }
+            )
+        }
         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (saved) Text("Profile and preferences saved on this device.", color = MaterialTheme.colorScheme.primary)
         Text(
