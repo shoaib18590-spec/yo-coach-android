@@ -12,6 +12,12 @@ A native Android fitness and nutrition coaching app built around local-first tra
 - GitHub Actions build, unit-test, lint and Android emulator instrumentation pipeline; verification artifacts include the debug APK and Room schema snapshots
 - Firebase Authentication and owner-scoped Firestore rules are integrated. Google Sign-In still requires the owner's OAuth Web client ID and signing-certificate fingerprints; no Firestore user-data sync or cloud backup is enabled
 
+## Current development phase
+
+The latest Phase 2 handover (19 December 2026) closes the 76-screen source implementation. The current Phase 3 scope is **Training and Programme Management**, not nutrition. The earlier nutrition phase label in this README is historical and its food-logging functionality is already present in the application.
+
+Phase 3 source scope includes programme lifecycle management, exercise-library selection, workout start/pause/resume/finish/cancel, one-set-at-a-time recording, rest timing, persistent workout history, strength analysis, evidence-based progression proposals, explicit approval and earned achievements. Source implementation status and known verification limits are recorded in [Phase 3 Training and Programme Management](docs/PHASE3_TRAINING_PROGRAMME_MANAGEMENT.md).
+
 ## Implemented foundations
 
 - Six-section navigation: Home, Train, Nutrition, Progress, Profile and Coach, with differentiated selected-tab colours. The Home dashboard includes a seven-day workout checklist and a circular/linear completion indicator that transitions red through amber to green.
@@ -130,7 +136,7 @@ The Android emulator instrumentation tests run in GitHub Actions. They do not re
 7. Do not bundle unlicensed or unverified exercise media.
 
 
-## Phase 3 nutrition workflow
+## Existing nutrition workflow implementation notes
 
 - USDA food portions use a shared validator that accepts finite amounts greater than 0 g and up to 5,000 g.
 - Food diary dates are validated as real ISO calendar dates, not merely strings that resemble a date.
