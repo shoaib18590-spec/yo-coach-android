@@ -459,7 +459,9 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
 fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit = {}) {
     val context = LocalContext.current
     val db = remember(context) { DatabaseProvider.get(context) }
-    var exercise by remember(exerciseId) { mutableStateOf<ExerciseEntity?>(null) }
+    val exercise by db.exerciseCatalogDao()
+        .observePublishedById(exerciseId)
+        .collectAsStateWithLifecycle(initialValue = null)
     var isLoading by remember(exerciseId) { mutableStateOf(true) }
     var loadError by remember(exerciseId) { mutableStateOf<String?>(null) }
     var retryToken by rememberSaveable(exerciseId) { mutableIntStateOf(0) }
@@ -467,15 +469,17 @@ fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit =
     LaunchedEffect(db, exerciseId, retryToken) {
         isLoading = true
         loadError = null
-        // The library seeds the catalogue before an item can be opened. Keep this
-        // detail lookup to one database read rather than reseeding the full catalogue
-        // (and performing dozens of per-exercise reads) during navigation.
+        // A details destination can be restored or opened independently of the
+        // library. Ensure its published record exists, then observe the Room row
+        // so the screen also receives the committed catalogue update.
         val result = runCatching {
             withContext(Dispatchers.IO) {
-                db.exerciseCatalogDao().getPublishedById(exerciseId)
+                val dao = db.exerciseCatalogDao()
+                if (dao.getPublishedById(exerciseId) == null) {
+                    ExerciseCatalogSeeder.seedCatalog(dao)
+                }
             }
         }
-        exercise = result.getOrNull()
         loadError = result.exceptionOrNull()?.message
         isLoading = false
     }
