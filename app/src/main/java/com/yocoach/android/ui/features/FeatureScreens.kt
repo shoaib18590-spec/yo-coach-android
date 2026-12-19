@@ -780,11 +780,39 @@ fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
 fun BodyCompositionScreen() {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    FeaturePage("Body composition", "Only measured values from you or a supported connected source belong here.") {
+    val prefs = remember(context) { context.getSharedPreferences("yo_coach_body_composition", android.content.Context.MODE_PRIVATE) }
+    var bodyFat by remember { mutableStateOf(prefs.getString("body_fat_percent", "").orEmpty()) }
+    var muscleMass by remember { mutableStateOf(prefs.getString("muscle_mass_kg", "").orEmpty()) }
+    var measuredDate by remember { mutableStateOf(prefs.getString("measured_date", "").orEmpty()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saved by remember { mutableStateOf(false) }
+    FeaturePage("Body composition", "Enter values from a measurement device or qualified assessment. Yo! Coach never estimates these metrics.") {
         if (under18) FeatureCard("Not available in this mode", "Body-composition metrics are hidden in under-18 mode.")
         else {
-            FeatureCard("No body-composition records", "No supported body-fat percentage or muscle-mass records are currently available. Yo! Coach will not estimate these values from weight, height or appearance.")
-            Text("Tape measurements are available separately in Progress. They are not body-fat or muscle-mass measurements.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FeatureCard("Measured values only", "Record body-fat percentage or muscle mass only when you have a real measurement. Keep the date from the measurement source.")
+            OutlinedTextField(bodyFat, { bodyFat = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measured body fat (%)") }, singleLine = true)
+            OutlinedTextField(muscleMass, { muscleMass = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measured muscle mass (kg)") }, singleLine = true)
+            OutlinedTextField(measuredDate, { measuredDate = it.take(10); saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measurement date (YYYY-MM-DD)") }, singleLine = true)
+            val fatValue = bodyFat.toDoubleOrNull()
+            val muscleValue = muscleMass.toDoubleOrNull()
+            val valid = (bodyFat.isBlank() || fatValue?.let { it in 1.0..75.0 } == true) &&
+                (muscleMass.isBlank() || muscleValue?.let { it in 1.0..250.0 } == true) &&
+                (bodyFat.isNotBlank() || muscleMass.isNotBlank()) &&
+                runCatching { java.time.LocalDate.parse(measuredDate); true }.getOrDefault(false)
+            Button(enabled = valid, onClick = {
+                prefs.edit().putString("body_fat_percent", bodyFat).putString("muscle_mass_kg", muscleMass)
+                    .putString("measured_date", measuredDate).apply()
+                saved = true
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save measured values") }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (saved) Text("Measured values saved on this device.", color = MaterialTheme.colorScheme.primary)
+            val savedFat = prefs.getString("body_fat_percent", "").orEmpty()
+            val savedMuscle = prefs.getString("muscle_mass_kg", "").orEmpty()
+            val savedDate = prefs.getString("measured_date", "").orEmpty()
+            if (savedFat.isNotBlank() || savedMuscle.isNotBlank()) {
+                FeatureCard("Last saved measurement · $savedDate", listOfNotNull(savedFat.takeIf { it.isNotBlank() }?.let { "Body fat: $it%" }, savedMuscle.takeIf { it.isNotBlank() }?.let { "Muscle mass: $it kg" }).joinToString("\\n"))
+            }
+            Text("Tape measurements remain separately available in Progress. They are not body-fat or muscle-mass measurements.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
