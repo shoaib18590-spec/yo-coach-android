@@ -83,6 +83,16 @@ object PersonalDataResetRepository {
         attempt("AI connection preferences") { AiConnectionPreferences.clearAll(app) }
         attempt("Stored AI provider credentials") { AiCredentialStore(app).clearAll() }
         attempt("Workout reminders") { CoachReminderScheduler.cancelAll(app) }
+        attempt("Legacy meal planner preferences") {
+            check(app.getSharedPreferences("yo_coach_meal_planner", Context.MODE_PRIVATE).edit().clear().commit()) {
+                "Could not clear legacy meal planner preferences."
+            }
+        }
+        attempt("Dashboard card preferences") {
+            check(app.getSharedPreferences("yo_coach_dashboard", Context.MODE_PRIVATE).edit().clear().commit()) {
+                "Could not clear dashboard preferences."
+            }
+        }
         attempt("Health sync metadata") {
             check(app.getSharedPreferences("yo_coach_health_sync", Context.MODE_PRIVATE).edit().clear().commit()) {
                 "Could not clear Health Connect sync metadata."
