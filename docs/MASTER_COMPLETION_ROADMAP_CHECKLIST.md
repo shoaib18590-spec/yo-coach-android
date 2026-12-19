@@ -7,7 +7,7 @@
 
 > **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
 >
-> The first five phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–5.
+> The first six phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–6.
 >
 > “Complete” here means implementation/source close-out. It does **not** mean verified, tested, or release accepted. Do not run builds, tests, lint, emulator sessions, APK/AAB generation or CI before Phase 9.
 
@@ -28,8 +28,8 @@
 - [x] ~~**Phase 5 — Progress, habits and achievements**~~  
   Weight history, measurements, progress photos, body composition, strength records, training and muscle analysis, habits, milestones, weekly reviews, personal records and progress dashboard have implementation close-out documentation.
 
-- [ ] **Phase 6 — AI Coach and intelligence**  
-  Not started. Retrieve the exact scope from the authoritative roadmap before implementation.
+- [x] ~~**Phase 6 — AI Coach and intelligence**~~  
+  Implementation/source close-out recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`. Fourteen confirmed requirements were audited; provider-catalog consistency and true seven-day nutrition/hydration context were corrected. External provider release enablement remains subject to owner-side privacy, safeguarding and cost review. Verification remains deferred until Phase 9. The standalone full-roadmap artifact was absent at the starting HEAD; detailed scope was reconciled from the previously confirmed roadmap discussion and supporting AI architecture record.
 
 - [ ] **Phase 7 — Profile, privacy and application infrastructure**  
   Not started. Retrieve the exact scope from the authoritative roadmap before implementation.
@@ -46,7 +46,7 @@
 ## Working rules from this checkpoint
 
 1. The ten phase titles and order above are authoritative. Do not use legacy phase numbering.
-2. Preserve all Phase 1–5 implementation and documentation. New work starts with Phase 6.
+2. Preserve all Phase 1–6 implementation and documentation. New work starts with Phase 7.
 3. Before each new phase, read its exact requirements from the current repository roadmap and confirm the starting branch HEAD.
 4. Make actual source changes and commit the work; update the phase close-out and progress records.
 5. Do not claim a screen or feature is verified merely because it is implemented.
@@ -61,4 +61,4 @@
 - Screen inventory: `docs/76_SCREEN_DELIVERY_REGISTER.md`
 
 ---
-**Current position: 50% implementation complete. Next phase: Phase 6 — AI Coach and intelligence.**
+**Current position: 60% implementation complete. Next phase: Phase 7 — Profile, privacy and application infrastructure.**
