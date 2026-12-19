@@ -285,3 +285,107 @@ private fun StatCard(title: String, value: String, modifier: Modifier = Modifier
         }
     }
 }
+
+
+@Composable
+fun PersonalRecordsScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val history by (if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>())
+        else database.trainingSessionDao().observeStrengthHistory())
+        .collectAsStateWithLifecycle(emptyList())
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
+
+    val records = remember(history, selectedFilter) {
+        val completed = history.filter { it.completedSets > 0 }
+        val grouped = completed.groupBy { it.exerciseName }
+        grouped.mapNotNull { (exerciseName, performances) ->
+            val topLoad = performances.mapNotNull { it.maximumLoadKilograms }.maxOrNull()
+            val topReps = performances.mapNotNull { it.maximumCompletedReps }.maxOrNull()
+            val latest = performances.maxByOrNull { it.completedAtEpochMillis ?: 0L }
+            if (latest == null) null else PersonalRecordSummary(
+                exerciseName = exerciseName,
+                topLoadKilograms = topLoad,
+                topReps = topReps,
+                latestDate = latest.localDate,
+                sessions = performances.size
+            )
+        }.filter { record ->
+            when (selectedFilter) {
+                "LOAD" -> record.topLoadKilograms != null
+                "REPS" -> record.topReps != null
+                else -> true
+            }
+        }.sortedWith(
+            compareByDescending<PersonalRecordSummary> { it.topLoadKilograms ?: -1.0 }
+                .thenByDescending { it.topReps ?: -1 }
+                .thenBy { it.exerciseName }
+        )
+    }
+
+    FeaturePage("Personal records", "Best recorded performances from completed workouts on this device.") {
+        if (under18) {
+            FeatureCard("Unavailable in this mode", "Personal performance records are hidden in under-18 mode.")
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("ALL" to "All", "LOAD" to "Load", "REPS" to "Reps").forEach { (key, label) ->
+                    FilterChip(
+                        selected = selectedFilter == key,
+                        onClick = { selectedFilter = key },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            if (records.isEmpty()) {
+                FeatureCard(
+                    "No records yet",
+                    if (history.isEmpty()) "Complete and save a workout to start building your personal records."
+                    else "No completed sets match this filter. Try another record type."
+                )
+            } else {
+                Text("${records.size} exercises with recorded performances", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                records.forEach { record ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(record.exerciseName, style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (record.topLoadKilograms != null) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Heaviest logged load", style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            "${"%.1f".format(ProfilePreferences.displayWeight(context, record.topLoadKilograms))} ${ProfilePreferences.weightLabel(context)}",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                if (record.topReps != null) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Most reps in a set", style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("${record.topReps}", style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                            Text("Latest recorded: ${record.latestDate} · ${record.sessions} completed session${if (record.sessions == 1) "" else "s"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class PersonalRecordSummary(
+    val exerciseName: String,
+    val topLoadKilograms: Double?,
+    val topReps: Int?,
+    val latestDate: String,
+    val sessions: Int
+)
