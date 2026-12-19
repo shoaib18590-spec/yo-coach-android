@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
+fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: String? = null, initialProgrammeDay: String? = null) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -328,6 +328,18 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
                     throw failure
                 }
             }.onFailure { error = it.message ?: "Couldn't start this workout." }
+        }
+    }
+
+    LaunchedEffect(initialProgrammeId, initialProgrammeDay, programmes) {
+        val programmeId = initialProgrammeId ?: return@LaunchedEffect
+        val programme = programmes.firstOrNull { it.id == programmeId && it.completedAtEpochMillis == null }
+            ?: return@LaunchedEffect
+        if (selectedSession == null) {
+            val day = initialProgrammeDay ?: programmeRepository.getExercises(programmeId).firstOrNull()?.dayLabel
+            if (day != null) startProgrammeSession(programme, day)
+        } else {
+            error = "Finish or pause your current workout before starting another programme."
         }
     }
 
