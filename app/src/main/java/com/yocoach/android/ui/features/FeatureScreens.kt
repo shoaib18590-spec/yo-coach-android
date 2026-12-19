@@ -34,6 +34,9 @@ import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
 import com.yocoach.android.data.local.entity.ExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import com.yocoach.android.data.repository.RecoveryCheckInRepository
+import com.yocoach.android.data.repository.DashboardRepository
+import com.yocoach.android.data.repository.DashboardSummary
+import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
@@ -89,22 +92,43 @@ fun HomeStatsScreen() {
     val measurements by (if (under18) flowOf(emptyList<BodyMeasurementEntity>()) else db.progressDao().observeMeasurements()).collectAsStateWithLifecycle(emptyList())
     val strength by (if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else db.trainingSessionDao().observeStrengthHistory()).collectAsStateWithLifecycle(emptyList())
     val completed by db.workoutSessionDao().observeCompletedCount().collectAsStateWithLifecycle(0)
+    val today = remember { LocalDate.now().toString() }
+    val dailySummary by remember(db, today, under18) {
+        DashboardRepository(db).observe(today, includePersonalMetrics = !under18)
+    }.collectAsStateWithLifecycle(DashboardSummary.empty())
+    val nutrition = remember(dailySummary.foodEntries) {
+        DailyNutritionCalculator.calculate(dailySummary.foodEntries)
+    }
+
     FeaturePage("Home stats", "Your saved records, not estimates.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard("Completed workouts", completed.toString(), Modifier.weight(1f))
-            StatCard("Weight entries", if (under18) "Hidden" else weights.size.toString(), Modifier.weight(1f))
+            StatCard("Water today", dailySummary.waterMillilitres.toString() + " ml", Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard("Measurements", if (under18) "Hidden" else measurements.size.toString(), Modifier.weight(1f))
-            StatCard("Strength records", if (under18) "Hidden" else strength.size.toString(), Modifier.weight(1f))
+            StatCard("Energy logged", if (under18) "Hidden" else nutrition.energyKcal.toInt().toString() + " kcal", Modifier.weight(1f))
+            StatCard("Food entries", if (under18) "Hidden" else dailySummary.foodEntryCount.toString(), Modifier.weight(1f))
         }
+        if (!under18) {
+            FeatureCard(
+                "Today's macros",
+                "Protein " + nutrition.proteinGrams.toInt() + " g · Carbs " + nutrition.carbohydrateGrams.toInt() + " g · Fat " + nutrition.fatGrams.toInt() + " g"
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard("Weight entries", if (under18) "Hidden" else weights.size.toString(), Modifier.weight(1f))
+            StatCard("Measurements", if (under18) "Hidden" else measurements.size.toString(), Modifier.weight(1f))
+        }
+        StatCard("Strength records", if (under18) "Hidden" else strength.size.toString())
         if (!under18) {
             val latestWeight = weights.firstOrNull()
             val latestMeasurement = measurements.firstOrNull()
             FeatureCard("Latest weight", latestWeight?.let { "%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms)) + " " + ProfilePreferences.weightLabel(context) + " · " + it.localDate } ?: "No weight entries saved yet.")
             FeatureCard("Latest measurement", latestMeasurement?.let { it.measurementType.replace("_", " ").lowercase().replaceFirstChar { ch -> ch.uppercase() } + " · %.1f".format(ProfilePreferences.displayMeasurement(context, it.valueCentimetres)) + " " + ProfilePreferences.measurementLabel(context) + " · " + it.localDate } ?: "No measurements saved yet.")
             FeatureCard("Recent strength history", if (strength.isEmpty()) "No completed set records yet." else strength.take(10).joinToString("\n") { it.localDate + " · " + it.exerciseName + " · " + it.completedSets + "/" + it.plannedSets + " sets" })
-        } else FeatureCard("Personal metrics", "Body metrics are not displayed in under-18 mode.")
+        } else {
+            FeatureCard("Personal metrics", "Body metrics and nutrition totals are not displayed in under-18 mode.")
+        }
     }
 }
 
