@@ -517,6 +517,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Training", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.training)
+        TextButton(onClick = { onOpenFeature("programmes") }) { Text("Manage programmes") }
         TextButton(onClick = { onOpenFeature("workout_scheduling") }) { Text("Schedule workouts") }
         if (!exerciseCatalogReady) {
             Text(exerciseCatalogError ?: "Preparing the reviewed exercise library…", style = MaterialTheme.typography.bodySmall,
