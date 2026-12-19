@@ -842,6 +842,12 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}) {
                         ) {
                             Text(if (expandedProgrammeDetailsId == programme.id) "Hide programme details" else "View programme details")
                         }
+                        TextButton(
+                            onClick = { onOpenFeature("programme_details/${programme.id}") },
+                            modifier = Modifier.fillMaxWidth().testTag("programme-full-details-${programme.id}")
+                        ) {
+                            Text("Open full programme details")
+                        }
                         if (expandedProgrammeDetailsId == programme.id) {
                             ProgrammeDetailsPreview(
                                 programmeId = programme.id,
