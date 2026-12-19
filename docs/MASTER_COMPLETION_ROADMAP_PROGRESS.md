@@ -6,7 +6,7 @@
 
 ## Overall implementation progress
 
-**4/10 phases complete — 40% implementation progress.**
+**5/10 phases complete — 50% implementation progress.**
 
 This percentage tracks completion of the implementation phases, not verification or release. Phases 1–3 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
@@ -18,7 +18,7 @@ This percentage tracks completion of the implementation phases, not verification
 | 2 | Complete the 76-screen experience | COMPLETE |
 | 3 | Training and programme management | COMPLETE |
 | 4 | Nutrition, hydration and meal planning | COMPLETE |
-| 5 | Progress, habits and achievements | NOT STARTED |
+| 5 | Progress, habits and achievements | COMPLETE |
 | 6 | AI Coach and intelligence | NOT STARTED |
 | 7 | Profile, privacy and application infrastructure | NOT STARTED |
 | 8 | Full integration and product acceptance | NOT STARTED |
@@ -38,6 +38,9 @@ The Phase 3 source close-out is recorded in `docs/PHASE3_TRAINING_PROGRAMME_MANA
 
 ### Phase 4 — COMPLETE (implementation)
 The 14-requirement source close-out is recorded in `docs/PHASE4_NUTRITION_HYDRATION_MEAL_PLANNING.md`. The food diary, catalogue, manual entry, barcode lookup, photo workflow, meal suggestions, Meal Planner, edit/delete, planned-meal handoff, hydration, daily/weekly summaries, user-controlled target progress and Room persistence are implemented. The diary category data path and idempotent legacy Meal Planner import were corrected; regression test source was added but not executed. Phase 4 is implementation-complete only. No build, compilation, test, lint, emulator, APK/AAB or CI run has been performed. Verification remains reserved for Phase 9.
+
+### Phase 5 — COMPLETE (implementation)
+The Phase 5 source close-out is recorded in `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`. All 12 confirmed roadmap requirements are implemented: weight history, body measurements, progress photographs, body composition, strength records, training analysis, muscle-group analysis, habit tracking, achievement milestones, weekly reviews, personal records and the progress dashboard. The source audit identified missing edit operations and unconfirmed deletion for weight/measurement history, plus truncated history lists. Room DAO update operations, identity-preserving edit flows, confirmed deletion and complete history display were added. Regression test source was added but not executed. Body composition remains explicit user-measured profile data (latest saved dated values), never inferred. Phase 5 is implementation-complete only; no schema change was required for the history-management correction. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
 
 ## Remaining roadmap
 
