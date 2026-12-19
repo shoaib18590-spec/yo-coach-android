@@ -1,7 +1,6 @@
 package com.yocoach.android
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.onNodeWithTag
@@ -158,7 +157,7 @@ class FeatureDestinationNavigationTest {
         waitForText("Configure supported in-app dashboard cards.")
         composeRule.onNodeWithTag("home-widget-training").performClick()
         composeRule.onNodeWithTag("nav-home").performClick()
-        composeRule.onNodeWithText("Training today").assertDoesNotExist()
+        assertTrue("Training today should be hidden when its dashboard preference is disabled", composeRule.onAllNodesWithText("Training today").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
         composeRule.onNodeWithTag("home-widget-training").performClick()
     }
