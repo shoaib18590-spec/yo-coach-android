@@ -146,7 +146,7 @@ The status describes screen-level implementation evidence, not merely the existe
 
 - IMPLEMENTED: 17
 - IN PROGRESS: 49
-- NOT STARTED: 11
+- NOT STARTED: 10
 - VERIFIED: 0
 - PHONE TESTED: 0
 
