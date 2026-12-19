@@ -1818,6 +1818,7 @@ private fun WorkoutSetEditor(
                 value = reps,
                 onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
                 label = { Text("Reps") },
+                enabled = !isSaving,
                 modifier = Modifier.weight(1f).testTag("workout-set-reps-${set.id}"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
