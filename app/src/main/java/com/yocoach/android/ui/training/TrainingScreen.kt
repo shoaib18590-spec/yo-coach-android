@@ -1,8 +1,11 @@
 package com.yocoach.android.ui.training
 
+import com.yocoach.android.AppRoutes
+
 import android.content.Intent
 
 import androidx.activity.compose.BackHandler
+import com.yocoach.android.ui.features.UnsavedWorkExitDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -92,7 +95,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: String? = null, initialProgrammeDay: String? = null, initialExerciseId: String? = null) {
+fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: String? = null, initialProgrammeDay: String? = null, initialExerciseId: String? = null, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -221,6 +224,9 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
     var editingProgrammeId by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedProgrammeDetailsId by rememberSaveable { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var programmeFormDirty by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedProgrammeExitDialog by rememberSaveable { mutableStateOf(false) }
+    var savingProgramme by remember { mutableStateOf(false) }
     var exerciseSearch by rememberSaveable { mutableStateOf("") }
     var exerciseMuscleFilter by rememberSaveable { mutableStateOf("ALL") }
     var expandedExerciseDetailsId by remember { mutableStateOf<String?>(null) }
@@ -266,8 +272,98 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
             }?.id
         }
     }
-    BackHandler(enabled = selectedSession != null) {
-        pendingInterruptionSessionId = selectedSession?.id
+    fun resetProgrammeForm() {
+        name = ""
+        goal = ProfilePreferences.read(context, "goal", "GENERAL_FITNESS").uppercase().replace(' ', '_')
+        location = ProfilePreferences.read(context, "training_location", ProfilePreferences.read(context, "preferred_training_location", "GYM"))
+        editingProgrammeId = null
+        selectedProgrammeExercises.clear()
+        selectedProgrammeExerciseNames.clear()
+        selectedProgrammeExerciseEquipment.clear()
+        selectedProgrammeExerciseLoads.clear()
+        selectedProgrammeExerciseSets.clear()
+        selectedProgrammeExerciseMinReps.clear()
+        selectedProgrammeExerciseMaxReps.clear()
+        selectedProgrammeExerciseRest.clear()
+        selectedProgrammeExerciseDays.clear()
+        programmeExerciseSearch = ""
+        programmeFormDirty = false
+        error = null
+    }
+
+    fun saveProgramme(exitAfterSave: Boolean = false) {
+        if (savingProgramme) return
+        if (name.isBlank()) {
+            error = "Give your programme a name."
+            showUnsavedProgrammeExitDialog = false
+            return
+        } else if (!ProgrammeGoalRules.isAllowed(goal, under18)) {
+            error = "Choose a youth-appropriate programme goal."
+            showUnsavedProgrammeExitDialog = false
+            return
+        } else if (location == TrainingLocationRules.HOME &&
+            selectedProgrammeExercises.any {
+                !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
+            }
+        ) {
+            error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
+            showUnsavedProgrammeExitDialog = false
+            return
+        }
+        savingProgramme = true
+        scope.launch {
+            runCancellable {
+                val editingId = editingProgrammeId
+                val configuredPrescriptions = selectedProgrammeExercises.map { prescription ->
+                    prescription.copy(
+                        targetSets = selectedProgrammeExerciseSets[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                        minReps = selectedProgrammeExerciseMinReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                        maxReps = selectedProgrammeExerciseMaxReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
+                        restSeconds = selectedProgrammeExerciseRest[prescription.exerciseId]?.toIntOrNull() ?: -1,
+                        dayLabel = selectedProgrammeExerciseDays[prescription.exerciseId]?.trim().orEmpty()
+                    )
+                }
+                if (editingId == null) {
+                    programmeRepository.create(
+                        name = name,
+                        description = null,
+                        origin = "USER_CREATED",
+                        trainingLocation = location,
+                        goal = goal,
+                        prescriptions = configuredPrescriptions,
+                        nowEpochMillis = System.currentTimeMillis(),
+                        under18 = under18
+                    )
+                } else {
+                    programmeRepository.update(
+                        programmeId = editingId,
+                        name = name,
+                        description = null,
+                        trainingLocation = location,
+                        goal = goal,
+                        prescriptions = configuredPrescriptions,
+                        nowEpochMillis = System.currentTimeMillis(),
+                        under18 = under18
+                    )
+                }
+            }.onSuccess {
+                resetProgrammeForm()
+                error = null
+                if (exitAfterSave) onOpenFeature(AppRoutes.HOME)
+            }.onFailure {
+                error = it.message ?: "Couldn't create this programme."
+                showUnsavedProgrammeExitDialog = false
+            }
+            savingProgramme = false
+        }
+    }
+
+    val hasUnsavedProgrammeDraft = programmeFormDirty || editingProgrammeId != null ||
+        name.isNotBlank() || selectedProgrammeExercises.isNotEmpty()
+    LaunchedEffect(hasUnsavedProgrammeDraft) { onDirtyStateChanged(hasUnsavedProgrammeDraft) }
+    BackHandler(enabled = selectedSession != null || (hasUnsavedProgrammeDraft && !showUnsavedProgrammeExitDialog)) {
+        if (selectedSession != null) pendingInterruptionSessionId = selectedSession?.id
+        else showUnsavedProgrammeExitDialog = true
     }
     val activeWorkoutLocation = TrainingLocationRules.normalise(
         selectedSession?.programmeId
@@ -605,6 +701,18 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (showUnsavedProgrammeExitDialog) {
+            UnsavedWorkExitDialog(
+                saving = savingProgramme,
+                onSave = { saveProgramme(exitAfterSave = true) },
+                onDiscard = {
+                    resetProgrammeForm()
+                    showUnsavedProgrammeExitDialog = false
+                    onOpenFeature(AppRoutes.HOME)
+                },
+                onCancel = { showUnsavedProgrammeExitDialog = false }
+            )
+        }
         Text("Training", style = MaterialTheme.typography.headlineMedium, color = com.yocoach.android.ui.theme.YoCoachCategoryColors.training)
         TextButton(onClick = { onOpenFeature("programmes") }) { Text("Manage programmes") }
         TextButton(onClick = { onOpenFeature("workout_scheduling") }) { Text("Schedule workouts") }
@@ -985,6 +1093,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                                     goal = programme.goal
                                     location = TrainingLocationRules.normalise(programme.trainingLocation)
                                     editingProgrammeId = programme.id
+                    programmeFormDirty = true
                                     error = null
                                 }
                             }) { Text(if (editingProgrammeId == programme.id) "Editing" else "Edit") }
@@ -1237,6 +1346,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                         }
                     }
                     TextButton(onClick = {
+                        programmeFormDirty = true
                         selectedProgrammeExerciseNames.remove(prescription.exerciseId)
                         selectedProgrammeExerciseEquipment.remove(prescription.exerciseId)
                         selectedProgrammeExerciseLoads.remove(prescription.exerciseId)
@@ -1252,7 +1362,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         }
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it.take(80); error = null },
+            onValueChange = { name = it.take(80); error = null; programmeFormDirty = true },
             label = { Text("Programme name") },
             modifier = Modifier.fillMaxWidth().testTag("programme-name"),
             singleLine = true
@@ -1280,7 +1390,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                         rowOptions.forEach { (value, label) ->
                             FilterChip(
                                 selected = goal == value,
-                                onClick = { goal = value; error = null },
+                                onClick = { goal = value; error = null; programmeFormDirty = true },
                                 label = { Text(label) }
                             )
                         }
@@ -1297,96 +1407,17 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         } else {
             OutlinedTextField(
                 value = goal,
-                onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null },
+                onValueChange = { goal = it.uppercase().replace(' ', '_'); error = null; programmeFormDirty = true },
                 label = { Text("Main goal") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(enabled = exerciseCatalogReady, onClick = {
-            if (name.isBlank()) {
-                error = "Give your programme a name."
-            } else if (!ProgrammeGoalRules.isAllowed(goal, under18)) {
-                error = "Choose a youth-appropriate programme goal."
-            } else if (location == TrainingLocationRules.HOME &&
-                selectedProgrammeExercises.any {
-                    !TrainingLocationRules.allowsExercise(location, selectedProgrammeExerciseEquipment[it.exerciseId] ?: "")
-                }
-            ) {
-                error = "Home programmes can only include no-equipment bodyweight exercises. Remove the highlighted exercises or change the location."
-            } else {
-                scope.launch {
-                    runCancellable {
-                        val editingId = editingProgrammeId
-                        val configuredPrescriptions = selectedProgrammeExercises.map { prescription ->
-                            prescription.copy(
-                                targetSets = selectedProgrammeExerciseSets[prescription.exerciseId]?.toIntOrNull() ?: 0,
-                                minReps = selectedProgrammeExerciseMinReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
-                                maxReps = selectedProgrammeExerciseMaxReps[prescription.exerciseId]?.toIntOrNull() ?: 0,
-                                restSeconds = selectedProgrammeExerciseRest[prescription.exerciseId]?.toIntOrNull() ?: -1,
-                                dayLabel = selectedProgrammeExerciseDays[prescription.exerciseId]?.trim().orEmpty()
-                            )
-                        }
-                        if (editingId == null) {
-                            programmeRepository.create(
-                                name = name,
-                                description = null,
-                                origin = "USER_CREATED",
-                                trainingLocation = location,
-                                goal = goal,
-                                prescriptions = configuredPrescriptions,
-                                nowEpochMillis = System.currentTimeMillis(),
-                                under18 = under18
-                            )
-                        } else {
-                            programmeRepository.update(
-                                programmeId = editingId,
-                                name = name,
-                                description = null,
-                                trainingLocation = location,
-                                goal = goal,
-                                prescriptions = configuredPrescriptions,
-                                nowEpochMillis = System.currentTimeMillis(),
-                                under18 = under18
-                            )
-                        }
-                    }.onSuccess {
-                        name = ""
-                        editingProgrammeId = null
-                        selectedProgrammeExercises.clear()
-                        selectedProgrammeExerciseNames.clear()
-                        selectedProgrammeExerciseEquipment.clear()
-                        selectedProgrammeExerciseLoads.clear()
-                        selectedProgrammeExerciseSets.clear()
-                        selectedProgrammeExerciseMinReps.clear()
-                        selectedProgrammeExerciseMaxReps.clear()
-                        selectedProgrammeExerciseRest.clear()
-                        selectedProgrammeExerciseDays.clear()
-                        programmeExerciseSearch = ""
-                        error = null
-                    }.onFailure {
-                        error = it.message ?: "Couldn't create this programme."
-                    }
-                }
-            }
-        }, modifier = Modifier.fillMaxWidth().testTag("programme-save")) { Text(if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
+        Button(enabled = exerciseCatalogReady && !savingProgramme, onClick = { saveProgramme() }, modifier = Modifier.fillMaxWidth().testTag("programme-save")) { Text(if (savingProgramme) "Saving…" else if (editingProgrammeId == null) "Create programme" else "Save programme changes") }
 
         if (editingProgrammeId != null) {
-            TextButton(onClick = {
-                editingProgrammeId = null
-                name = ""
-                selectedProgrammeExercises.clear()
-                selectedProgrammeExerciseNames.clear()
-                selectedProgrammeExerciseEquipment.clear()
-                selectedProgrammeExerciseLoads.clear()
-                selectedProgrammeExerciseSets.clear()
-                selectedProgrammeExerciseMinReps.clear()
-                selectedProgrammeExerciseMaxReps.clear()
-                selectedProgrammeExerciseRest.clear()
-                selectedProgrammeExerciseDays.clear()
-                error = null
-            }) { Text("Cancel editing") }
+            TextButton(onClick = { resetProgrammeForm() }) { Text("Cancel editing") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(12.dp))

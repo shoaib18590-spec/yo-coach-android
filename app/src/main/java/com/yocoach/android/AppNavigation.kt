@@ -97,7 +97,7 @@ private val appTabs = listOf(
 @Composable
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
-    trainContent: @Composable (String?, String?, String?, (String) -> Unit) -> Unit,
+    trainContent: @Composable (String?, String?, String?, (String) -> Unit, (Boolean) -> Unit) -> Unit,
     nutritionContent: @Composable (String?, String?, () -> Unit, (Boolean) -> Unit) -> Unit,
     progressContent: @Composable (() -> Unit, (Boolean) -> Unit) -> Unit,
     profileContent: @Composable ((String) -> Unit, (Boolean) -> Unit) -> Unit,
@@ -107,6 +107,7 @@ internal fun AppNavigation(
     val navController = rememberNavController()
     val context = LocalContext.current
     val nutritionDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val trainDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val profileDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val progressDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
     val weightLogDirtyState = remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -141,6 +142,7 @@ internal fun AppNavigation(
                         AppRoutes.NUTRITION -> nutritionDirtyState.value || mealPlannerDirtyState.value
                         AppRoutes.PROFILE -> profileDirtyState.value || targetsDirtyState.value || personalInfoDirtyState.value || goalSelectionDirtyState.value || trainingSetupDirtyState.value || workScheduleDirtyState.value
                         AppRoutes.PROGRESS -> progressDirtyState.value || weightLogDirtyState.value || measurementLogDirtyState.value
+                        AppRoutes.TRAIN -> trainDirtyState.value
                         else -> false
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
@@ -167,7 +169,7 @@ internal fun AppNavigation(
                     val startProgrammeId = previousState?.remove<String>("start_programme_id")
                     val startProgrammeDay = previousState?.remove<String>("start_programme_day")
                     val startExerciseId = previousState?.remove<String>("start_exercise_id")
-                    trainContent(startProgrammeId, startProgrammeDay, startExerciseId) { navController.navigate(it) }
+                    trainContent(startProgrammeId, startProgrammeDay, startExerciseId, { navController.navigate(it) }, { trainDirtyState.value = it })
                 }
                 composable(AppRoutes.NUTRITION) {
                     val previousState = navController.previousBackStackEntry?.savedStateHandle
