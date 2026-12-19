@@ -120,7 +120,7 @@ fun WorkScheduleScreen() {
 }
 
 @Composable
-fun MyTargetsScreen(onExit: () -> Unit = {}) {
+fun MyTargetsScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -190,6 +190,8 @@ fun MyTargetsScreen(onExit: () -> Unit = {}) {
         saved = false
         hasUnsavedChanges = false
     }
+
+    LaunchedEffect(hasUnsavedChanges) { onDirtyStateChanged(hasUnsavedChanges) }
 
     BackHandler(enabled = hasUnsavedChanges && !showUnsavedExitDialog) {
         showUnsavedExitDialog = true
