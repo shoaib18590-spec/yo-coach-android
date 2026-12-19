@@ -5,7 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** A user-owned or AI-generated training programme. Multiple programmes may be active. */
-@Entity(tableName = "programmes", indices = [Index("isActive"), Index("createdAtEpochMillis")])
+@Entity(tableName = "programmes", indices = [Index("isActive"), Index("createdAtEpochMillis"), Index("completedAtEpochMillis")])
 data class ProgrammeEntity(
     @PrimaryKey val id: String,
     val name: String,
