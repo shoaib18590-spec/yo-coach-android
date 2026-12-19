@@ -100,7 +100,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 43 | Nutrition Insights | IN PROGRESS | Nutrition calculations and weekly summary logic exist. | Build estimates-labelled insight cards and charts. |
 | 44 | Weekly Plan | IN PROGRESS | Weekly planned dates/checklist exist on Home. | Expand into complete seven-day workout/recovery/nutrition plan. |
 | 45 | Rest Timer Popup | IMPLEMENTED | Workout rest dialog now has live countdown, pause/resume, +15/-15 second adjustment and skip; deadline-based timing remains accurate when the app backgrounds. | Screen-level accessibility, lifecycle and physical-device acceptance remain outstanding; no verification is claimed. |
-| 46 | Record Set Popup | IN PROGRESS | Set editor exists in active workout flow. | Verify validation, one-set progression and save/error state. |
+| 46 | Record Set Popup | IN PROGRESS | Active workout set editor validates reps/load and now locks its inputs and save action while the Room-backed record/update operation is running; the button reports “Saving set…” and restores an actionable error state on failure. | Existing workout workflow coverage exercises one-set-at-a-time persistence; duplicate-submit/loading-state acceptance remains unverified and the screen is not yet a dedicated popup. |
 | 47 | Add Meal Popup | IN PROGRESS | Food/meal entry form exists in NutritionScreen. | Complete reusable popup and actual diary save/error feedback. |
 | 48 | Add Water Popup | IN PROGRESS | Hydration logging and persistence exist. | Complete presets/custom amount popup and validation. |
 | 49 | Log Weight Popup | IN PROGRESS | Weight logging exists in ProgressScreen. | Complete reusable popup and duplicate/invalid input handling. |
@@ -200,6 +200,13 @@ These counts cover the 76 active entries only. The IMPLEMENTED entries include H
 - Users can add a planned day or explicitly reschedule by removing an existing plan after confirmation. Days with completed or in-progress sessions are protected from conflicting changes.
 - No Room schema change, new dependency, permission, AI call or cloud service was added. Screen 62 is marked IMPLEMENTED at source level; verification and device acceptance remain outstanding.
 - Commits: `e2b1d421c87f646c805fd00667a904d0eac3be29`, `8b783f97457f68daaa428e121a21fd10ea4080f3`, `6cf7988c23e7ff1cb05dbdd38d1ada35ab9085d8`, `898b2fcc5f786b4c3f665a6a510758695b6cda9f`, `7a2acd5875e0022e0e8e89f635838e1097554b59`.
+- No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
+
+### Record Set submission-safety refinement (19 December 2026)
+- Prevented duplicate taps from launching overlapping Room-backed record/update operations for the same set.
+- While saving, the reps and load inputs and youth supervision switch are disabled; the action displays “Saving set…” and is disabled until the operation succeeds or fails. Failure restores editing and shows the repository error; success continues the existing one-set-at-a-time flow.
+- Screen 46 remains IN PROGRESS: the editor is still embedded in the active workout rather than a dedicated popup, and no verification is claimed.
+- Commits: `8ff6f8b6c82e3d73bdbc77686a14757ff84c2dcb`, `8ff0473b1dd12c30ef11a1241a17d9f5e877bd90`.
 - No tests, builds, emulator sessions, GitHub Actions workflows, APK/AAB generation or releases were started.
 
 ## Explicitly preserved constraints
