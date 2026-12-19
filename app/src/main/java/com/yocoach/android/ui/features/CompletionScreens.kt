@@ -966,7 +966,7 @@ fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> U
     FeaturePage("Programmes", "Manage the programmes saved on this device. Starting a programme happens from Train.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Active", "Available").forEach { tab ->
-                FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab + " (" + if (tab == "Active") active.size else available.size + ")") })
+                FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab + " (" + (if (tab == "Active") active.size else available.size) + ")") })
             }
         }
         if (programmes.isEmpty()) {
