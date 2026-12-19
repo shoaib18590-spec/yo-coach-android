@@ -120,6 +120,7 @@ class FeatureDestinationNavigationTest {
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
+        // The card may be below the fold; bring it into view before tapping.
         composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performScrollTo().performClick()
         // The exercise title is also present in the library, so it cannot
         // prove navigation completed. Wait for the details-only subtitle and
