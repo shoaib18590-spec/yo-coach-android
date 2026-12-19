@@ -69,8 +69,7 @@ class FeatureDestinationNavigationTest {
         val today = LocalDate.now()
         val month = java.time.YearMonth.from(today)
         val candidate = (1..month.lengthOfMonth()).map { month.atDay(it) }.firstOrNull { date ->
-            database.workoutSessionDao().observeBetweenDates(date.toString(), date.toString()).first()
-                .none { it.status == "COMPLETED" || it.status == "IN_PROGRESS" || it.status == "PAUSED" }
+            database.workoutSessionDao().observeBetweenDates(date.toString(), date.toString()).first().isEmpty()
         }
         assertTrue("The test month needs one date without a protected workout", candidate != null)
         val selectedDate = candidate!!
