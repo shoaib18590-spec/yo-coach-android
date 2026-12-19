@@ -1,3 +1,20 @@
+## Phase 2 76-screen implementation close-out (19 December 2026)
+
+This is the current source-backed status and supersedes earlier statements below that Phase 2 work is still pending. The implementation pass is closed on the active working branch; this is not a verification or release approval.
+
+- Repository: `shoaib18590-spec/yo-coach-android`
+- Branch: `work/device-trial-feedback-2026-12-18`
+- Latest implementation snapshot before this documentation close-out: `b8e23e5e653067debdf2b152e9d7f31ca04ac0ae`
+- The 76 active screen inventory has source implementations and navigation destinations. The delivery register records **76 IMPLEMENTED, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED**. “Implemented” means source/UI workflow is present; it does not mean tested or accepted.
+- Phase 2 implementation work included dashboard/navigation refinements; exercise library/detail loading and approved offline media; Home Stats daily nutrition/hydration; 7/30/90-day Training Analysis; selectable measurement regions with a prefilled entry handoff; workout completion sharing; Coach Plan Approvals/Weekly Review shortcuts; and recovery stress check-in capture.
+- Unsaved-edit protection now covers the Train programme builder, Progress weight/measurement and Body Composition forms, Profile and its Personal Info/Goal Selection/Training Setup/Work Schedule/My Targets editors, Nutrition food/quick-meal/hydration forms, Meal Planner and dedicated Log Weight/Log Measurement screens. Root-tab navigation is blocked while one of these editors reports an unresolved draft.
+- Current Room source version is **18**, with a contiguous registered migration chain 1→2 through 17→18 and no destructive fallback. The version-18 schema export and missing historical schema exports remain assigned to the separately authorised KSP/schema-evidence stage.
+- Intentional/release follow-ups remain visible: backup restore is disabled pending separate recovery verification and approval; the privacy policy still contains controller/contact placeholders; an abruptly terminated active workout may need a user-guided recovery decision; version-specific release notes and store-distributed build acceptance remain.
+- **No build, compilation, unit test, instrumentation test, lint, emulator session, APK/AAB generation or GitHub Actions workflow was started.** The user’s instruction to defer verification until implementation is complete was respected. No screen is claimed VERIFIED or PHONE TESTED.
+- Next phase: Phase 3, Training and Programme Management. Verification remains a later separately authorised phase.
+
+---
+
 ## Phase 1 source stabilisation close-out (19 December 2026)
 
 This is the latest source-backed status for branch `work/device-trial-feedback-2026-12-18`. It supersedes earlier Phase 1 schema counts and starting-commit notes below; older material is retained as historical context.
@@ -20,14 +37,14 @@ This is the latest source-backed status for branch `work/device-trial-feedback-2
 
 ---
 
-> **Phase 1 repository note (19 December 2026):** The 76-screen status labels below are source-inventory classifications only. At the Phase 1 starting commit `31d402c898b3c7ec6eefa5fe856d3358f96b2c39`, no screen was recorded as VERIFIED or PHONE TESTED. The pause-duration source correction and reminder wording correction do not constitute screen acceptance. Current Room source version is 17 following the Phase 1 migration; schema exports are incomplete (7, 9, 10 and 11 only at starting HEAD), and verification remains outstanding.
+ > **Historical Phase 1 note:** At the Phase 1 starting commit `31d402c898b3c7ec6eefa5fe856d3358f96b2c39`, the screen labels were only source-inventory classifications. The current status is recorded in the Phase 2 close-out above: all 76 active screens have source implementations, while verification and phone acceptance remain outstanding. Current Room source version is 18.
 
 # Yo! Coach 76-screen delivery register
 
 Audit date: 19 December 2026 (UTC)
 Repository: `shoaib18590-spec/yo-coach-android`
 Active branch: `work/device-trial-feedback-2026-12-18`
-Audit snapshot: 19 December 2026; updated after the Personal Records implementation batch.
+Audit snapshot: 19 December 2026; Phase 2 76-screen source implementation close-out based on implementation snapshot `b8e23e5e653067debdf2b152e9d7f31ca04ac0ae`.
 Specification: `docs/YO_COACH_UI_UX_DESIGN_SPEC.md`
 Scope: 76 active entries numbered 1–66, 68–69, 71–78. #67 Grocery List and #70 Challenges are retired.
 
