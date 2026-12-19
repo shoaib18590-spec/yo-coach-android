@@ -252,6 +252,18 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
     val activeSessions = inProgressSessions
     val selectedSession = activeSessions.firstOrNull { it.id == selectedSessionId && it.status == "IN_PROGRESS" }
         ?: activeSessions.firstOrNull { it.status == "IN_PROGRESS" }
+    var processRecoverySessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewedProcessRecoveryIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    var processRecoveryError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeSessions) {
+        if (processRecoverySessionId == null) {
+            processRecoverySessionId = activeSessions.firstOrNull { session ->
+                session.status == "IN_PROGRESS" &&
+                    session.startedAtEpochMillis < WorkoutProcessSessionGuard.startedAtEpochMillis &&
+                    session.id !in reviewedProcessRecoveryIds
+            }?.id
+        }
+    }
     BackHandler(enabled = selectedSession != null) {
         pendingInterruptionSessionId = selectedSession?.id
     }
@@ -430,6 +442,49 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
             },
             confirmButton = {
                 TextButton(onClick = { unlockedAchievements = emptyList() }) { Text("Continue") }
+            }
+        )
+    }
+
+    val processRecoverySession = activeSessions.firstOrNull { it.id == processRecoverySessionId }
+    if (processRecoverySession != null && processRecoverySession.status == "IN_PROGRESS") {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Unfinished workout found") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("“${processRecoverySession.sessionName}” was active before this app session began. Your completed sets are saved on this device.")
+                    Text("Yo! Coach cannot know exactly how long the app was closed. If you continue, the workout duration may include that time. Pause now to stop the timer from this moment, or continue if you were only briefly interrupted.")
+                    processRecoveryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val sessionId = processRecoverySession.id
+                    processRecoveryError = null
+                    scope.launch {
+                        runCancellable { sessionRepository.pause(sessionId) }
+                            .onSuccess { paused ->
+                                if (paused) {
+                                    reviewedProcessRecoveryIds = reviewedProcessRecoveryIds + sessionId
+                                    processRecoverySessionId = null
+                                    if (selectedSessionId == sessionId) selectedSessionId = null
+                                    sessionActionMessage = "Workout paused after app restart. Your saved sets are safe."
+                                } else {
+                                    processRecoveryError = "The workout changed before it could be paused. Refresh Train and try again."
+                                }
+                            }
+                            .onFailure { processRecoveryError = it.message ?: "Couldn't pause this workout." }
+                    }
+                }) { Text("Pause now") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    reviewedProcessRecoveryIds = reviewedProcessRecoveryIds + processRecoverySession.id
+                    selectedSessionId = processRecoverySession.id
+                    processRecoverySessionId = null
+                    processRecoveryError = null
+                }) { Text("Continue workout") }
             }
         )
     }
