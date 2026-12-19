@@ -3,6 +3,8 @@ package com.yocoach.android.ui.features
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,6 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.data.local.BackupExport
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.PersonalDataResetRepository
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.HabitEntity
 import com.yocoach.android.data.local.entity.HabitCompletionEntity
@@ -26,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -301,5 +308,102 @@ fun HabitTrackerScreen() {
             }
         }
         FeatureCard("A kinder scorecard", "Missed days are simply blank entries. There are no streak penalties, guilt messages or automatic changes to your training plan.")
+    }
+}
+
+@Composable
+fun DataBackupScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            busy = true
+            status = "Preparing a consistent local archive…"
+            scope.launch {
+                val result = runCatching { withContext(Dispatchers.IO) { BackupExport.export(context, uri) } }
+                busy = false
+                status = result.fold(
+                    onSuccess = { "Backup created. Food photos: ${it.photoCount}; progress photos: ${it.progressPhotoCount}. Keep this file somewhere safe." },
+                    onFailure = { "Backup failed: ${it.message ?: "unknown error"}. Your existing app data was not intentionally changed." }
+                )
+            }
+        }
+    }
+    FeaturePage("Data backup", "Yo! Coach stores your records locally. Backups are manual and only happen when you choose a destination.") {
+        FeatureCard("Included", "A consistent database snapshot, profile settings, category-level AI sharing choices and private food/progress photos.")
+        FeatureCard("Not included", "AI provider credentials and secrets are excluded. No automatic cloud backup is enabled.")
+        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-backup.zip") }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "Creating backup…" else "Create backup archive")
+        }
+        status?.let { Text(it, color = if (it.startsWith("Backup failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+fun ExportDataScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(CreateDocument("application/zip")) { uri ->
+        if (uri != null) {
+            busy = true
+            status = "Exporting selected archive…"
+            scope.launch {
+                val result = runCatching { withContext(Dispatchers.IO) { BackupExport.export(context, uri) } }
+                busy = false
+                status = result.fold(
+                    onSuccess = { "Export saved. The archive includes the local database and private photos; credentials are excluded." },
+                    onFailure = { "Export failed: ${it.message ?: "unknown error"}" }
+                )
+            }
+        }
+    }
+    FeaturePage("Export data", "Choose a destination for a copy of your personal Yo! Coach records.") {
+        FeatureCard("Privacy", "The archive is created only after you choose a destination. It is not uploaded by Yo! Coach. Review the destination before sharing it.")
+        FeatureCard("Format", "A versioned ZIP archive containing a consistent database snapshot and supported private media.")
+        Button(enabled = !busy, onClick = { launcher.launch("yo-coach-data-export.zip") }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "Exporting…" else "Choose export destination")
+        }
+        status?.let { Text(it, color = if (it.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+fun ResetOptionsScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val scope = rememberCoroutineScope()
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    FeaturePage("Reset options", "Choose carefully. Personal-data deletion cannot be undone unless you have a backup.") {
+        FeatureCard("Delete personal data", "Removes workout history, programmes, food and hydration logs, measurements, recovery check-ins, coach messages, progress photos, habits, profile settings and AI sharing choices. Bundled catalogues remain.")
+        Button(enabled = !busy, onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+            Text("Review personal-data reset")
+        }
+        status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (confirm) {
+            AlertDialog(
+                onDismissRequest = { if (!busy) confirm = false },
+                title = { Text("Delete personal data?") },
+                text = { Text("This removes your saved records and local settings from this device. Export a backup first if you may need them. This action cannot be undone.") },
+                confirmButton = {
+                    TextButton(enabled = !busy, onClick = {
+                        confirm = false
+                        busy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { PersonalDataResetRepository.deleteAll(context, database) }
+                            busy = false
+                            status = if (result.complete) "Personal data reset completed. The bundled catalogues were preserved."
+                            else "Database cleared: ${result.databaseCleared}. Some cleanup needs attention: ${result.cleanupFailures.joinToString("; ")}"
+                        }
+                    }) { Text(if (busy) "Deleting…" else "Delete personal data", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("Cancel") } }
+            )
+        }
     }
 }
