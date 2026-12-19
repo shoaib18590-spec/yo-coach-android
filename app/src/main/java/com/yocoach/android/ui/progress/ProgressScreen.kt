@@ -132,6 +132,7 @@ fun ProgressScreen() {
     var measurementInput by rememberSaveable { mutableStateOf("") }
     var measurementNote by rememberSaveable { mutableStateOf("") }
     var measurementType by rememberSaveable { mutableStateOf("WAIST") }
+    var weightRange by rememberSaveable { mutableStateOf("All") }
     var error by remember { mutableStateOf<String?>(null) }
 
 
@@ -153,6 +154,17 @@ fun ProgressScreen() {
     val latestWeight = weights.firstOrNull()
     val oldestWeight = weights.lastOrNull()
     val weightChange = if (weights.size > 1) latestWeight!!.weightKilograms - oldestWeight!!.weightKilograms else null
+    val weightCutoff = when (weightRange) {
+        "1M" -> LocalDate.parse(today).minusDays(29)
+        "3M" -> LocalDate.parse(today).minusDays(89)
+        "6M" -> LocalDate.parse(today).minusDays(179)
+        else -> null
+    }
+    val visibleWeights = remember(weights, weightCutoff) {
+        if (weightCutoff == null) weights else weights.filter { entry ->
+            runCatching { !LocalDate.parse(entry.localDate).isBefore(weightCutoff) }.getOrDefault(false)
+        }
+    }
     val measurementTypes = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
     val measurementsForType = measurements.filter { it.measurementType == measurementType }
     val latestMeasurement = measurementsForType.firstOrNull()
@@ -205,14 +217,26 @@ fun ProgressScreen() {
         )
 
         Text("Weight trend", style = MaterialTheme.typography.titleLarge)
-        if (weights.size >= 2) {
-            WeightTrendChart(weights = weights.reversed())
-            Text("Showing ${weights.size} recorded weigh-ins, oldest to newest.",
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("1M", "3M", "6M", "All").forEach { option ->
+                FilterChip(
+                    selected = weightRange == option,
+                    onClick = { weightRange = option },
+                    label = { Text(option) }
+                )
+            }
+        }
+        if (visibleWeights.size >= 2) {
+            WeightTrendChart(weights = visibleWeights.reversed())
+            Text("Showing ${visibleWeights.size} recorded weigh-ins, oldest to newest.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Text("Log at least two weigh-ins to see your trend line.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (visibleWeights.isEmpty()) "No weigh-ins are recorded in this range."
+                else "Log another weigh-in in this range to see your trend line.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Text("Recent strength performance", style = MaterialTheme.typography.titleLarge)
