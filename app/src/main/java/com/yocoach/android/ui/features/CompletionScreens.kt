@@ -120,7 +120,7 @@ fun WorkScheduleScreen() {
 }
 
 @Composable
-fun MyTargetsScreen() {
+fun MyTargetsScreen(onExit: () -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -134,15 +134,17 @@ fun MyTargetsScreen() {
     val sessions by database.workoutSessionDao().observeBetweenDates(
         weekStart.toString(), weekStart.plusDays(6).toString()
     ).collectAsStateWithLifecycle(emptyList())
-    var weight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let { if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString() }.orEmpty()) }
-    var sessionTarget by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4")) }
-    var calories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
-    var protein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
-    var carbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
-    var fat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
+    var weight by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let { if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString() }.orEmpty()) }
+    var sessionTarget by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4")) }
+    var calories by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
+    var protein by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
+    var carbs by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
+    var fat by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var hasUnsavedChanges by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
     val completedThisWeek = sessions.count { it.status == "COMPLETED" }
-    val targetSessions = sessionTarget.toIntOrNull()
+    val targetSessions = sessionTarget.toIntOrNull()?.takeIf { it in 1..7 }
     val targetWeightKilograms = ProfilePreferences.read(context, "target_weight").toDoubleOrNull()
         ?.takeIf { it.isFinite() && it in 20.0..500.0 }
     val weightProgress = if (!under18 && weights.size >= 2 && targetWeightKilograms != null) {
@@ -153,8 +155,58 @@ fun MyTargetsScreen() {
             if (kotlin.math.abs(current - targetWeightKilograms) <= 0.5) 1f else 0f
         } else ((current - baseline) / targetDelta).toFloat().coerceIn(0f, 1f)
     } else null
+    val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
+        (sessionTarget.isBlank() || sessionTarget.toIntOrNull()?.let { it in 1..7 } == true) &&
+        (calories.isBlank() || calories.toIntOrNull()?.let { it in 500..10000 } == true) &&
+        listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull()?.let { value -> value in 1..1000 } == true }
+
+    fun saveTargets(exitAfterSave: Boolean = false) {
+        if (!valid) {
+            showUnsavedExitDialog = false
+            return
+        }
+        ProfilePreferences.save(context, mapOf(
+            "target_weight" to (weight.toDoubleOrNull()?.let { if (imperial) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""),
+            "target_sessions_per_week" to sessionTarget, "target_calories_kcal" to calories,
+            "target_protein_grams" to protein, "target_carbs_grams" to carbs, "target_fat_grams" to fat
+        ), emptyMap())
+        saved = true
+        hasUnsavedChanges = false
+        if (exitAfterSave) {
+            showUnsavedExitDialog = false
+            onExit()
+        }
+    }
+
+    fun resetTargets() {
+        weight = ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let {
+            if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString()
+        }.orEmpty()
+        sessionTarget = ProfilePreferences.read(context, "target_sessions_per_week", "4")
+        calories = ProfilePreferences.read(context, "target_calories_kcal")
+        protein = ProfilePreferences.read(context, "target_protein_grams")
+        carbs = ProfilePreferences.read(context, "target_carbs_grams")
+        fat = ProfilePreferences.read(context, "target_fat_grams")
+        saved = false
+        hasUnsavedChanges = false
+    }
+
+    BackHandler(enabled = hasUnsavedChanges && !showUnsavedExitDialog) {
+        showUnsavedExitDialog = true
+    }
 
     FeaturePage("My targets", "Targets are optional, editable and never changed by the coach without your approval.") {
+        if (showUnsavedExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = { saveTargets(exitAfterSave = true) },
+                onDiscard = {
+                    resetTargets()
+                    showUnsavedExitDialog = false
+                    onExit()
+                },
+                onCancel = { showUnsavedExitDialog = false }
+            )
+        }
         if (under18) {
             FeatureCard("Activity goals", "Under-18 mode keeps the focus on positive activity and healthy habits. Weight and calorie targets are unavailable.")
             Text("Your current activity goal: " + ProfilePreferences.read(context, "goal", "Build healthy habits"))
@@ -208,26 +260,15 @@ fun MyTargetsScreen() {
                     }
                 }
             }
-            OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Target weight (${if (imperial) "lb" else "kg"})") })
-            OutlinedTextField(sessionTarget, { sessionTarget = it.filter(Char::isDigit).take(1); saved = false }, Modifier.fillMaxWidth(), label = { Text("Workout days per week (1–7)") })
-            OutlinedTextField(calories, { calories = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("Daily calorie target (optional)") })
+            OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Target weight (${if (imperial) "lb" else "kg"})") })
+            OutlinedTextField(sessionTarget, { sessionTarget = it.filter(Char::isDigit).take(1); saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Workout days per week (1–7)") })
+            OutlinedTextField(calories, { calories = it.filter(Char::isDigit); saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Daily calorie target (optional)") })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(protein, { protein = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Protein g") })
-                OutlinedTextField(carbs, { carbs = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Carbs g") })
-                OutlinedTextField(fat, { fat = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Fat g") })
+                OutlinedTextField(protein, { protein = it.filter(Char::isDigit); saved = false; hasUnsavedChanges = true }, Modifier.weight(1f), label = { Text("Protein g") })
+                OutlinedTextField(carbs, { carbs = it.filter(Char::isDigit); saved = false; hasUnsavedChanges = true }, Modifier.weight(1f), label = { Text("Carbs g") })
+                OutlinedTextField(fat, { fat = it.filter(Char::isDigit); saved = false; hasUnsavedChanges = true }, Modifier.weight(1f), label = { Text("Fat g") })
             }
-            val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
-                (sessionTarget.isBlank() || sessionTarget.toIntOrNull()?.let { it in 1..7 } == true) &&
-                (calories.isBlank() || calories.toIntOrNull()?.let { it in 500..10000 } == true) &&
-                listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull()?.let { value -> value in 1..1000 } == true }
-            Button(enabled = valid, onClick = {
-                ProfilePreferences.save(context, mapOf(
-                    "target_weight" to (weight.toDoubleOrNull()?.let { if (imperial) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""),
-                    "target_sessions_per_week" to sessionTarget, "target_calories_kcal" to calories,
-                    "target_protein_grams" to protein, "target_carbs_grams" to carbs, "target_fat_grams" to fat
-                ), emptyMap())
-                saved = true
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save targets") }
+            Button(onClick = { saveTargets() }, enabled = valid, modifier = Modifier.fillMaxWidth()) { Text("Save targets") }
             if (!valid) Text("Check the values or leave an optional target blank.", color = MaterialTheme.colorScheme.error)
             if (saved) Text("Targets saved.", color = MaterialTheme.colorScheme.primary)
         }

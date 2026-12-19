@@ -213,7 +213,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
                 composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
-                composable(AppRoutes.MY_TARGETS) { MyTargetsScreen() }
+                composable(AppRoutes.MY_TARGETS) { MyTargetsScreen(onExit = { navController.popBackStack() }) }
                 composable(AppRoutes.RECOVERY_PREFERENCES) { RecoveryPreferencesScreen() }
                 composable(AppRoutes.NOTIFICATIONS) { NotificationsSettingsScreen() }
                 composable(AppRoutes.AI_DATA_SHARING) { AiDataSharingScreen() }
