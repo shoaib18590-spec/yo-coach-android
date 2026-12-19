@@ -3,14 +3,14 @@
 **Checkpoint date:** 19 December 2026  
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active working branch:** `work/device-trial-feedback-2026-12-18`  
-**Roadmap position:** **6/10 phases complete — 60% implementation progress**  
-**Next phase:** **Phase 7 — Profile, privacy and application infrastructure**
+**Roadmap position:** **7/10 phases complete — 70% implementation progress**  
+**Next phase:** **Phase 8 — Full integration and product acceptance**
 
 ## Authoritative checkpoint
 
 This is the agreed continuation point for all future Yo! Coach development conversations.
 
-- **Phases 1, 2, 3, 4, 5 and 6 are COMPLETE for implementation/source close-out.**
+- **Phases 1, 2, 3, 4, 5, 6 and 7 are COMPLETE for implementation/source close-out.**
 - Do not reopen, restart, redo or renumber these phases unless a later integration review identifies a specific defect or the user explicitly requests changes.
 - All future phase work must continue from the latest commit on the active working branch, preserving the completed work and its documentation.
 - Before starting a new phase, retrieve its exact requirements from the current repository roadmap and confirm the current branch HEAD.
@@ -32,14 +32,14 @@ The Phase 6 source implementation close-out is recorded in `docs/PHASE6_AI_COACH
 | 4 | Nutrition, hydration and meal planning | COMPLETE |
 | 5 | Progress, habits and achievements | COMPLETE |
 | 6 | AI Coach and intelligence | COMPLETE |
-| 7 | Profile, privacy and application infrastructure | NOT STARTED — NEXT |
-| 8 | Full integration and product acceptance | NOT STARTED |
+| 7 | Profile, privacy and application infrastructure | COMPLETE |
+| 8 | Full integration and product acceptance | NOT STARTED — NEXT |
 | 9 | First complete verification programme | NOT STARTED |
 | 10 | Physical-device acceptance and release | NOT STARTED |
 
 ## Verification boundary
 
-The first six phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
+The first seven phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
 
 - Gradle builds and Kotlin compilation
 - Unit and instrumentation tests
@@ -62,12 +62,13 @@ Test source may exist in the repository, but it has not been executed. Do not de
 
 ## Related records
 
-- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–6 crossed off.
+- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–7 crossed off.
 - `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` — detailed phase status and evidence.
 - `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md` — Phase 5 requirement-by-requirement close-out.
 - `docs/PHASE6_AI_COACH_INTELLIGENCE.md` — Phase 6 requirement-by-requirement close-out.
+- `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md` — Phase 7 requirement-by-requirement close-out.
 - `docs/DEVELOPMENT_STATUS.md` — broader implementation and outstanding-work notes.
 - `docs/76_SCREEN_DELIVERY_REGISTER.md` — screen inventory and implementation status.
 
 ---
-**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist, and the Phase 7 scope from the current branch. Continue from the latest branch HEAD. Do not repeat Phases 1–6.
+**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist, and the Phase 8 scope from the current branch. Continue from the latest branch HEAD. Do not repeat Phases 1–7.
