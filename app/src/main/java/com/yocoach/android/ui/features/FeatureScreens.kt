@@ -456,10 +456,11 @@ fun ExerciseDetailsScreen(exerciseId: String, onAddToWorkout: (String) -> Unit =
     LaunchedEffect(db, exerciseId, retryToken) {
         isLoading = true
         loadError = null
+        // The library seeds the catalogue before an item can be opened. Keep this
+        // detail lookup to one database read rather than reseeding the full catalogue
+        // (and performing dozens of per-exercise reads) during navigation.
         val result = runCatching {
             withContext(Dispatchers.IO) {
-                ExerciseCatalogSeeder.seedCatalog(db.exerciseCatalogDao())
-                ExerciseMediaCatalogSeeder.seed(db.exerciseMediaAssetDao())
                 db.exerciseCatalogDao().getPublishedById(exerciseId)
             }
         }

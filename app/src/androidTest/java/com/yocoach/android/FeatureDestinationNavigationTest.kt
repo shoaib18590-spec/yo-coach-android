@@ -56,7 +56,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Home").performClick()
         waitForText("History")
         composeRule.onNodeWithTag("home-open-history").performClick()
-        waitForText("Open a saved session to inspect exercises and sets.")
+        waitForText("Open a saved session to inspect its exercises and sets.")
 
         composeRule.onNodeWithText("Home").performClick()
         waitForText("Exercises")
@@ -84,10 +84,13 @@ class FeatureDestinationNavigationTest {
             waitForText("Browse completed sessions, active workouts and your planned training days.")
             composeRule.onNodeWithTag("workout-calendar-day-$selectedDate").performClick()
             composeRule.onNodeWithText("Plan a workout").performClick()
-            composeRule.waitUntil(10_000) {
-                selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
-            }
+            // Assert the visible state transition. The button label is driven by
+            // the same persisted planned-date state used by the calendar summary.
             waitForText("Remove planned workout")
+            assertTrue(
+                "The selected date should be saved as a planned workout",
+                selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
+            )
             composeRule.onNodeWithText("Remove planned workout").performClick()
             waitForText("Rest day")
         } finally {
