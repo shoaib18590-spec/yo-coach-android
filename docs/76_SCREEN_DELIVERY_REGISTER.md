@@ -94,7 +94,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 13 | Progress Overview | IMPLEMENTED | ProgressScreen is the Progress root and reads persisted progress data. When a weight target and at least two saved weigh-ins exist, it shows an accessible circular progress ring and target card based on movement from the earliest recorded value; otherwise it explains what data is needed. | Domain/data tests exist; latest progress ring and screen-level acceptance remain unverified. |
 | 14 | Weight & Measurements | IMPLEMENTED | Progress shows Room-backed weight and circumference history, trends and unit-aware displays; the weight chart now has 1M/3M/6M/All date filters with range-specific empty states. Dedicated Log Weight and Log Measurement dialogs validate and save new entries. | Verify range boundaries, history edits, unit conversion and under-18 restrictions; latest range selector remains unverified and not phone tested. |
 | 15 | Strength Progress | IMPLEMENTED | Dedicated exercise selector, logged best load/reps, session-by-session maximum-load chart and dated set summaries derive only from completed Room workout sets. | Verify trends, unit changes, empty states and chart accessibility; not phone tested. |
-| 16 | Training Analysis | IMPLEMENTED | Dedicated rolling 28-day analysis shows completed sessions, set counts, logged weighted volume for adults, daily set chart and muscle-group set distribution. | Verify aggregation boundaries and chart accessibility; not phone tested. |
+| 16 | Training Analysis | IMPLEMENTED | Dedicated rolling 7/30/90-day analysis shows completed sessions, set counts, logged weighted volume for adults, daily chart for 7/30 days, weekly buckets for 90 days and muscle-group set distribution. | Verify aggregation boundaries and chart accessibility; latest range selector remains unverified and not phone tested. |
 | 17 | Profile | IMPLEMENTED | ProfileScreen is the Profile root with saved profile preferences. | Preference tests passed; verify full edit/settings grouping. |
 | 18 | Settings & Integrations | IMPLEMENTED | Profile now links to dedicated Work Schedule, My Targets, Recovery Preferences, Notifications, AI Data Sharing, Permissions, App Settings, Backup, Export, Reset and Habit destinations. Existing Health Connect and AI provider setup remain in their owning flows. | Verify permission/connect/disconnect states, navigation and age gates; not phone tested. |
 | 19 | Coach Overview | IMPLEMENTED | Coach root tab presents provider connections, local context-sharing controls, Suggested Topics and Coach Chat. Added direct Plan Approvals and Weekly Review actions so users can inspect proposed changes and saved progress from the Coach hub. | Verify connection, consent, provider fallback and new navigation states; not phone tested. |
@@ -408,3 +408,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Both actions navigate to their existing dedicated destinations; no approval or AI action is performed automatically.
 - Provider connections and sharing controls remain on the Coach overview and continue to use existing consent gates.
 - No new data or persistence; no verification run started.
+
+
+### Training Analysis range selector (19 December 2026)
+- Replaced the fixed 28-day window with 7-, 30- and 90-day rolling ranges.
+- Session counts, completed sets, weighted volume and muscle-group workload follow the selected range. The chart uses daily bars for 7/30 days and weekly buckets for the 90-day view to keep the visual legible.
+- Under-18 weighted-volume restrictions remain in place.
+- No data model changes; no verification run started.

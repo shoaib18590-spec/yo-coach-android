@@ -1462,35 +1462,85 @@ fun TrainingAnalysisScreen() {
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
     val today = remember { LocalDate.now() }
-    val since = today.minusDays(27).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    var rangeDays by rememberSaveable { mutableStateOf(30) }
+    val rangeStart = remember(today, rangeDays) { today.minusDays((rangeDays - 1).toLong()) }
+    val since = remember(today, rangeDays) {
+        rangeStart.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
     val daily by database.trainingSessionDao().observeDailyWorkoutVolume().collectAsStateWithLifecycle(emptyList())
-    val muscles by database.trainingSessionDao().observeMuscleGroupWorkloadSince(since).collectAsStateWithLifecycle(emptyList())
-    val recent = daily.filter { runCatching { !LocalDate.parse(it.localDate).isBefore(today.minusDays(27)) }.getOrDefault(false) }
+    val muscles by remember(database, since) {
+        database.trainingSessionDao().observeMuscleGroupWorkloadSince(since)
+    }.collectAsStateWithLifecycle(emptyList())
+    val recent = remember(daily, rangeStart, today) {
+        daily.filter { row ->
+            runCatching {
+                val date = LocalDate.parse(row.localDate)
+                !date.isBefore(rangeStart) && !date.isAfter(today)
+            }.getOrDefault(false)
+        }
+    }
     val completedSessions = recent.sumOf { it.completedSessions }
     val completedSets = recent.sumOf { it.completedSets }
     val weightedVolume = recent.sumOf { it.weightedVolumeKilograms }
     val maxSets = muscles.maxOfOrNull { it.completedSets }?.coerceAtLeast(1) ?: 1
-    FeaturePage("Training analysis", "A rolling 28-day view of completed workout records. Incomplete sessions are excluded.") {
+    val dateBuckets = remember(rangeStart, today) {
+        (0 until rangeDays).map { index -> rangeStart.plusDays(index.toLong()) }
+    }
+    val chartValues = remember(recent, dateBuckets, rangeDays) {
+        if (rangeDays == 90) {
+            dateBuckets.chunked(7).map { dates ->
+                val labels = dates.map(LocalDate::toString).toSet()
+                recent.filter { it.localDate in labels }.sumOf { it.completedSets }
+            }
+        } else {
+            dateBuckets.map { date ->
+                recent.firstOrNull { it.localDate == date.toString() }?.completedSets ?: 0
+            }
+        }
+    }
+
+    FeaturePage("Training analysis", "Review completed workout volume over a rolling period. Incomplete sessions are excluded.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(7, 30, 90).forEach { days ->
+                FilterChip(
+                    selected = rangeDays == days,
+                    onClick = { rangeDays = days },
+                    label = { Text("$days days") }
+                )
+            }
+        }
         if (recent.isEmpty()) {
-            FeatureCard("No completed training data yet", "Complete and save workouts to see session frequency, set volume and muscle-group distribution.")
+            FeatureCard("No completed training data yet", "Complete and save workouts in this period to see session frequency, set volume and muscle-group distribution.")
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatCard("Sessions", completedSessions.toString(), Modifier.weight(1f))
                 StatCard("Completed sets", completedSets.toString(), Modifier.weight(1f))
             }
             if (!under18) FeatureCard("Logged weighted volume", "%.0f kg-reps · only sets with an entered external load are included.".format(weightedVolume))
-            Text("Completed sets by day", style = MaterialTheme.typography.titleMedium)
-            val ordered = (0..27).map { today.minusDays((27 - it).toLong()).toString() }
-            val values = ordered.map { date -> recent.firstOrNull { it.localDate == date }?.completedSets ?: 0 }
-            val max = values.maxOrNull()?.coerceAtLeast(1) ?: 1
+            Text(
+                if (rangeDays == 90) "Weekly completed sets · last 13 weeks" else "Completed sets by day",
+                style = MaterialTheme.typography.titleMedium
+            )
+            val max = chartValues.maxOrNull()?.coerceAtLeast(1) ?: 1
             Canvas(Modifier.fillMaxWidth().height(130.dp)) {
                 val gap = 3.dp.toPx()
-                val width = ((size.width - gap * (values.size + 1)) / values.size).coerceAtLeast(1f)
-                values.forEachIndexed { index, value ->
-                    val height = size.height * value / max.toFloat()
-                    drawRoundRect(Color(0xFFD8AD45), Offset(gap + index * (width + gap), size.height - height), Size(width, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                val width = ((size.width - gap * (chartValues.size + 1)) / chartValues.size).coerceAtLeast(1f)
+                chartValues.forEachIndexed { index, value ->
+                    val barHeight = size.height * value / max.toFloat()
+                    drawRoundRect(
+                        Color(0xFFD8AD45),
+                        Offset(gap + index * (width + gap), size.height - barHeight),
+                        Size(width, barHeight),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+                    )
                 }
             }
+            Text(
+                if (rangeDays == 90) "Each bar represents up to seven days of completed sets."
+                else "Each bar represents one calendar day.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (muscles.isNotEmpty()) {
                 Text("Muscle-group distribution", style = MaterialTheme.typography.titleMedium)
                 muscles.forEach { item ->
