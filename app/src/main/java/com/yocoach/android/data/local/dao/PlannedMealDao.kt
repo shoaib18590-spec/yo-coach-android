@@ -21,4 +21,7 @@ interface PlannedMealDao {
 
     @Query("DELETE FROM planned_meals WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM planned_meals")
+    suspend fun deleteAll()
 }
