@@ -25,6 +25,7 @@ import com.yocoach.android.data.local.entity.HabitCompletionEntity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.launch
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -228,6 +229,7 @@ fun HabitTrackerScreen() {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val dao = remember(database) { database.habitDao() }
+    val scope = rememberCoroutineScope()
     val habits by dao.observeActive().collectAsStateWithLifecycle(emptyList())
     var selectedDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val selectedDate = remember(selectedDateText) {
@@ -257,7 +259,7 @@ fun HabitTrackerScreen() {
                 if (name.length < 2) error = "Enter at least two characters."
                 else {
                     val now = System.currentTimeMillis()
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                    scope.launch {
                         runCatching {
                             dao.insertHabit(HabitEntity(UUID.randomUUID().toString(), name, now))
                         }.onSuccess { newHabit = ""; error = null }
@@ -282,7 +284,7 @@ fun HabitTrackerScreen() {
                         Switch(
                             checked = habit.id in completedIds,
                             onCheckedChange = { checked ->
-                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                scope.launch {
                                     if (checked) dao.markComplete(HabitCompletionEntity(
                                         UUID.randomUUID().toString(), habit.id, selectedDate.toString(), System.currentTimeMillis()
                                     )) else dao.unmarkComplete(habit.id, selectedDate.toString())
@@ -291,7 +293,7 @@ fun HabitTrackerScreen() {
                         )
                     }
                     TextButton(onClick = {
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        scope.launch {
                             dao.updateHabit(habit.copy(isArchived = true))
                         }
                     }, modifier = Modifier.padding(start = 8.dp)) { Text("Archive habit") }
