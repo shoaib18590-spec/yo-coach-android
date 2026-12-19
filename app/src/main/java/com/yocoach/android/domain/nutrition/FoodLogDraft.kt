@@ -8,6 +8,8 @@ data class FoodLogDraft(
     val proteinGrams: Double,
     val carbohydrateGrams: Double,
     val fatGrams: Double,
+    /** Optional diary grouping for Breakfast, Lunch, Dinner or Snack. */
+    val mealCategory: String? = null,
     val portionDescription: String? = null,
     val notes: String? = null,
     val source: String = "MANUAL",
@@ -22,6 +24,8 @@ sealed interface FoodLogValidation {
 }
 
 object FoodLogValidator {
+    private val validMealCategories = setOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
+
     private val validSources = setOf(
         "MANUAL",
         "USDA_FOOD_DATABASE",
@@ -43,6 +47,7 @@ object FoodLogValidator {
         if (values.any { !it.isFinite() || it < 0.0 }) {
             return FoodLogValidation.Invalid("Nutrition values must be finite and cannot be negative.")
         }
+        if (draft.mealCategory != null && draft.mealCategory !in validMealCategories) return FoodLogValidation.Invalid("Choose a recognised meal category.")
         if ((draft.portionDescription?.length ?: 0) > 120) return FoodLogValidation.Invalid("Keep the portion description to 120 characters or fewer.")
         if ((draft.notes?.length ?: 0) > 1000) return FoodLogValidation.Invalid("Keep food notes to 1,000 characters or fewer.")
         if (draft.source !in validSources) return FoodLogValidation.Invalid("The food log source is not recognised.")
