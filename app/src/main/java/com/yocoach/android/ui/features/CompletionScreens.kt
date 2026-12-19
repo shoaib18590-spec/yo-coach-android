@@ -122,22 +122,94 @@ fun WorkScheduleScreen() {
 @Composable
 fun MyTargetsScreen() {
     val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val imperial = ProfilePreferences.usesImperial(context)
+    val today = remember { LocalDate.now() }
+    val weekStart = remember(today) {
+        today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+    }
+    val weights by (if (under18) kotlinx.coroutines.flow.flowOf(emptyList<BodyWeightEntryEntity>())
+        else database.progressDao().observeWeights()).collectAsStateWithLifecycle(emptyList())
+    val sessions by database.workoutSessionDao().observeBetweenDates(
+        weekStart.toString(), weekStart.plusDays(6).toString()
+    ).collectAsStateWithLifecycle(emptyList())
     var weight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let { if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString() }.orEmpty()) }
-    var sessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4")) }
+    var sessionTarget by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4")) }
     var calories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
     var protein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
     var carbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
     var fat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    val completedThisWeek = sessions.count { it.status == "COMPLETED" }
+    val targetSessions = sessionTarget.toIntOrNull()
+    val targetWeightKilograms = ProfilePreferences.read(context, "target_weight").toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it in 20.0..500.0 }
+    val weightProgress = if (!under18 && weights.size >= 2 && targetWeightKilograms != null) {
+        val baseline = weights.last().weightKilograms
+        val current = weights.first().weightKilograms
+        val targetDelta = targetWeightKilograms - baseline
+        if (kotlin.math.abs(targetDelta) < 0.01) {
+            if (kotlin.math.abs(current - targetWeightKilograms) <= 0.5) 1f else 0f
+        } else ((current - baseline) / targetDelta).toFloat().coerceIn(0f, 1f)
+    } else null
+
     FeaturePage("My targets", "Targets are optional, editable and never changed by the coach without your approval.") {
         if (under18) {
             FeatureCard("Activity goals", "Under-18 mode keeps the focus on positive activity and healthy habits. Weight and calorie targets are unavailable.")
             Text("Your current activity goal: " + ProfilePreferences.read(context, "goal", "Build healthy habits"))
+            FeatureCard(
+                "Weekly activity",
+                "$completedThisWeek completed workout(s) recorded this week. Choose a comfortable routine and focus on consistency, not a numeric weight or calorie target."
+            )
         } else {
-            OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Target weight (\${if (imperial) "lb" else "kg"})") })
-            OutlinedTextField(sessions, { sessions = it.filter(Char::isDigit).take(1); saved = false }, Modifier.fillMaxWidth(), label = { Text("Workout days per week (1–7)") })
+            Text("Your current progress", style = MaterialTheme.typography.titleMedium)
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Weekly workouts", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (targetSessions != null) "$completedThisWeek of $targetSessions completed this week"
+                        else "$completedThisWeek completed this week · no weekly target set",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (targetSessions != null) {
+                        LinearProgressIndicator(
+                            progress = (completedThisWeek.toFloat() / targetSessions.coerceAtLeast(1)).coerceIn(0f, 1f),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            if (targetWeightKilograms != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Weight target", style = MaterialTheme.typography.titleMedium)
+                        val latestWeight = weights.firstOrNull()
+                        Text(
+                            if (latestWeight == null) "No weigh-in recorded yet · Target " +
+                                "%.1f %s".format(ProfilePreferences.displayWeight(context, targetWeightKilograms), ProfilePreferences.weightLabel(context))
+                            else "Current %.1f %s · Target %.1f %s".format(
+                                ProfilePreferences.displayWeight(context, latestWeight.weightKilograms),
+                                ProfilePreferences.weightLabel(context),
+                                ProfilePreferences.displayWeight(context, targetWeightKilograms),
+                                ProfilePreferences.weightLabel(context)
+                            )
+                        )
+                        if (weightProgress != null) {
+                            LinearProgressIndicator(progress = weightProgress, modifier = Modifier.fillMaxWidth())
+                            Text("%.0f%% progress from your earliest saved weigh-in".format(weightProgress * 100f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Text("Save at least two weigh-ins to show progress from your starting point.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Target weight (${if (imperial) "lb" else "kg"})") })
+            OutlinedTextField(sessionTarget, { sessionTarget = it.filter(Char::isDigit).take(1); saved = false }, Modifier.fillMaxWidth(), label = { Text("Workout days per week (1–7)") })
             OutlinedTextField(calories, { calories = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("Daily calorie target (optional)") })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(protein, { protein = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Protein g") })
@@ -145,13 +217,13 @@ fun MyTargetsScreen() {
                 OutlinedTextField(fat, { fat = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Fat g") })
             }
             val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
-                (sessions.isBlank() || sessions.toIntOrNull()?.let { it in 1..7 } == true) &&
+                (sessionTarget.isBlank() || sessionTarget.toIntOrNull()?.let { it in 1..7 } == true) &&
                 (calories.isBlank() || calories.toIntOrNull()?.let { it in 500..10000 } == true) &&
                 listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull()?.let { value -> value in 1..1000 } == true }
             Button(enabled = valid, onClick = {
                 ProfilePreferences.save(context, mapOf(
                     "target_weight" to (weight.toDoubleOrNull()?.let { if (imperial) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""),
-                    "target_sessions_per_week" to sessions, "target_calories_kcal" to calories,
+                    "target_sessions_per_week" to sessionTarget, "target_calories_kcal" to calories,
                     "target_protein_grams" to protein, "target_carbs_grams" to carbs, "target_fat_grams" to fat
                 ), emptyMap())
                 saved = true
