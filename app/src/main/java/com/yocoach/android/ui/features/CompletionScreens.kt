@@ -32,6 +32,11 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.PersonalDataResetRepository
 import com.yocoach.android.data.local.ProgressPhotoStorage
 import com.yocoach.android.data.local.entity.ProgressPhotoEntity
+import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
+import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.UnitConversions
+import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.local.DatabaseProvider
@@ -641,6 +646,104 @@ private fun ProgressPhotoPreview(path: String, description: String) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text("Photo preview unavailable", style = MaterialTheme.typography.bodySmall)
             }
+        }
+    }
+}
+
+@Composable
+fun MeasurementsScreen(onAddMeasurement: () -> Unit) {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val measurements by database.progressDao().observeMeasurements().collectAsStateWithLifecycle(emptyList())
+    val types = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
+    FeaturePage("Measurements", "Track circumference measurements you choose to record.") {
+        if (under18) {
+            FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
+        } else {
+            FeatureCard("Measurement guide", "Use the same tape placement and posture each time. Record a relaxed measurement without pulling the tape tight. These are circumference measurements, not body-fat estimates.")
+            types.forEach { type ->
+                val latest = measurements.filter { it.measurementType == type }.maxByOrNull { it.loggedAtEpochMillis }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(type.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
+                        Text(latest?.let {
+                            "%.1f %s · %s".format(ProfilePreferences.displayMeasurement(context, it.valueCentimetres), ProfilePreferences.measurementLabel(context), it.localDate)
+                        } ?: "No measurement recorded", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Button(onClick = onAddMeasurement, modifier = Modifier.fillMaxWidth()) { Text("Add measurement") }
+            Text("History is stored locally and shown in Progress. No measurement is inferred from a photograph or body shape.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun LogWeightScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val scope = rememberCoroutineScope()
+    var value by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    FeaturePage("Log weight", "Record a measurement you have taken. Your existing history is preserved.") {
+        if (under18) {
+            FeatureCard("Not available in this mode", "Body-weight tracking is disabled in under-18 mode.")
+        } else {
+            OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") }, singleLine = true)
+            OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
+            val parsed = value.toDoubleOrNull()
+            val valid = parsed?.let { it.isFinite() && it in 20.0..700.0 } == true
+            Button(enabled = valid, onClick = {
+                val kg = ProfilePreferences.storeWeight(context, parsed!!)
+                scope.launch {
+                    val result = runCatching {
+                        database.progressDao().insertWeight(BodyWeightEntryEntity(UUID.randomUUID().toString(), kg, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
+                    }
+                    status = result.fold({ "Weight saved." }, { it.message ?: "Weight could not be saved." })
+                    if (result.isSuccess) { value = ""; note = "" }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save weight") }
+            status?.let { Text(it, color = if (it.endsWith("saved.")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+@Composable
+fun LogMeasurementScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val scope = rememberCoroutineScope()
+    val types = listOf("WAIST", "CHEST", "HIPS", "ARM", "THIGH")
+    var type by rememberSaveable { mutableStateOf("WAIST") }
+    var value by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    FeaturePage("Log measurement", "Record a circumference using your preferred display units.") {
+        if (under18) {
+            FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
+        } else {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                types.forEach { option -> FilterChip(selected = type == option, onClick = { type = option }, label = { Text(option.lowercase().replaceFirstChar { it.uppercase() }) }) }
+            }
+            OutlinedTextField(value, { value = it.filter { ch -> ch.isDigit() || ch == '.' }; status = null }, Modifier.fillMaxWidth(), label = { Text("Value (${ProfilePreferences.measurementLabel(context)})") }, singleLine = true)
+            OutlinedTextField(note, { note = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
+            val parsed = value.toDoubleOrNull()
+            val valid = parsed?.let { it.isFinite() && it in 1.0..300.0 } == true
+            Button(enabled = valid, onClick = {
+                val cm = ProfilePreferences.storeMeasurement(context, parsed!!)
+                scope.launch {
+                    val result = runCatching {
+                        database.progressDao().insertMeasurement(BodyMeasurementEntity(UUID.randomUUID().toString(), type, cm, System.currentTimeMillis(), LocalDate.now().toString(), note.trim().ifBlank { null }))
+                    }
+                    status = result.fold({ "Measurement saved." }, { it.message ?: "Measurement could not be saved." })
+                    if (result.isSuccess) { value = ""; note = "" }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save measurement") }
+            status?.let { Text(it, color = if (it.endsWith("saved.")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
         }
     }
 }
