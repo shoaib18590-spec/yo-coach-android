@@ -356,3 +356,11 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
         db.execSQL("ALTER TABLE workout_sessions ADD COLUMN totalPausedDurationMillis INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+
+/** Adds an optional user-reported stress score to recovery check-ins. */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE recovery_check_ins ADD COLUMN stressLevel INTEGER DEFAULT NULL")
+    }
+}
