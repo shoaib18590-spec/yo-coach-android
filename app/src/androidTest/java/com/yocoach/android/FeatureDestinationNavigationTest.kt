@@ -2,6 +2,7 @@ package com.yocoach.android
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -29,27 +30,27 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun homeShortcutsOpenStatsRecoveryCalendarHistoryAndLibrary() {
-        composeRule.onNodeWithText("Home stats").performClick()
+        composeRule.onNodeWithTag("home-open-stats").performClick()
         waitForText("Your saved records, not estimates.")
 
-        composeRule.onNodeWithText("Home").performClick()
+        composeRule.onNodeWithTag("nav-home").performClick()
         waitForText("Home stats")
-        composeRule.onNodeWithText("Recovery").performClick()
+        composeRule.onNodeWithTag("home-open-recovery").performClick()
         waitForText("A quick snapshot of how you feel today.")
 
         composeRule.onNodeWithText("Home").performClick()
         waitForText("Calendar")
-        composeRule.onNodeWithText("Calendar").performClick()
+        composeRule.onNodeWithTag("home-open-calendar").performClick()
         waitForText("Browse sessions recorded on this device.")
 
         composeRule.onNodeWithText("Home").performClick()
         waitForText("History")
-        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag("home-open-history").performClick()
         waitForText("Open a saved session to inspect exercises and sets.")
 
         composeRule.onNodeWithText("Home").performClick()
         waitForText("Exercises")
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.onNodeWithTag("home-open-exercises").performClick()
         waitForText("Search and filter reviewed exercises.")
     }
 
@@ -72,9 +73,9 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Machine Chest Press").performClick()
-        waitForText("Exercise details")
+        waitForText("Machine Chest Press")
         composeRule.onNodeWithText("How to perform it").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Press the handles forward while keeping your shoulders comfortable.")
+        composeRule.onNodeWithText("Sit in the machine with your back flat against the pad.")
             .performScrollTo().assertIsDisplayed()
     }
 
