@@ -1824,6 +1824,16 @@ private fun WorkoutSetEditor(
     var supervisedLoadConfirmed by rememberSaveable(set.id, under18) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    fun dismissEditor() {
+        reps = (set.completedReps ?: set.targetReps).toString()
+        weight = if (under18) "" else (set.weightKilograms ?: targetWeightKilograms)?.let {
+            "%.2f".format(ProfilePreferences.displayWeight(context, it))
+        } ?: ""
+        supervisedLoadConfirmed = false
+        error = null
+        onSaved()
+    }
+
     fun saveSet() {
         if (isSaving) return
         val repsValue = reps.toIntOrNull()
@@ -1907,7 +1917,7 @@ private fun WorkoutSetEditor(
 
     if (set.isCompleted) {
         AlertDialog(
-            onDismissRequest = { if (!isSaving) onSaved() },
+            onDismissRequest = { if (!isSaving) dismissEditor() },
             title = { Text("Edit completed set") },
             text = {
                 Column(
@@ -1917,7 +1927,7 @@ private fun WorkoutSetEditor(
                 )
             },
             confirmButton = { saveButton() },
-            dismissButton = { TextButton(enabled = !isSaving, onClick = onSaved) { Text("Cancel") } }
+            dismissButton = { TextButton(enabled = !isSaving, onClick = { dismissEditor() }) { Text("Cancel") } }
         )
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
