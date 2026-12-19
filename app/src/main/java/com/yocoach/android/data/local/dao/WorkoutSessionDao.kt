@@ -51,11 +51,26 @@ interface WorkoutSessionDao {
     """)
     suspend fun cancelIfInProgress(sessionId: String): Int
 
-    @Query("UPDATE workout_sessions SET status = 'PAUSED' WHERE id = :sessionId AND status = 'IN_PROGRESS' AND completedAtEpochMillis IS NULL")
-    suspend fun pauseIfInProgress(sessionId: String): Int
+    @Query("""
+        UPDATE workout_sessions
+        SET status = 'PAUSED', pausedAtEpochMillis = :pausedAtEpochMillis
+        WHERE id = :sessionId AND status = 'IN_PROGRESS'
+          AND completedAtEpochMillis IS NULL AND pausedAtEpochMillis IS NULL
+          AND :pausedAtEpochMillis >= startedAtEpochMillis
+    """)
+    suspend fun pauseIfInProgress(sessionId: String, pausedAtEpochMillis: Long): Int
 
-    @Query("UPDATE workout_sessions SET status = 'IN_PROGRESS' WHERE id = :sessionId AND status = 'PAUSED' AND completedAtEpochMillis IS NULL")
-    suspend fun resumeIfPaused(sessionId: String): Int
+    @Query("""
+        UPDATE workout_sessions
+        SET status = 'IN_PROGRESS',
+            totalPausedDurationMillis = totalPausedDurationMillis +
+                MAX(0, :resumedAtEpochMillis - pausedAtEpochMillis),
+            pausedAtEpochMillis = NULL
+        WHERE id = :sessionId AND status = 'PAUSED'
+          AND completedAtEpochMillis IS NULL AND pausedAtEpochMillis IS NOT NULL
+          AND :resumedAtEpochMillis >= pausedAtEpochMillis
+    """)
+    suspend fun resumeIfPaused(sessionId: String, resumedAtEpochMillis: Long): Int
 
     @Query("UPDATE workout_sessions SET status = 'CANCELLED' WHERE id = :sessionId AND status = 'PAUSED' AND completedAtEpochMillis IS NULL")
     suspend fun cancelIfPaused(sessionId: String): Int

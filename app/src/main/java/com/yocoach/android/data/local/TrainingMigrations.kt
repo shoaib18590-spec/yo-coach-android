@@ -347,3 +347,12 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_programmes_completedAtEpochMillis ON programmes(completedAtEpochMillis)")
     }
 }
+
+
+/** Stores pause boundaries and accumulated paused time without rewriting workout history. */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_sessions ADD COLUMN pausedAtEpochMillis INTEGER")
+        db.execSQL("ALTER TABLE workout_sessions ADD COLUMN totalPausedDurationMillis INTEGER NOT NULL DEFAULT 0")
+    }
+}

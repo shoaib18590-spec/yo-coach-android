@@ -47,14 +47,17 @@ class WorkoutSessionRepository(private val dao: WorkoutSessionDao) {
         return id
     }
 
-    suspend fun resume(sessionId: String): WorkoutSessionEntity? {
+    suspend fun resume(sessionId: String, resumedAtEpochMillis: Long = System.currentTimeMillis()): WorkoutSessionEntity? {
+        require(resumedAtEpochMillis >= 0L) { "The resume time is invalid." }
         val existing = dao.getById(sessionId) ?: return null
-        if (existing.status == "PAUSED") dao.resumeIfPaused(sessionId)
+        if (existing.status == "PAUSED") dao.resumeIfPaused(sessionId, resumedAtEpochMillis)
         return dao.getById(sessionId)?.takeIf { it.status == "IN_PROGRESS" }
     }
 
-    suspend fun pause(sessionId: String): Boolean =
-        dao.pauseIfInProgress(sessionId) == 1
+    suspend fun pause(sessionId: String, pausedAtEpochMillis: Long = System.currentTimeMillis()): Boolean {
+        require(pausedAtEpochMillis >= 0L) { "The pause time is invalid." }
+        return dao.pauseIfInProgress(sessionId, pausedAtEpochMillis) == 1
+    }
 
     suspend fun finish(sessionId: String, completedAtEpochMillis: Long): Boolean {
         require(completedAtEpochMillis >= 0L) { "The completion time is invalid." }
