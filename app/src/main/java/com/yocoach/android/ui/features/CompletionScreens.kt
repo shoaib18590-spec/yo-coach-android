@@ -1,0 +1,213 @@
+package com.yocoach.android.ui.features
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.data.settings.AiConnectionPreferences
+import com.yocoach.android.data.settings.CoachSharingPreferences
+import com.yocoach.android.data.settings.ProfilePreferences
+import com.yocoach.android.data.settings.UnitConversions
+import com.yocoach.android.domain.coach.CoachContextCategory
+import com.yocoach.android.domain.eligibility.AgeEligibility
+
+@Composable
+fun WorkScheduleScreen() {
+    val context = LocalContext.current
+    var situation by remember { mutableStateOf(ProfilePreferences.read(context, "work_situation", "Not set")) }
+    var pattern by remember { mutableStateOf(ProfilePreferences.read(context, "shift", "")) }
+    var nextShift by remember { mutableStateOf(ProfilePreferences.read(context, "next_shift", "")) }
+    var start by remember { mutableStateOf(ProfilePreferences.read(context, "shift_start", "")) }
+    var end by remember { mutableStateOf(ProfilePreferences.read(context, "shift_end", "")) }
+    var availability by remember { mutableStateOf(ProfilePreferences.read(context, "availability", "")) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("Work schedule", "Optional context to help place sessions around your real availability.") {
+        listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { choice ->
+            Row(Modifier.fillMaxWidth().clickable { situation = choice; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = situation == choice, onClick = { situation = choice; saved = false })
+                Text(choice, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        if (situation != "Not set" && situation != "Not working") {
+            OutlinedTextField(pattern, { pattern = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Shift pattern / rotation") })
+            OutlinedTextField(nextShift, { nextShift = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Next shift or working day") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(start, { start = it; saved = false }, Modifier.weight(1f), label = { Text("Start (HH:MM)") }, singleLine = true)
+                OutlinedTextField(end, { end = it; saved = false }, Modifier.weight(1f), label = { Text("End (HH:MM)") }, singleLine = true)
+            }
+            OutlinedTextField(availability, { availability = it; saved = false }, Modifier.fillMaxWidth(), label = { Text("Preferred training availability") })
+        }
+        Button(onClick = {
+            ProfilePreferences.save(context, mapOf("work_situation" to situation, "shift" to pattern, "next_shift" to nextShift, "shift_start" to start, "shift_end" to end, "availability" to availability), emptyMap())
+            saved = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save work schedule") }
+        if (saved) Text("Your work schedule has been saved on this device.", color = MaterialTheme.colorScheme.primary)
+        Text("This context helps suggest realistic timing. It never changes your programme automatically.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun MyTargetsScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val imperial = ProfilePreferences.usesImperial(context)
+    var weight by remember { mutableStateOf(ProfilePreferences.read(context, "target_weight").toDoubleOrNull()?.let { if (imperial) UnitConversions.kilogramsToPounds(it).toString() else it.toString() }.orEmpty()) }
+    var sessions by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4")) }
+    var calories by remember { mutableStateOf(ProfilePreferences.read(context, "target_calories_kcal")) }
+    var protein by remember { mutableStateOf(ProfilePreferences.read(context, "target_protein_grams")) }
+    var carbs by remember { mutableStateOf(ProfilePreferences.read(context, "target_carbs_grams")) }
+    var fat by remember { mutableStateOf(ProfilePreferences.read(context, "target_fat_grams")) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("My targets", "Targets are optional, editable and never changed by the coach without your approval.") {
+        if (under18) {
+            FeatureCard("Activity goals", "Under-18 mode keeps the focus on positive activity and healthy habits. Weight and calorie targets are unavailable.")
+            Text("Your current activity goal: " + ProfilePreferences.read(context, "goal", "Build healthy habits"))
+        } else {
+            OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Target weight (\${if (imperial) "lb" else "kg"})") })
+            OutlinedTextField(sessions, { sessions = it.filter(Char::isDigit).take(1); saved = false }, Modifier.fillMaxWidth(), label = { Text("Workout days per week (1–7)") })
+            OutlinedTextField(calories, { calories = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("Daily calorie target (optional)") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(protein, { protein = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Protein g") })
+                OutlinedTextField(carbs, { carbs = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Carbs g") })
+                OutlinedTextField(fat, { fat = it.filter(Char::isDigit); saved = false }, Modifier.weight(1f), label = { Text("Fat g") })
+            }
+            val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
+                (sessions.isBlank() || sessions.toIntOrNull() in 1..7) &&
+                (calories.isBlank() || calories.toIntOrNull() in 500..10000) &&
+                listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull() in 1..1000 }
+            Button(enabled = valid, onClick = {
+                ProfilePreferences.save(context, mapOf(
+                    "target_weight" to (weight.toDoubleOrNull()?.let { if (imperial) UnitConversions.poundsToKilograms(it) else it }?.toString() ?: ""),
+                    "target_sessions_per_week" to sessions, "target_calories_kcal" to calories,
+                    "target_protein_grams" to protein, "target_carbs_grams" to carbs, "target_fat_grams" to fat
+                ), emptyMap())
+                saved = true
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save targets") }
+            if (!valid) Text("Check the values or leave an optional target blank.", color = MaterialTheme.colorScheme.error)
+            if (saved) Text("Targets saved.", color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+fun RecoveryPreferencesScreen() {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("yo_coach_recovery_preferences", 0) }
+    var askReadiness by remember { mutableStateOf(prefs.getBoolean("readiness_prompt", true)) }
+    var painCaution by remember { mutableStateOf(prefs.getBoolean("pain_caution", true)) }
+    var recoverySuggestions by remember { mutableStateOf(prefs.getBoolean("recovery_suggestions", true)) }
+    FeaturePage("Recovery preferences", "Choose how Yo! Coach presents recovery check-ins and guidance.") {
+        listOf(Triple("readiness_prompt", "Readiness check-in reminders", askReadiness), Triple("pain_caution", "Highlight pain or unusual symptoms", painCaution), Triple("recovery_suggestions", "Show recovery suggestions", recoverySuggestions)).forEach { (key, label, checked) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                Switch(checked = checked, onCheckedChange = { value ->
+                    prefs.edit().putBoolean(key, value).apply()
+                    when (key) { "readiness_prompt" -> askReadiness = value; "pain_caution" -> painCaution = value; else -> recoverySuggestions = value }
+                })
+            }
+        }
+        FeatureCard("Your control stays central", "These preferences only affect reminders and how guidance is presented. Yo! Coach never changes or cancels a workout automatically.")
+    }
+}
+
+@Composable
+fun NotificationsSettingsScreen() {
+    val context = LocalContext.current
+    var workout by remember { mutableStateOf(ProfilePreferences.readFlag(context, "workout_notifications")) }
+    var nutrition by remember { mutableStateOf(ProfilePreferences.readFlag(context, "nutrition_notifications")) }
+    var recovery by remember { mutableStateOf(ProfilePreferences.readFlag(context, "recovery_notifications")) }
+    var workoutTime by remember { mutableStateOf(ProfilePreferences.read(context, "workout_time", "18:00")) }
+    var nutritionTime by remember { mutableStateOf(ProfilePreferences.read(context, "nutrition_time", "12:30")) }
+    var recoveryTime by remember { mutableStateOf(ProfilePreferences.read(context, "recovery_time", "21:00")) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionDenied = !granted
+        if (granted) CoachReminderScheduler.scheduleAll(context)
+    }
+    fun saveAndSchedule() {
+        ProfilePreferences.save(context, mapOf("workout_time" to workoutTime, "nutrition_time" to nutritionTime, "recovery_time" to recoveryTime),
+            mapOf("workout_notifications" to workout, "nutrition_notifications" to nutrition, "recovery_notifications" to recovery))
+        CoachReminderScheduler.scheduleAll(context)
+    }
+    FeaturePage("Notifications", "Choose which optional reminders Yo! Coach may send and when.") {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            Button(onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) { Text("Allow notifications") }
+            if (permissionDenied) Text("Permission was not granted. Settings are saved, but reminders cannot appear until permission is allowed.", color = MaterialTheme.colorScheme.error)
+        }
+        listOf("Workout", "Nutrition", "Recovery").forEach { label ->
+            val enabled = when (label) { "Workout" -> workout; "Nutrition" -> nutrition; else -> recovery }
+            val time = when (label) { "Workout" -> workoutTime; "Nutrition" -> nutritionTime; else -> recoveryTime }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Switch(checked = enabled, onCheckedChange = { value ->
+                            when (label) { "Workout" -> workout = value; "Nutrition" -> nutrition = value; else -> recovery = value }
+                            saveAndSchedule()
+                        })
+                    }
+                    OutlinedTextField(time, { new ->
+                        if (new.matches(Regex("\\d{2}:\\d{2}"))) {
+                            when (label) { "Workout" -> workoutTime = new; "Nutrition" -> nutritionTime = new; else -> recoveryTime = new }
+                        }
+                    }, Modifier.fillMaxWidth(), label = { Text("Time (HH:MM)") }, singleLine = true)
+                }
+            }
+        }
+        Button(onClick = { saveAndSchedule() }, modifier = Modifier.fillMaxWidth()) { Text("Save reminder settings") }
+        Text("Reminders are optional, scheduled locally and can be disabled at any time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun AiDataSharingScreen() {
+    val context = LocalContext.current
+    var consent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
+    var paidEnabled by remember { mutableStateOf(AiConnectionPreferences.paidAiServicesEnabled(context)) }
+    FeaturePage("AI data sharing", "Nothing is shared by these switches unless you choose a connected AI feature that needs the selected information.") {
+        CoachContextCategory.entries.forEach { category ->
+            val checked = category in consent.enabledCategories
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(category.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                        Switch(checked = checked, onCheckedChange = { value ->
+                            CoachSharingPreferences.setEnabled(context, category, value)
+                            consent = CoachSharingPreferences.read(context)
+                        })
+                    }
+                    Text(category.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        FeatureCard("Paid AI services", "Paid providers can incur charges or use external services. They remain off unless you explicitly enable them.")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Allow paid AI services", modifier = Modifier.weight(1f))
+            Switch(checked = paidEnabled, onCheckedChange = {
+                AiConnectionPreferences.setPaidAiServicesEnabled(context, it)
+                paidEnabled = it
+            })
+        }
+        TextButton(onClick = {
+            CoachSharingPreferences.disableAll(context)
+            consent = CoachSharingPreferences.read(context)
+            AiConnectionPreferences.setPaidAiServicesEnabled(context, false)
+            paidEnabled = false
+        }) { Text("Turn off all AI sharing and paid services", color = MaterialTheme.colorScheme.error) }
+    }
+}
