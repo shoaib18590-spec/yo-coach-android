@@ -83,7 +83,7 @@ private val appTabs = listOf(
 internal fun AppNavigation(
     homeContent: @Composable ((String) -> Unit) -> Unit,
     trainContent: @Composable ((String) -> Unit) -> Unit,
-    nutritionContent: @Composable () -> Unit,
+    nutritionContent: @Composable (String?) -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
     coachContent: @Composable (String?, () -> Unit) -> Unit,
@@ -125,7 +125,10 @@ internal fun AppNavigation(
             NavHost(navController, startDestination = AppRoutes.HOME, modifier = Modifier.fillMaxSize()) {
                 composable(AppRoutes.HOME) { homeContent { navController.navigate(it) } }
                 composable(AppRoutes.TRAIN) { trainContent { navController.navigate(it) } }
-                composable(AppRoutes.NUTRITION) { nutritionContent() }
+                composable(AppRoutes.NUTRITION) {
+                    val plannedMealName = navController.previousBackStackEntry?.savedStateHandle?.remove<String>("planned_meal_name")
+                    nutritionContent(plannedMealName)
+                }
                 composable(AppRoutes.PROGRESS) { progressContent() }
                 composable(AppRoutes.PROFILE) { profileContent() }
                 composable(AppRoutes.COACH_WITH_TOPIC, arguments = listOf(navArgument("topic") { type = NavType.StringType; nullable = true; defaultValue = null })) { backStackEntry ->
@@ -146,7 +149,10 @@ internal fun AppNavigation(
                 composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
                 composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
                 composable(AppRoutes.RATE_APP) { RateAppScreen() }
-                composable(AppRoutes.MEAL_PLANNER) { MealPlannerScreen(onLoadToDiary = { navController.navigate(AppRoutes.NUTRITION) }) }
+                composable(AppRoutes.MEAL_PLANNER) { MealPlannerScreen(onLoadToDiary = { mealName ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("planned_meal_name", mealName)
+                    navController.navigate(AppRoutes.NUTRITION)
+                }) }
                 composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
                 composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
