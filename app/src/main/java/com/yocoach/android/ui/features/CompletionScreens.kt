@@ -24,6 +24,8 @@ import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.PersonalDataResetRepository
+import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
+import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.HabitEntity
 import com.yocoach.android.data.local.entity.HabitCompletionEntity
@@ -405,5 +407,111 @@ fun ResetOptionsScreen() {
                 dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("Cancel") } }
             )
         }
+    }
+}
+
+@Composable
+fun CoachPlanApprovalScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val repository = remember(database) { TrainingAdjustmentProposalRepository(database.trainingAdjustmentProposalDao()) }
+    val proposals by repository.observePending().collectAsStateWithLifecycle(emptyList())
+    val scope = rememberCoroutineScope()
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    var busyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+    FeaturePage("Plan approval", "Review proposed training changes before anything is applied.") {
+        if (under18) {
+            FeatureCard("Unavailable in this mode", "Training-load progression proposals are disabled in under-18 mode.")
+        } else if (proposals.isEmpty()) {
+            FeatureCard("Nothing waiting for approval", "When the progression rules identify a suitable load increase, it will appear here for your decision.")
+        } else {
+            proposals.forEach { proposal ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(proposal.exerciseNameSnapshot, style = MaterialTheme.typography.titleMedium)
+                        Text("Current: " + (proposal.currentWeightKilograms?.let { "%.1f".format(ProfilePreferences.displayWeight(context, it)) + " " + ProfilePreferences.weightLabel(context) } ?: "Not set"))
+                        Text("Proposed: " + "%.1f".format(ProfilePreferences.displayWeight(context, proposal.proposedWeightKilograms)) + " " + ProfilePreferences.weightLabel(context), color = MaterialTheme.colorScheme.primary)
+                        Text(proposal.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = busyId == null, onClick = {
+                                busyId = proposal.id
+                                message = null
+                                scope.launch {
+                                    val result = runCatching { repository.accept(proposal.id, System.currentTimeMillis()) }
+                                    busyId = null
+                                    message = result.fold({ "Approved. The saved programme load has been updated." }, { it.message ?: "Could not apply this proposal. Review the programme again." })
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(if (busyId == proposal.id) "Applying…" else "Approve") }
+                            OutlinedButton(enabled = busyId == null, onClick = {
+                                busyId = proposal.id
+                                message = null
+                                scope.launch {
+                                    val result = runCatching { repository.reject(proposal.id, System.currentTimeMillis()) }
+                                    busyId = null
+                                    message = result.fold({ "Proposal rejected. Your programme was left unchanged." }, { it.message ?: "Could not reject this proposal." })
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text("Reject") }
+                        }
+                    }
+                }
+            }
+        }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        FeatureCard("No silent changes", "Approval is explicit. Rejecting or leaving this screen never changes your programme. If the programme changed after a proposal was created, approval is blocked and you must review the current prescription.")
+    }
+}
+
+@Composable
+fun ProgressionAssistantScreen(onOpenTraining: () -> Unit) {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val pending by database.trainingAdjustmentProposalDao().observePending().collectAsStateWithLifecycle(emptyList())
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    FeaturePage("Progression assistant", "Suggestions are based on logged performance and recovery context, not guesswork.") {
+        if (under18) {
+            FeatureCard("Progression safeguards", "Under-18 mode does not generate prescribed load increases. Focus on technique, consistency and age-appropriate coaching.")
+        } else {
+            FeatureCard("How suggestions are created", "The training progression rules look for repeated completion of prescribed sets and minimum reps at the current programme load, while checking recent recovery and pain reports. A suggestion is only a proposal.")
+            FeatureCard("Waiting for your decision", pending.size.toString() + " load proposal(s) awaiting review.")
+            Button(onClick = onOpenTraining, modifier = Modifier.fillMaxWidth()) { Text("Open Train to review exercise evidence") }
+            Button(onClick = { /* approval screen is reached through the dedicated route */ }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Proposals are reviewed in Plan approval") }
+        }
+    }
+}
+
+@Composable
+fun WeeklyCoachReviewScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    var loading by remember { mutableStateOf(true) }
+    var review by remember { mutableStateOf<com.yocoach.android.domain.coach.CoachUserContext?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(database) {
+        runCatching { CoachLocalContextRepository(database, context).build() }
+            .onSuccess { review = it }
+            .onFailure { error = "Your local review could not be prepared. Try again." }
+        loading = false
+    }
+    FeaturePage("Weekly coach review", "A factual summary of the latest seven days using records saved on this device.") {
+        if (loading) {
+            CircularProgressIndicator()
+        } else if (error != null) {
+            FeatureCard("Review unavailable", error ?: "")
+        } else {
+            val data = review
+            if (data == null || listOf(data.trainingSummary, data.nutritionSummary, data.hydrationSummary, data.progressSummary, data.recoverySummary).all { it.isNullOrBlank() }) {
+                FeatureCard("Not enough recent data yet", "Log a workout, meal, water entry or progress check-in to build your first review.")
+            } else {
+                data.trainingSummary?.let { FeatureCard("Training", it) }
+                data.nutritionSummary?.let { FeatureCard("Nutrition", it) }
+                data.hydrationSummary?.let { FeatureCard("Hydration", it) }
+                data.progressSummary?.let { FeatureCard("Progress", it) }
+                data.recoverySummary?.let { FeatureCard("Recovery", it) }
+                data.scheduleSummary?.let { FeatureCard("Work schedule", it) }
+                data.routineSummary?.let { FeatureCard("Emerging routines", it) }
+            }
+        }
+        FeatureCard("AI commentary", "This review is deterministic and uses your local records. AI commentary is not generated or sent anywhere from this screen. Coach-message and context sharing permissions remain separate and optional.")
     }
 }
