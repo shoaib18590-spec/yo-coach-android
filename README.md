@@ -14,9 +14,11 @@ A native Android fitness and nutrition coaching app built around local-first tra
 
 ## Current development phase
 
-The latest Phase 2 handover (19 December 2026) closes the 76-screen source implementation. The current Phase 3 scope is **Training and Programme Management**, not nutrition. The earlier nutrition phase label in this README is historical and its food-logging functionality is already present in the application.
+The ten-phase Master Completion Roadmap has **Phases 1–6 implementation-complete (60%)**. The current checkpoint is `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`; the revised checklist and progress tracker are `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` and `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`.
 
-Phase 3 source scope includes programme lifecycle management, exercise-library selection, workout start/pause/resume/finish/cancel, one-set-at-a-time recording, rest timing, persistent workout history, strength analysis, evidence-based progression proposals, explicit approval and earned achievements. Source implementation status and known verification limits are recorded in [Phase 3 Training and Programme Management](docs/PHASE3_TRAINING_PROGRAMME_MANAGEMENT.md).
+Phase 6, **AI Coach and intelligence**, is closed for implementation. Its requirement-by-requirement source evidence, provider architecture, consent boundaries, weekly review improvements, known limitations and deferred verification are recorded in [Phase 6 AI Coach and Intelligence](docs/PHASE6_AI_COACH_INTELLIGENCE.md). The next phase is **Phase 7 — Profile, privacy and application infrastructure**.
+
+Implementation-complete does not mean verified or release accepted. No Gradle build, compilation, tests, lint, emulator, APK/AAB or CI run is authorised before the designated Phase 9 verification phase. Phase 10 remains physical-device acceptance and release.
 
 ## Implemented foundations
 
