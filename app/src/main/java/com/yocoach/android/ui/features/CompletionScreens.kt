@@ -45,6 +45,7 @@ import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
+import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.local.entity.HabitEntity
 import com.yocoach.android.data.local.entity.HabitCompletionEntity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -949,5 +950,46 @@ fun OnboardingCompleteScreen(onStartJourney: () -> Unit) {
             FeatureCard("Youth-safe setup", "Body-weight and calorie targets are not enabled. You can focus on activity, skills and healthy habits.")
         }
         Button(onClick = onStartJourney, modifier = Modifier.fillMaxWidth()) { Text("Start my journey") }
+    }
+}
+
+@Composable
+fun ProgrammesScreen(onOpenProgramme: (String) -> Unit, onManageInTrain: () -> Unit) {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val repository = remember(database) { ProgrammeRepository(database.programmeDao(), database.exerciseCatalogDao()) }
+    val programmes by repository.observeAll().collectAsStateWithLifecycle(emptyList())
+    var selectedTab by rememberSaveable { mutableStateOf("Active") }
+    val active = programmes.filter { it.isActive }
+    val available = programmes.filterNot { it.isActive }
+    val visible = if (selectedTab == "Active") active else available
+    FeaturePage("Programmes", "Manage the programmes saved on this device. Starting a programme happens from Train.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Active", "Available").forEach { tab ->
+                FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab + " (" + if (tab == "Active") active.size else available.size + ")") })
+            }
+        }
+        if (programmes.isEmpty()) {
+            FeatureCard("No programmes yet", "Create your first programme in Train. You can build one manually and review it before starting.")
+        } else if (visible.isEmpty()) {
+            FeatureCard(if (selectedTab == "Active") "No active programmes" else "No available programmes", "Switch tabs or manage your programmes in Train.")
+        } else {
+            visible.forEach { programme ->
+                val exercises by repository.observeExercises(programme.id).collectAsStateWithLifecycle(emptyList())
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(programme.name, style = MaterialTheme.typography.titleMedium)
+                        Text(programme.goal.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() } + " · " + programme.trainingLocation.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(exercises.map { it.dayLabel }.distinct().size.toString() + " training days · " + exercises.size.toString() + " prescribed exercises")
+                        programme.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onOpenProgramme(programme.id) }, modifier = Modifier.weight(1f)) { Text("View details") }
+                            OutlinedButton(onClick = onManageInTrain, modifier = Modifier.weight(1f)) { Text("Manage") }
+                        }
+                    }
+                }
+            }
+        }
+        FeatureCard("Programme status", "This build tracks active and available programmes. It does not invent a completed status; completed workout sessions remain available in Workout History.")
     }
 }
