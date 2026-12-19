@@ -96,6 +96,7 @@ This document is an engineering checklist only. It does not establish legal comp
 - Under 14: block onboarding.
 - Ages 14–17: require a recorded parent/guardian review acknowledgement before onboarding continues. The current checkbox is self-attestation; it does not verify the adult's identity or prove independent parental consent.
 - Ages 18 and over: adult feature eligibility, subject to normal permissions and consent.
+- When an existing adult profile is changed to an age from 14–17 in Profile, require a fresh parent/guardian review acknowledgement before saving the age transition. The acknowledgement remains self-attestation only and must not be represented as identity-verified parental consent. The under-18 privacy guard also clears an existing Firebase Authentication session.
 - Maintain youth safeguards for 14–17 profiles, including restrictions on adult body/nutrition metrics and external AI APIs.
 - Product availability from age 14 is the confirmed requirement. Do not change the minimum to 18 without a new explicit product decision.
 - Before public release, obtain a UK-specific review of whether this acknowledgement and the wider 14–17 experience satisfy applicable child privacy, age-appropriate design and consent obligations. Do not describe the checkbox alone as legal compliance or verified parental consent.
