@@ -3,7 +3,7 @@
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Working branch:** `work/device-trial-feedback-2026-12-18`  
 **Baseline commit:** `f6db37d504ab65e40e32c4b751c81990051e7233`  
-**Status:** IN PROGRESS.  
+**Status:** COMPLETE — implementation/source close-out.  
 **Verification:** NOT RUN by instruction. No Gradle build, Kotlin compilation, unit/instrumentation test, lint, emulator, APK/AAB or CI execution is authorised in this phase.
 
 ## Scope and delivery rules
@@ -14,20 +14,20 @@ Complete the nutrition diary, food catalogue and manual entry, barcode lookup, f
 
 | # | Requirement | Baseline source evidence | Current status |
 |---|---|---|---|
-| 1 | Food diary | `NutritionScreen.kt`, `FoodLogDao`, `FoodLogRepository`, `FoodLogEntity` provide date-scoped Room-backed entries. | IMPLEMENTED; category/edit flow strengthened |
-| 2 | Food catalogue | `FoodCatalogDao`, `FoodCatalogSeeder`, `FoodCatalogEntity` and catalogue search in Nutrition. | IMPLEMENTED; source review pending |
+| 1 | Food diary | `NutritionScreen.kt`, `FoodLogDao`, `FoodLogRepository`, `FoodLogEntity` provide date-scoped Room-backed entries. | COMPLETE |
+| 2 | Food catalogue | `FoodCatalogDao`, `FoodCatalogSeeder`, `FoodCatalogEntity` and catalogue search in Nutrition; bundled 461-item catalogue seeds transactionally and supports offline search. | COMPLETE |
 | 3 | Manual nutrition entry | Validated `FoodLogDraft` and manual entry form. | IMPLEMENTED |
-| 4 | Barcode scanning and lookup | ML Kit scanner and `OpenFoodFactsRepository`; package-label verification caveat shown to user. | IMPLEMENTED; device verification pending |
-| 5 | Food photo handling | Private `FoodPhotoStorage`, image selection, preview, recognition suggestions and cleanup paths. | IMPLEMENTED; lifecycle/device verification pending |
+| 4 | Barcode scanning and lookup | ML Kit scanner and strict Open Food Facts parser; package-label verification caveat shown to user. | COMPLETE (device verification deferred) |
+| 5 | Food photo handling | Private `FoodPhotoStorage`, bounded image import, EXIF correction, preview, recognition suggestions, shared-reference cleanup and orphan cleanup. | COMPLETE (device verification deferred) |
 | 6 | Meal suggestions | `MealSuggestionCatalog`, serving scaling and explicit estimate confirmation. | IMPLEMENTED |
 | 7 | Meal Planner | `MealPlannerScreen`, `PlannedMealEntity` and `PlannedMealDao`; date and meal-slot planning. | IMPLEMENTED |
-| 8 | Meal edit/delete | Planner edit/remove confirmation; diary edit/delete confirmation. | IMPLEMENTED; source regression coverage pending execution |
+| 8 | Meal edit/delete | Planner edit/remove confirmation; diary edit/delete confirmation and reference-safe photo cleanup. | COMPLETE (verification deferred) |
 | 9 | Load planned meals into diary | Planner passes the meal name to Nutrition as a prefilled editable draft; no automatic diary insert. | IMPLEMENTED |
 | 10 | Hydration logging | Room-backed `HydrationEntryEntity`/DAO, drink type, volume validation and deletion. | IMPLEMENTED |
 | 11 | Daily nutrition summaries | Daily totals and target-progress calculation; Today/Week selector and hydration totals. | IMPLEMENTED |
 | 12 | Weekly nutrition insights | Seven-day food/hydration summary and consistency insights. | IMPLEMENTED; category insight quality improved by diary category support |
 | 13 | Nutrition target calculations | User-controlled energy and macro targets feed daily consumed/remaining/percentage calculations. Under-18 mode suppresses calorie/macro targets. | IMPLEMENTED as target-progress calculations; target values remain optional and user-entered |
-| 14 | Persistence | Room entities/DAOs/repositories; Meal Planner legacy preference migration; existing schema migration chain. | IMPLEMENTED; migration and process-death verification deferred to Phase 9 |
+| 14 | Persistence | Room entities/DAOs/repositories; idempotent Meal Planner legacy preference import; existing schema migration chain. | COMPLETE (migration/process-death verification deferred) |
 
 ## Source correction delivered
 
@@ -52,9 +52,16 @@ The legacy Meal Planner preference-to-Room import previously inserted records on
 - Nutrition targets remain optional and user-controlled; the Coach does not silently modify them.
 - No destructive database fallback or automatic cloud backup is introduced.
 
-## Remaining implementation audit
+## Implementation close-out
 
-Before closing Phase 4, inspect the full food catalogue seed and source attribution, photo import/recognition failure paths and file cleanup, barcode parsing and no-result/error states, Meal Planner legacy migration retry behaviour (the idempotent bulk-import correction is now in source), all destructive confirmation paths, date-boundary handling, summary empty states, target validation and backup/reset coverage. Resolve any actual source gaps found. Keep implementation status separate from verification status.
+The source audit is complete for all 14 Phase 4 requirements. The two source defects found during the audit were corrected on the active branch:
+
+1. Meal diary category was present in the Room entity but missing from the draft/repository/UI path. The category now flows through create, edit, display and validation.
+2. Legacy Meal Planner migration used per-row abort-on-conflict insertion. It now uses idempotent bulk insertion so a retry after a partial migration does not repeatedly fail on duplicate IDs.
+
+The source review also covered the bundled catalogue and transactional refresh, manual portion scaling, barcode matching and missing-value handling, private food-photo import/EXIF/cleanup, recipe estimate confirmation, planner edit/delete and explicit diary handoff, hydration validation and logging, daily/weekly summary calculations, user-entered nutrition target progress, backup/reset preference coverage, and Room persistence. Regression test source exists or was added for these workflows; none of it has been executed.
+
+**Phase 4 is implementation-complete, not verified.** This close-out does not claim successful compilation, test execution, migration execution, emulator behaviour or physical-device acceptance.
 
 ## Verification gate
 
