@@ -12,7 +12,7 @@
 
 ## Overall implementation progress
 
-**5/10 phases complete — 50% implementation progress.**
+**6/10 phases complete — 60% implementation progress.**
 
 This percentage tracks completion of the implementation phases, not verification or release. Phases 1–3 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
@@ -25,7 +25,7 @@ This percentage tracks completion of the implementation phases, not verification
 | 3 | Training and programme management | COMPLETE |
 | 4 | Nutrition, hydration and meal planning | COMPLETE |
 | 5 | Progress, habits and achievements | COMPLETE |
-| 6 | AI Coach and intelligence | NOT STARTED |
+| 6 | AI Coach and intelligence | COMPLETE |
 | 7 | Profile, privacy and application infrastructure | NOT STARTED |
 | 8 | Full integration and product acceptance | NOT STARTED |
 | 9 | First complete verification programme | NOT STARTED |
@@ -48,10 +48,14 @@ The 14-requirement source close-out is recorded in `docs/PHASE4_NUTRITION_HYDRAT
 ### Phase 5 — COMPLETE (implementation)
 The Phase 5 source close-out is recorded in `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`. All 12 confirmed roadmap requirements are implemented: weight history, body measurements, progress photographs, body composition, strength records, training analysis, muscle-group analysis, habit tracking, achievement milestones, weekly reviews, personal records and the progress dashboard. The source audit identified missing edit operations and unconfirmed deletion for weight/measurement history, plus truncated history lists. Room DAO update operations, identity-preserving edit flows, confirmed deletion and complete history display were added. Regression test source was added but not executed. Body composition remains explicit user-measured profile data (latest saved dated values), never inferred. Phase 5 is implementation-complete only; no schema change was required for the history-management correction. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
 
+### Phase 6 — COMPLETE (implementation)
+
+The Phase 6 source close-out is recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`. The 14 confirmed requirements cover Gemini-first provider architecture, provider connection management, secure credentials, user-controlled provider selection, persistent conversation history, local context gathering, granular data-sharing permissions, controlled fallback, AI recommendations, explicit approval before programme changes, progressive overload assistance, weekly coaching reviews, failure handling and paid-AI consent controls. The source audit retained the existing consent-gated architecture and approval-only programme changes. Two source gaps were corrected: the OpenAI model catalog now matches the documented `gpt-4.1-mini` connection, and weekly coaching context now includes true trailing-seven-day nutrition/macronutrient and hydration totals even when no food is logged on the current day. Regression-test source was added/updated but not executed. Phase 6 is implementation-complete only; external provider release enablement remains gated by owner-side privacy, safeguarding and cost review. The standalone full roadmap file was absent from the starting repository tree; the detailed scope was recovered from the previously confirmed roadmap discussion and supporting AI architecture record. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
+
 ## Remaining roadmap
 
-- **Phases 1–7:** implementation.
-- **Phase 8:** integration and product acceptance.
+- **Phase 7:** Profile, privacy and application infrastructure (not started).
+- **Phase 8:** Full integration and product acceptance (not started).
 - **Phase 9:** verification programme. Do not begin verification before implementation and integration are complete and the user authorises it.
 - **Phase 10:** physical-device acceptance and release.
 
