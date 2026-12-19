@@ -1,0 +1,64 @@
+# Yo! Coach — Master Completion Roadmap Checklist
+
+**Repository:** `shoaib18590-spec/yo-coach-android`  
+**Active working branch:** `work/device-trial-feedback-2026-12-18`  
+**Checkpoint:** Phases 1–5 implementation complete  
+**Progress:** 5 of 10 phases complete (50%)
+
+> **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
+>
+> The first five phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–5.
+>
+> “Complete” here means implementation/source close-out. It does **not** mean verified, tested, or release accepted. Do not run builds, tests, lint, emulator sessions, APK/AAB generation or CI before Phase 9.
+
+## Roadmap checklist
+
+- [x] ~~**Phase 1 — Repository stabilisation and source corrections**~~  
+  Implementation/source close-out recorded. Outstanding schema evidence and verification remain tracked for later gates.
+
+- [x] ~~**Phase 2 — Complete the 76-screen experience**~~  
+  All 76 registered screens have implementation entries. The delivery register's IMPLEMENTED status is not VERIFIED or PHONE TESTED.
+
+- [x] ~~**Phase 3 — Training and programme management**~~  
+  Programme lifecycle, exercise library, workout sessions, set logging, pause/resume, history, progression and related requirements have implementation close-out documentation.
+
+- [x] ~~**Phase 4 — Nutrition, hydration and meal planning**~~  
+  Food diary, catalogue, manual entry, barcode/photo workflows, meal planning, edit/delete, hydration, summaries and persistence have implementation close-out documentation.
+
+- [x] ~~**Phase 5 — Progress, habits and achievements**~~  
+  Weight history, measurements, progress photos, body composition, strength records, training and muscle analysis, habits, milestones, weekly reviews, personal records and progress dashboard have implementation close-out documentation.
+
+- [ ] **Phase 6 — AI Coach and intelligence**  
+  Not started. Retrieve the exact scope from the authoritative roadmap before implementation.
+
+- [ ] **Phase 7 — Profile, privacy and application infrastructure**  
+  Not started. Retrieve the exact scope from the authoritative roadmap before implementation.
+
+- [ ] **Phase 8 — Full integration and product acceptance**  
+  Not started. Integration and product acceptance follow completion of the implementation phases.
+
+- [ ] **Phase 9 — First complete verification programme**  
+  Not started. This is the first phase for the deferred verification campaign. No verification before this phase.
+
+- [ ] **Phase 10 — Physical-device acceptance and release**  
+  Not started. Device acceptance and release follow successful Phase 9 gates.
+
+## Working rules from this checkpoint
+
+1. The ten phase titles and order above are authoritative. Do not use legacy phase numbering.
+2. Preserve all Phase 1–5 implementation and documentation. New work starts with Phase 6.
+3. Before each new phase, read its exact requirements from the current repository roadmap and confirm the starting branch HEAD.
+4. Make actual source changes and commit the work; update the phase close-out and progress records.
+5. Do not claim a screen or feature is verified merely because it is implemented.
+6. Do not start Gradle builds, compilation, unit/instrumentation tests, lint, emulator sessions, APK/AAB generation or GitHub Actions/CI until Phase 9.
+7. Keep protected master unchanged until the agreed acceptance gates are passed.
+
+## Phase records
+
+- Phase 1–5 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
+- Phase 5 detailed close-out: `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`
+- Current checkpoint and baseline commit: `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`
+- Screen inventory: `docs/76_SCREEN_DELIVERY_REGISTER.md`
+
+---
+**Current position: 50% implementation complete. Next phase: Phase 6 — AI Coach and intelligence.**
