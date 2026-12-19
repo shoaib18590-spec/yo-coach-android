@@ -194,6 +194,24 @@ private fun YoCoachApp() {
 private fun HomeScreen(onOpenFeature: (String) -> Unit) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
+    val dashboardWidgetPreferences = remember(context) {
+        context.getSharedPreferences("yo_coach_dashboard", android.content.Context.MODE_PRIVATE)
+    }
+    val dashboardWidgetKeys = listOf("training", "nutrition", "hydration", "steps", "progress")
+    var dashboardWidgetVisibility by remember {
+        mutableStateOf(dashboardWidgetKeys.associateWith { dashboardWidgetPreferences.getBoolean("show_" + it, true) })
+    }
+    androidx.compose.runtime.DisposableEffect(dashboardWidgetPreferences) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && key.startsWith("show_")) {
+                dashboardWidgetVisibility = dashboardWidgetKeys.associateWith {
+                    dashboardWidgetPreferences.getBoolean("show_" + it, true)
+                }
+            }
+        }
+        dashboardWidgetPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { dashboardWidgetPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     // Refresh the local date periodically so an app left open across midnight or a
     // device time-zone change stops observing yesterday's daily records.
@@ -311,23 +329,32 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
             }
         )
 
-        if (under18) {
-            DashboardCard("Food diary", "Meal journaling is available in Nutrition. Calorie and macro totals are not displayed in under-18 mode.")
-        } else {
-            DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+        if (dashboardWidgetVisibility["nutrition"] != false) {
+            if (under18) {
+                DashboardCard("Food diary", "Meal journaling is available in Nutrition. Calorie and macro totals are not displayed in under-18 mode.")
+            } else {
+                DashboardCard("Today's nutrition", "${nutrition.energyKcal.toInt()} kcal logged · Protein ${nutrition.proteinGrams.toInt()} g · Carbs ${nutrition.carbohydrateGrams.toInt()} g · Fat ${nutrition.fatGrams.toInt()} g")
+            }
         }
-        DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
-        if (under18) {
-            DashboardCard("Steps", "Samsung Health step syncing is unavailable in under-18 mode.")
-        } else {
-            HealthConnectStepsCard(compact = true)
+        if (dashboardWidgetVisibility["training"] != false) {
+            DashboardCard("Training today", "${completedWorkouts} completed · ${activeWorkouts} in progress · ${dashboard.workoutSessions.size} sessions total")
         }
-        DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
-        if (!under18) {
+        if (dashboardWidgetVisibility["steps"] != false) {
+            if (under18) {
+                DashboardCard("Steps", "Samsung Health step syncing is unavailable in under-18 mode.")
+            } else {
+                HealthConnectStepsCard(compact = true)
+            }
+        }
+        if (dashboardWidgetVisibility["hydration"] != false) {
+            DashboardCard("Hydration", "${dashboard.waterMillilitres} ml water logged today")
+        }
+        if (!under18 && dashboardWidgetVisibility["progress"] != false) {
             DashboardCard("Latest body weight", dashboard.latestWeight?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it.weightKilograms))} ${ProfilePreferences.weightLabel(context)} · ${it.localDate}" } ?: "Add your first weigh-in in Progress.")
             DashboardCard("Latest body measurement", measurementSummary)
             DashboardCard("Latest recovery check-in", recoverySummary)
         }
+
         DashboardCard("Your current targets", if (under18) mainGoal else buildString { append(mainGoal); if (targetWeight.isNotBlank()) append(" · Target weight " + (targetWeight.toDoubleOrNull()?.let { "${"%.1f".format(ProfilePreferences.displayWeight(context, it))} ${ProfilePreferences.weightLabel(context)}" } ?: "${targetWeight} kg")); if (targetSessions.isNotBlank()) append(" · ${targetSessions} workouts per week") })
 
         Text("Your coach", style = MaterialTheme.typography.titleLarge)
