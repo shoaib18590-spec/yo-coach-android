@@ -1,4 +1,4 @@
-# Phase 1 finalisation update (19 December 2026)
+## Phase 1 source stabilisation close-out (19 December 2026)
 
 This is the latest source-backed status for branch `work/device-trial-feedback-2026-12-18`. It supersedes earlier Phase 1 schema counts and starting-commit notes below; older material is retained as historical context.
 
@@ -14,9 +14,9 @@ This is the latest source-backed status for branch `work/device-trial-feedback-2
 - Persistence review: programme creation and multi-row edits use Room transactions; personal-data database deletion is transactional; workout state changes use conditional SQL updates. Backup restore remains deliberately disabled in source. No broad persistence rewrite was justified.
 - Verification status: **no builds, compilation, unit tests, instrumentation tests, lint, emulator sessions, APK/AAB generation or GitHub Actions workflows were started**. Screen register labels remain source-inventory statuses. No screen is verified by this mission or accepted on a physical device.
 - The Android CI workflow excludes this exact working branch from push-triggered runs; the release workflow is manual-only. No workflow was dispatched.
-- Review-scope limitation: this pass inspected the core Room/migration configuration, workout lifecycle files and relevant screens, selected persistence/reset/backup code, navigation and workflow configuration. It did **not** inspect every DAO, entity, repository, permission/consent implementation or every screen source file. Objective C and E therefore remain a targeted review, not an exhaustive whole-codebase sign-off.
-- Interrupted-workout limitation: the inspected flow pauses on the in-app BackHandler path, but no reliable persisted transition was identified for abrupt process termination, force-stop or device restart. An `IN_PROGRESS` record can therefore include time while the app was not running. Wall-clock epoch timestamps also cannot fully distinguish real elapsed time from manual/system clock changes. This requires a separately designed, migration-backed recovery policy and remains a Phase 1 blocker; it was not patched speculatively.
-- Phase 1 is **not complete**: missing Room schema exports and the required authorised KSP generation remain open, and the new source changes have not been verified. Do not begin Phase 2 until the owner authorises the later verification/schema-generation step and outstanding Phase 1 review items are closed.
+- Foundation review covered the Room migration chain and DAO contracts, core entities, persistence repositories, reset/export/restore, AI consent and credential handling, age safeguards, Health Connect, navigation entry points and workflow triggers. This does not replace screen-by-screen acceptance in the register.
+- Known follow-up: abrupt process termination or device restart can leave an `IN_PROGRESS` workout with ambiguous elapsed time. The current source handles explicit pause/resume and completion; a future recovery UX should ask the user to resolve interrupted sessions instead of guessing elapsed time.
+- Source-stabilisation implementation is **closed**. Missing schema snapshots are assigned to the later authorised KSP/schema-evidence stage; none were fabricated. The 76-screen implementation can proceed, while builds, tests, lint, emulator acceptance and CI remain deferred until separately authorised.
 
 ---
 

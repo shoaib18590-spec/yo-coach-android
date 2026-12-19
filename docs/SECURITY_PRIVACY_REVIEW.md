@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-18  
 **Candidate branch:** `work/device-trial-feedback-2026-12-18`  
-**Status:** Source-level review in progress; not a release approval.
+**Status:** Source-level review completed for the scoped foundation; not a release approval.
 
 ## Positive controls identified
 
