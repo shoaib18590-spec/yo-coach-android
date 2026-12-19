@@ -1,3 +1,16 @@
+## Phase 3 Training and Programme Management source close-out (19 December 2026)
+
+This is the latest phase status and supersedes the Phase 2 note below that described Phase 3 as the next phase.
+
+- Phase 3 scope: programme lifecycle management; exercise library; workout start/pause/resume/finish/cancel; one-set-at-a-time logging; rest timer; workout history; strength analysis; deterministic progression proposals with explicit approval; and earned achievements.
+- Source review found the scoped capabilities already present across the programme repositories/DAOs, TrainingScreen, workout repositories/DAOs, progression rules/proposal flow, exercise/history screens and navigation.
+- The domain workout transition model had omitted the persisted PAUSED state. It now represents IN_PROGRESS → PAUSED/COMPLETED/CANCELLED and PAUSED → IN_PROGRESS/COMPLETED/CANCELLED, with COMPLETED and CANCELLED terminal. Source regression coverage was added.
+- A dedicated handover is in [PHASE3_TRAINING_PROGRAMME_MANAGEMENT.md](PHASE3_TRAINING_PROGRAMME_MANAGEMENT.md).
+- Phase 3 is **implemented in source, not verified**. No build, compilation, unit test, instrumentation test, lint, emulator session, APK/AAB generation or GitHub Actions workflow was started.
+- Do not infer Phase 4 scope from the superseded historical phase labels. Retrieve the latest agreed roadmap before beginning the next phase.
+
+---
+
 ## Phase 2 76-screen implementation close-out (19 December 2026)
 
 This is the current source-backed status and supersedes earlier statements below that Phase 2 work is still pending. The implementation pass is closed on the active working branch; this is not a verification or release approval.
