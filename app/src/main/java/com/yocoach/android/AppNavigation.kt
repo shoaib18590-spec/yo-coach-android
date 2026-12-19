@@ -86,7 +86,8 @@ internal fun AppNavigation(
     nutritionContent: @Composable () -> Unit,
     progressContent: @Composable () -> Unit,
     profileContent: @Composable ((String) -> Unit) -> Unit,
-    coachContent: @Composable (String?, () -> Unit) -> Unit
+    coachContent: @Composable (String?, () -> Unit) -> Unit,
+    onResetComplete: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -156,7 +157,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.HABIT_TRACKER) { HabitTrackerScreen() }
                 composable(AppRoutes.DATA_BACKUP) { DataBackupScreen() }
                 composable(AppRoutes.EXPORT_DATA) { ExportDataScreen() }
-                composable(AppRoutes.RESET_OPTIONS) { ResetOptionsScreen() }
+                composable(AppRoutes.RESET_OPTIONS) { ResetOptionsScreen(onResetComplete = onResetComplete) }
                 composable(AppRoutes.PLAN_APPROVAL) { CoachPlanApprovalScreen() }
                 composable(AppRoutes.PROGRESSION_ASSISTANT) { ProgressionAssistantScreen(onOpenTraining = { navController.navigate(AppRoutes.TRAIN) }, onOpenApproval = { navController.navigate(AppRoutes.PLAN_APPROVAL) }) }
                 composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen() }
