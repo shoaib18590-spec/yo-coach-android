@@ -544,7 +544,9 @@ fun QuickLogScreen(
     onOpenNutrition: () -> Unit,
     onOpenProgress: () -> Unit,
     onOpenWeight: () -> Unit = onOpenProgress,
-    onOpenMeasurement: () -> Unit = onOpenProgress
+    onOpenMeasurement: () -> Unit = onOpenProgress,
+    onOpenFood: () -> Unit = onOpenNutrition,
+    onOpenWater: () -> Unit = onOpenNutrition
 ) {
     FeaturePage(
         "Quick log",
@@ -552,8 +554,8 @@ fun QuickLogScreen(
     ) {
         listOf(
             Triple("Workout", "Start or resume a session and record completed sets.", onOpenWorkout),
-            Triple("Food", "Open your food diary and add a meal or food entry.", onOpenNutrition),
-            Triple("Water", "Open Nutrition to record today's water intake.", onOpenNutrition),
+            Triple("Food", "Open the quick-add meal popup.", onOpenFood),
+            Triple("Water", "Open the drink-volume popup.", onOpenWater),
             Triple("Weight", "Record a weigh-in with a dedicated save flow.", onOpenWeight),
             Triple("Measurement", "Record a circumference measurement.", onOpenMeasurement)
         ).forEach { (title, description, action) ->
