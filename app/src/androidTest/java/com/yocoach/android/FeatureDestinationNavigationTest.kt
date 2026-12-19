@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -18,27 +19,39 @@ class FeatureDestinationNavigationTest {
         composeRule.completeFirstRunSetupIfNeeded()
     }
 
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text).assertIsDisplayed()
+    }
+
     @Test
     fun homeShortcutsOpenStatsRecoveryCalendarHistoryAndLibrary() {
         composeRule.onNodeWithText("Home stats").performClick()
-        composeRule.onNodeWithText("Your saved records, not estimates.").assertIsDisplayed()
+        waitForText("Your saved records, not estimates.")
 
         composeRule.onNodeWithText("Home").performClick()
+        waitForText("Home stats")
         composeRule.onNodeWithText("Recovery").performClick()
-        composeRule.onNodeWithText("A quick snapshot of how you feel today.").assertIsDisplayed()
+        waitForText("A quick snapshot of how you feel today.")
 
         composeRule.onNodeWithText("Home").performClick()
+        waitForText("Calendar")
         composeRule.onNodeWithText("Calendar").performClick()
-        composeRule.onNodeWithText("Browse sessions recorded on this device.").assertIsDisplayed()
+        waitForText("Browse sessions recorded on this device.")
 
         composeRule.onNodeWithText("Home").performClick()
+        waitForText("History")
         composeRule.onNodeWithText("History").performClick()
-        composeRule.onNodeWithText("Open a saved session to inspect exercises and sets.").assertIsDisplayed()
+        waitForText("Open a saved session to inspect exercises and sets.")
 
         composeRule.onNodeWithText("Home").performClick()
+        waitForText("Exercises")
         composeRule.onNodeWithText("Exercises").performClick()
-        composeRule.onNodeWithText("Search and filter reviewed exercises.").assertIsDisplayed()
+        waitForText("Search and filter reviewed exercises.")
     }
+
     @Test
     fun exerciseLibraryOpensPublishedExerciseDetails() {
         composeRule.onNodeWithText("Exercises").performClick()
@@ -46,8 +59,9 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Machine Chest Press").performClick()
-        composeRule.onNodeWithText("How to perform it").assertIsDisplayed()
-        composeRule.onNodeWithText("Press the handles forward while keeping your shoulders comfortable.").assertIsDisplayed()
+        waitForText("Exercise details")
+        composeRule.onNodeWithText("How to perform it").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Press the handles forward while keeping your shoulders comfortable.")
+            .performScrollTo().assertIsDisplayed()
     }
-
 }
