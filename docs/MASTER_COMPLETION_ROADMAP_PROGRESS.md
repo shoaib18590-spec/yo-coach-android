@@ -4,6 +4,12 @@
 **Working branch:** `work/device-trial-feedback-2026-12-18`  
 **Roadmap:** 10 phases, using the user's confirmed Master Completion Roadmap (19 December 2026).
 
+> **CURRENT CHECKPOINT — PHASES 1–5 COMPLETE (50%)**
+>
+> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 6 — AI Coach and intelligence**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–5.
+>
+> Completion means implementation/source close-out only. Verification remains deferred until Phase 9.
+
 ## Overall implementation progress
 
 **5/10 phases complete — 50% implementation progress.**
