@@ -3,7 +3,7 @@
 Audit date: 19 December 2026 (UTC)
 Repository: `shoaib18590-spec/yo-coach-android`
 Active branch: `work/device-trial-feedback-2026-12-18`
-Audited source commit: `a2af0e259945d3045d924701eea75489381c4c0c`
+Audit snapshot: initial feature baseline before the Suggested Topics implementation batch.
 Specification: `docs/YO_COACH_UI_UX_DESIGN_SPEC.md`
 Scope: 76 active entries numbered 1–66, 68–69, 71–78. #67 Grocery List and #70 Challenges are retired.
 
@@ -19,7 +19,7 @@ No screen is marked VERIFIED or PHONE TESTED in this audit.
 
 ## Repository and CI baseline
 
-- Current working branch head is `a2af0e259945d3045d924701eea75489381c4c0c`; first screen-expansion batch adds Suggested Topics navigation, editable Coach topic prompts and instrumentation coverage. Earlier CI baseline remains run #50411758137 on commit `60412996238fa1be521cf5cf77fc112e23faccf7`.
+- The working branch now includes the first screen-expansion batch: Suggested Topics navigation, editable Coach topic prompts and instrumentation coverage. Earlier CI baseline remains run #50411758137 on commit `60412996238fa1be521cf5cf77fc112e23faccf7`.
 - Its parent is `ea11e2b81754a7be14cb8c5de2d97ef5c2a3edad`, which fixed Compose state/context access in feature screens.
 - The working branch is separate from `yo-coach-master`; master currently points to `f6fa713e5ab1afa1c3538c316c8ba3956c3651fd`. No master changes were made.
 - The latest commit changes only `MainActivity.kt` (26 additions, 2 deletions), wiring Home shortcuts to the feature navigation callback.
