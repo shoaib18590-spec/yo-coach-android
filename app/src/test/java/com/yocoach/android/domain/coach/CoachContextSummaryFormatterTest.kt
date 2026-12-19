@@ -110,4 +110,16 @@ class CoachContextSummaryFormatterTest {
         assertTrue(context.hydrationSummary.orEmpty().contains("Water logged today: 1800 ml."))
         assertTrue(context.hydrationSummary.orEmpty().contains("last 7 days across 7 logged day(s): 14000 ml"))
     }
+
+    @Test
+    fun retainsWeeklyNutritionWhenNoFoodWasLoggedToday() {
+        val context = CoachContextSummaryFormatter.format(CoachContextFacts(
+            lastSevenDaysCaloriesKcal = 8400.0,
+            lastSevenDaysProteinGrams = 560.0,
+            lastSevenDaysFoodDays = 4
+        ))
+        assertTrue(context.nutritionSummary.orEmpty().contains("No food logged today."))
+        assertTrue(context.nutritionSummary.orEmpty().contains("Last 7 days across 4 logged day(s)"))
+        assertTrue(context.nutritionSummary.orEmpty().contains("8400.0 kcal"))
+    }
 }
