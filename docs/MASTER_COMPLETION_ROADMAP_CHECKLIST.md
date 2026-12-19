@@ -1,56 +1,58 @@
 # Yo! Coach — Master Completion Roadmap (11 phases)
 
-**Authoritative baseline:** Phase 9 Golden Checkpoint, commit `58c1f91b0676a4ed97295b942ee4f361a4deeb94`  
-**Current work:** Phase 10 device acceptance and release preparation  
-**Repository:** `shoaib18590-spec/yo-coach-android`
+**Repository:** `shoaib18590-spec/yo-coach-android`  
+**Current work:** Phase 11 comprehensive whole-product audit  
+**Phase 11 working branch:** `work/phase-11-master-product-audit`  
+**Phase 11 starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`
 
-## Roadmap
+## Roadmap status
 
-- [x] **Phase 1:** Foundation and initial application architecture.
-- [x] **Phase 2:** Core application functionality.
-- [x] **Phase 3:** Supporting application features.
-- [x] **Phase 4:** Repository audit and implementation.
-- [x] **Phase 5:** Progress, habits and achievements.
-- [x] **Phase 6:** Further feature implementation.
-- [x] **Phase 7:** Integration and development.
-- [x] **Phase 8:** Full integration and product acceptance.
-- [x] **Phase 9:** Full automated verification.
-- [ ] **Phase 10:** Physical-device acceptance and release preparation.
-- [ ] **Phase 11:** Comprehensive whole-product quality audit.
+- [x] **Phases 1–8:** Foundation, core features, training, nutrition, progress, AI, profile/privacy and full integration. Implementation close-out recorded; acceptance evidence remains subject to later gates.
+- [x] **Phase 9:** Full automated verification programme. The Phase 10 baseline's CI run 1109 passed its unit, lint, compilation, emulator instrumentation and unsigned release build gates.
+- [ ] **Phase 10:** Physical-device acceptance and release preparation. Automated CI is green; Samsung Galaxy S23 acceptance and owner-controlled signing/privacy/OAuth release requirements remain outstanding.
+- [ ] **Phase 11:** Comprehensive whole-product audit, confirmed-defect repair, regression verification and final product acceptance. Currently in progress.
 
-## Checkpoints
+## Protected checkpoint
 
-### Phase 9 Golden Checkpoint (protected)
+### Phase 9 Golden Checkpoint
 
 - Branch: `checkpoint/phase-9-complete-2026-12-19`
-- Commit: `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
-- Status: verified starting baseline for Phase 10.
-- Rule: do not modify, delete, overwrite, move or develop directly on this branch.
+- SHA: `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
+- Rule: never modify, delete, overwrite, move or develop directly on this branch.
 
-### Phase 10 working branch
+## Phase 10 baseline
 
 - Branch: `work/phase-10-device-acceptance`
-- Created directly from the Phase 9 commit above.
-- The permanent Phase 10 checkpoint must be created only after the exit criteria are met. Do not create or label a completion checkpoint while required automated gates are failing or hardware acceptance is misrepresented.
+- SHA: `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`
+- CI: run 1109 / `50540372385`, completed successfully on this exact SHA.
+- Instrumentation: 70 tests, 0 failures, 0 errors, 0 skipped, on API 36 Google ATD with Pixel 6 profile.
+- Limitation: emulator success is not Samsung One UI / Galaxy S23 physical-device evidence. Unsigned release compilation is not signed production release acceptance.
 
-## Phase 10 exit criteria
+## Phase 11 working branch
 
-1. Release configuration, manifest, signing readiness and release workflows audited.
-2. Install, first-launch, Samsung Android compatibility, Health Connect, local persistence and recovery reviewed.
-3. Unit tests and lint pass.
-4. Debug and instrumentation APKs compile.
-5. Emulator instrumentation passes.
-6. Unsigned release APK and App Bundle compile and are verified as outputs.
-7. Physical-device acceptance is performed on the Samsung Galaxy S23 running Android 17, or every unperformed hardware check remains clearly marked awaiting hardware. A CI emulator does not count as physical-device evidence.
-8. Signing and publication blockers are documented; unsigned outputs are not represented as signed production releases.
-9. A Phase 10 close-out report and permanent checkpoint are created only with accurate acceptance status.
+- Branch: `work/phase-11-master-product-audit`
+- Created directly from the Phase 10 baseline SHA above.
+- Do not develop on or modify the Phase 9 checkpoint.
+- Record every confirmed defect with repository location, evidence, severity, correction and verification.
+- Do not create `checkpoint/phase-11-complete-2026-12-19` unless the evidence genuinely supports Phase 11 completion and no mandatory acceptance condition is misrepresented.
 
-## Phase 11 boundary
+## Phase 11 acceptance scope
 
-Phase 11 is intentionally separate. It will cover the comprehensive whole-product audit of functionality, design, colours, writing, imagery, navigation, consistency and details not already covered. Do not start that audit as part of Phase 10.
+1. Visual identity, typography, spacing, assets, navigation, responsive layouts, accessibility and system insets.
+2. Onboarding, profile, programmes, training, set logging, progression, rest timers, history and dashboard.
+3. Nutrition, hydration, progress, habits, achievements, notifications and reminders.
+4. AI provider architecture, credentials, consent, context minimisation, provider availability and user-approved actions.
+5. Health Connect / Samsung Health Steps permission, origin filtering, local-day boundaries, revocation and unavailable states.
+6. Room entities, DAOs, migrations, schema snapshots, persistence, export and reset lifecycle.
+7. Manifest, exported components, network security, Firebase/OAuth configuration, privacy and data handling.
+8. Performance, lifecycle, Android compatibility and error handling.
+9. Evidence-led repairs and targeted regression verification.
+10. Explicit separation of automated emulator, physical-device and signed-release evidence.
 
-## Evidence
+## Evidence documents
 
-- Phase 10 audit and device acceptance record: `docs/PHASE10_DEVICE_ACCEPTANCE.md`
-- Existing practical S23 test procedure: `docs/DEVICE_TEST_CHECKLIST.md`
-- Owner-controlled release configuration: `docs/EXTERNAL_CONFIGURATION.md`
+- Phase 10: `docs/PHASE10_DEVICE_ACCEPTANCE.md`
+- Phase 11 live audit register: `docs/PHASE11_MASTER_PRODUCT_AUDIT.md`
+- Device procedure: `docs/DEVICE_TEST_CHECKLIST.md`
+- External owner configuration: `docs/EXTERNAL_CONFIGURATION.md`
+- Security/privacy review: `docs/SECURITY_PRIVACY_REVIEW.md`
