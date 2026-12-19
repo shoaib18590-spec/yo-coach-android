@@ -281,6 +281,10 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Help & support") }
         androidx.compose.material3.OutlinedButton(
+            onClick = { onOpenFeature(AppRoutes.QUICK_LOG) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Quick log") }
+        androidx.compose.material3.OutlinedButton(
             onClick = { onOpenFeature(AppRoutes.PERSONAL_RECORDS) },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Personal records") }
