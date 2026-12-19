@@ -51,6 +51,7 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.ui.health.HealthConnectStepsCard
+import com.yocoach.android.ui.onboarding.AiConnectionsPanel
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.WorkoutAchievementRules
@@ -1310,5 +1311,130 @@ fun AchievementsScreen() {
             }
         }
         Text("Only saved completed sessions count. Paused, cancelled and unfinished workouts do not unlock milestones.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun PersonalInfoScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    var units by remember { mutableStateOf(ProfilePreferences.read(context, "units", ProfilePreferences.METRIC_UNITS)) }
+    val imperial = units == ProfilePreferences.IMPERIAL_UNITS
+    var height by remember { mutableStateOf(ProfilePreferences.heightCentimetres(context)?.let {
+        if (imperial) UnitConversions.centimetresToInches(it).toString() else it.toString()
+    }.orEmpty()) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("Personal information", "Review the basic profile details used for units and progress references.") {
+        FeatureCard("Age", ProfilePreferences.read(context, "age").ifBlank { "Not set" } + " years")
+        Text("Age is managed through the age-eligibility flow so its safeguards and guardian review remain intact.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Preferred units", style = MaterialTheme.typography.titleMedium)
+        listOf(ProfilePreferences.METRIC_UNITS, ProfilePreferences.IMPERIAL_UNITS).forEach { option ->
+            Row(Modifier.fillMaxWidth().clickable { units = option; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = units == option, onClick = { units = option; saved = false })
+                Text(option, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        if (under18) {
+            FeatureCard("Height", "Height entry is unavailable in under-18 mode.")
+        } else {
+            OutlinedTextField(height, { height = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Height (${if (imperial) "in" else "cm"})") }, singleLine = true)
+            val parsed = height.toDoubleOrNull()
+            val heightCm = parsed?.let { if (imperial) UnitConversions.inchesToCentimetres(it) else it }
+            val valid = height.isBlank() || heightCm?.let { it in 50.0..260.0 } == true
+            if (!valid) Text("Enter a height between 50 and 260 cm, or leave it blank.", color = MaterialTheme.colorScheme.error)
+            Button(enabled = valid, onClick = {
+                ProfilePreferences.save(context, mapOf("units" to units, "height" to (heightCm?.toString() ?: "")), emptyMap())
+                saved = true
+            }, modifier = Modifier.fillMaxWidth()) { Text("Save personal information") }
+            if (saved) Text("Profile details saved.", color = MaterialTheme.colorScheme.primary)
+        }
+        if (under18) {
+            Button(onClick = { ProfilePreferences.save(context, mapOf("units" to units), emptyMap()); saved = true }, modifier = Modifier.fillMaxWidth()) { Text("Save preferred units") }
+            if (saved) Text("Preferred units saved.", color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+fun GoalSelectionScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val allowed = if (under18) listOf("General fitness", "Build strength", "Improve endurance", "Build healthy habits")
+        else listOf("Build muscle", "Lose body fat", "Improve strength", "Improve fitness", "General fitness")
+    var selected by remember { mutableStateOf(ProfilePreferences.readGoals(context).filter { it in allowed }.toSet()) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("Choose your goals", "Select the outcomes that matter to you. Yo! Coach balances these goals and never changes them without your approval.") {
+        allowed.forEach { goal ->
+            Row(Modifier.fillMaxWidth().clickable {
+                selected = if (goal in selected) selected - goal else selected + goal
+                saved = false
+            }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Checkbox(checked = goal in selected, onCheckedChange = {
+                    selected = if (it) selected + goal else selected - goal
+                    saved = false
+                })
+                Text(goal, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        Button(enabled = selected.isNotEmpty(), onClick = {
+            ProfilePreferences.save(context, mapOf("goals" to selected.joinToString("|"), "goal" to selected.first()), emptyMap())
+            saved = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save goals") }
+        if (saved) Text("Goals saved.", color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+fun TrainingSetupScreen() {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    var location by remember { mutableStateOf(ProfilePreferences.read(context, "training_location", "GYM")) }
+    var equipment by remember { mutableStateOf(ProfilePreferences.read(context, "home_equipment", "None")) }
+    var days by remember { mutableStateOf(ProfilePreferences.read(context, "target_sessions_per_week", "4").toIntOrNull()?.coerceIn(1, 7) ?: 4) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    FeaturePage("Training setup", "Choose where you train and the equipment available. Home training starts with no equipment assumed.") {
+        listOf("GYM", "HOME", "OTHER").forEach { option ->
+            Row(Modifier.fillMaxWidth().clickable { location = option; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = location == option, onClick = { location = option; saved = false })
+                Text(option.lowercase().replaceFirstChar { it.uppercase() }, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+        if (location == "HOME") {
+            OutlinedTextField(equipment, { equipment = it.take(200); saved = false }, Modifier.fillMaxWidth(), label = { Text("Available home equipment") })
+            Text("Enter 'None' if you train without equipment. Exercise choices will respect this setting.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (!under18) {
+            Text("Weekly training target: $days days", style = MaterialTheme.typography.titleMedium)
+            Slider(value = days.toFloat(), onValueChange = { days = it.toInt().coerceIn(1, 7); saved = false }, valueRange = 1f..7f, steps = 5)
+        } else {
+            FeatureCard("Youth-safe setup", "No weekly exercise target is set. Focus on enjoyable movement and age-appropriate activity.")
+        }
+        Button(onClick = {
+            ProfilePreferences.save(context, mapOf(
+                "training_location" to location,
+                "home_equipment" to if (location == "HOME") equipment.trim().ifBlank { "None" } else "",
+                "target_sessions_per_week" to if (under18) "" else days.toString()
+            ), emptyMap())
+            saved = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Save training setup") }
+        if (saved) Text("Training setup saved.", color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+fun IntegrationsScreen(onOpenSharing: () -> Unit) {
+    val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    FeaturePage("Integrations", "Connect supported services only when you choose. Permissions and data sharing remain separate.") {
+        if (under18) {
+            FeatureCard("Health Connect", "Step integration is unavailable in under-18 mode.")
+            FeatureCard("AI providers", "Under-18 mode uses on-device Gemini Nano only. External AI providers and paid AI services are disabled.")
+        } else {
+            Text("Health and activity", style = MaterialTheme.typography.titleMedium)
+            HealthConnectStepsCard()
+            Text("AI providers", style = MaterialTheme.typography.titleMedium)
+            AiConnectionsPanel()
+            Button(onClick = onOpenSharing, modifier = Modifier.fillMaxWidth()) { Text("Manage AI data-sharing permissions") }
+        }
     }
 }
