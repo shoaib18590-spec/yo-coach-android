@@ -53,6 +53,7 @@ import com.yocoach.android.domain.daily.DailyNutritionCalculator
 import com.yocoach.android.ui.health.HealthConnectStepsCard
 import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.repository.ProgrammeRepository
@@ -1267,5 +1268,47 @@ fun TrainingAnalysisScreen() {
             }
         }
         Text("Volume is a descriptive training metric, not a measure of recovery or injury risk. It should not be used alone to prescribe changes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun AchievementsScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val completed by database.workoutSessionDao().observeCompletedCount().collectAsStateWithLifecycle(0)
+    val achievements = remember { WorkoutAchievementRules.newlyUnlocked(0, Int.MAX_VALUE) }
+    val earned = achievements.filter { it.completedWorkoutMilestone <= completed }
+    val locked = achievements.filter { it.completedWorkoutMilestone > completed }
+    FeaturePage("Achievements", "Milestones unlocked through completed workouts. No streak pressure or expiry timers.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard("Earned", earned.size.toString(), Modifier.weight(1f))
+            StatCard("Still to unlock", locked.size.toString(), Modifier.weight(1f))
+        }
+        if (achievements.isEmpty()) {
+            FeatureCard("No milestones configured", "Achievements will appear here when a milestone is available.")
+        } else {
+            Text("Earned", style = MaterialTheme.typography.titleMedium)
+            if (earned.isEmpty()) FeatureCard("Your first milestone awaits", "Complete and save your first workout to earn the first achievement.")
+            earned.forEach { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(item.description)
+                        Text(item.completedWorkoutMilestone.toString() + " completed workouts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Text("Locked", style = MaterialTheme.typography.titleMedium)
+            locked.forEach { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                        Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.completedWorkoutMilestone.toString() + " completed workouts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Text("Only saved completed sessions count. Paused, cancelled and unfinished workouts do not unlock milestones.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
