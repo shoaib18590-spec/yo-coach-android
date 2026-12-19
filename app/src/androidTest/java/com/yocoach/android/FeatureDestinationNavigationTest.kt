@@ -3,6 +3,7 @@ package com.yocoach.android
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +13,8 @@ import androidx.compose.ui.test.performTextInput
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import com.yocoach.android.data.local.DatabaseProvider
+import kotlinx.coroutines.runBlocking
 
 class FeatureDestinationNavigationTest {
     @get:Rule
@@ -99,12 +102,15 @@ class FeatureDestinationNavigationTest {
     }
 
     @Test
-    fun mealPlannerCanCreateAndDisplayAPlannedMeal() {
-        composeRule.activity.getSharedPreferences("yo_coach_meal_planner", 0).edit().clear().commit()
+    fun mealPlannerCanCreateAndDisplayAPlannedMeal() = runBlocking {
+        val database = DatabaseProvider.get(ApplicationProvider.getApplicationContext())
+        database.plannedMealDao().deleteAll()
+        composeRule.activity.getSharedPreferences("yo_coach_meal_planner", 0).edit().clear().putBoolean("room_migration_complete", true).commit()
         composeRule.onNodeWithText("Meal planner").performScrollTo().performClick()
         waitForText("Plan meals by day and meal slot.")
-        composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
         composeRule.onNodeWithText("Add planned meal").performClick()
+        composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
+        composeRule.onNodeWithText("Save meal").performClick()
         waitForText("Chicken Karahi")
         composeRule.onNodeWithText("Remove").performClick()
         waitForText("Delete Chicken Karahi?")
