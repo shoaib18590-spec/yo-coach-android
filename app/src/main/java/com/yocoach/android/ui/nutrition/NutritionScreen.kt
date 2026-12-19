@@ -189,7 +189,7 @@ private fun FoodLogPhotoPreview(path: String) {
 }
 
 @Composable
-fun NutritionScreen() {
+fun NutritionScreen(initialFoodName: String? = null) {
     val context = LocalContext.current
     val database = remember { DatabaseProvider.get(context) }
     val dao = remember { database.foodLogDao() }
@@ -273,6 +273,21 @@ fun NutritionScreen() {
     }
 
     var description by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(initialFoodName) {
+        initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
+            description = plannedName
+            foodSearch = plannedName
+            catalogSearch = plannedName
+            portionDescription = ""
+            calories = ""
+            protein = ""
+            carbs = ""
+            fat = ""
+            selectedCatalogFood = null
+            selectedMealSuggestion = null
+            error = null
+        }
+    }
     var portionDescription by rememberSaveable { mutableStateOf("") }
     var foodNotes by rememberSaveable { mutableStateOf("") }
     var foodSearch by rememberSaveable { mutableStateOf("") }
