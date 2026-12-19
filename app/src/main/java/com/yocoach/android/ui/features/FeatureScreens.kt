@@ -127,6 +127,7 @@ fun WorkoutSchedulingScreen() {
     var plannedDates by remember(context) {
         mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
     }
+    var pendingRemovalDate by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionsByDate = remember(sessions) { sessions.groupBy { it.localDate } }
 
     FeaturePage("Workout scheduling", "Plan training days around your week. Unplanned days are rest days, not missed sessions.") {
@@ -163,9 +164,10 @@ fun WorkoutSchedulingScreen() {
                         Text("Logged", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     } else {
                         TextButton(onClick = {
-                            plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
+                            if (isPlanned) pendingRemovalDate = date.toString()
+                            else plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
                         }) {
-                            Text(if (isPlanned) "Remove" else "Plan day")
+                            Text(if (isPlanned) "Reschedule" else "Plan day")
                         }
                     }
                 }
@@ -176,6 +178,25 @@ fun WorkoutSchedulingScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        pendingRemovalDate?.let { dateText ->
+            AlertDialog(
+                onDismissRequest = { pendingRemovalDate = null },
+                title = { Text("Remove planned workout?") },
+                text = { Text("The planned day on $dateText will be cleared. You can choose another day afterwards.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
+                        if (date != null && date in plannedDates) {
+                            plannedDates = WeeklyWorkoutPlanPreferences.toggle(context, date)
+                        }
+                        pendingRemovalDate = null
+                    }) { Text("Remove plan") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingRemovalDate = null }) { Text("Keep plan") }
+                }
+            )
+        }
     }
 }
 
