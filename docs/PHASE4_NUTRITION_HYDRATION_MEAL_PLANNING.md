@@ -41,6 +41,8 @@ The `food_logs` Room entity already had a nullable `mealCategory` column, but `F
 
 No Room schema change is required because the nullable `mealCategory` column already exists in the current entity/schema.
 
+The legacy Meal Planner preference-to-Room import previously inserted records one at a time with an abort-on-conflict policy. If an import partially succeeded and then failed, a later retry could hit already-inserted IDs and fail again. The migration now uses an idempotent bulk insert that ignores existing IDs, preserving saved Room rows and allowing safe retries. A DAO regression test source was added; it remains unexecuted.
+
 ## Safeguards retained
 
 - Under-18 mode remains meal-journal-focused and does not expose personal calorie/macro targets or barcode nutrition lookup.
@@ -52,7 +54,7 @@ No Room schema change is required because the nullable `mealCategory` column alr
 
 ## Remaining implementation audit
 
-Before closing Phase 4, inspect the full food catalogue seed and source attribution, photo import/recognition failure paths and file cleanup, barcode parsing and no-result/error states, Meal Planner legacy migration retry behaviour, all destructive confirmation paths, date-boundary handling, summary empty states, target validation and backup/reset coverage. Resolve any actual source gaps found. Keep implementation status separate from verification status.
+Before closing Phase 4, inspect the full food catalogue seed and source attribution, photo import/recognition failure paths and file cleanup, barcode parsing and no-result/error states, Meal Planner legacy migration retry behaviour (the idempotent bulk-import correction is now in source), all destructive confirmation paths, date-boundary handling, summary empty states, target validation and backup/reset coverage. Resolve any actual source gaps found. Keep implementation status separate from verification status.
 
 ## Verification gate
 
