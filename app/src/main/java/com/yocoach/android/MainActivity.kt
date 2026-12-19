@@ -255,25 +255,25 @@ private fun HomeScreen(onOpenFeature: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.OutlinedButton(
                 onClick = { onOpenFeature(AppRoutes.HOME_STATS) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("home-open-stats")
             ) { Text("Home stats") }
             androidx.compose.material3.OutlinedButton(
                 onClick = { onOpenFeature(AppRoutes.RECOVERY_CHECK_IN) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("home-open-recovery")
             ) { Text("Recovery") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.material3.TextButton(
                 onClick = { onOpenFeature(AppRoutes.WORKOUT_CALENDAR) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("home-open-calendar")
             ) { Text("Calendar") }
             androidx.compose.material3.TextButton(
                 onClick = { onOpenFeature(AppRoutes.WORKOUT_HISTORY) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("home-open-history")
             ) { Text("History") }
             androidx.compose.material3.TextButton(
                 onClick = { onOpenFeature(AppRoutes.EXERCISE_LIBRARY) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).testTag("home-open-exercises")
             ) { Text("Exercises") }
         }
         androidx.compose.material3.OutlinedButton(
