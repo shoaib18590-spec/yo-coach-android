@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import com.yocoach.android.data.health.HealthConnectStepsRepository
+import com.yocoach.android.ui.features.HealthSyncOutcome
+import com.yocoach.android.ui.features.SyncCompleteDialog
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -51,6 +54,8 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
     val syncPreferences = remember(context) { context.getSharedPreferences("yo_coach_health_sync", MODE_PRIVATE) }
     var lastSyncAt by remember { mutableStateOf(syncPreferences.getLong("last_steps_sync_epoch_ms", 0L).takeIf { it > 0L }) }
     var statusText by remember { mutableStateOf("Checking Health Connect…") }
+    var manualRefreshRequested by remember { mutableStateOf(false) }
+    var syncResult by remember { mutableStateOf<Pair<HealthSyncOutcome, String>?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
@@ -77,12 +82,20 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
             } else {
                 "Health Connect needs an update before Yo! Coach can read steps."
             }
+            if (manualRefreshRequested) {
+                syncResult = HealthSyncOutcome.FAILURE to statusText
+                manualRefreshRequested = false
+            }
         } else {
             try {
                 permissionGranted = repository.hasStepsPermission()
                 if (!permissionGranted) {
                     steps = null
                     statusText = "Allow read access to steps from Samsung Health."
+                    if (manualRefreshRequested) {
+                        syncResult = HealthSyncOutcome.FAILURE to statusText
+                        manualRefreshRequested = false
+                    }
                 } else {
                     steps = repository.readTodaySteps()
                     lastSyncAt = System.currentTimeMillis().also { syncPreferences.edit().putLong("last_steps_sync_epoch_ms", it).apply() }
@@ -91,14 +104,26 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
                     } else {
                         "Today's step total from Samsung Health."
                     }
+                    if (manualRefreshRequested) {
+                        syncResult = HealthSyncOutcome.SUCCESS to "Yo! Coach successfully read today's step total from Samsung Health. No health records were written."
+                        manualRefreshRequested = false
+                    }
                 }
             } catch (_: SecurityException) {
                 permissionGranted = false
                 steps = null
                 statusText = "Step permission is unavailable. Reconnect Samsung Health access."
+                if (manualRefreshRequested) {
+                    syncResult = HealthSyncOutcome.FAILURE to statusText
+                    manualRefreshRequested = false
+                }
             } catch (_: Exception) {
                 steps = null
                 statusText = "Couldn't read Samsung Health steps. Try refreshing."
+                if (manualRefreshRequested) {
+                    syncResult = HealthSyncOutcome.FAILURE to statusText
+                    manualRefreshRequested = false
+                }
             }
         }
     }
@@ -141,7 +166,7 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
                     ) {
                         Text(if (permissionGranted) "Manage step access" else "Connect Health Connect")
                     }
-                    TextButton(onClick = { refreshKey++ }) { Text("Refresh") }
+                    TextButton(onClick = { manualRefreshRequested = true; refreshKey++ }) { Text("Refresh") }
                 }
                 Text(
                     "In Samsung Health, enable Health Connect sharing and allow Steps. Yo! Coach will only use Samsung Health records.",
@@ -150,6 +175,22 @@ fun HealthConnectStepsCard(compact: Boolean = false) {
                 )
             }
         }
+    }
+    syncResult?.let { (outcome, detail) ->
+        SyncCompleteDialog(
+            outcome = outcome,
+            detail = detail,
+            lastSyncLabel = lastSyncAt?.let {
+                DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it))
+            },
+            onDismiss = { syncResult = null },
+            onRetry = {
+                syncResult = null
+                manualRefreshRequested = true
+                refreshKey++
+            }
+        )
     }
 }
 
