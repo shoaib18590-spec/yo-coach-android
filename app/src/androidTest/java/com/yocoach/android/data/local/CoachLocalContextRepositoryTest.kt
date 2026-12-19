@@ -114,7 +114,7 @@ class CoachLocalContextRepositoryTest {
     }
 
     @Test
-    fun emptyDiaryIsNotReportedAsZeroAndRoutineFeedbackIsRespected() = runBlocking {
+    fun missingTodayDiaryRetainsWeeklyNutritionAndRoutineFeedbackIsRespected() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
             .edit().clear().commit()
@@ -196,7 +196,17 @@ class CoachLocalContextRepositoryTest {
 
             val repository = CoachLocalContextRepository(database, context) { today }
             val first = repository.build()
-            assertNull("No food logged today must be represented as missing data", first.nutritionSummary)
+            val nutritionSummary = first.nutritionSummary.orEmpty()
+            assertTrue(
+                "No food logged today must remain explicit when only historical entries exist",
+                nutritionSummary.contains("No food logged today.")
+            )
+            assertTrue(
+                "Food logged six days ago must remain in the seven-day nutrition summary",
+                nutritionSummary.contains(
+                    "Last 7 days across 1 logged day(s): 500.0 kcal, 30.0 g protein, 45.0 g carbohydrate, 15.0 g fat."
+                )
+            )
             assertNull("Milk must not be counted as water", first.hydrationSummary)
             assertTrue(first.routineSummary.orEmpty().contains("food logging"))
             assertTrue(first.routineSummary.orEmpty().contains("4 observations across 4 weeks"))
