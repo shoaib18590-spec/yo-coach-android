@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -589,7 +590,7 @@ fun HomeWidgetsScreen() {
                         Text(labels[index], style = MaterialTheme.typography.titleMedium)
                         Text("Dashboard card preview", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = enabled[key] == true, onCheckedChange = { value ->
+                    Switch(checked = enabled[key] == true, modifier = Modifier.testTag("home-widget-" + key), onCheckedChange = { value ->
                         prefs.edit().putBoolean("show_" + key, value).apply()
                         enabled = enabled.toMutableMap().apply { put(key, value) }
                     })
