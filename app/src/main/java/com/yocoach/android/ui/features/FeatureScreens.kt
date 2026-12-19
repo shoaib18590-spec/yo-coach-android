@@ -530,3 +530,45 @@ fun RewardsScreen() {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+
+@Composable
+fun QuickLogScreen(
+    onOpenWorkout: () -> Unit,
+    onOpenNutrition: () -> Unit,
+    onOpenProgress: () -> Unit
+) {
+    FeaturePage(
+        "Quick log",
+        "Choose where to record an update. Your entries continue to use the app's existing local-first screens."
+    ) {
+        listOf(
+            Triple("Workout", "Start or resume a session and record completed sets.", onOpenWorkout),
+            Triple("Food", "Open your food diary and add a meal or food entry.", onOpenNutrition),
+            Triple("Water", "Open Nutrition to record today's water intake.", onOpenNutrition),
+            Triple("Weight", "Open Progress to add a weigh-in and review your trend.", onOpenProgress),
+            Triple("Measurement", "Open Progress to record a body measurement.", onOpenProgress)
+        ).forEach { (title, description, action) ->
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = action),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(description, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Open", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        Text(
+            "Quick Log opens the existing feature destination. It does not create an entry until you complete and save the relevant form.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
