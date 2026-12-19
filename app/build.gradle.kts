@@ -533,6 +533,7 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.android.play:review-ktx:2.0.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
