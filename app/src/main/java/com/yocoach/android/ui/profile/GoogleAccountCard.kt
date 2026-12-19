@@ -123,7 +123,6 @@ fun GoogleAccountCard() {
                         message?.contains("could not", ignoreCase = true) == true ||
                         message?.contains("not configured", ignoreCase = true) == true ||
                         message?.contains("needs an", ignoreCase = true) == true ||
-                        message?.contains("could not", ignoreCase = true) == true ||
                         message?.contains("select the same", ignoreCase = true) == true ||
                         message?.contains("required", ignoreCase = true) == true
                     ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
