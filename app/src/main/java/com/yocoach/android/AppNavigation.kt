@@ -147,6 +147,12 @@ internal fun AppNavigation(
                     }
                     if (hasUnsavedEditorChanges && tab.route != selectedRoot) {
                         Toast.makeText(context, "Save or discard your changes before switching tabs.", Toast.LENGTH_SHORT).show()
+                    } else if (tab.route == selectedRoot) {
+                        // Selecting the already-active tab from one of its child screens
+                        // returns to that tab's root instead of navigating a second copy of it.
+                        if (route != tab.route) {
+                            navController.popBackStack(tab.route, inclusive = false)
+                        }
                     } else {
                         navController.navigate(tab.route) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
