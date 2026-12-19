@@ -11,6 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +41,6 @@ import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
-import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.HabitEntity
 import com.yocoach.android.data.local.entity.HabitCompletionEntity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,10 +52,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
-import com.yocoach.android.data.settings.ProfilePreferences
-import com.yocoach.android.data.settings.UnitConversions
 import com.yocoach.android.domain.coach.CoachContextCategory
-import com.yocoach.android.domain.eligibility.AgeEligibility
 
 @Composable
 fun WorkScheduleScreen() {
