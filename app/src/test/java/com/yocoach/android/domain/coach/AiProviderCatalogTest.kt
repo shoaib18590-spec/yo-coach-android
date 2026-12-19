@@ -6,8 +6,8 @@ import org.junit.Test
 
 class AiProviderCatalogTest {
     @Test
-    fun openAiUsesCurrentGpt6LunaChatCompletionsModel() {
-        assertEquals("gpt-6-luna", AiProviderId.OPENAI.model)
+    fun openAiUsesDocumentedGpt41MiniChatCompletionsModel() {
+        assertEquals("gpt-4.1-mini", AiProviderId.OPENAI.model)
         assertEquals("https://api.openai.com/v1/chat/completions", AiProviderId.OPENAI.endpoint)
         assertTrue(AiProviderId.OPENAI.requiresPaidApproval)
     }
