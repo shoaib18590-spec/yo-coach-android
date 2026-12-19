@@ -27,6 +27,7 @@ import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
 import com.yocoach.android.data.local.entity.BodyWeightEntryEntity
 import com.yocoach.android.data.local.entity.BodyMeasurementEntity
+import com.yocoach.android.data.local.entity.PlannedMealEntity
 import com.yocoach.android.data.local.dao.WorkoutStrengthHistoryRow
 import com.yocoach.android.data.local.entity.ExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
@@ -670,111 +671,107 @@ fun RateAppScreen() {
     }
 }
 
-private data class PlannedMealLocal(val id: String, val date: String, val slot: String, val name: String)
-
 @Composable
-fun MealPlannerScreen(onLoadToDiary: () -> Unit) {
+fun MealPlannerScreen(onLoadToDiary: (String) -> Unit) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("yo_coach_meal_planner", android.content.Context.MODE_PRIVATE) }
-    fun readMeals(): List<PlannedMealLocal> = runCatching {
-        val array = org.json.JSONArray(prefs.getString("planned_meals", "[]"))
-        (0 until array.length()).mapNotNull { i ->
-            val item = array.optJSONObject(i) ?: return@mapNotNull null
-            PlannedMealLocal(item.optString("id"), item.optString("date"), item.optString("slot"), item.optString("name"))
-        }
-    }.getOrDefault(emptyList())
-    var meals by remember { mutableStateOf(readMeals()) }
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val dao = remember(database) { database.plannedMealDao() }
+    val scope = rememberCoroutineScope()
+    val meals by dao.observeAll().collectAsStateWithLifecycle(emptyList())
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var slot by rememberSaveable { mutableStateOf("Breakfast") }
     var name by rememberSaveable { mutableStateOf("") }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
-    fun persist(updated: List<PlannedMealLocal>) {
-        val array = org.json.JSONArray()
-        updated.forEach { meal ->
-            array.put(org.json.JSONObject().put("id", meal.id).put("date", meal.date).put("slot", meal.slot).put("name", meal.name))
-        }
-        prefs.edit().putString("planned_meals", array.toString()).apply()
-        meals = updated
-    }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+
+    fun saveMeal() {
+        val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
+        if (name.isBlank() || parsedDate == null) {
+            status = "Enter a valid date and meal name."
+            return
+        }
+        scope.launch {
+            val now = System.currentTimeMillis()
+            val existing = meals.firstOrNull { it.id == editingId }
+            val meal = PlannedMealEntity(
+                id = editingId ?: java.util.UUID.randomUUID().toString(),
+                localDate = parsedDate.toString(),
+                mealSlot = slot,
+                name = name.trim(),
+                createdAtEpochMillis = existing?.createdAtEpochMillis ?: now
+            )
+            val result = runCatching {
+                if (editingId == null) dao.insert(meal) else dao.update(meal)
+            }
+            if (result.isSuccess) {
+                name = ""
+                editingId = null
+                status = "Meal plan saved."
+                showUnsavedExitDialog = false
+            } else {
+                status = result.exceptionOrNull()?.message ?: "The meal plan could not be saved."
+            }
+        }
+    }
+
     BackHandler(enabled = name.isNotBlank() || editingId != null) {
         showUnsavedExitDialog = true
     }
-    FeaturePage("Meal planner", "Plan meals by day and meal slot. Plans stay on this device; no grocery list is created.") {
-        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
+    val visible = meals.filter { it.localDate == date }
+        .sortedBy { listOf("Breakfast", "Lunch", "Dinner", "Snack").indexOf(it.mealSlot) }
+
+    FeaturePage("Meal planner", "Plan meals by day and meal slot. Plans are stored locally; no grocery list is created.") {
+        OutlinedTextField(date, { date = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Breakfast", "Lunch", "Dinner", "Snack").forEach { option ->
                 FilterChip(selected = slot == option, onClick = { slot = option }, label = { Text(option) })
             }
         }
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Meal name") }, singleLine = true)
-        Button(enabled = name.isNotBlank() && runCatching { LocalDate.parse(date); true }.getOrDefault(false), onClick = {
-            val entry = PlannedMealLocal(editingId ?: java.util.UUID.randomUUID().toString(), date, slot, name.trim())
-            persist(if (editingId == null) meals + entry else meals.map { if (it.id == editingId) entry else it })
-            editingId = null
-            name = ""
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (editingId == null) "Add planned meal" else "Save changes") }
-        val visible = meals.filter { it.date == date }.sortedBy { listOf("Breakfast", "Lunch", "Dinner", "Snack").indexOf(it.slot) }
+        OutlinedTextField(name, { name = it; status = null }, Modifier.fillMaxWidth(), label = { Text("Meal name") }, singleLine = true)
+        Button(enabled = name.isNotBlank() && runCatching { LocalDate.parse(date); true }.getOrDefault(false), onClick = { saveMeal() }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (editingId == null) "Add planned meal" else "Save changes")
+        }
+        status?.let { Text(it, color = if (it.contains("saved")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
         if (visible.isEmpty()) FeatureCard("Nothing planned for this day", "Add a meal above to start your plan.")
         visible.forEach { meal ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text(meal.slot, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(meal.mealSlot, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text(meal.name, style = MaterialTheme.typography.titleMedium)
-                    Row {
-                        TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.slot }) { Text("Edit") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.mealSlot; status = null }) { Text("Edit") }
                         TextButton(onClick = { pendingDeleteId = meal.id }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                        TextButton(onClick = { onLoadToDiary(meal.name) }) { Text("Load to diary") }
                     }
                 }
             }
         }
-        if (visible.isNotEmpty()) {
-            Button(onClick = onLoadToDiary, modifier = Modifier.fillMaxWidth()) { Text("Open editable food diary") }
-            Text("Select the planned item in Nutrition and save it as a diary entry. This shortcut does not silently create a food record.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        if (under18) Text("Under-18 meal-journal mode: calorie and macro targets are not shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Loading a planned meal opens the editable Nutrition diary with its name prefilled. No diary record is created until you save it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (showUnsavedExitDialog) {
             UnsavedWorkExitDialog(
-                onSave = {
-                    val validDate = runCatching { LocalDate.parse(date) }.getOrNull()
-                    if (name.isNotBlank() && validDate != null) {
-                        val entry = PlannedMealLocal(
-                            editingId ?: java.util.UUID.randomUUID().toString(),
-                            date,
-                            slot,
-                            name.trim()
-                        )
-                        persist(if (editingId == null) meals + entry else meals.map { if (it.id == editingId) entry else it })
-                        editingId = null
-                        name = ""
-                        showUnsavedExitDialog = false
-                    }
-                },
-                onDiscard = {
-                    editingId = null
-                    name = ""
-                    showUnsavedExitDialog = false
-                },
+                onSave = { saveMeal() },
+                onDiscard = { editingId = null; name = ""; showUnsavedExitDialog = false },
                 onCancel = { showUnsavedExitDialog = false }
             )
         }
         pendingDeleteId?.let { id ->
-            val selectedMeal = meals.firstOrNull { it.id == id }
-            if (selectedMeal != null) {
-                ConfirmDeleteDialog(
-                    itemName = selectedMeal.name,
-                    onCancel = { pendingDeleteId = null },
-                    onDelete = {
-                        persist(meals.filterNot { it.id == id })
+            val selected = meals.firstOrNull { it.id == id }
+            if (selected != null) ConfirmDeleteDialog(
+                itemName = selected.name,
+                onCancel = { pendingDeleteId = null },
+                onDelete = {
+                    scope.launch {
+                        val result = runCatching { dao.delete(id) }
+                        status = result.fold({ "Planned meal removed." }, { it.message ?: "Could not remove the planned meal." })
                         pendingDeleteId = null
                     }
-                )
-            } else {
-                pendingDeleteId = null
-            }
+                }
+            ) else pendingDeleteId = null
         }
-        if (under18) Text("Under-18 meal-journal mode: calorie and macro targets are not shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
