@@ -2,12 +2,12 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active working branch:** `work/device-trial-feedback-2026-12-18`  
-**Checkpoint:** Phases 1–6 implementation complete  
-**Progress:** 6 of 10 phases complete (60%)
+**Checkpoint:** Phases 1–7 implementation complete  
+**Progress:** 7 of 10 phases complete (70%)
 
 > **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
 >
-> The first six phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–6.
+> The first seven phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–7.
 >
 > “Complete” here means implementation/source close-out. It does **not** mean verified, tested, or release accepted. Do not run builds, tests, lint, emulator sessions, APK/AAB generation or CI before Phase 9.
 
@@ -31,8 +31,8 @@
 - [x] ~~**Phase 6 — AI Coach and intelligence**~~  
   Implementation/source close-out recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`. Fourteen confirmed requirements were audited; provider-catalog consistency and true seven-day nutrition/hydration context were corrected. External provider release enablement remains subject to owner-side privacy, safeguarding and cost review. Verification remains deferred until Phase 9. The standalone full-roadmap artifact was absent at the starting HEAD; detailed scope was reconciled from the previously confirmed roadmap discussion and supporting AI architecture record.
 
-- [ ] **Phase 7 — Profile, privacy and application infrastructure**  
-  Not started. Retrieve the exact scope from the authoritative roadmap before implementation.
+- [x] ~~**Phase 7 — Profile, privacy and application infrastructure**~~  
+  Implementation/source close-out recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`. Fifteen previously agreed requirements were audited. The Profile age-transition acknowledgement gap and youth Firebase-session boundary were corrected; Firebase account deletion now requires fresh same-account Google reauthentication; sign-out failures are surfaced. Google/Firebase OAuth setup, public privacy notice/legal review and other owner-side release inputs remain outstanding. Backup restore remains deliberately disabled pending Phase 9 verification.
 
 - [ ] **Phase 8 — Full integration and product acceptance**  
   Not started. Integration and product acceptance follow completion of the implementation phases.
@@ -46,7 +46,7 @@
 ## Working rules from this checkpoint
 
 1. The ten phase titles and order above are authoritative. Do not use legacy phase numbering.
-2. Preserve all Phase 1–6 implementation and documentation. New work starts with Phase 7.
+2. Preserve all Phase 1–7 implementation and documentation. New work starts with Phase 8.
 3. Before each new phase, read its exact requirements from the current repository roadmap and confirm the starting branch HEAD.
 4. Make actual source changes and commit the work; update the phase close-out and progress records.
 5. Do not claim a screen or feature is verified merely because it is implemented.
@@ -55,11 +55,12 @@
 
 ## Phase records
 
-- Phase 1–6 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
+- Phase 1–7 status and implementation evidence: `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md`
 - Phase 5 detailed close-out: `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md`
 - Phase 6 detailed close-out: `docs/PHASE6_AI_COACH_INTELLIGENCE.md`
+- Phase 7 detailed close-out: `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`
 - Current checkpoint and baseline commit: `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`
 - Screen inventory: `docs/76_SCREEN_DELIVERY_REGISTER.md`
 
 ---
-**Current position: 60% implementation complete. Next phase: Phase 7 — Profile, privacy and application infrastructure.**
+**Current position: 70% implementation complete. Next phase: Phase 8 — Full integration and product acceptance.**
