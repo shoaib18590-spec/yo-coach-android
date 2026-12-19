@@ -41,7 +41,9 @@ class FeatureDestinationNavigationTest {
         waitForText("Your saved records, not estimates.")
 
         composeRule.onNodeWithTag("nav-home").performClick()
-        waitForText("Home stats")
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithTag("home-open-recovery").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("home-open-recovery").performClick()
         waitForText("A quick snapshot of how you feel today.")
 
@@ -76,7 +78,8 @@ class FeatureDestinationNavigationTest {
         val wasPlanned = selectedDate in WeeklyWorkoutPlanPreferences.plannedDates(context)
         if (wasPlanned) WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
         try {
-            composeRule.onNodeWithText("Calendar").performClick()
+            composeRule.onNodeWithTag("home-open-calendar").performClick()
+            waitForText("Workout calendar")
             waitForText("Browse completed sessions, active workouts and your planned training days.")
             composeRule.onNodeWithTag("workout-calendar-day-$selectedDate").performClick()
             composeRule.onNodeWithText("Plan a workout").performClick()
@@ -101,7 +104,7 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun exerciseLibraryOpensPublishedExerciseDetails() {
-        composeRule.onNodeWithText("Exercises").performClick()
+        composeRule.onNodeWithTag("home-open-exercises").performClick()
         composeRule.waitUntil(10_000) {
             composeRule.onAllNodesWithText("Machine Chest Press").fetchSemanticsNodes().isNotEmpty()
         }
@@ -115,7 +118,7 @@ class FeatureDestinationNavigationTest {
     @Test
     fun newUtilityDestinationsAreReachableFromHome() {
         composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
-        waitForText("Configure supported in-app dashboard cards.")
+        waitForText("Configure supported in-app dashboard cards. These are not Android launcher widgets.")
         composeRule.onNodeWithText("Home").performClick()
 
         composeRule.onNodeWithText("What's new").performScrollTo().performClick()
@@ -123,7 +126,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Home").performClick()
 
         composeRule.onNodeWithText("Body composition").performScrollTo().performClick()
-        waitForText("Only measured values from you or a supported connected source belong here.")
+        waitForText("Enter values from a measurement device or qualified assessment. Yo! Coach never estimates these metrics.")
         composeRule.onNodeWithText("Home").performClick()
 
         composeRule.onNodeWithText("Tips & guidance").performScrollTo().performClick()
@@ -136,7 +139,7 @@ class FeatureDestinationNavigationTest {
         database.plannedMealDao().deleteAll()
         composeRule.activity.getSharedPreferences("yo_coach_meal_planner", 0).edit().clear().putBoolean("room_migration_complete", true).commit()
         composeRule.onNodeWithText("Meal planner").performScrollTo().performClick()
-        waitForText("Plan meals by day and meal slot.")
+        waitForText("Plan meals by day and meal slot. Plans are stored locally; no grocery list is created.")
         composeRule.onNodeWithText("Add planned meal").performClick()
         composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
         composeRule.onNodeWithText("Save meal").performClick()
@@ -146,7 +149,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.onNodeWithText("Chicken Karahi").assertIsDisplayed()
         composeRule.onNodeWithText("Remove").performClick()
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithTag("confirm-delete").performClick()
         waitForText("Nothing planned for this day")
     }
 
@@ -165,7 +168,8 @@ class FeatureDestinationNavigationTest {
     @Test
     fun rateAppDestinationIsOptionalAndDoesNotAutoLaunchStore() {
         composeRule.onNodeWithText("Rate the app").performScrollTo().performClick()
-        waitForText("Feedback is optional. You can keep using the app without rating it.")
+        waitForText("Rate Yo! Coach")
+        waitForText("Feedback is optional. Google Play decides whether to display its in-app review prompt.")
         composeRule.onNodeWithText("Open Google Play").assertIsDisplayed()
     }
 
