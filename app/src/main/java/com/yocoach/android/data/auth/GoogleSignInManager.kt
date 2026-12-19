@@ -110,7 +110,7 @@ object GoogleSignInManager {
      */
     suspend fun deleteAccount(activity: Activity) {
         val age = ProfilePreferences.read(activity, "age")
-        check(AgeEligibility.isAdult(age) && ProfilePreferences.readFlag(activity, "onboarding_completed")) {
+        check(AccountLifecycleRules.canManageGoogleAccount(age, ProfilePreferences.readFlag(activity, "onboarding_completed"))) {
             "Google account deletion is available only for eligible adult profiles."
         }
         val firebaseAuth = auth(activity)
