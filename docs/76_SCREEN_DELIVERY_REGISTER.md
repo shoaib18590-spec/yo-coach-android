@@ -145,8 +145,8 @@ The status describes screen-level implementation evidence, not merely the existe
 ## Current screen status after Personal Records batch
 
 - IMPLEMENTED: 20
-- IN PROGRESS: 46
-- NOT STARTED: 10
+- IN PROGRESS: 47
+- NOT STARTED: 9
 - VERIFIED: 0
 - PHONE TESTED: 0
 
