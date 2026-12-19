@@ -16,6 +16,10 @@ interface PlannedMealDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(meal: PlannedMealEntity)
 
+    /** Idempotent bulk import for legacy preference migration; existing IDs are preserved. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(meals: List<PlannedMealEntity>)
+
     @Update
     suspend fun update(meal: PlannedMealEntity)
 
