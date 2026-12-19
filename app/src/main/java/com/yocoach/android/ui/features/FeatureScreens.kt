@@ -1049,34 +1049,76 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit, onDirtyStateChanged: (Boo
 }
 
 @Composable
-fun BodyCompositionScreen() {
+fun BodyCompositionScreen(
+    onExit: () -> Unit = {},
+    onDirtyStateChanged: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    var bodyFat by remember { mutableStateOf(ProfilePreferences.read(context, "body_fat_percent")) }
-    var muscleMass by remember { mutableStateOf(ProfilePreferences.read(context, "muscle_mass_kg")) }
-    var measuredDate by remember { mutableStateOf(ProfilePreferences.read(context, "body_composition_measured_date")) }
-    var saved by remember { mutableStateOf(false) }
+    var bodyFat by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "body_fat_percent")) }
+    var muscleMass by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "muscle_mass_kg")) }
+    var measuredDate by rememberSaveable { mutableStateOf(ProfilePreferences.read(context, "body_composition_measured_date")) }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    var hasUnsavedChanges by rememberSaveable { mutableStateOf(false) }
+    var showUnsavedExitDialog by rememberSaveable { mutableStateOf(false) }
+    val fatValue = bodyFat.toDoubleOrNull()
+    val muscleValue = muscleMass.toDoubleOrNull()
+    val valid = (bodyFat.isBlank() || fatValue?.let { it in 1.0..75.0 } == true) &&
+        (muscleMass.isBlank() || muscleValue?.let { it in 1.0..250.0 } == true) &&
+        (bodyFat.isNotBlank() || muscleMass.isNotBlank()) &&
+        runCatching { java.time.LocalDate.parse(measuredDate); true }.getOrDefault(false)
+
+    LaunchedEffect(hasUnsavedChanges) { onDirtyStateChanged(hasUnsavedChanges) }
+    BackHandler(enabled = hasUnsavedChanges && !showUnsavedExitDialog) {
+        showUnsavedExitDialog = true
+    }
+
+    fun saveBodyComposition(exitAfterSave: Boolean = false) {
+        if (!valid) {
+            showUnsavedExitDialog = false
+            return
+        }
+        ProfilePreferences.save(context, mapOf(
+            "body_fat_percent" to bodyFat,
+            "muscle_mass_kg" to muscleMass,
+            "body_composition_measured_date" to measuredDate
+        ), emptyMap())
+        saved = true
+        hasUnsavedChanges = false
+        if (exitAfterSave) {
+            showUnsavedExitDialog = false
+            onExit()
+        }
+    }
+
+    fun resetBodyComposition() {
+        bodyFat = ProfilePreferences.read(context, "body_fat_percent")
+        muscleMass = ProfilePreferences.read(context, "muscle_mass_kg")
+        measuredDate = ProfilePreferences.read(context, "body_composition_measured_date")
+        saved = false
+        hasUnsavedChanges = false
+    }
+
     FeaturePage("Body composition", "Enter values from a measurement device or qualified assessment. Yo! Coach never estimates these metrics.") {
+        if (showUnsavedExitDialog) {
+            UnsavedWorkExitDialog(
+                onSave = { saveBodyComposition(exitAfterSave = true) },
+                onDiscard = {
+                    resetBodyComposition()
+                    showUnsavedExitDialog = false
+                    onExit()
+                },
+                onCancel = { showUnsavedExitDialog = false }
+            )
+        }
         if (under18) FeatureCard("Not available in this mode", "Body-composition metrics are hidden in under-18 mode.")
         else {
             FeatureCard("Measured values only", "Record body-fat percentage or muscle mass only when you have a real measurement. Keep the date from the measurement source.")
-            OutlinedTextField(bodyFat, { bodyFat = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Measured body fat (%)") }, singleLine = true)
-            OutlinedTextField(muscleMass, { muscleMass = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measured muscle mass (kg)") }, singleLine = true)
-            OutlinedTextField(measuredDate, { measuredDate = it.take(10); saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measurement date (YYYY-MM-DD)") }, singleLine = true)
-            val fatValue = bodyFat.toDoubleOrNull()
-            val muscleValue = muscleMass.toDoubleOrNull()
-            val valid = (bodyFat.isBlank() || fatValue?.let { it in 1.0..75.0 } == true) &&
-                (muscleMass.isBlank() || muscleValue?.let { it in 1.0..250.0 } == true) &&
-                (bodyFat.isNotBlank() || muscleMass.isNotBlank()) &&
-                runCatching { java.time.LocalDate.parse(measuredDate); true }.getOrDefault(false)
-            Button(enabled = valid, onClick = {
-                ProfilePreferences.save(context, mapOf(
-                    "body_fat_percent" to bodyFat,
-                    "muscle_mass_kg" to muscleMass,
-                    "body_composition_measured_date" to measuredDate
-                ), emptyMap())
-                saved = true
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save measured values") }
+            OutlinedTextField(bodyFat, { bodyFat = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Measured body fat (%)") }, singleLine = true)
+            OutlinedTextField(muscleMass, { muscleMass = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Measured muscle mass (kg)") }, singleLine = true)
+            OutlinedTextField(measuredDate, { measuredDate = it.take(10); saved = false; hasUnsavedChanges = true }, Modifier.fillMaxWidth(), label = { Text("Measurement date (YYYY-MM-DD)") }, singleLine = true)
+            Button(enabled = valid, onClick = { saveBodyComposition() }, modifier = Modifier.fillMaxWidth()) { Text("Save measured values") }
+            if (!valid) Text("Enter a valid date and at least one measured value within the supported range.", color = MaterialTheme.colorScheme.error)
             if (saved) Text("Measured values saved on this device.", color = MaterialTheme.colorScheme.primary)
             val savedFat = ProfilePreferences.read(context, "body_fat_percent")
             val savedMuscle = ProfilePreferences.read(context, "muscle_mass_kg")

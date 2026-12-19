@@ -216,7 +216,7 @@ internal fun AppNavigation(
                     navController.currentBackStackEntry?.savedStateHandle?.set("planned_meal_name", mealName)
                     navController.navigate(AppRoutes.NUTRITION)
                 }, onDirtyStateChanged = { mealPlannerDirtyState.value = it }) }
-                composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen() }
+                composable(AppRoutes.BODY_COMPOSITION) { BodyCompositionScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { progressDirtyState.value = it }) }
                 composable(AppRoutes.TIPS_GUIDANCE) { TipsGuidanceScreen() }
                 composable(AppRoutes.WORK_SCHEDULE) { WorkScheduleScreen() }
                 composable(AppRoutes.MY_TARGETS) { MyTargetsScreen(onExit = { navController.popBackStack() }, onDirtyStateChanged = { targetsDirtyState.value = it }) }
