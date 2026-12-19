@@ -68,6 +68,7 @@ import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.delay
 import com.yocoach.android.ui.coach.CoachScreen
+import com.yocoach.android.ui.features.OnboardingCompleteScreen
 import com.yocoach.android.ui.nutrition.NutritionScreen
 import com.yocoach.android.ui.progress.ProgressScreen
 import com.yocoach.android.ui.profile.ProfileScreen
