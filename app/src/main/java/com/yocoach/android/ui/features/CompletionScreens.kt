@@ -768,7 +768,7 @@ fun WeeklyPlanScreen() {
             val date = weekStart.plusDays(offset.toLong())
             val dateText = date.toString()
             val dateSessions = sessions.filter { it.localDate == dateText }
-            val isPlanned = dateText in plannedDates
+            val isPlanned = date in plannedDates
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() } + " · " + dateText, style = MaterialTheme.typography.titleSmall)
