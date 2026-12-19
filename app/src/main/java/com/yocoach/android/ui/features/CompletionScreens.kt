@@ -70,8 +70,20 @@ fun WorkScheduleScreen() {
     var saved by rememberSaveable { mutableStateOf(false) }
     FeaturePage("Work schedule", "Optional context to help place sessions around your real availability.") {
         listOf("Not set", "Not working", "Self-employed", "Fixed working hours", "Rotating shifts", "Flexible / variable hours").forEach { choice ->
-            Row(Modifier.fillMaxWidth().clickable { situation = choice; saved = false }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RadioButton(selected = situation == choice, onClick = { situation = choice; saved = false })
+            Row(Modifier.fillMaxWidth().clickable {
+                situation = choice
+                if (choice == "Not set" || choice == "Not working") {
+                    pattern = ""; nextShift = ""; start = ""; end = ""; availability = ""
+                }
+                saved = false
+            }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RadioButton(selected = situation == choice, onClick = {
+                    situation = choice
+                    if (choice == "Not set" || choice == "Not working") {
+                        pattern = ""; nextShift = ""; start = ""; end = ""; availability = ""
+                    }
+                    saved = false
+                })
                 Text(choice, modifier = Modifier.padding(top = 12.dp))
             }
         }
