@@ -44,6 +44,7 @@ object PersonalDataResetRepository {
                 dao.deleteProgressPhotos()
                 dao.deleteHabitCompletions()
                 dao.deleteHabits()
+                dao.deletePlannedMeals()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
