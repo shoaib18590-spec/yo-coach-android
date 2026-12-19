@@ -535,6 +535,7 @@ fun WeeklyCoachReviewScreen() {
 @Composable
 fun ProgressPhotosScreen() {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val database = remember(context) { DatabaseProvider.get(context) }
     val dao = remember(database) { database.progressPhotoDao() }
     val photos by dao.observeAll().collectAsStateWithLifecycle(emptyList())
@@ -570,6 +571,9 @@ fun ProgressPhotosScreen() {
         }
     }
     FeaturePage("Progress photos", "A private timeline of photos stored in this app's local storage. No cloud upload.") {
+        if (under18) {
+            FeatureCard("Not available in this mode", "Progress-photo tracking is disabled in under-18 mode.")
+        } else {
         Button(enabled = !importing, onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
             Text(if (importing) "Saving photo…" else "Add progress photo")
         }
@@ -631,6 +635,7 @@ fun ProgressPhotosScreen() {
                     }
                 }
             )
+        }
         }
     }
 }
@@ -899,7 +904,7 @@ fun OnboardingCompleteScreen(onStartJourney: () -> Unit) {
         FeatureCard("Training setup", location.lowercase().replaceFirstChar { it.uppercase() } + if (location == "Home") " · " + equipment else "")
         if (!under18) {
             sessions?.let { FeatureCard("Weekly training target", "$it days per week") }
-            FeatureCard("Nutrition setup", if (ProfilePreferences.readFlag(context, "nutrition_enabled")) "Optional nutrition tracking enabled" else "Nutrition tracking can be set up later")
+            FeatureCard("Nutrition setup", if (ProfilePreferences.read(context, "nutrition_enabled") == "true") "Optional nutrition tracking enabled" else "Nutrition tracking can be set up later")
         } else {
             FeatureCard("Youth-safe setup", "Body-weight and calorie targets are not enabled. You can focus on activity, skills and healthy habits.")
         }
