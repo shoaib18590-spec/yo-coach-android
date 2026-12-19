@@ -196,7 +196,8 @@ fun MyTargetsScreen(onExit: () -> Unit = {}, onDirtyStateChanged: (Boolean) -> U
             if (kotlin.math.abs(current - targetWeightKilograms) <= 0.5) 1f else 0f
         } else ((current - baseline) / targetDelta).toFloat().coerceIn(0f, 1f)
     } else null
-    val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in 20.0..700.0 } == true)) &&
+    val weightRange = if (imperial) 44.0..1102.0 else 20.0..500.0
+    val valid = (weight.isBlank() || (weight.toDoubleOrNull()?.let { it in weightRange } == true)) &&
         (sessionTarget.isBlank() || sessionTarget.toIntOrNull()?.let { it in 1..7 } == true) &&
         (calories.isBlank() || calories.toIntOrNull()?.let { it in 500..10000 } == true) &&
         listOf(protein, carbs, fat).all { it.isBlank() || it.toIntOrNull()?.let { value -> value in 1..1000 } == true }
