@@ -96,6 +96,26 @@ class NutritionWorkflowUiTest {
     }
 
     @Test
+    fun quickAddMealPopupCreatesDiaryEntry() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dao = DatabaseProvider.get(context).foodLogDao()
+        val description = "Quick popup meal " + UUID.randomUUID()
+        try {
+            openNutrition()
+            composeRule.onNodeWithText("Quick add meal").performScrollTo().performClick()
+            composeRule.onNodeWithText("Meal or food name").performTextInput(description)
+            composeRule.onNodeWithText("Estimated calories (kcal)").performTextInput("320")
+            composeRule.onNodeWithText("Save meal").performClick()
+            composeRule.waitUntil(10_000) {
+                runBlocking { dao.observeAll().first().any { it.description == description } }
+            }
+            assertEquals(320.0, dao.observeAll().first().single { it.description == description }.energyKcal, 0.001)
+        } finally {
+            dao.observeAll().first().filter { it.description == description }.forEach { dao.delete(it.id) }
+        }
+    }
+
+    @Test
     fun tappingMealPhotoRevealsIngredientsAndDishName() {
         openNutrition()
         val photoTag = "nutrition-meal-photo-chicken-karahi"
