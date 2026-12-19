@@ -809,13 +809,12 @@ fun BodyCompositionScreen() {
     var bodyFat by remember { mutableStateOf(ProfilePreferences.read(context, "body_fat_percent")) }
     var muscleMass by remember { mutableStateOf(ProfilePreferences.read(context, "muscle_mass_kg")) }
     var measuredDate by remember { mutableStateOf(ProfilePreferences.read(context, "body_composition_measured_date")) }
-    var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
     FeaturePage("Body composition", "Enter values from a measurement device or qualified assessment. Yo! Coach never estimates these metrics.") {
         if (under18) FeatureCard("Not available in this mode", "Body-composition metrics are hidden in under-18 mode.")
         else {
             FeatureCard("Measured values only", "Record body-fat percentage or muscle mass only when you have a real measurement. Keep the date from the measurement source.")
-            OutlinedTextField(bodyFat, { bodyFat = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measured body fat (%)") }, singleLine = true)
+            OutlinedTextField(bodyFat, { bodyFat = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false }, Modifier.fillMaxWidth(), label = { Text("Measured body fat (%)") }, singleLine = true)
             OutlinedTextField(muscleMass, { muscleMass = it.filter { ch -> ch.isDigit() || ch == '.' }; saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measured muscle mass (kg)") }, singleLine = true)
             OutlinedTextField(measuredDate, { measuredDate = it.take(10); saved = false; error = null }, Modifier.fillMaxWidth(), label = { Text("Measurement date (YYYY-MM-DD)") }, singleLine = true)
             val fatValue = bodyFat.toDoubleOrNull()
@@ -832,13 +831,12 @@ fun BodyCompositionScreen() {
                 ), emptyMap())
                 saved = true
             }, modifier = Modifier.fillMaxWidth()) { Text("Save measured values") }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (saved) Text("Measured values saved on this device.", color = MaterialTheme.colorScheme.primary)
             val savedFat = ProfilePreferences.read(context, "body_fat_percent")
             val savedMuscle = ProfilePreferences.read(context, "muscle_mass_kg")
             val savedDate = ProfilePreferences.read(context, "body_composition_measured_date")
             if (savedFat.isNotBlank() || savedMuscle.isNotBlank()) {
-                FeatureCard("Last saved measurement · $savedDate", listOfNotNull(savedFat.takeIf { it.isNotBlank() }?.let { "Body fat: $it%" }, savedMuscle.takeIf { it.isNotBlank() }?.let { "Muscle mass: $it kg" }).joinToString("\\n"))
+                FeatureCard("Last saved measurement · $savedDate", listOfNotNull(savedFat.takeIf { it.isNotBlank() }?.let { "Body fat: $it%" }, savedMuscle.takeIf { it.isNotBlank() }?.let { "Muscle mass: $it kg" }).joinToString("\n"))
             }
             Text("Tape measurements remain separately available in Progress. They are not body-fat or muscle-mass measurements.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
