@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.ui.features.ConfirmDeleteDialog
 import com.yocoach.android.data.nutrition.BarcodeFoodProduct
 import com.yocoach.android.data.nutrition.OpenFoodFactsRepository
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -292,6 +293,8 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var drinkType by rememberSaveable { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDeleteDrinkId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialFoodName) {
         initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
             description = plannedName
@@ -1289,7 +1292,7 @@ fun NutritionScreen(initialFoodName: String? = null) {
             hydrationEntries.asReversed().forEach { drink ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("${drink.volumeMillilitres} ml · ${drink.drinkType.lowercase().replaceFirstChar { it.uppercase() }}")
-                    TextButton(onClick = { scope.launch { hydrationDao.delete(drink.id) } }, modifier = Modifier.testTag("nutrition-delete-drink-${drink.id}")) { Text("Delete") }
+                    TextButton(onClick = { pendingDeleteDrinkId = drink.id }, modifier = Modifier.testTag("nutrition-delete-drink-${drink.id}")) { Text("Delete") }
                 }
             }
         }
@@ -1347,22 +1350,52 @@ fun NutritionScreen(initialFoodName: String? = null) {
                                 confirmedPhotoLabel = null
                                 error = null
                             }, modifier = Modifier.testTag("nutrition-edit-${entry.id}")) { Text("Edit") }
-                            TextButton(onClick = {
-                                scope.launch {
-                                    val wasEditingThisEntry = editingFoodEntryId == entry.id
-                                    dao.delete(entry.id)
-                                    if (wasEditingThisEntry) clearFoodForm()
-                                    entry.photoPath?.let { path ->
-                                        if (dao.countByPhotoPath(path) == 0 && selectedPhotoPath != path) {
-                                            FoodPhotoStorage.delete(context, path)
-                                        }
-                                    }
-                                }
-                            }, modifier = Modifier.testTag("nutrition-delete-${entry.id}")) { Text("Delete") }
+                            TextButton(onClick = { pendingDeleteEntryId = entry.id }, modifier = Modifier.testTag("nutrition-delete-${entry.id}")) { Text("Delete") }
                         }
                     }
                 }
             }
+        }
+        pendingDeleteEntryId?.let { id ->
+            val selectedEntry = entries.firstOrNull { it.id == id }
+            if (selectedEntry != null) {
+                ConfirmDeleteDialog(
+                    itemName = selectedEntry.description,
+                    onCancel = { pendingDeleteEntryId = null },
+                    onDelete = {
+                        scope.launch {
+                            val result = runCatching {
+                                val wasEditingThisEntry = editingFoodEntryId == selectedEntry.id
+                                dao.delete(selectedEntry.id)
+                                if (wasEditingThisEntry) clearFoodForm()
+                                selectedEntry.photoPath?.let { path ->
+                                    if (dao.countByPhotoPath(path) == 0 && selectedPhotoPath != path) {
+                                        FoodPhotoStorage.delete(context, path)
+                                    }
+                                }
+                            }
+                            error = result.exceptionOrNull()?.message
+                            pendingDeleteEntryId = null
+                        }
+                    }
+                )
+            } else pendingDeleteEntryId = null
+        }
+        pendingDeleteDrinkId?.let { id ->
+            val selectedDrink = hydrationEntries.firstOrNull { it.id == id }
+            if (selectedDrink != null) {
+                ConfirmDeleteDialog(
+                    itemName = "hydration entry",
+                    onCancel = { pendingDeleteDrinkId = null },
+                    onDelete = {
+                        scope.launch {
+                            val result = runCatching { hydrationDao.delete(id) }
+                            hydrationError = result.exceptionOrNull()?.message
+                            pendingDeleteDrinkId = null
+                        }
+                    }
+                )
+            } else pendingDeleteDrinkId = null
         }
         Spacer(Modifier.height(12.dp))
     }
