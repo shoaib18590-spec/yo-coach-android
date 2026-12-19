@@ -339,3 +339,11 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_planned_meals_mealSlot ON planned_meals(mealSlot)")
     }
 }
+
+/** Adds an explicit completed-programme lifecycle state. */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE programmes ADD COLUMN completedAtEpochMillis INTEGER")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_programmes_completedAtEpochMillis ON programmes(completedAtEpochMillis)")
+    }
+}
