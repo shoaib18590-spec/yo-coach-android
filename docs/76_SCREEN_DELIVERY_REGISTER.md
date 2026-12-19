@@ -154,7 +154,7 @@ The status describes screen-level implementation evidence, not merely the existe
 | 75 | Tips & Guidance | IMPLEMENTED | Dedicated general-education library covers Training, Nutrition, Recovery, Hydration and Progress and links directly to NHS physical-activity guidance, the NHS Eatwell Guide and WHO physical-activity guidance. It is non-diagnostic and does not change programmes. | Verify external links, content review and accessibility; not phone tested. |
 | 76 | Workout Interruption | IMPLEMENTED | Android Back and Pause & leave open an interruption confirmation. Save and leave persists a distinct PAUSED state; Train lists paused sessions with Resume, Cancel and preserved set history. On a new Android process, an unfinished IN_PROGRESS session is detected and the user is asked to Continue or Pause now, rather than silently assuming the off-screen duration is accurate. No cloud transfer. | Verify process-restart detection, pause/resume, timer handoff and cancel/finish transitions; not phone tested. |
 | 77 | Progression Assistant | IMPLEMENTED | Dedicated assistant explains the deterministic progression rules and displays real pending exercise proposals with current/proposed loads and evidence reasons, linking to Train and the explicit Plan Approval queue. Suggestions are not auto-applied. | Verify evidence freshness, proposal conflicts, approval/rejection and youth safeguards; not phone tested. |
-| 78 | Weekly Coach Review | IMPLEMENTED | Dedicated factual weekly review reads local training, nutrition, hydration, progress, recovery, work-schedule and routine summaries. It generates no AI commentary and blocks adult metrics in under-18 mode. | Verify summary freshness, empty states, consent separation and accessibility; not phone tested. |
+| 78 | Weekly Coach Review | IMPLEMENTED | Dedicated factual weekly review reads local training, nutrition, hydration, progress, recovery, work-schedule and routine summaries. It is deterministic by default and blocks adult metrics in under-18 mode. Adults can explicitly open an editable Coach message to discuss the review; the existing Coach-message permission and selected context categories still gate any AI request. | Verify summary freshness, empty states, consent separation and accessibility; new Coach handoff remains unverified and not phone tested. |
 
 ## Immediate implementation blockers and next work
 
@@ -366,3 +366,10 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - Progress is direction-aware and based on the earliest and latest saved records; it is clamped and never displays a fabricated starting point. When evidence is insufficient, the screen explains how to establish a baseline.
 - Under-18 mode remains unchanged and does not display body-weight progress.
 - No data model or persistence changes; no verification run started.
+
+
+### Weekly Coach Review to consent-gated chat (19 December 2026)
+- Added an explicit Discuss this review with Coach action when a local weekly review is available.
+- It opens an editable Coach message; it does not send the review or invoke an AI provider automatically. The existing Coach-message permission, category-level context sharing and provider/paid-use gates remain authoritative at send time.
+- Deterministic weekly review remains the default, with under-18 restrictions unchanged.
+- No new data export, permission, persistence or AI provider path was added. No verification run started.

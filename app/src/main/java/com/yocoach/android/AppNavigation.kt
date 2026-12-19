@@ -206,7 +206,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.RESET_OPTIONS) { ResetOptionsScreen(onResetComplete = onResetComplete) }
                 composable(AppRoutes.PLAN_APPROVAL) { CoachPlanApprovalScreen() }
                 composable(AppRoutes.PROGRESSION_ASSISTANT) { ProgressionAssistantScreen(onOpenTraining = { navController.navigate(AppRoutes.TRAIN) }, onOpenApproval = { navController.navigate(AppRoutes.PLAN_APPROVAL) }) }
-                composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen() }
+                composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen(onAskCoach = { navController.navigate("${AppRoutes.COACH_CHAT}?topic=${Uri.encode("weekly review")}") }) }
                 composable(AppRoutes.PROGRESS_PHOTOS) { ProgressPhotosScreen() }
                 composable(AppRoutes.MEASUREMENTS) { MeasurementsScreen(onAddMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }) }
                 composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen(onExit = { navController.popBackStack() }) }

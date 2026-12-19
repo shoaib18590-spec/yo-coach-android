@@ -637,7 +637,7 @@ fun ProgressionAssistantScreen(onOpenTraining: () -> Unit, onOpenApproval: () ->
 }
 
 @Composable
-fun WeeklyCoachReviewScreen() {
+fun WeeklyCoachReviewScreen(onAskCoach: () -> Unit = {}) {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
@@ -670,9 +670,17 @@ fun WeeklyCoachReviewScreen() {
                 data.recoverySummary?.let { FeatureCard("Recovery", it) }
                 data.scheduleSummary?.let { FeatureCard("Work schedule", it) }
                 data.routineSummary?.let { FeatureCard("Emerging routines", it) }
+                Button(onClick = onAskCoach, modifier = Modifier.fillMaxWidth()) {
+                    Text("Discuss this review with Coach")
+                }
+                Text(
+                    "This opens an editable message. Nothing is sent until you choose Send, and only the Coach context categories and message permission you have enabled can be used.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
-        FeatureCard("AI commentary", "This review is deterministic and uses your local records. AI commentary is not generated or sent anywhere from this screen. Coach-message and context sharing permissions remain separate and optional.")
+        FeatureCard("AI commentary", "This review is deterministic by default and uses your local records. You can ask Coach to discuss it, but no message is sent automatically. Coach-message and context sharing permissions remain separate and optional.")
     }
 }
 
