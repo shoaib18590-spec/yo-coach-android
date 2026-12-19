@@ -1556,6 +1556,10 @@ private fun WorkoutExerciseCard(
     }
     var proposedLoad by rememberSaveable(item.id) { mutableStateOf("") }
     var proposalError by remember(item.id) { mutableStateOf<String?>(null) }
+    var activeSetDialogVisible by rememberSaveable(item.id) { mutableStateOf(false) }
+    LaunchedEffect(activeSetId) {
+        activeSetDialogVisible = activeSetId != null
+    }
     val scope = rememberCoroutineScope()
     val progressionEvidence = programmeRows.map { row ->
         ProgrammeLoadEvidence(
@@ -1701,12 +1705,20 @@ private fun WorkoutExerciseCard(
             }
             val nextIncompleteSet = sets.firstOrNull { !it.isCompleted }
             if (editingSetId == null && activeSetId != null && nextIncompleteSet?.id == activeSetId) {
-                WorkoutSetEditor(
-                    set = nextIncompleteSet,
-                    repository = repository,
-                    targetWeightKilograms = safeTargetWeightKilograms,
-                    under18 = under18
-                )
+                if (activeSetDialogVisible) {
+                    WorkoutSetEditor(
+                        set = nextIncompleteSet,
+                        repository = repository,
+                        targetWeightKilograms = safeTargetWeightKilograms,
+                        under18 = under18,
+                        onSaved = { activeSetDialogVisible = false },
+                        onDismiss = { activeSetDialogVisible = false }
+                    )
+                } else {
+                    Button(onClick = { activeSetDialogVisible = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Record set ${nextIncompleteSet.setNumber}")
+                    }
+                }
             } else if (nextIncompleteSet != null) {
                 val waitingMessage = when {
                     editingSetId != null -> "Finish editing the completed set to resume this workout."
@@ -1822,7 +1834,8 @@ private fun WorkoutSetEditor(
     repository: WorkoutExerciseRepository,
     targetWeightKilograms: Double?,
     under18: Boolean = false,
-    onSaved: () -> Unit = {}
+    onSaved: () -> Unit = {},
+    onDismiss: () -> Unit = onSaved
 ) {
     val context = LocalContext.current
     val imperialUnits = ProfilePreferences.usesImperial(context)
@@ -1844,7 +1857,7 @@ private fun WorkoutSetEditor(
         } ?: ""
         supervisedLoadConfirmed = false
         error = null
-        onSaved()
+        onDismiss()
     }
 
     fun saveSet() {
@@ -1883,71 +1896,60 @@ private fun WorkoutSetEditor(
         }
     }
 
-    val fields: @Composable ColumnScope.() -> Unit = {
-        Text("Set ${set.setNumber}${if (set.isCompleted) " · Completed" else ""}", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = reps,
-                onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
-                label = { Text("Reps") },
-                enabled = !isSaving,
-                modifier = Modifier.weight(1f).testTag("workout-set-reps-${set.id}"),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-            OutlinedTextField(
-                value = weight,
-                onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
-                label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
-                supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
-                enabled = !isSaving && (!under18 || supervisedLoadConfirmed),
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-            )
-        }
-        if (under18) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
-                Switch(checked = supervisedLoadConfirmed, enabled = !isSaving, onCheckedChange = {
-                    supervisedLoadConfirmed = it
-                    if (!it) weight = ""
-                    error = null
+    AlertDialog(
+        onDismissRequest = { if (!isSaving) dismissEditor() },
+        title = { Text(if (set.isCompleted) "Edit completed set" else "Record set ${set.setNumber}") },
+        text = {
+            Column(
+                Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Set ${set.setNumber}${if (set.isCompleted) " · Completed" else ""}", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = reps,
+                        onValueChange = { reps = it.filter(Char::isDigit).take(3); error = null },
+                        label = { Text("Reps") },
+                        enabled = !isSaving,
+                        modifier = Modifier.weight(1f).testTag("workout-set-reps-${set.id}"),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    OutlinedTextField(
+                        value = weight,
+                        onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
+                        label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
+                        supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
+                        enabled = !isSaving && (!under18 || supervisedLoadConfirmed),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                }
+                if (under18) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
+                        Switch(checked = supervisedLoadConfirmed, enabled = !isSaving, onCheckedChange = {
+                            supervisedLoadConfirmed = it
+                            if (!it) weight = ""
+                            error = null
+                        })
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            Button(enabled = !isSaving, onClick = { saveSet() }, modifier = Modifier.testTag("workout-set-complete-${set.id}")) {
+                Text(when {
+                    isSaving -> "Saving set…"
+                    set.isCompleted -> "Update set"
+                    else -> "Complete set"
                 })
             }
-        }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
-    val saveButton: @Composable () -> Unit = {
-        Button(enabled = !isSaving, onClick = { saveSet() }, modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")) {
-            Text(when {
-                isSaving -> "Saving set…"
-                set.isCompleted -> "Update set"
-                else -> "Complete set"
-            })
-        }
-    }
-
-    if (set.isCompleted) {
-        AlertDialog(
-            onDismissRequest = { if (!isSaving) dismissEditor() },
-            title = { Text("Edit completed set") },
-            text = {
-                Column(
-                    Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = fields
-                )
-            },
-            confirmButton = { saveButton() },
-            dismissButton = { TextButton(enabled = !isSaving, onClick = { dismissEditor() }) { Text("Cancel") } }
-        )
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            fields()
-            saveButton()
-        }
-    }
+        },
+        dismissButton = { TextButton(enabled = !isSaving, onClick = { dismissEditor() }) { Text("Cancel") } }
+    )
 }
 
 
