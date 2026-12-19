@@ -1671,46 +1671,85 @@ private fun RestTimerDialog(
     var nowEpochMillis by remember(completedSetId) {
         mutableStateOf(System.currentTimeMillis())
     }
+    var deadlineEpochMillis by remember(completedSetId) {
+        mutableStateOf(completedAtEpochMillis + restSeconds.coerceAtLeast(0) * 1_000L)
+    }
+    var pausedRemainingSeconds by remember(completedSetId) { mutableStateOf<Int?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(completedSetId, completedAtEpochMillis, restSeconds, lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                nowEpochMillis = System.currentTimeMillis()
-                val remaining = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-                    completedAtEpochMillis, restSeconds, nowEpochMillis
-                )
-                if (remaining <= 0) {
-                    onRestFinished()
-                    break
+
+    LaunchedEffect(completedSetId, deadlineEpochMillis, pausedRemainingSeconds, lifecycleOwner) {
+        if (pausedRemainingSeconds == null) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    nowEpochMillis = System.currentTimeMillis()
+                    val remaining = ((deadlineEpochMillis - nowEpochMillis + 999L) / 1_000L)
+                        .coerceAtLeast(0L).toInt()
+                    if (remaining <= 0) {
+                        onRestFinished()
+                        break
+                    }
+                    delay(1_000L)
                 }
-                delay(1_000L)
             }
         }
     }
 
-    val remainingSeconds = com.yocoach.android.domain.training.RestTimerRules.remainingSeconds(
-        completedAtEpochMillis, restSeconds, nowEpochMillis
-    )
+    val remainingSeconds = (pausedRemainingSeconds
+        ?: ((deadlineEpochMillis - nowEpochMillis + 999L) / 1_000L).coerceAtLeast(0L).toInt())
+        .coerceAtLeast(0)
     val minutes = remainingSeconds / 60
     val seconds = remainingSeconds % 60
+
     AlertDialog(
         onDismissRequest = {},
         title = { Text("Rest timer") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "%d:%02d remaining".format(minutes, seconds),
+                    "%d:%02d".format(minutes, seconds),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    "Your next set will appear when the rest timer finishes. The countdown uses the saved completion time, so it stays accurate if you lock your phone or leave the app.",
+                    if (pausedRemainingSeconds != null) "Timer paused. Resume when you're ready."
+                    else "Your next set unlocks when rest finishes. The countdown follows elapsed time if you leave the app.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            if (pausedRemainingSeconds == null) {
+                                pausedRemainingSeconds = remainingSeconds
+                            } else {
+                                deadlineEpochMillis = System.currentTimeMillis() + pausedRemainingSeconds!! * 1_000L
+                                pausedRemainingSeconds = null
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (pausedRemainingSeconds == null) "Pause" else "Resume") }
+                    OutlinedButton(
+                        onClick = {
+                            if (pausedRemainingSeconds == null) deadlineEpochMillis -= 15_000L
+                            else pausedRemainingSeconds = (pausedRemainingSeconds!! - 15).coerceAtLeast(0)
+                            nowEpochMillis = System.currentTimeMillis()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("−15 sec") }
+                    OutlinedButton(
+                        onClick = {
+                            if (pausedRemainingSeconds == null) deadlineEpochMillis += 15_000L
+                            else pausedRemainingSeconds = pausedRemainingSeconds!! + 15
+                            nowEpochMillis = System.currentTimeMillis()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("+15 sec") }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onRestFinished, modifier = Modifier.testTag("rest-timer-skip")) { Text("Skip rest") }
+            TextButton(onClick = onRestFinished, modifier = Modifier.testTag("rest-timer-skip")) {
+                Text("Skip rest")
+            }
         }
     )
 }
