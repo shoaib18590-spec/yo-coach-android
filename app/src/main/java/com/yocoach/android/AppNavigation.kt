@@ -65,6 +65,7 @@ internal object AppRoutes {
     const val APP_SETTINGS = "app_settings"
     const val EXPORT_SHARE = "export_share"
     const val ONBOARDING_COMPLETE = "onboarding_complete"
+    const val PROGRAMMES = "programmes"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -94,7 +95,7 @@ internal fun AppNavigation(
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
-        AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
+        AppRoutes.PROGRAMMES, AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
@@ -145,6 +146,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.EXERCISE_LIBRARY) { ExerciseLibraryScreen { navController.navigate(AppRoutes.exerciseDetails(it)) } }
                 composable(AppRoutes.HELP_SUPPORT) { HelpAndSupportScreen() }
                 composable(AppRoutes.PERSONAL_RECORDS) { PersonalRecordsScreen() }
+                composable(AppRoutes.PROGRAMMES) { ProgrammesScreen(onOpenProgramme = { navController.navigate(AppRoutes.programmeDetails(it)) }, onManageInTrain = { navController.navigate(AppRoutes.TRAIN) }) }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
                 composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
                 composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
