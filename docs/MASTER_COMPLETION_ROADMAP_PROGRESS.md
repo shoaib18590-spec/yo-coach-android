@@ -18,7 +18,7 @@
 >
 **8/10 phases complete — 80% implementation progress.**
 
-This percentage tracks completion of the implementation phases, not verification or release. Phases 1–7 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
+This percentage tracks completion of the implementation phases, not verification or release. Phases 1–8 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
 ## Phase status
 
@@ -68,7 +68,7 @@ The twelve official requirements and evidence are recorded in `docs/PHASE8_FULL_
 
 The source reconciliation found two concrete resource inconsistencies and corrected them without replacing the supplied artwork: the JPEG splash was renamed from a misleading `.webp` extension to `.jpg`, retaining the same Android resource name; and the monochrome launcher vector's lime accent was aligned to gold. The 76-screen delivery register has 76 active entries marked IMPLEMENTED, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED. Retired entries #67 and #70 remain excluded.
 
-No Kotlin rewrite or schema migration was required for these already connected feature paths. No tests, Gradle builds, compilation, lint, emulator, APK/AAB, device or CI verification were run. Phase 8 completion commit SHA is recorded in the follow-up checkpoint documentation commit. External owner actions and all executable verification remain open and are listed in the Phase 8 close-out.
+No Kotlin rewrite or schema migration was required for these already connected feature paths. No tests, Gradle builds, compilation, lint, emulator, APK/AAB, device or CI verification were run. Phase 8 implementation completion commit SHA: cd9a847b2826eee0dc610b512bf81762ea86f28a. External owner actions and all executable verification remain open and are listed in the Phase 8 close-out.
 
 ## Remaining roadmap
 

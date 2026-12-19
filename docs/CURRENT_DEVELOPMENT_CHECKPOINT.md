@@ -14,7 +14,7 @@
 >
 This is the agreed continuation point for all future Yo! Coach development conversations.
 
-- **Phases 1, 2, 3, 4, 5, 6 and 7 are COMPLETE for implementation/source close-out.**
+- **Phases 1, 2, 3, 4, 5, 6, 7 and 8 are COMPLETE for implementation/source close-out.**
 - Do not reopen, restart, redo or renumber these phases unless a later integration review identifies a specific defect or the user explicitly requests changes.
 - All future phase work must continue from the latest commit on the active working branch, preserving the completed work and its documentation.
 - Before starting a new phase, retrieve its exact requirements from the current repository roadmap and confirm the current branch HEAD.
@@ -47,12 +47,12 @@ The Phase 6 source implementation close-out is recorded in `docs/PHASE6_AI_COACH
 - Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme/history, cross-repository deletion, six-tab navigation and shared visual-system paths were reconciled.
 - Corrected the splash asset's JPEG/WebP extension mismatch and aligned the launcher monochrome accent to gold. Supplied artwork was preserved.
 - The 76-screen register contains 76 IMPLEMENTED entries, 0 IN PROGRESS, 0 NOT STARTED, 0 VERIFIED and 0 PHONE TESTED.
-- Phase 8 completion commit SHA: recorded in the follow-up checkpoint documentation commit.
+- Phase 8 implementation completion commit SHA: cd9a847b2826eee0dc610b512bf81762ea86f28a.
 - Phase 9 is next. No tests, builds, lint, emulator, APK/AAB or CI verification were run; those remain deferred to Phase 9.
 
 ## Verification boundary
 
-The first seven phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
+The first eight phases are implementation-complete, not verified or release-accepted. The following remain deferred until Phase 9:
 
 - Gradle builds and Kotlin compilation
 - Unit and instrumentation tests
@@ -75,7 +75,7 @@ Test source may exist in the repository, but it has not been executed. Do not de
 
 ## Related records
 
-- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–7 crossed off.
+- `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md` — revised checklist with Phases 1–8 crossed off.
 - `docs/MASTER_COMPLETION_ROADMAP_PROGRESS.md` — detailed phase status and evidence.
 - `docs/PHASE5_PROGRESS_HABITS_ACHIEVEMENTS.md` — Phase 5 requirement-by-requirement close-out.
 - `docs/PHASE6_AI_COACH_INTELLIGENCE.md` — Phase 6 requirement-by-requirement close-out.
@@ -85,4 +85,4 @@ Test source may exist in the repository, but it has not been executed. Do not de
 - `docs/76_SCREEN_DELIVERY_REGISTER.md` — screen inventory and implementation status.
 
 ---
-**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist and the Phase 8 close-out. Continue from the latest branch HEAD and begin Phase 9 — First Complete Verification Programme. Do not repeat Phases 1–7.
+**HANDOVER INSTRUCTION:** Start the next development session by reading this checkpoint, the revised checklist and the Phase 8 close-out. Continue from the latest branch HEAD and begin Phase 9 — First Complete Verification Programme. Do not repeat Phases 1–8.

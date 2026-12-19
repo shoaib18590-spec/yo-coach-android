@@ -7,7 +7,7 @@
 
 > **CURRENT BASELINE — USE THIS COPY GOING FORWARD**
 >
-> The first eight phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–7.
+> The first eight phases of the confirmed ten-phase Master Completion Roadmap are closed for implementation. The active working branch checkpoint is recorded in `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md`. When the user asks for the latest copy or current project state, start from that checkpoint and the current HEAD of the active branch. Do not restart, redo, or renumber Phases 1–8.
 >
 > “Complete” here means implementation/source close-out. It does **not** mean verified, tested, or release accepted. Do not run builds, tests, lint, emulator sessions, APK/AAB generation or CI before Phase 9.
 
@@ -39,7 +39,7 @@
   Implementation/source close-out recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`. Fifteen previously agreed requirements were audited. The Profile age-transition acknowledgement gap and youth Firebase-session boundary were corrected; Firebase account deletion now requires fresh same-account Google reauthentication; sign-out failures are surfaced. Google/Firebase OAuth setup, public privacy notice/legal review and other owner-side release inputs remain outstanding. Backup restore remains deliberately disabled pending Phase 9 verification.
 
 - [x] ~~**Phase 8 — Full integration and product acceptance**~~  
-  Complete. The twelve recovered official integration requirements are closed at source level. Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme/history, full local-data deletion, six-tab navigation, visual consistency, supplied artwork and all 76 delivery-register entries were reconciled. The splash JPEG/WebP extension mismatch and launcher monochrome lime/gold inconsistency were corrected. See `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`. No verification was run; Phase 9 owns all builds/tests/verification.
+  Complete. The twelve recovered official integration requirements are closed at source level. Home/Training, Training/Progress, Nutrition/Coach, Hydration/Coach, Health Connect/Home, Profile/privacy, programme/history, full local-data deletion, six-tab navigation, visual consistency, supplied artwork and all 76 delivery-register entries were reconciled. The splash JPEG/WebP extension mismatch and launcher monochrome lime/gold inconsistency were corrected. See `docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md`. Phase 8 implementation commit: `cd9a847b2826eee0dc610b512bf81762ea86f28a`. No verification was run; Phase 9 owns all builds/tests/verification.
 
 - [ ] **Phase 9 — First complete verification programme**  
   Not started. This is the first phase for the deferred verification campaign. No verification before this phase.
