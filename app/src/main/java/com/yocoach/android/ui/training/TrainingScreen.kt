@@ -1806,6 +1806,7 @@ private fun WorkoutSetEditor(
         )
     }
     var error by remember(set.id) { mutableStateOf<String?>(null) }
+    var isSaving by remember(set.id) { mutableStateOf(false) }
     var supervisedLoadConfirmed by rememberSaveable(set.id, under18) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -1826,7 +1827,7 @@ private fun WorkoutSetEditor(
                 onValueChange = { weight = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7); error = null },
                 label = { Text("Weight (${ProfilePreferences.weightLabel(context)})") },
                 supportingText = { if (under18) Text("Only enter a load selected with qualified supervision.") },
-                enabled = !under18 || supervisedLoadConfirmed,
+                enabled = !isSaving && (!under18 || supervisedLoadConfirmed),
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -1835,7 +1836,7 @@ private fun WorkoutSetEditor(
         if (under18) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("A qualified adult has approved this resistance load.", modifier = Modifier.weight(1f))
-                Switch(checked = supervisedLoadConfirmed, onCheckedChange = {
+                Switch(checked = supervisedLoadConfirmed, enabled = !isSaving, onCheckedChange = {
                     supervisedLoadConfirmed = it
                     if (!it) weight = ""
                     error = null
@@ -1843,38 +1844,52 @@ private fun WorkoutSetEditor(
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(onClick = {
-            val repsValue = reps.toIntOrNull()
-            val displayedWeight = if (weight.isBlank()) null else weight.toDoubleOrNull()
-            val weightValue = displayedWeight?.takeIf { it.isFinite() }?.let {
-                ProfilePreferences.storeWeight(context, it)
-            }
-            if (repsValue == null) {
-                error = "Enter the reps completed."
-            } else if (weight.isNotBlank() && (displayedWeight == null || weightValue == null)) {
-                error = "Check the weight value."
-            } else {
-                scope.launch {
-                    runCancellable {
-                        repository.recordSet(
-                            setId = set.id,
-                            completedReps = repsValue,
-                            weightKilograms = weightValue,
-                            perceivedEffort = set.perceivedEffort,
-                            completedAtEpochMillis = System.currentTimeMillis(),
-                            under18 = under18,
-                            qualifiedSupervisionConfirmed = supervisedLoadConfirmed
-                        )
-                    }.onSuccess {
-                        error = null
-                        onSaved()
-                    }.onFailure {
-                        error = it.message ?: "Couldn't save this set."
+        Button(
+            enabled = !isSaving,
+            onClick = {
+                if (isSaving) return@Button
+                val repsValue = reps.toIntOrNull()
+                val displayedWeight = if (weight.isBlank()) null else weight.toDoubleOrNull()
+                val weightValue = displayedWeight?.takeIf { it.isFinite() }?.let {
+                    ProfilePreferences.storeWeight(context, it)
+                }
+                if (repsValue == null) {
+                    error = "Enter the reps completed."
+                } else if (weight.isNotBlank() && (displayedWeight == null || weightValue == null)) {
+                    error = "Check the weight value."
+                } else {
+                    isSaving = true
+                    scope.launch {
+                        runCancellable {
+                            repository.recordSet(
+                                setId = set.id,
+                                completedReps = repsValue,
+                                weightKilograms = weightValue,
+                                perceivedEffort = set.perceivedEffort,
+                                completedAtEpochMillis = System.currentTimeMillis(),
+                                under18 = under18,
+                                qualifiedSupervisionConfirmed = supervisedLoadConfirmed
+                            )
+                        }.onSuccess {
+                            isSaving = false
+                            error = null
+                            onSaved()
+                        }.onFailure {
+                            isSaving = false
+                            error = it.message ?: "Couldn't save this set."
+                        }
                     }
                 }
-            }
-        }, modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")) {
-            Text(if (set.isCompleted) "Update set" else "Complete set")
+            },
+            modifier = Modifier.fillMaxWidth().testTag("workout-set-complete-${set.id}")
+        ) {
+            Text(
+                when {
+                    isSaving -> "Saving set…"
+                    set.isCompleted -> "Update set"
+                    else -> "Complete set"
+                }
+            )
         }
     }
 }
