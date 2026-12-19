@@ -19,6 +19,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.yocoach.android.data.notifications.CoachReminderScheduler
+import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.entity.HabitEntity
+import com.yocoach.android.data.local.entity.HabitCompletionEntity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
+import java.util.UUID
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -214,5 +220,84 @@ fun AiDataSharingScreen() {
             paidEnabled = false
         }) { Text("Turn off all AI sharing and paid services", color = MaterialTheme.colorScheme.error) }
         }
+    }
+}
+
+@Composable
+fun HabitTrackerScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val dao = remember(database) { database.habitDao() }
+    val habits by dao.observeActive().collectAsStateWithLifecycle(emptyList())
+    var selectedDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val selectedDate = remember(selectedDateText) {
+        runCatching { LocalDate.parse(selectedDateText) }.getOrDefault(LocalDate.now())
+    }
+    val completions by dao.observeCompletions(selectedDate.toString()).collectAsStateWithLifecycle(emptyList())
+    val completedIds = remember(completions) { completions.map { it.habitId }.toSet() }
+    var newHabit by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    FeaturePage("Habit tracker", "Build a gentle routine with habits you choose. Your entries stay on this device.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { selectedDateText = selectedDate.minusDays(1).toString() }) { Text("Previous day") }
+            Text(selectedDate.toString(), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { selectedDateText = selectedDate.plusDays(1).toString() }) { Text("Next day") }
+        }
+        OutlinedTextField(
+            value = newHabit,
+            onValueChange = { newHabit = it.take(40); error = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("New habit") },
+            singleLine = true
+        )
+        Button(
+            enabled = newHabit.trim().length >= 2,
+            onClick = {
+                val name = newHabit.trim()
+                if (name.length < 2) error = "Enter at least two characters."
+                else {
+                    val now = System.currentTimeMillis()
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                        runCatching {
+                            dao.insertHabit(HabitEntity(UUID.randomUUID().toString(), name, now))
+                        }.onSuccess { newHabit = ""; error = null }
+                            .onFailure { error = "Could not save this habit. Please try again." }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Add habit") }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (habits.isEmpty()) {
+            FeatureCard("Start with one small habit", "Add a routine you want to practise, such as a short walk, stretching or preparing for tomorrow.")
+        } else {
+            Text(completedIds.size.toString() + " of " + habits.size + " completed", style = MaterialTheme.typography.titleMedium)
+            habits.forEach { habit ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(habit.name, style = MaterialTheme.typography.titleMedium)
+                            Text(if (habit.id in completedIds) "Completed for this day" else "Not yet completed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = habit.id in completedIds,
+                            onCheckedChange = { checked ->
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    if (checked) dao.markComplete(HabitCompletionEntity(
+                                        UUID.randomUUID().toString(), habit.id, selectedDate.toString(), System.currentTimeMillis()
+                                    )) else dao.unmarkComplete(habit.id, selectedDate.toString())
+                                }
+                            }
+                        )
+                    }
+                    TextButton(onClick = {
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                            dao.updateHabit(habit.copy(isArchived = true))
+                        }
+                    }, modifier = Modifier.padding(start = 8.dp)) { Text("Archive habit") }
+                }
+            }
+        }
+        FeatureCard("A kinder scorecard", "Missed days are simply blank entries. There are no streak penalties, guilt messages or automatic changes to your training plan.")
     }
 }
