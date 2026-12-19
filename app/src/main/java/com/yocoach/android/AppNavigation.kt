@@ -57,6 +57,9 @@ internal object AppRoutes {
     const val PROGRESSION_ASSISTANT = "progression_assistant"
     const val WEEKLY_COACH_REVIEW = "weekly_coach_review"
     const val PROGRESS_PHOTOS = "progress_photos"
+    const val MEASUREMENTS = "measurements"
+    const val LOG_WEIGHT = "log_weight"
+    const val LOG_MEASUREMENT = "log_measurement"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -92,7 +95,7 @@ internal fun AppNavigation(
         AppRoutes.MEAL_PLANNER -> AppRoutes.NUTRITION
         AppRoutes.BODY_COMPOSITION -> AppRoutes.PROGRESS
         AppRoutes.RATE_APP, AppRoutes.TIPS_GUIDANCE, AppRoutes.WORK_SCHEDULE, AppRoutes.MY_TARGETS, AppRoutes.RECOVERY_PREFERENCES, AppRoutes.NOTIFICATIONS, AppRoutes.AI_DATA_SHARING, AppRoutes.HABIT_TRACKER, AppRoutes.DATA_BACKUP, AppRoutes.EXPORT_DATA, AppRoutes.RESET_OPTIONS, AppRoutes.PLAN_APPROVAL, AppRoutes.PROGRESSION_ASSISTANT, AppRoutes.WEEKLY_COACH_REVIEW -> AppRoutes.PROFILE
-        AppRoutes.PROGRESS_PHOTOS -> AppRoutes.PROGRESS
+        AppRoutes.PROGRESS_PHOTOS, AppRoutes.MEASUREMENTS, AppRoutes.LOG_WEIGHT, AppRoutes.LOG_MEASUREMENT -> AppRoutes.PROGRESS
         else -> route
     }
     Scaffold(bottomBar = {
@@ -152,11 +155,16 @@ internal fun AppNavigation(
                 composable(AppRoutes.PROGRESSION_ASSISTANT) { ProgressionAssistantScreen(onOpenTraining = { navController.navigate(AppRoutes.TRAIN) }, onOpenApproval = { navController.navigate(AppRoutes.PLAN_APPROVAL) }) }
                 composable(AppRoutes.WEEKLY_COACH_REVIEW) { WeeklyCoachReviewScreen() }
                 composable(AppRoutes.PROGRESS_PHOTOS) { ProgressPhotosScreen() }
+                composable(AppRoutes.MEASUREMENTS) { MeasurementsScreen(onAddMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }) }
+                composable(AppRoutes.LOG_WEIGHT) { LogWeightScreen() }
+                composable(AppRoutes.LOG_MEASUREMENT) { LogMeasurementScreen() }
                 composable(AppRoutes.QUICK_LOG) {
                     QuickLogScreen(
                         onOpenWorkout = { navController.navigate(AppRoutes.TRAIN) },
                         onOpenNutrition = { navController.navigate(AppRoutes.NUTRITION) },
-                        onOpenProgress = { navController.navigate(AppRoutes.PROGRESS) }
+                        onOpenProgress = { navController.navigate(AppRoutes.PROGRESS) },
+                        onOpenWeight = { navController.navigate(AppRoutes.LOG_WEIGHT) },
+                        onOpenMeasurement = { navController.navigate(AppRoutes.LOG_MEASUREMENT) }
                     )
                 }
                 composable(
