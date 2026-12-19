@@ -11,6 +11,14 @@ This is the latest phase status and supersedes the Phase 2 note below that descr
 
 ---
 
+## Phase 4 — Nutrition, hydration and meal planning (IN PROGRESS)
+
+- The Phase 4 source audit and requirement register are maintained in `docs/PHASE4_NUTRITION_HYDRATION_MEAL_PLANNING.md`.
+- Existing Room-backed food diary, catalogue, manual entry, barcode lookup, photo workflow, meal suggestions, Meal Planner, hydration logging, daily/weekly summaries and user-controlled target progress were identified on the active branch.
+- Corrected the diary meal-category path so validated Breakfast/Lunch/Dinner/Snack values flow through drafts, inserts, updates and editing. Added source-level regression assertions; they remain unexecuted.
+- Phase 4 remains IN PROGRESS. Do not increase the roadmap percentage until every Phase 4 requirement is implemented and source-reviewed.
+- No build, compile, test, lint, emulator, APK/AAB or CI run has been performed. Verification remains reserved for Phase 9.
+
 ## Phase 2 76-screen implementation close-out (19 December 2026)
 
 This is the current source-backed status and supersedes earlier statements below that Phase 2 work is still pending. The implementation pass is closed on the active working branch; this is not a verification or release approval.
