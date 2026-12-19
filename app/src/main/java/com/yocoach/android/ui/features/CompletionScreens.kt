@@ -1240,7 +1240,7 @@ fun TrainingAnalysisScreen() {
                 StatCard("Sessions", completedSessions.toString(), Modifier.weight(1f))
                 StatCard("Completed sets", completedSets.toString(), Modifier.weight(1f))
             }
-            if (!under18) FeatureCard("Logged weighted volume", "%.0f kg-reps".format(weightedVolume), "Only sets with an entered external load are included.")
+            if (!under18) FeatureCard("Logged weighted volume", "%.0f kg-reps · only sets with an entered external load are included.".format(weightedVolume))
             Text("Completed sets by day", style = MaterialTheme.typography.titleMedium)
             val ordered = (0..27).map { today.minusDays((27 - it).toLong()).toString() }
             val values = ordered.map { date -> recent.firstOrNull { it.localDate == date }?.completedSets ?: 0 }
