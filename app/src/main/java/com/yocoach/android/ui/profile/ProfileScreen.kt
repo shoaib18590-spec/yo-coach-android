@@ -146,6 +146,9 @@ fun ProfileScreen(onOpenFeature: (String) -> Unit = {}, onAgeSaved: (String) -> 
                 OutlinedButton(onClick = { onOpenFeature("data_backup") }, modifier = Modifier.fillMaxWidth()) { Text("Data backup") }
                 OutlinedButton(onClick = { onOpenFeature("export_data") }, modifier = Modifier.fillMaxWidth()) { Text("Export data") }
                 OutlinedButton(onClick = { onOpenFeature("reset_options") }, modifier = Modifier.fillMaxWidth()) { Text("Reset options") }
+                OutlinedButton(onClick = { onOpenFeature("plan_approval") }, modifier = Modifier.fillMaxWidth()) { Text("Plan approval") }
+                OutlinedButton(onClick = { onOpenFeature("progression_assistant") }, modifier = Modifier.fillMaxWidth()) { Text("Progression assistant") }
+                OutlinedButton(onClick = { onOpenFeature("weekly_coach_review") }, modifier = Modifier.fillMaxWidth()) { Text("Weekly coach review") }
             }
         }
         if (!under18) {
