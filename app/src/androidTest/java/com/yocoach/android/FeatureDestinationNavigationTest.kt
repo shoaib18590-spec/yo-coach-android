@@ -80,25 +80,25 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun newUtilityDestinationsAreReachableFromHome() {
-        composeRule.onNodeWithText("Home widgets").performClick()
+        composeRule.onNodeWithText("Home widgets").performScrollTo().performClick()
         waitForText("Configure supported in-app dashboard cards.")
         composeRule.onNodeWithText("Home").performClick()
 
-        composeRule.onNodeWithText("What's new").performClick()
+        composeRule.onNodeWithText("What's new").performScrollTo().performClick()
         waitForText("A short guide to features available in this build.")
         composeRule.onNodeWithText("Home").performClick()
 
-        composeRule.onNodeWithText("Body composition").performClick()
+        composeRule.onNodeWithText("Body composition").performScrollTo().performClick()
         waitForText("Only measured values from you or a supported connected source belong here.")
         composeRule.onNodeWithText("Home").performClick()
 
-        composeRule.onNodeWithText("Tips & guidance").performClick()
+        composeRule.onNodeWithText("Tips & guidance").performScrollTo().performClick()
         waitForText("Practical general education, not a diagnosis or personalised medical plan.")
     }
 
     @Test
     fun mealPlannerCanCreateAndDisplayAPlannedMeal() {
-        composeRule.onNodeWithText("Meal planner").performClick()
+        composeRule.onNodeWithText("Meal planner").performScrollTo().performClick()
         waitForText("Plan meals by day and meal slot.")
         composeRule.onNodeWithText("Meal name").performTextInput("Chicken Karahi")
         composeRule.onNodeWithText("Add planned meal").performClick()
@@ -107,7 +107,7 @@ class FeatureDestinationNavigationTest {
 
     @Test
     fun rateAppDestinationIsOptionalAndDoesNotAutoLaunchStore() {
-        composeRule.onNodeWithText("Rate the app").performClick()
+        composeRule.onNodeWithText("Rate the app").performScrollTo().performClick()
         waitForText("Feedback is optional. You can keep using the app without rating it.")
         composeRule.onNodeWithText("Open Google Play").assertIsDisplayed()
     }
