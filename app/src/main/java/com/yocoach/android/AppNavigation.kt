@@ -70,6 +70,7 @@ internal object AppRoutes {
     const val NUTRITION_INSIGHTS = "nutrition_insights"
     const val STRENGTH_PROGRESS = "strength_progress"
     const val TRAINING_ANALYSIS = "training_analysis"
+    const val ACHIEVEMENTS = "achievements"
     const val PROGRAMME_DETAILS = "programme_details/{programmeId}"
     const val EXERCISE_DETAILS = "exercise_details/{exerciseId}"
     fun programmeDetails(id: String) = "programme_details/${Uri.encode(id)}"
@@ -99,7 +100,7 @@ internal fun AppNavigation(
     val route = entry?.destination?.route
     val selectedRoot = when (route) {
         AppRoutes.HOME_STATS, AppRoutes.RECOVERY_CHECK_IN -> AppRoutes.HOME
-        AppRoutes.PROGRAMMES, AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
+        AppRoutes.PROGRAMMES, AppRoutes.ACHIEVEMENTS, AppRoutes.WORKOUT_CALENDAR, AppRoutes.WORKOUT_SCHEDULING, AppRoutes.WORKOUT_HISTORY, AppRoutes.EXERCISE_LIBRARY, AppRoutes.EXERCISE_DETAILS, AppRoutes.PERSONAL_RECORDS, AppRoutes.REWARDS, AppRoutes.PROGRAMME_DETAILS -> AppRoutes.TRAIN
         AppRoutes.COACH_WITH_TOPIC, AppRoutes.SUGGESTED_TOPICS -> AppRoutes.COACH
         AppRoutes.HELP_SUPPORT -> AppRoutes.PROFILE
         AppRoutes.QUICK_LOG, AppRoutes.HOME_WIDGETS, AppRoutes.WHATS_NEW -> AppRoutes.HOME
@@ -156,6 +157,7 @@ internal fun AppNavigation(
                 composable(AppRoutes.NUTRITION_INSIGHTS) { NutritionInsightsScreen() }
                 composable(AppRoutes.STRENGTH_PROGRESS) { StrengthProgressScreen() }
                 composable(AppRoutes.TRAINING_ANALYSIS) { TrainingAnalysisScreen() }
+                composable(AppRoutes.ACHIEVEMENTS) { AchievementsScreen() }
                 composable(AppRoutes.REWARDS) { RewardsScreen() }
                 composable(AppRoutes.HOME_WIDGETS) { HomeWidgetsScreen() }
                 composable(AppRoutes.WHATS_NEW) { WhatsNewScreen() }
