@@ -32,6 +32,7 @@ import com.yocoach.android.data.repository.RecoveryCheckInRepository
 import com.yocoach.android.data.repository.WorkoutExerciseRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -389,3 +390,56 @@ private data class PersonalRecordSummary(
     val latestDate: String,
     val sessions: Int
 )
+
+
+@Composable
+fun RewardsScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val completedWorkouts by database.workoutSessionDao().observeCompletedCount()
+        .collectAsStateWithLifecycle(0)
+    val milestones = remember { listOf(1, 5, 10, 25, 50) }
+    val earned = remember(completedWorkouts) {
+        WorkoutAchievementRules.newlyUnlocked(0, completedWorkouts)
+            .map { it.completedWorkoutMilestone }.toSet()
+    }
+    val nextMilestone = milestones.firstOrNull { it > completedWorkouts }
+    FeaturePage("Rewards", "Milestones earned from workouts you have actually completed.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard("Completed workouts", completedWorkouts.toString(), Modifier.weight(1f))
+            StatCard("Milestones earned", earned.size.toString(), Modifier.weight(1f))
+        }
+        nextMilestone?.let { next ->
+            FeatureCard(
+                "Next milestone",
+                "${next - completedWorkouts} more completed workout${if (next - completedWorkouts == 1) "" else "s"} to reach $next."
+            )
+        } ?: FeatureCard("All current milestones reached", "You have reached every milestone currently available. Keep training at a pace that works for you.")
+        WorkoutAchievementRules.newlyUnlocked(0, Int.MAX_VALUE).forEach { achievement ->
+            val unlocked = achievement.completedWorkoutMilestone <= completedWorkouts
+            Card(colors = CardDefaults.cardColors(
+                containerColor = if (unlocked) MaterialTheme.colorScheme.surfaceContainerHigh
+                    else MaterialTheme.colorScheme.surfaceContainerLow
+            )) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(achievement.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (unlocked) "Earned" else "Locked",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (unlocked) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(achievement.description, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${achievement.completedWorkoutMilestone} completed workouts",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Text("Rewards reflect completed sessions only. There are no streak penalties, expiry timers or limited-time unlocks.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
