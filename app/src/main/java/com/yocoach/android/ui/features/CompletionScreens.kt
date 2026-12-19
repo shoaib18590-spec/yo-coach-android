@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.GetContent
+import androidx.compose.foundation.Image
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -15,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -24,6 +29,8 @@ import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.local.BackupExport
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.PersonalDataResetRepository
+import com.yocoach.android.data.local.ProgressPhotoStorage
+import com.yocoach.android.data.local.entity.ProgressPhotoEntity
 import com.yocoach.android.data.repository.TrainingAdjustmentProposalRepository
 import com.yocoach.android.data.repository.CoachLocalContextRepository
 import com.yocoach.android.data.local.DatabaseProvider
@@ -35,6 +42,7 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import com.yocoach.android.data.settings.AiConnectionPreferences
 import com.yocoach.android.data.settings.CoachSharingPreferences
 import com.yocoach.android.data.settings.ProfilePreferences
@@ -513,5 +521,125 @@ fun WeeklyCoachReviewScreen() {
             }
         }
         FeatureCard("AI commentary", "This review is deterministic and uses your local records. AI commentary is not generated or sent anywhere from this screen. Coach-message and context sharing permissions remain separate and optional.")
+    }
+}
+
+@Composable
+fun ProgressPhotosScreen() {
+    val context = LocalContext.current
+    val database = remember(context) { DatabaseProvider.get(context) }
+    val dao = remember(database) { database.progressPhotoDao() }
+    val photos by dao.observeAll().collectAsStateWithLifecycle(emptyList())
+    val scope = rememberCoroutineScope()
+    var selectedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var pendingDelete by remember { mutableStateOf<ProgressPhotoEntity?>(null) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var importing by rememberSaveable { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(GetContent()) { uri ->
+        if (uri != null) {
+            importing = true
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val path = ProgressPhotoStorage.importFromUri(context, uri)
+                        try {
+                            dao.insert(ProgressPhotoEntity(
+                                id = UUID.randomUUID().toString(),
+                                localDate = LocalDate.now().toString(),
+                                takenAtEpochMillis = System.currentTimeMillis(),
+                                photoPath = path
+                            ))
+                            path
+                        } catch (failure: Throwable) {
+                            ProgressPhotoStorage.delete(context, path)
+                            throw failure
+                        }
+                    }
+                }
+                importing = false
+                status = result.fold({ "Photo saved privately on this device." }, { "Photo could not be saved: ${it.message ?: "unknown error"}" })
+            }
+        }
+    }
+    FeaturePage("Progress photos", "A private timeline of photos stored in this app's local storage. No cloud upload.") {
+        Button(enabled = !importing, onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (importing) "Saving photo…" else "Add progress photo")
+        }
+        status?.let { Text(it, color = if (it.startsWith("Photo could")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+        if (photos.isEmpty()) {
+            FeatureCard("Your timeline starts here", "Add a photo when you choose. Photos remain private to this app and are included only in a manual backup you create.")
+        } else {
+            Text("Select up to two photos to compare", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { selectedIds = emptyList() }) { Text("Clear comparison") }
+                Text((selectedIds.size.coerceAtMost(2)).toString() + " selected", color = MaterialTheme.colorScheme.primary)
+            }
+            photos.forEach { photo ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProgressPhotoPreview(photo.photoPath, photo.localDate)
+                        Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(photo.localDate, style = MaterialTheme.typography.titleSmall)
+                                Text("Stored privately on this device", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = {
+                                selectedIds = if (photo.id in selectedIds) selectedIds - photo.id
+                                else (selectedIds + photo.id).takeLast(2)
+                            }) { Text(if (photo.id in selectedIds) "Selected" else "Compare") }
+                            TextButton(onClick = { pendingDelete = photo }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            }
+            if (selectedIds.size == 2) {
+                Text("Photo comparison", style = MaterialTheme.typography.titleLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    selectedIds.mapNotNull { id -> photos.firstOrNull { it.id == id } }.forEach { photo ->
+                        Column(Modifier.weight(1f)) {
+                            ProgressPhotoPreview(photo.photoPath, photo.localDate)
+                            Text(photo.localDate, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+        FeatureCard("Privacy", "Photos are stored in the app's private directory. Deleting a timeline entry also removes its private image when no other entry references it.")
+        pendingDelete?.let { photo ->
+            ConfirmDeleteDialog(
+                itemName = "progress photo from ${photo.localDate}",
+                onCancel = { pendingDelete = null },
+                onDelete = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            dao.delete(photo.id)
+                            if (dao.countByPhotoPath(photo.photoPath) == 0) {
+                                check(ProgressPhotoStorage.delete(context, photo.photoPath)) { "The private photo file could not be deleted." }
+                            }
+                        }
+                        selectedIds = selectedIds - photo.id
+                        pendingDelete = null
+                        status = "Photo deleted."
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProgressPhotoPreview(path: String, description: String) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, path) {
+        value = withContext(Dispatchers.IO) { ProgressPhotoStorage.loadPreview(context, path) }
+    }
+    if (bitmap != null) {
+        Image(bitmap!!.asImageBitmap(), contentDescription = "Progress photo dated $description", modifier = Modifier.fillMaxWidth().height(180.dp))
+    } else {
+        Card(Modifier.fillMaxWidth().height(100.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Text("Photo preview unavailable", style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
