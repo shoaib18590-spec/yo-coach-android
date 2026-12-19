@@ -213,7 +213,7 @@ class NutritionWorkflowUiTest {
             composeRule.onNodeWithText("500 ml · Water").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("nutrition-delete-drink-" + added.id).performScrollTo().performClick()
             composeRule.onNodeWithText("Delete hydration entry?").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete").performClick()
+            composeRule.onNodeWithTag("confirm-delete").performClick()
             composeRule.waitUntil(10_000) {
                 runBlocking { dao.observeAll().first().none { it.id == added.id } }
             }
