@@ -273,21 +273,6 @@ fun NutritionScreen(initialFoodName: String? = null) {
     }
 
     var description by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(initialFoodName) {
-        initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
-            description = plannedName
-            foodSearch = plannedName
-            catalogSearch = plannedName
-            portionDescription = ""
-            calories = ""
-            protein = ""
-            carbs = ""
-            fat = ""
-            selectedCatalogFood = null
-            selectedMealSuggestion = null
-            error = null
-        }
-    }
     var portionDescription by rememberSaveable { mutableStateOf("") }
     var foodNotes by rememberSaveable { mutableStateOf("") }
     var foodSearch by rememberSaveable { mutableStateOf("") }
@@ -303,6 +288,21 @@ fun NutritionScreen(initialFoodName: String? = null) {
     var protein by rememberSaveable { mutableStateOf("") }
     var carbs by rememberSaveable { mutableStateOf("") }
     var fat by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(initialFoodName) {
+        initialFoodName?.takeIf { it.isNotBlank() }?.let { plannedName ->
+            description = plannedName
+            foodSearch = plannedName
+            catalogSearch = plannedName
+            portionDescription = ""
+            calories = ""
+            protein = ""
+            carbs = ""
+            fat = ""
+            selectedCatalogFood = null
+            selectedMealSuggestion = null
+            error = null
+        }
+    }
     var drinkVolume by rememberSaveable { mutableStateOf("250") }
     var drinkType by rememberSaveable { mutableStateOf("WATER") }
     var hydrationError by remember { mutableStateOf<String?>(null) }
