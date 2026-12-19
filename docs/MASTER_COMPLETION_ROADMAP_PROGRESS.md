@@ -4,17 +4,17 @@
 **Working branch:** `work/device-trial-feedback-2026-12-18`  
 **Roadmap:** 10 phases, using the user's confirmed Master Completion Roadmap (19 December 2026).
 
-> **CURRENT CHECKPOINT — PHASES 1–6 COMPLETE (60%)**
+> **CURRENT CHECKPOINT — PHASES 1–7 COMPLETE (70%)**
 >
-> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 7 — Profile, privacy and application infrastructure**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–6.
+> This is the agreed continuation baseline. See `docs/CURRENT_DEVELOPMENT_CHECKPOINT.md` and the revised `docs/MASTER_COMPLETION_ROADMAP_CHECKLIST.md`. The next phase is **Phase 8 — Full integration and product acceptance**. Continue from the latest HEAD of `work/device-trial-feedback-2026-12-18`; do not redo Phases 1–7.
 >
 > Completion means implementation/source close-out only. Verification remains deferred until Phase 9.
 
 ## Overall implementation progress
 
-**6/10 phases complete — 60% implementation progress.**
+**7/10 phases complete — 70% implementation progress.**
 
-This percentage tracks completion of the implementation phases, not verification or release. Phases 1–6 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
+This percentage tracks completion of the implementation phases, not verification or release. Phases 1–7 are marked implementation-complete based on the current source close-out records. Their work remains subject to the later integration, verification and device-acceptance gates.
 
 ## Phase status
 
@@ -26,7 +26,7 @@ This percentage tracks completion of the implementation phases, not verification
 | 4 | Nutrition, hydration and meal planning | COMPLETE |
 | 5 | Progress, habits and achievements | COMPLETE |
 | 6 | AI Coach and intelligence | COMPLETE |
-| 7 | Profile, privacy and application infrastructure | NOT STARTED |
+| 7 | Profile, privacy and application infrastructure | COMPLETE |
 | 8 | Full integration and product acceptance | NOT STARTED |
 | 9 | First complete verification programme | NOT STARTED |
 | 10 | Physical-device acceptance and release | NOT STARTED |
@@ -52,9 +52,15 @@ The Phase 5 source close-out is recorded in `docs/PHASE5_PROGRESS_HABITS_ACHIEVE
 
 The Phase 6 source close-out is recorded in `docs/PHASE6_AI_COACH_INTELLIGENCE.md`. The 14 confirmed requirements cover Gemini-first provider architecture, provider connection management, secure credentials, user-controlled provider selection, persistent conversation history, local context gathering, granular data-sharing permissions, controlled fallback, AI recommendations, explicit approval before programme changes, progressive overload assistance, weekly coaching reviews, failure handling and paid-AI consent controls. The source audit retained the existing consent-gated architecture and approval-only programme changes. Two source gaps were corrected: the OpenAI model catalog now matches the documented `gpt-4.1-mini` connection, and weekly coaching context now includes true trailing-seven-day nutrition/macronutrient and hydration totals even when no food is logged on the current day. Regression-test source was added/updated but not executed. Phase 6 is implementation-complete only; external provider release enablement remains gated by owner-side privacy, safeguarding and cost review. The standalone full roadmap file was absent from the starting repository tree; the detailed scope was recovered from the previously confirmed roadmap discussion and supporting AI architecture record. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
 
+### Phase 7 — COMPLETE (implementation)
+
+The Phase 7 source close-out is recorded in `docs/PHASE7_PROFILE_PRIVACY_APPLICATION_INFRASTRUCTURE.md`. The 15 recovered requirements cover onboarding, age/youth safeguards, profile settings, work schedule, Health Connect, Samsung Health steps, notifications, reminder scheduling, Google Sign-In/configuration, local persistence, backup export/restore, personal-data reset, privacy/consent, no automatic cloud backup and no sleep tracking. The audit confirmed these systems were already substantially implemented. Two gaps were corrected: Profile age changes into the 14–17 band now require a fresh guardian-review acknowledgement, and youth mode clears an existing Firebase Authentication session. Google account lifecycle was completed with same-account reauthentication before Firebase account deletion; the UI explains that local records remain on-device. Sign-out errors are now surfaced. Regression-test source was added but not executed.
+
+**Important gates:** Google/Firebase OAuth configuration and signing fingerprints remain owner-side inputs; the privacy notice still needs controller identity/contact, publication and legal review; ZIP export is unencrypted; restore remains deliberately disabled pending Phase 9 verification and separate approval. Health Connect, notification delivery, authentication and recovery workflows have not been verified on-device. No build, compilation, test, lint, emulator, APK/AAB or CI run was performed. Verification remains reserved for Phase 9.
+
 ## Remaining roadmap
 
-- **Phase 7:** Profile, privacy and application infrastructure (not started).
+- **Phase 8:** Full integration and product acceptance (not started).
 - **Phase 8:** Full integration and product acceptance (not started).
 - **Phase 9:** verification programme. Do not begin verification before implementation and integration are complete and the user authorises it.
 - **Phase 10:** physical-device acceptance and release.
