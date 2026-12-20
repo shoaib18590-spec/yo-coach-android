@@ -111,14 +111,17 @@ class NutritionWorkflowUiTest {
         val plannedDao = DatabaseProvider.get(context).plannedMealDao()
         val foodDao = DatabaseProvider.get(context).foodLogDao()
         val mealName = "Planned diary handoff " + UUID.randomUUID()
+        val plannedDate = LocalDate.now().plusDays(90).toString()
         try {
             composeRule.onNodeWithText("Meal planner").performScrollTo().performClick()
             composeRule.onNodeWithText("Add planned meal").performClick()
+            composeRule.onNodeWithText("Date (YYYY-MM-DD)").performTextClearance()
+            composeRule.onNodeWithText("Date (YYYY-MM-DD)").performTextInput(plannedDate)
             composeRule.onNodeWithText("Meal name").performTextInput(mealName)
             composeRule.onNodeWithText("Save meal").performClick()
 
             composeRule.waitUntil(10_000) {
-                runBlocking { plannedDao.observeAll().first().any { it.name == mealName } }
+                runBlocking { plannedDao.observeAll().first().any { it.name == mealName && it.localDate == plannedDate } }
             }
             composeRule.onNodeWithText("Load to diary").performScrollTo().performClick()
             composeRule.onNodeWithTag("nutrition-food-description").assertTextEquals(mealName)
