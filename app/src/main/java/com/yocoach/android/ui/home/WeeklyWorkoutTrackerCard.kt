@@ -3,6 +3,7 @@ package com.yocoach.android.ui.home
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -79,7 +82,10 @@ fun WeeklyWorkoutTrackerCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 weekDates.forEach { date ->
                     val status = WeeklyWorkoutTracker.status(date, activities, plannedThisWeek, today)
                     val color = statusColor(status)
@@ -89,7 +95,7 @@ fun WeeklyWorkoutTrackerCard(
                         Color.White
                     }
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.width(48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -100,16 +106,19 @@ fun WeeklyWorkoutTrackerCard(
                         )
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(color)
+                                .size(48.dp)
                                 .clickable { onTogglePlan(date) }
                                 .semantics {
                                     contentDescription = "${date.dayOfWeek.name.lowercase()}, ${date.dayOfMonth}, ${status.name.lowercase()}. Tap to toggle planned workout."
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.labelMedium)
+                            Box(
+                                Modifier.size(34.dp).clip(CircleShape).background(color),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }
