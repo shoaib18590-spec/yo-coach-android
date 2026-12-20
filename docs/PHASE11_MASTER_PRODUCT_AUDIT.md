@@ -291,3 +291,16 @@ A further date-state review found that `WorkoutCalendarScreen` still initialized
 - This is a source-level repair, not yet a verified or phone-tested screen.
 
 The calendar defect is added to the confirmed finding register: **P11-MED-008 (Medium)**. Phase 11 remains IN PROGRESS and NOT RELEASE READY.
+
+
+## 19. Fourth audit tranche — paused-session weekly status
+
+Cross-screen state reconciliation found that the weekly workout tracker treated `IN_PROGRESS` and `CANCELLED` sessions as incomplete but omitted `PAUSED`. This conflicted with Workout Calendar and Workout Scheduling, both of which recognise PAUSED as an active session. A paused workout on a past planned day could therefore be coloured MISSED, despite being saved and resumable.
+
+### Repair and regression coverage
+- Added `PAUSED` to the weekly tracker's active-session predicate. Paused sessions now remain INCOMPLETE (amber) rather than being misclassified as MISSED (red).
+- Extended `WeeklyWorkoutTrackerTest.activeOrCancelledSessionIsIncomplete` to cover `PAUSED`.
+- Implementation commit: `176c7d4fa069e1872fc8526b0d2a32803ad27f9d`.
+- Regression-test commit: `98e0ce8df49dc95900af838d65047d45d0a1c7ff`.
+
+**Finding:** P11-MED-009 (Medium), cross-screen workout-state consistency. The repair is committed but awaits full CI verification on the latest candidate.
