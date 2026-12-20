@@ -258,3 +258,17 @@ Continue across Training, Nutrition, Progress, Profile, Coach, onboarding, app s
 - The assertion was corrected in source commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db`.
 - Run 1188 / ID `50566774191` is on the pre-fix commit. Run 1196 / ID `50567799325` was queued for the latest documented candidate before this audit-register update. The current full run must pass before repairs are marked verified.
 - No Phase 11 completion checkpoint has been created.
+
+
+## 17. Verification reconciliation and next full candidate — 20 December 2026
+
+A direct inspection of retained CI artifacts reconciles the recent verification history:
+
+- Run 1188 / ID `50566774191` ran on commit `2ed49bf175581a697878bfda2be1fb1569d2a0e8`, before the Compose assertion correction. Unit tests and lint passed; debug/instrumentation compilation failed because `FeatureDestinationNavigationTest.kt` imported unresolved `assertDoesNotExist`. The release compile succeeded, but the final gate failed and emulator tests were not run. This is a confirmed pre-fix failure, not evidence against the corrected source.
+- Commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db` replaces that unsupported assertion with a supported node-count assertion. The push-triggered Run 1189 / ID `50567403070` was cancelled and provides no verification evidence.
+- The audit register previously mentioned Run 1196 / ID `50567799325` as queued. No jobs or artifacts were returned for that run ID during this reconciliation, so it is not counted as evidence.
+- A new full Android CI run must execute against the current Phase 11 branch head after this audit/report reconciliation commit. All current source repairs remain UNVERIFIED until that exact candidate passes the full unit, lint, compilation, emulator, unsigned release and enforcement gates.
+
+The current audit scope includes the first two product-audit tranches: date-scoped refresh and paused-session scheduling; 48 dp weekly tracker touch targets; Home/Gym exercise filtering; contrast correction; Meal Planner to editable diary prefill; model catalog maintenance; and youth AI-provider boundary changes. These source changes are not declared complete or accepted merely because they are committed.
+
+No Phase 11 completion checkpoint is authorised at this stage.
