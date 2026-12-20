@@ -102,3 +102,30 @@ Corrected the blocked-provider message. It no longer claims on-device coaching r
 ### Finding register reconciliation
 
 The latest audit register assigns the Workout Calendar date-rollover defect to P11-MED-011, paused-session weekly tracker inconsistency to P11-MED-012, the Today follow-mode shortcut to P11-LOW-004, and the release-gate copy correction to P11-LOW-005. The register totals are now High 4, Medium 12 and Low 5 within the reviewed scope. All newly added repairs remain unverified pending a complete passing run.
+
+
+## Run 1238 exact evidence reconciliation — 20 December 2026
+
+- Repository: `shoaib18590-spec/yo-coach-android`
+- Branch: `work/phase-11-master-product-audit`
+- Commit: `c70c9b6ef63939512b41be4e09931334b84b06e8`
+- Workflow run: **1238**, ID `50641165964`, push event, completed **success**.
+- Verification job: ID `156261447343`, all substantive steps including final enforcement completed successfully.
+- Artifact: ID `17373595057`, downloaded and inspected.
+
+| Gate | Exact result |
+|---|---|
+| Unit tests | **252 passed**, 0 failures, 0 errors, 0 skipped (58 JUnit XML files aggregated) |
+| Android lint | Passed, 0 errors, 47 warnings, 11 hints |
+| Debug compilation | Passed |
+| Instrumentation APK compilation | Passed |
+| Emulator instrumentation | **75 passed**, 0 failures, 0 errors, 0 skipped |
+| Unsigned release APK | Passed and retained (56,148,154 bytes) |
+| Unsigned release AAB | Passed and retained (44,629,552 bytes) |
+| Final enforcement gate | Passed |
+
+The retained emulator logs show transient ADB/emulator-console startup diagnostics. The instrumentation XML is authoritative for test totals: 75 tests, zero failures, errors or skips; the CI script validated it and recorded a successful instrumentation gate.
+
+Merged manifest metadata in the artifact: application ID `com.yocoach.android`, versionCode 2, versionName `0.2.0-trial2`, minSdk 28, targetSdk 36. Release Gradle configuration enables minification and resource shrinking; without owner-provided signing credentials, both release outputs are unsigned.
+
+**Interpretation:** Run 1238 is a successful automated verification baseline for this exact commit. It is not evidence of Galaxy S23 acceptance, all-76-screen verification, semantic AI safety, legal approval, production signing or Play Console readiness. The latest source changes after this commit must trigger and pass a new full run before they can be called verified.
