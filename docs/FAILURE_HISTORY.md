@@ -16,16 +16,33 @@
 | Recovery context source contained a dangling boolean OR and the sharing label still mentioned sleep | Static source inspection | Removed the dangling operator; changed recovery sharing description to energy, soreness, pain and readiness | Commit `c5ce6f37cd784542e409a8f614bd76d1e6c4fa44` |
 | CI attempts were cancelled during rapid successive commits | GitHub Actions run history | Batch further changes before the next complete verification run; do not interpret cancellation as a code-test failure | Runs 50152122094, 50152267347, 50152331464 and 50152338383 were cancelled after newer pushes superseded them |
 
-## Current unresolved failures
+## Current unresolved failures and verification
 
-Run 1125 completed successfully on exact commit `014836d9a8169355c96f085544f49b5c57ec5e63`: 251 unit tests and 70 emulator tests passed; lint, debug/instrumentation and unsigned release APK/AAB compilation passed. Run 1126 is in progress on `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`; unit tests, lint and debug/instrumentation compilation have passed, with emulator and release gates pending. The main CI workflow now queues rather than cancels same-branch runs. A cancelled workflow is neither a test failure nor a passing result.
+- Run 1127 / ID `50550326617` passed on exact commit `945eed1797469d6d8e924c6bced2dc0d01371a4a`: 251 unit tests, 70 emulator tests, lint, debug/instrumentation compilation, unsigned release APK/AAB compilation and final enforcement all passed. Its artifact retained unsigned release APK/AAB outputs.
+- Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation because the new navigation regression test imported an unsupported Compose `assertDoesNotExist` extension. Release compilation passed; emulator instrumentation was skipped. The test now uses `onAllNodesWithTag(...).assertCountEquals(0)`.
+- Run 1188 / ID `50566774191` is on the immediately preceding pre-fix commit. Run 1196 / ID `50567799325` was queued for the latest documented candidate before this update. Only a complete successful run on the final candidate counts as verification.
+- Same-branch active CI runs are not cancelled by newer pushes. GitHub may replace an older pending run with a newer pending run; a cancelled pending run is neither a test failure nor a passing result.
 
+## 20 December 2026 — Expanded Phase 11 product audit
+
+| Finding | Detection | Resolution / current status |
+|---|---|---|
+| The 14+ consumer-app policy conflicted with Google GenAI terms. The previous design allowed under-18 profiles to use on-device Gemini Nano; Gemini Developer API terms also restrict consumer use, and ML Kit GenAI terms require 18+. | Review of official Google Gemini API and ML Kit GenAI terms. | Release routing now blocks Gemini Developer API and Gemini Nano; under-18 profiles have no AI provider. Age eligibility, privacy guard, Coach UI and AI-sharing UI were updated. See `docs/AI_PROVIDER_TERMS_REVIEW.md`. |
+| Groq and OpenRouter were not suitable for the current release configuration. Groq's agreement says its AI services are not for consumer use; OpenRouter's dynamic route can select models with different terms. | Review of official provider terms and current provider catalog. | Both are blocked from release; unknown future providers fail closed. |
+| The Coach response validator checked structure and size but did not perform semantic safety moderation. | Review of `CoachResponseRules` and `CoachPromptBuilder`. | Limitation is now explicit in source/docs. Release cloud AI remains disabled by default; do not enable OpenAI until age-assurance, privacy, semantic response-safety, safeguarding and cost reviews are complete. |
+| Exercise Library Home/Gym filtering and Training location state could disagree after returning from the library. | Cross-screen preference/navigation audit. | Filtering now respects the saved Home/Gym preference; Training refreshes its selected location on resume. Regression test added; awaiting full CI. |
+| Incomplete workout-day markers used low-contrast white text on the orange incomplete status. | Contrast review of weekly tracker. | Dark text is used on the orange marker; source change awaits full CI and screenshot/device review. |
+| OpenAI provider still used `gpt-4.1-mini` ahead of its published 14 January 2027 retirement. | Official OpenAI deprecation documentation. | Updated catalog to `gpt-6-luna` with `reasoning_effort: none`. No live API request has been made. |
+| Planned-meal handoff needed explicit date semantics and regression coverage. | Nutrition/Meal Planner navigation audit. | Action now says it loads into today's diary; a test verifies the meal name is prefilled and no record is created until the user saves. Awaiting full CI. |
 
 ## Current unresolved acceptance gates
 
-- Complete Run 1126 and the next full run after targeted workflow/artifact changes.
-- Finish individual verification of all 76 screens and their visual/accessibility states.
-- Complete Samsung Galaxy S23 physical-device acceptance.
+- Complete the full 76-screen functional and visual audit; the register remains 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED.
+- Complete Galaxy S23 physical-device acceptance, including Samsung Health/Health Connect, notifications, lifecycle, accessibility and visual appearance.
+- Complete UK child privacy and age-assurance review. The 14–17 guardian-review acknowledgement is self-attestation, not verified guardian identity or consent.
+- Complete qualified youth-exercise review; no professionally reviewed youth-specific exercise allowlist exists yet.
+- Implement and verify semantic AI response-safety controls before enabling any adult AI provider.
+- Complete privacy-policy publication, Firebase OAuth, signing and Play Console declarations.
 - Commit genuine Room version-18 schema if exact generated artifact can be added; do not fabricate historical versions 8 and 12–17.
-- Complete privacy-policy publication, UK child privacy review, Firebase OAuth, signing and Play Console declarations.
+- Add Firebase Rules emulator/integration tests before any future Firestore user-data sync.
 - No Phase 11 completion checkpoint until all mandatory acceptance gates pass.
