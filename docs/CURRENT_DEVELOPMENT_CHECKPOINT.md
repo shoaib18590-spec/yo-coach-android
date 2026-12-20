@@ -3,7 +3,7 @@
 **Date:** 20 December 2026  
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Active branch:** `work/phase-11-master-product-audit`  
-**Latest source HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
+**Latest documented candidate HEAD:** `d213cdd87627c553e88b214e1dccfe597621acf1`  
 **Roadmap:** 11 phases  
 **Status:** PHASE 11 IN PROGRESS
 
@@ -26,7 +26,9 @@
 - HEAD: `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`
 - Run 1127 / ID `50550326617` passed on commit `945eed1797469d6d8e924c6bced2dc0d01371a4a`: 251 unit tests, 70 emulator tests, lint, debug/instrumentation compilation, unsigned release APK/AAB compilation and final enforcement all passed.
 - Run 1127 artifact retains debug APK (~131.6 MiB), unsigned release APK (~53.4 MiB), unsigned AAB (~42.4 MiB), reports and genuine Room v18 schema.
-- Latest source commits: `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6` and `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`. Runs 1129 / ID `50562634340` and 1130 / ID `50562658264` are pending for the first deep product-audit repairs.
+- Latest product-audit source tranche includes Home/Gym exercise filtering and cross-screen preference refresh, incomplete-day text contrast, the GPT-6 Luna model update, under-18 AI restrictions, and a planned-meal-to-diary regression test.
+- Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation because a new test used an unsupported Compose assertion import. The release build passed; emulator instrumentation was skipped. The assertion has been corrected.
+- Run 1188 / ID `50566774191` is verifying the preceding commit. Run 1196 / ID `50567799325` is queued for the latest documented candidate; no current-tranche repair is verified until a complete run passes.
 - No Phase 11 completion checkpoint exists.
 
 ## Latest completed automated evidence
@@ -39,22 +41,22 @@ Run 1127:
 - Unsigned release APK and App Bundle compilation passed.
 - Final enforcement gate passed.
 
-Its artifact did not retain unsigned release APK/AAB outputs. It contains a genuine generated Room version-18 schema with 19 entities, but that schema file is not committed. Historical schema versions 8 and 12–17 remain missing.
+The artifact retains the unsigned release APK (~53.4 MiB) and AAB (~42.4 MiB), as well as the debug APK (~131.6 MiB), reports and a genuine generated Room version-18 schema with 19 entities. The schema file is not yet committed. Historical schema versions 8 and 12–17 remain missing.
 
 ## Product acceptance status
 
 The 76-screen register currently records 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED. Automated tests cover selected journeys, not every screen. Galaxy S23 acceptance has not been completed.
 
-The first deep product-audit tranche repaired stale date snapshots on Home Stats, Recovery Check-in and Workout Scheduling; corrected paused-session status in Workout Scheduling; and expanded weekly tracker hit targets to 48 × 48 dp. A paused-session instrumentation regression test was added. Runs 1129 and 1130 are pending.
+The audit has also repaired stale date snapshots, paused-session scheduling status, weekly tracker hit targets, Home/Gym exercise filtering and Training location refresh, incomplete-day text contrast, and planned-meal handoff clarity. Regression coverage was added for paused sessions, Home/Gym filtering and planned-meal diary prefill. The current candidate is awaiting full CI verification.
 
 Room version 18 has a contiguous migration chain from 1 to 18 and a passing version-1 migration test. Manual ZIP export is adult-only and unencrypted; restore is disabled for all profiles.
 
-The current age policy is 14+. Under-18 safeguards restrict adult metrics and external AI, but guardian review is self-attestation rather than independent identity verification. UK child privacy/age-appropriate design review remains outstanding.
+The current age policy is 14+. Under-18 profiles have no AI provider or AI-sharing controls; Coach messages are local notes only. Guardian review is self-attestation, not independent identity verification. UK child privacy and age-assurance review remains outstanding. Google GenAI, Groq and OpenRouter are blocked from release under the current policy; OpenAI is only a candidate adult provider and remains disabled by default. The Coach response validator has no semantic safety moderation, and qualified youth-exercise review remains outstanding. See `docs/AI_PROVIDER_TERMS_REVIEW.md`.
 
 ## Owner-controlled release dependencies
 
-Public privacy policy and controller contact; UK child privacy review; Firebase Google OAuth Web client and SHA-1 setup; upload keystore and protected signing secrets; Play Console Health Connect declarations; AI provider terms/privacy/billing review; and explicit Play publication approval.
+Public privacy policy and controller contact; UK child privacy and age-assurance review; qualified youth-exercise review; Firebase Google OAuth Web client and SHA-1 setup; upload keystore and protected signing secrets; Play Console Health Connect declarations; AI provider terms/privacy/billing and semantic response-safety review; and explicit Play publication approval.
 
 ## Next action
 
-Continue the full Phase 11 screen and source audit across Training, Nutrition, Progress, Profile, Coach, privacy/AI, Health Connect, reminders, imagery, responsiveness and accessibility. Finish Runs 1129/1130 before treating the current repairs as verified, then prepare the debug APK and complete the Galaxy S23 checklist. Do not create a Phase 11 checkpoint until all mandatory acceptance criteria are genuinely satisfied.
+Continue the full Phase 11 screen and source audit across Training, Nutrition, Progress, Profile, Coach, privacy/AI, Health Connect, reminders, imagery, responsiveness and accessibility. Complete Run 1196 or a later full run on the exact latest candidate before treating the current repairs as verified. Then prepare the debug APK and complete the Galaxy S23 checklist. Do not create a Phase 11 checkpoint until all mandatory acceptance criteria are genuinely satisfied. Do not create a Phase 11 checkpoint until all mandatory acceptance criteria are genuinely satisfied.
