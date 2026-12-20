@@ -32,8 +32,8 @@
 7. Provider terms review found that Gemini Developer API, ML Kit GenAI/Gemini Nano, Groq and OpenRouter are not approved for release under the current 14+ consumer-app policy. OpenAI is only a candidate adult-only provider and remains disabled by default. See `AI_PROVIDER_TERMS_REVIEW.md`.
 8. The Coach prompt contains safety instructions and a visible non-medical disclaimer, but `CoachResponseRules` validates structure and size only. There is no semantic output-safety moderation. External AI must remain disabled until this is addressed and reviewed.
 9. The youth exercise catalogue shows parent/guardian and qualified-coach warnings, but there is no professionally reviewed youth-specific exercise allowlist. Complete qualified youth-exercise review before public release.
-7. AI providers receive prompts directly from the device when an eligible adult has enabled message permission and selected a provider. Their retention, regional processing, training use, terms and billing must be reviewed before production use.
-8. Release signing keys, OAuth configuration and any user-supplied provider keys must never be committed or written to CI logs.
+10. Adult AI provider prompts are sent directly from the device only if an owner-approved release gate is enabled and the adult user has enabled message permission. Provider retention, regional processing, training use, terms and billing must be reviewed before production use.
+11. Release signing keys, OAuth configuration and any user-supplied provider keys must never be committed or written to CI logs.
 
 ## Verification still required
 
