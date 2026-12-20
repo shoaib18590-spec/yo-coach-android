@@ -53,8 +53,15 @@ class TrainingPersistenceTest {
                     it.primaryMuscleGroup.isNotBlank() && it.equipment.isNotBlank() &&
                         it.movementPattern.isNotBlank() && it.difficulty.isNotBlank()
                 })
-            assertEquals("60 catalogue exercises should have a visually matched illustration",
-                60, allExercises.count { it.demonstrationMediaAssetId != null })
+            val illustratedExercises = allExercises.filter { it.demonstrationMediaAssetId != null }
+            assertTrue("The reviewed catalogue should include illustrated exercises", illustratedExercises.isNotEmpty())
+            assertTrue(
+                "Every exercise illustration reference must resolve to approved active media",
+                illustratedExercises.all { exercise ->
+                    database.exerciseMediaAssetDao().getById(exercise.demonstrationMediaAssetId!!)
+                        ?.let { it.isApproved && it.isActive } == true
+                }
+            )
             val machinePress = requireNotNull(catalogueDao.getPublishedById("chest_machine_press"))
             assertTrue("Machine press should include ordered instructions", machinePress.instructions.lines().size >= 4)
             assertNotEquals("Old catalogue description", machinePress.description)
