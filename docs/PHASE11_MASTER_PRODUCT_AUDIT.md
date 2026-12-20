@@ -5,7 +5,7 @@
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
-**Current branch HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
+**Latest application source commit:** `b3dc041254d38eb4e66c0300d3f2866eba7a11db`  
 **Latest application source repair commits:** `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6` (date-bound screens and paused scheduling state), `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b` (weekly tracker touch target)  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
@@ -23,7 +23,7 @@
 
 At the starting SHA, the recursive Git tree contained **319 tracked blobs**, including **244 Kotlin files**, **90 unit/instrumentation test files**, **35 documentation files**, and **10 main-resource files**.
 
-**26 source/config files** received detailed review, covering Gradle/release configuration, manifest, navigation, theme, primary screens, Room database and migrations, data repositories/DAOs, AI provider and consent boundaries, Health Connect, credential storage, backup/export/restore, notifications and migration/preferences tests. Additional targeted review covered first-launch screens, feature navigation, UI tests, workflow scripts, security/config files and the Android CI/release workflows.
+**26 source/config files** received detailed review, covering Gradle/release configuration, manifest, navigation, theme, primary screens, Room database and migrations, data repositories/DAOs, AI provider and consent boundaries, Health Connect, credential storage, backup/export/restore, notifications and migration/preferences tests. Additional targeted review covered first-launch screens, feature navigation, UI tests, workflow scripts, security/config files and the Android CI/release workflows. A later targeted pass also scanned all 25 UI Kotlin files for TODO/FIXME placeholders and empty enabled click handlers; the only empty click callback found was the intentionally disabled Restore control.
 
 This is not a claim that all 319 files, every screen state or every rendered layout have been exhaustively inspected. The whole-product audit remains open.
 
@@ -66,8 +66,16 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-MED-005 | Medium | Home Stats captured `LocalDate.now()` once, Recovery Check-in recalculated the date only on recomposition, and Workout Scheduling froze its three-week window at screen creation. A screen left open across local midnight could show yesterday's totals/check-in date or an outdated scheduling horizon. | Added a lifecycle-aware local-date refresh helper that checks once per minute while the screen is STARTED; applied it to Home Stats, Recovery Check-in and Workout Scheduling. No background service or permission was added. | Source repair committed in `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6`; Runs 1129/1130 pending. |
 | P11-MED-006 | Medium | Workout Scheduling treated only `IN_PROGRESS` sessions as active. A `PAUSED` session was incorrectly displayed as a planned/rest day even though Workout Calendar correctly treated paused sessions as active. | Scheduling now treats both `IN_PROGRESS` and `PAUSED` as “Workout in progress”. Added an instrumentation regression test that inserts a paused session and checks the screen. | Source and test committed in `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6`; Runs 1129/1130 pending. |
 | P11-MED-007 | Medium | Weekly tracker day controls had a 34 dp clickable area, below the approved 48 × 48 dp minimum interactive target. | Expanded the hit area to 48 × 48 dp while preserving the 34 dp visual marker; enabled horizontal scrolling on compact widths so the seven targets do not compress. | Source committed in `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`; Run 1130 pending. |
+| P11-MED-008 | Medium | Exercise Library Home/Gym filters and the Training programme builder could show different equipment choices after the user changed location in the library and returned to Training. | Exercise Library filtering now uses the saved location preference; Training refreshes location on resume. Added a navigation regression test. | Source/test committed; current full CI verification pending. |
+| P11-MED-009 | Medium | Incomplete workout-day markers used white text on an orange background, producing poor text contrast. | Changed the marker text to a dark foreground while retaining the orange status colour. | Source committed; current full CI and screenshot/device review pending. |
+| P11-MED-010 | Medium | OpenAI provider catalog still selected `gpt-4.1-mini` ahead of its published 14 January 2027 retirement date. | Updated the provider model to `gpt-6-luna` with `reasoning_effort: none`; retained the existing Chat Completions-compatible request path. | Unit/catalog source updated; no live API request; current full CI pending. |
+| P11-LOW-003 | Low | The Meal Planner action label did not make clear that it pre-fills today's diary, rather than the date selected in the planner. | Clarified the action as “Load to today's diary” and added an instrumentation regression test proving the meal name is prefilled without auto-saving a diary record. | Current full CI pending. |
+| P11-HIGH-001 | High | Google Gemini Developer API and ML Kit GenAI terms conflict with the current 14+ consumer-app audience; Groq and the dynamic OpenRouter route are also not approved for the current consumer release. The previous under-18 Nano-only design was not compatible with ML Kit GenAI terms. | Release policy now uses an explicit allowlist containing only OpenAI as a candidate adult provider; under-18 profiles have no AI provider, credentials or sharing controls. Gemini, Groq, OpenRouter and unknown providers fail closed. | Source/UI/tests updated; current full CI pending. See `docs/AI_PROVIDER_TERMS_REVIEW.md`. |
+| P11-HIGH-002 | High | Coach prompt instructions and structural response validation do not provide semantic output-safety moderation. | Limitation documented explicitly; external AI remains disabled by default and must not be enabled until suitable semantic response-safety controls and adversarial testing are complete. | Open release blocker; no code moderation layer implemented. |
+| P11-HIGH-003 | High | Ages 14–17 use a guardian-review acknowledgement that is self-attestation, not independently verified guardian identity or consent. | Limitation is now explicit in privacy/safeguarding documentation; retain 14+ policy but require UK child privacy, age-assurance and guardian-consent review before release. | Owner/legal review outstanding. |
+| P11-HIGH-004 | High | Youth exercise warnings exist, but the app has no professionally reviewed youth-specific exercise allowlist. | Warning copy remains; no unsafe allowlist was invented. Qualified youth-exercise review is required before public release. | Open release blocker. |
 
-**Finding totals so far:** Critical 0 · High 0 · Medium 7 · Low 2. These counts are confirmed findings within the reviewed scope, not a claim that the whole-product audit is finished. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
+**Finding totals so far:** Critical 0 · High 4 · Medium 10 · Low 3. Counts cover confirmed findings in the reviewed scope only; the whole-product audit remains incomplete.
 
 ## 5. Data, database and migration findings
 
@@ -81,11 +89,14 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 
 ## 6. AI architecture and product-boundary findings
 
-- Source review confirms a provider interface, on-device Gemini Nano path, Gemini developer API and OpenAI-compatible provider paths, provider routing/fallback, explicit data-sharing consent, prompt allow-listing and response validation.
+- Source review confirms a provider interface, on-device Gemini Nano path, Gemini Developer API and OpenAI-compatible provider paths, provider routing/fallback, explicit data-sharing consent, prompt allow-listing and response validation. The provider paths remain in source for development architecture, but the release policy blocks Gemini Developer API, ML Kit GenAI/Gemini Nano, Groq and OpenRouter under the current 14+ consumer-app policy.
 - API keys are stored using Android Keystore-backed AES-GCM; the HTTP provider uses fixed HTTPS endpoints and sends keys in headers rather than URL query parameters.
 - Consent is re-read before provider requests; selected context categories are filtered again in the prompt builder. Programme/target changes remain proposals requiring user approval.
-- External AI is release-gated and no live provider call with owner credentials was made.
-- The app offers supported provider connections and on-device Gemini Nano availability. It does not universally discover arbitrary AI apps or subscriptions installed on the phone. The provider screen states this limitation. This is a known Android integration boundary, not a confirmed defect; the original discovery wish was previously discussed as unfinished because Android has no universal installed-AI access mechanism.
+- External AI is release-gated and disabled by default. OpenAI is the only candidate adult-only release provider and remains owner-controlled. No live provider call with owner credentials was made.
+- Under-18 profiles have no AI provider, no AI-sharing controls and local Coach notes only. The under-18 privacy guard clears all provider selections and credentials.
+- `CoachResponseRules` validates response structure and size; it does not perform semantic safety moderation. Prompt instructions and a visible non-medical disclaimer are not a release-grade substitute. Keep external AI disabled until this is addressed.
+- The OpenAI model catalog was updated from `gpt-4.1-mini` to `gpt-6-luna` ahead of the published retirement date; no live request has been made.
+- The app does not universally discover arbitrary AI apps or subscriptions installed on the phone. The provider screen states this limitation. This is a known Android integration boundary, not a confirmed defect.
 - No shared paid API key was introduced.
 
 ## 7. Health Connect and Samsung Health findings
@@ -112,7 +123,10 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 ## 9. Visual, accessibility and usability observations
 
 - The premium dark/gold theme, main navigation, splash resource and core screen source were inspected.
+- The weekly tracker now uses a 48 dp hit target around the unchanged 34 dp marker; the incomplete orange marker uses dark text. Runtime verification remains pending.
+- The Meal Planner now clearly loads a planned meal into today's editable Nutrition diary and does not create a diary record until the user saves. An instrumentation regression test was added.
 - The first-launch safe-area/IME defects listed above have been corrected in source.
+- A targeted scan of 25 UI Kotlin files found no TODO/FIXME placeholders and no empty enabled click handlers. The only empty click callback is the intentionally disabled Restore control.
 - Lint reported a launcher round-icon shape warning and duplicate icon-resource warning; these were not changed because the approved artwork should not be altered without visual review.
 - Lint also reports dependency-version suggestions, KTX style suggestions and obsolete SDK-check hints. These are not automatically upgraded/refactored during this repair pass.
 - The Home weekly tracker day control was only 34 dp clickable, below the approved 48 dp minimum. The hit target is now 48 dp with a 34 dp visual marker; compact widths can scroll the row. Runtime verification is pending.
@@ -126,7 +140,7 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-002 | Privacy publication | Real controller identity/contact, review and public HTTPS publication remain owner-side release blockers. |
 | P11-OBS-003 | Physical device | Galaxy S23 / Samsung One UI / Samsung Health sharing, notification delivery and lifecycle acceptance remain outstanding. |
 | P11-OBS-004 | Signing and OAuth | Owner-controlled upload keystore/signing inputs and Google OAuth web client configuration remain outstanding. |
-| P11-OBS-005 | External AI | No live external-provider call was tested; release gate remains disabled pending owner review. |
+| P11-OBS-005 | External AI | No live external-provider call was tested; release gate remains disabled. OpenAI is only a candidate adult provider; Google GenAI, Groq and OpenRouter are blocked under the current policy. |
 | P11-OBS-006 | AI app discovery | Arbitrary installed-AI app discovery is not implemented; supported integrations are disclosed accurately. |
 | P11-OBS-007 | Visual acceptance | No full device screenshot, font-scale, density or navigation-mode audit has been completed. |
 | P11-OBS-008 | Release artifact retention | RESOLVED IN RUN 1127: the diagnostic artifact now retains unsigned release APK/AAB. Inspect their package contents/signature separately; they are not production-signed. |
@@ -135,10 +149,14 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-011 | Checkpoint enforcement | Phase 9 checkpoint branch resolves to the correct SHA, but GitHub reports branch protection disabled. Preserve it by project policy; do not claim server-side branch protection is active. No official Phase 10 completion checkpoint branch exists. |
 | P11-OBS-012 | Screen acceptance coverage | The 76-screen register reports 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED. The 70 CI instrumentation tests cover selected journeys, not all 76 screens. Full screen-by-screen functional and visual acceptance remains open. |
 | P11-OBS-013 | Firebase rules verification | Firestore rules are UID-scoped and deny unmatched paths, but no Firebase Rules emulator test is configured. Firestore personal-record sync is not implemented. |
-| P11-OBS-014 | Youth/privacy review | Current minimum age is 14. Ages 14–17 receive a guardian-review acknowledgement, but it is self-attestation rather than verified guardian identity/consent. UK child privacy and age-appropriate design review remains mandatory. |
+| P11-OBS-014 | Youth/privacy review | Current minimum age is 14. Ages 14–17 receive a guardian-review acknowledgement, but it is self-attestation rather than verified guardian identity/consent. No AI provider is available to this age band. UK child privacy and age-assurance review remains mandatory. |
 | P11-OBS-015 | Backup limitation | Adult manual ZIP export is unencrypted and restore is disabled for every profile. Both limitations are disclosed; restore must not be re-enabled without separate approval and round-trip/rollback/photo tests. |
 | P11-OBS-016 | Release package size | Run 1127 artifact: debug APK approximately 131.6 MiB, unsigned release APK approximately 53.4 MiB, unsigned AAB approximately 42.4 MiB. Review split/install footprint and contents before production signing. |
 | P11-OBS-017 | Approved brand assets | Launcher bitmap, adaptive icon XML, foreground vector and splash resource blob IDs are unchanged from Phase 9 and Phase 10 baselines. Lint still reports icon shape/duplicate-content warnings; physical visual acceptance remains open. |
+| P11-OBS-018 | AI output safety | Coach prompts contain safety instructions and the UI has a non-medical disclaimer, but the response validator is structural only. No semantic moderation exists; external AI must remain disabled. |
+| P11-OBS-019 | Youth exercise safety | Exercise warnings exist, but no professionally reviewed youth-specific exercise allowlist exists. Qualified review is required before release. |
+| P11-OBS-020 | Shift scheduling depth | Work Schedule captures shift pattern and next shift as free text; it does not model a structured repeating multi-week rotation or automatically align workout scheduling to it. |
+| P11-OBS-021 | Interrupted workout recovery | The device checklist records a known duration-reconciliation limitation after force-stop/reboot during an active workout. A recovery decision flow and real-device test remain outstanding. |
 
 ## 11. Current completion decision
 
@@ -184,11 +202,11 @@ The workflow log also contains transient emulator/ADB diagnostic warnings, but t
 
 - The 76 active screen inventory remains 76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED. The 70 instrumentation tests are not equivalent to 76 individual screen checks. Typography, spelling, spacing, small/large screens, font scale, TalkBack, keyboard, edge-to-edge and visual state acceptance remain open.
 - Firestore rules were statically reviewed: authenticated users can access only their own `users/{uid}` tree and unmatched paths are denied. No Firebase Rules emulator test is configured, and the app does not implement Firestore personal-record sync.
-- The age policy is currently 14+. Under-18 safeguards restrict adult metrics and external AI, but guardian review is self-attestation, not identity verification. UK child privacy/age-appropriate design review is a production blocker.
+- The age policy is currently 14+. Under-18 profiles have no AI provider or sharing controls; guardian review is self-attestation, not identity verification. UK child privacy and age-assurance review is a production blocker.
 - Manual ZIP export is unencrypted and restore is disabled. This is documented behavior, not permission to enable restore.
-- Run 1125's debug APK is approximately 132 MiB. Optimized release package size remains unknown until unsigned release outputs are retained and inspected.
+- Run 1127 package sizes are known: debug APK ~131.6 MiB, unsigned release APK ~53.4 MiB and unsigned AAB ~42.4 MiB. They remain unsigned.
 - Launcher/splash resource blob IDs are identical across Phase 9, Phase 10 baseline and current Phase 11 branch. No approved branding asset has been modified during this mission.
-- Run 1126 is in progress on commit `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`; unit tests, lint and debug/instrumentation compilation passed. Emulator and release gates remain pending.
+- Current candidate CI is queued after a test-only Compose assertion compile error was fixed. Do not treat the current source repairs as verified until the latest full run passes.
 
 
 ## 15. Initial deep product-audit tranche — 20 December 2026
@@ -213,3 +231,30 @@ The current pass traced the Home Stats, Recovery Check-in, Workout Scheduling an
 ### Remaining audit coverage
 
 Continue across Training, Nutrition, Progress, Profile, Coach, onboarding, app settings, privacy/data export, AI consent/provider fallback, Health Connect, reminders, database lifecycle, imagery/licensing, responsive layouts, typography, copy consistency and TalkBack. Physical-device visual acceptance remains owner-side work on the Galaxy S23.
+
+
+## 16. Expanded second audit tranche — 20 December 2026
+
+### Product and UX repairs
+
+- Exercise Library now applies the saved Home/Gym location filter. Training refreshes the saved location when the user returns from the library; an instrumentation regression test covers the cross-screen state.
+- Incomplete workout-day status uses dark text on the orange background to improve contrast.
+- Meal Planner's action is now labelled “Load to today's diary”. The planned meal name is prefilled into the editable Nutrition entry; no food diary record is created until the user saves. An instrumentation regression test covers this handoff.
+- OpenAI model catalog updated from `gpt-4.1-mini` to `gpt-6-luna` ahead of the published 14 January 2027 retirement date. No live API call has been made.
+
+### AI provider terms and youth safety decision
+
+- Official provider terms were reviewed and recorded in `docs/AI_PROVIDER_TERMS_REVIEW.md`.
+- Gemini Developer API and ML Kit GenAI/Gemini Nano are blocked from release under the current 14+ consumer-app policy. The Galaxy S23 is not on Google's current ML Kit GenAI supported-device list.
+- Groq is blocked from release because its services agreement says its AI services are not for consumer use.
+- OpenRouter is blocked from release while the app uses a dynamic route and model-specific terms remain unreviewed.
+- OpenAI is the only provider retained on the candidate adult-only release allowlist. It remains disabled by default, requires a user-owned API key and needs age-assurance, privacy, semantic response-safety, safeguarding and cost review.
+- Under-18 profiles have no AI provider or sharing controls. Their Coach messages remain local notes; all AI provider selections and credentials are cleared.
+- Coach response validation checks structure and size only. No semantic output-safety moderation exists; release AI must remain disabled until that gap is addressed.
+
+### Current verification boundary
+
+- Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation due an unsupported Compose test assertion import. Release compilation passed; emulator instrumentation was skipped.
+- The assertion was corrected in source commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db`.
+- Run 1188 / ID `50566774191` is on the pre-fix commit. Run 1196 / ID `50567799325` was queued for the latest documented candidate before this audit-register update. The current full run must pass before repairs are marked verified.
+- No Phase 11 completion checkpoint has been created.
