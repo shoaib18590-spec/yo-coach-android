@@ -1,6 +1,7 @@
 package com.yocoach.android
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,6 +16,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -146,6 +148,31 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Training").performClick()
         waitForText("Message your coach")
         composeRule.onNodeWithText("I would like help with training.").assertIsDisplayed()
+    }
+
+    @Test
+    fun exerciseLibraryAppliesSavedHomeAndGymEquipmentRules() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val originalLocation = ProfilePreferences.read(context, "training_location", "GYM")
+        try {
+            ProfilePreferences.save(context, mapOf("training_location" to "HOME"), emptyMap())
+            composeRule.onNodeWithTag("home-open-exercises").performClick()
+            waitForText("Home mode: only no-equipment bodyweight exercises are shown.")
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("exercise-library-item-chest_push_up").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("exercise-library-item-chest_push_up").assertIsDisplayed()
+            composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").assertDoesNotExist()
+
+            composeRule.onNodeWithText("Gym").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").assertIsDisplayed()
+            assertTrue(ProfilePreferences.read(context, "training_location") == "GYM")
+        } finally {
+            ProfilePreferences.save(context, mapOf("training_location" to originalLocation), emptyMap())
+        }
     }
 
     @Test
