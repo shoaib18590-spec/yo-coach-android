@@ -15,6 +15,7 @@ object ExerciseMediaCatalogSeeder {
     private const val LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
     private const val REVIEWED_AT_INITIAL = 1797292800000L
     private const val REVIEWED_AT_EXPANSION = 1797465600000L
+    private const val REVIEWED_AT_PHASE11_AUDIT = 1797724800000L
 
     private fun asset(
         id: String,
@@ -88,8 +89,8 @@ object ExerciseMediaCatalogSeeder {
         asset("media_back_one_arm_row", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
         asset("media_back_chest_supported_row", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
         asset("media_legs_hamstring_curl", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
-        asset("media_legs_lying_curl", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
-        asset("media_back_neutral_pulldown", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
+        asset("media_legs_lying_curl", reviewedAtEpochMillis = REVIEWED_AT_PHASE11_AUDIT),
+        asset("media_back_neutral_pulldown", reviewedAtEpochMillis = REVIEWED_AT_PHASE11_AUDIT),
         asset("media_core_cable_woodchop", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
         asset("media_arms_cable_curl", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
         asset("media_arms_overhead_extension", reviewedAtEpochMillis = REVIEWED_AT_EXPANSION),
