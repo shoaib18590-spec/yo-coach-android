@@ -24,7 +24,7 @@ object WeeklyWorkoutTracker {
     ): WeeklyWorkoutDayStatus {
         val dayActivities = activities.filter { it.localDate == date.toString() }
         if (dayActivities.any { it.status == "COMPLETED" }) return WeeklyWorkoutDayStatus.COMPLETED
-        if (dayActivities.any { it.status == "IN_PROGRESS" || it.status == "CANCELLED" }) {
+        if (dayActivities.any { it.status == "IN_PROGRESS" || it.status == "PAUSED" || it.status == "CANCELLED" }) {
             return WeeklyWorkoutDayStatus.INCOMPLETE
         }
         if (date in plannedDates && date.isBefore(today)) return WeeklyWorkoutDayStatus.MISSED
