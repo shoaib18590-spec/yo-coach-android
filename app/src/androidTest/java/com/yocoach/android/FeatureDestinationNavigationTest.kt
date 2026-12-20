@@ -175,6 +175,7 @@ class FeatureDestinationNavigationTest {
             composeRule.onNodeWithTag("exercise-library-item-chest_push_up").performScrollTo().assertIsDisplayed()
             composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").assertCountEquals(0)
 
+            composeRule.onNodeWithTag("exercise-library-location-gym").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("exercise-library-location-gym").performClick()
             composeRule.onNodeWithTag("exercise-library-location-gym").assertIsSelected()
             assertTrue("Selecting Gym should persist the training location", ProfilePreferences.read(context, "training_location") == "GYM")
