@@ -89,10 +89,10 @@ fun WeeklyWorkoutTrackerCard(
                 weekDates.forEach { date ->
                     val status = WeeklyWorkoutTracker.status(date, activities, plannedThisWeek, today)
                     val color = statusColor(status)
-                    val textColor = if (status == WeeklyWorkoutDayStatus.REST) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        Color.White
+                    val textColor = when (status) {
+                        WeeklyWorkoutDayStatus.REST -> MaterialTheme.colorScheme.onSurfaceVariant
+                        WeeklyWorkoutDayStatus.INCOMPLETE -> Color(0xFF1B1B1B)
+                        else -> Color.White
                     }
                     Column(
                         modifier = Modifier.width(48.dp),
