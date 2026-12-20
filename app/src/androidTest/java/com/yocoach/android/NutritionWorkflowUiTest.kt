@@ -123,7 +123,7 @@ class NutritionWorkflowUiTest {
             composeRule.waitUntil(10_000) {
                 runBlocking { plannedDao.observeAll().first().any { it.name == mealName && it.localDate == plannedDate } }
             }
-            composeRule.onNodeWithText("Load to diary").performScrollTo().performClick()
+            composeRule.onNodeWithText("Load to today’s diary").performScrollTo().performClick()
             composeRule.onNodeWithTag("nutrition-food-description").assertTextEquals(mealName)
             assertFalse(foodDao.observeAll().first().any { it.description == mealName })
         } finally {
