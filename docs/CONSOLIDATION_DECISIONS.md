@@ -59,7 +59,7 @@ The working branch adds or strengthens:
 
 - Age eligibility and a parent/guardian review acknowledgement for 14–17-year-olds. This is a self-declared acknowledgement, not identity verification or proof of legal compliance.
 - Youth-mode suppression of body metrics, calorie/macro targets, work schedule, notifications, Health Connect step display and adult account/backup controls. Backup export and restore now enforce adult eligibility inside their data-layer entry points, not just in the Profile UI.
-- Local-only AI selection and explicit local-only messaging for under-18 profiles, clearing external provider credentials and sharing preferences. Automatic cloud fallback is hidden and disabled.
+- No AI provider is available to under-18 profiles. Coach messages are local notes only; all provider selections, credentials and sharing preferences are cleared. Automatic cloud fallback is unavailable.
 - Firebase sign-in is adult-only at the sign-in service. When under-18 mode activates, any Firebase session is signed out and Credential Manager state is cleared.
 - Youth meal-journal mode without calorie or macro totals.
 - Explicit confirmation before saving meal-suggestion estimates.
@@ -68,7 +68,7 @@ The working branch adds or strengthens:
 - Bounded backup ZIP entry enumeration, retaining progress-photo backup and restore.
 - Credential Manager state clearing on Google sign-out.
 - Adaptive Yo! launcher icon recovered from the design branch.
-- A release-only external AI gate: debug builds permit controlled provider testing; release builds keep external AI disabled unless the owner explicitly sets `YOCOACH_EXTERNAL_AI_ENABLED` after provider-terms, privacy, safeguarding and cost review. On-device AI remains available.
+- A release-only external AI gate: release builds keep AI disabled unless the owner explicitly sets `YOCOACH_EXTERNAL_AI_ENABLED` after age-assurance, provider-terms, privacy, semantic response-safety, safeguarding and cost review. OpenAI is the only candidate adult release provider. Gemini Developer API, ML Kit GenAI/Gemini Nano, Groq and OpenRouter are blocked under the current 14+ consumer-app policy; no AI provider is available to under-18 profiles.
 - A BuildConfig unit test and corrected Gradle string interpolation after discovering the original helper emitted literal `${escaped}` placeholders for Firebase/OAuth values.
 - Direct repository tests for adult-only backup export/restore and UI tests for youth local-only AI controls.
 - Automated tests for age eligibility, guardian acknowledgement, youth privacy, food-log confirmation, halal filtering, backup archive limits and release AI gating.
@@ -84,7 +84,7 @@ The first post-consolidation run exposed a halal negation test failure and unsup
 - Google Sign-In still needs an OAuth Web client ID and a real-device sign-in test.
 - Firebase account deletion and deletion of remote user-owned records require implementation and verification before public release.
 - UK GDPR, Data Protection Act 2018, Children's Code, privacy notice and health-data declarations require appropriate review. This engineering log and the safeguarding checklist are not legal approval.
-- External AI provider terms, retention, cross-border processing and cost controls need review before release. External providers remain disabled in release builds until the owner enables the release gate.
+- Provider terms, retention, cross-border processing, semantic response-safety, age assurance and cost controls need review before release. External AI remains disabled by default. See `AI_PROVIDER_TERMS_REVIEW.md`.
 - CI is being extended to compile unsigned release APK/AAB variants and the release workflow now includes APK and App Bundle signature verification. Neither a successful release build nor a signed artifact has yet been produced.
 - Samsung Health permissions and step synchronisation, camera/photo lifecycle, backup/restore, notification behaviour and app persistence still need physical-device acceptance testing.
 - The adaptive launcher icon is now present, but visual/accessibility review is still outstanding.
