@@ -240,9 +240,20 @@ fun WorkoutSchedulingScreen() {
 fun WorkoutCalendarScreen() {
     val context = LocalContext.current
     val db = remember(context) { DatabaseProvider.get(context) }
-    var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
-    val month = remember(monthText) { runCatching { YearMonth.parse(monthText) }.getOrDefault(YearMonth.now()) }
-    var selected by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val today = rememberCurrentLocalDate()
+    val currentMonth = YearMonth.from(today)
+    var followsToday by rememberSaveable { mutableStateOf(true) }
+    var monthText by rememberSaveable { mutableStateOf(currentMonth.toString()) }
+    var selected by rememberSaveable { mutableStateOf(today.toString()) }
+    LaunchedEffect(today) {
+        if (followsToday) {
+            monthText = currentMonth.toString()
+            selected = today.toString()
+        }
+    }
+    val month = remember(monthText, currentMonth) {
+        runCatching { YearMonth.parse(monthText) }.getOrDefault(currentMonth)
+    }
     var plannedDates by remember(context) {
         mutableStateOf(WeeklyWorkoutPlanPreferences.plannedDates(context))
     }
@@ -255,9 +266,9 @@ fun WorkoutCalendarScreen() {
 
     FeaturePage("Workout calendar", "Browse completed sessions, active workouts and your planned training days.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { monthText = month.minusMonths(1).toString(); selected = month.minusMonths(1).atDay(1).toString() }) { Text("Previous") }
+            TextButton(onClick = { followsToday = false; monthText = month.minusMonths(1).toString(); selected = month.minusMonths(1).atDay(1).toString() }) { Text("Previous") }
             Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { monthText = month.plusMonths(1).toString(); selected = month.plusMonths(1).atDay(1).toString() }) { Text("Next") }
+            TextButton(onClick = { followsToday = false; monthText = month.plusMonths(1).toString(); selected = month.plusMonths(1).atDay(1).toString() }) { Text("Next") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("M", "T", "W", "T", "F", "S", "S").forEach {
@@ -281,7 +292,7 @@ fun WorkoutCalendarScreen() {
                             else -> "Rest"
                         }
                         Surface(
-                            Modifier.weight(1f).clickable { selected = date.toString() }.testTag("workout-calendar-day-$date"),
+                            Modifier.weight(1f).clickable { followsToday = false; selected = date.toString() }.testTag("workout-calendar-day-$date"),
                             color = if (selected == date.toString()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                             shape = MaterialTheme.shapes.small
                         ) {
