@@ -446,6 +446,7 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(TrainingLocationRules.GYM, TrainingLocationRules.HOME, TrainingLocationRules.OTHER).forEach { value ->
                 FilterChip(
+                    modifier = Modifier.testTag("exercise-library-location-${value.lowercase()}"),
                     selected = trainingLocation == value,
                     onClick = {
                         trainingLocation = value
