@@ -21,7 +21,7 @@ class WeeklyWorkoutTrackerTest {
     }
 
     @Test fun activeOrCancelledSessionIsIncomplete() {
-        listOf("IN_PROGRESS", "CANCELLED").forEach { state ->
+        listOf("IN_PROGRESS", "PAUSED", "CANCELLED").forEach { state ->
             assertEquals(
                 WeeklyWorkoutDayStatus.INCOMPLETE,
                 WeeklyWorkoutTracker.status(
