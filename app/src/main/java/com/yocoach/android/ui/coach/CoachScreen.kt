@@ -243,7 +243,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Your coach is learning your routine", style = MaterialTheme.typography.titleSmall)
+                Text(if (adultEligible) "Your coach is learning your routine" else "Your routine notes stay on this device", style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (adultEligible) {
                         "You can start chatting straight away. A week of consistent logs can reveal early patterns; a month gives a steadier picture across training, nutrition, hydration and recovery. Only the sharing categories you enable can accompany a Coach message."
