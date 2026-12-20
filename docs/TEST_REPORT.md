@@ -1,3 +1,7 @@
+> **LATEST RUN CHECK — Run 1258 / ID `50652108483`, commit `2ea692113d0cd736bb5e1788d41d69ef79dd9f76`: FAILED.** 250/253 unit tests passed; 3 existing `ProgressRingColorTest` assertions still expected the old HSV red/yellow/green values after the intentional switch to shared semantic status colours. Android lint, debug/instrumentation APK compilation and unsigned release APK/AAB compilation passed. Emulator instrumentation was **skipped by the workflow prerequisite condition because unit tests failed**, so this run provides no new emulator result. The release build itself succeeded. A focused test-only repair now updates the three expected values to the shared design tokens; it is committed in the next audit batch and has not yet been rerun. No workflow has been started after this repair.
+
+---
+
 > **CURRENT POSITION (20 December 2026):** The latest fully successful run is Run 1257 / ID `50645209188` on exact commit `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d`: 253 unit tests, 75 emulator tests, lint with 0 errors, debug/instrumentation compilation, unsigned release APK/AAB compilation and final enforcement all passed. Later audit repair edits are grouped into one batch and remain unverified. No CI run has been started after those edits. The Run 1257 report and current audit-batch status are recorded later in this document; older run notes are historical.
 
 ---
