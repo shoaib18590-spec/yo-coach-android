@@ -79,7 +79,7 @@ jobs:
           YOCOACH_FIREBASE_PROJECT_ID: ${{ secrets.YOCOACH_FIREBASE_PROJECT_ID }}
           YOCOACH_GOOGLE_WEB_CLIENT_ID: ${{ secrets.YOCOACH_GOOGLE_WEB_CLIENT_ID }}
           YOCOACH_PRIVACY_POLICY_URL: ${{ vars.YOCOACH_PRIVACY_POLICY_URL }}
-          YOCOACH_EXTERNAL_AI_ENABLED: ${{ vars.YOCOACH_EXTERNAL_AI_ENABLED }}
+          YOCOACH_EXTERNAL_AI_ENABLED: "false"
         run: |
           set -euo pipefail
           ./gradlew --no-daemon assembleRelease bundleRelease
