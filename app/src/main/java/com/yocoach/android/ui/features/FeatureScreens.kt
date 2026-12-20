@@ -1,6 +1,7 @@
 package com.yocoach.android.ui.features
 
 import com.yocoach.android.AppRoutes
+import com.yocoach.android.ui.common.rememberCurrentLocalDate
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -26,9 +27,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.google.android.play.core.review.ReviewManagerFactory
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
@@ -50,31 +48,12 @@ import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import com.yocoach.android.ui.training.ExerciseMediaPreview
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
-
-@Composable
-private fun rememberCurrentLocalDate(): LocalDate {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var currentDate by remember { mutableStateOf(LocalDate.now()) }
-
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                val observedDate = LocalDate.now()
-                if (currentDate != observedDate) currentDate = observedDate
-                delay(60_000L)
-            }
-        }
-    }
-
-    return currentDate
-}
 
 @Composable
 fun SuggestedTopicsScreen(onSelectTopic: (String) -> Unit) {
