@@ -272,3 +272,22 @@ A direct inspection of retained CI artifacts reconciles the recent verification 
 The current audit scope includes the first two product-audit tranches: date-scoped refresh and paused-session scheduling; 48 dp weekly tracker touch targets; Home/Gym exercise filtering; contrast correction; Meal Planner to editable diary prefill; model catalog maintenance; and youth AI-provider boundary changes. These source changes are not declared complete or accepted merely because they are committed.
 
 No Phase 11 completion checkpoint is authorised at this stage.
+
+
+## 18. Third audit tranche — Workout Calendar date rollover
+
+A further date-state review found that `WorkoutCalendarScreen` still initialized its month and selected date with direct `YearMonth.now()` / `LocalDate.now()` snapshots. Unlike Home Stats, Recovery Check-in and Workout Scheduling, it did not use the shared lifecycle-aware date monitor. If the screen remained visible across local midnight, the selected day and month could become stale.
+
+### Repair committed
+- The calendar now uses `rememberCurrentLocalDate()`, the same lifecycle-aware local-date source used by the other date-scoped screens.
+- While the user is following Today, a local-date change advances the displayed month and selected date to the new current day.
+- When the user manually navigates to another month or selects a day, automatic following is disabled for that visit so midnight refresh does not unexpectedly override deliberate browsing.
+- The selected-date parse fallback now uses the observed `today` value rather than a second direct `LocalDate.now()` snapshot.
+- Source commits: `eade96ffb0f25b6f72ab61e01095a2112a6fc6f3` and `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8`.
+
+### Verification boundary
+- Run 1208 / ID `50590448548` was created for the first calendar-date repair commit `eade96ffb0f25b6f72ab61e01095a2112a6fc6f3`; it was pending when checked.
+- The selected-date fallback correction is a subsequent source commit. A full passing run on the exact latest candidate is still required.
+- This is a source-level repair, not yet a verified or phone-tested screen.
+
+The calendar defect is added to the confirmed finding register: **P11-MED-008 (Medium)**. Phase 11 remains IN PROGRESS and NOT RELEASE READY.
