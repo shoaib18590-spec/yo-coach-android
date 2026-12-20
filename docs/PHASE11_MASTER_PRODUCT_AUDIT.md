@@ -342,3 +342,45 @@ The recent source candidates generated Android CI runs, but each was cancelled b
 GitHub returned no jobs or diagnostic artifacts for these cancelled attempts. The workflow source currently declares `cancel-in-progress: false`; the reason for pre-job cancellation is not established by the available evidence. These outcomes are neither source test failures nor passing verification.
 
 The latest source candidate includes the calendar rollover/follow-mode fixes, paused-session weekly status correction and AI release-gate copy correction. **All remain unverified.** A successful full Android CI run on the latest candidate is mandatory before closing any of these findings.
+
+
+## 17. Verification reconciliation — Run 1238 (20 December 2026)
+
+The branch and baseline were re-read from GitHub before further changes. The active branch `work/phase-11-master-product-audit` pointed to `c70c9b6ef63939512b41be4e09931334b84b06e8`, exactly matching the requested successful baseline commit. GitHub Actions Run **1238** (run ID `50641165964`) is a push run on that exact SHA and completed with conclusion **success** at 15:24 UTC. Its single verification job completed all 20 substantive steps successfully, including the final enforcement gate. The run artifact (`17373595057`) was downloaded and inspected.
+
+| Gate | Run 1238 evidence |
+|---|---|
+| Unit tests | **252 passed**, 0 failures, 0 errors, 0 skipped (58 JUnit XML reports aggregated) |
+| Android lint | Passed, **0 errors, 47 warnings, 11 hints** |
+| Debug app compilation | Passed |
+| Instrumentation APK compilation | Passed |
+| Emulator instrumentation | **75 passed**, 0 failures, 0 errors, 0 skipped |
+| Unsigned release APK | `assembleRelease` passed; artifact retained |
+| Unsigned release AAB | `bundleRelease` passed; artifact retained |
+| Final enforcement gate | Passed |
+
+The artifact contains the unsigned release APK (56,148,154 bytes) and unsigned AAB (44,629,552 bytes), test reports, lint XML/HTML, diagnostics and emulator logs. These are unsigned packages, not production-signed release artefacts. The emulator is a hosted Android emulator, not a Galaxy S23. The emulator log includes transient ADB/emulator-console warnings, but the instrumentation XML report records 75 tests with zero failures/errors/skips and the verification script validated the report.
+
+The artifact's merged manifest metadata reports application ID `com.yocoach.android`, versionCode `2`, versionName `0.2.0-trial2`, minSdk 28 and targetSdk 36. The current Gradle configuration uses R8 minification and resource shrinking for release and conditionally applies owner-supplied signing inputs; no signing credentials were supplied, so the retained outputs are unsigned.
+
+**Important correction:** earlier sections of this document and the current test report describe Runs 1127–1130 and earlier candidate SHAs as the latest verification. Those statements are historical only. Run 1238 is the latest verified baseline on the exact current branch HEAD at the time of this inspection. This does not resolve any non-CI release blockers below.
+
+### Confirmed high-severity release blockers still open
+
+- P11-HIGH-002: no semantic AI response-safety/moderation layer. `CoachResponseRules` checks structure/length only. Keep external AI disabled; do not mistake the passing tests for safety approval.
+- P11-HIGH-003: the 14–17 guardian checkbox is user self-attestation, not verified guardian identity or independently recorded consent. Legal/safeguarding review remains required.
+- P11-HIGH-004: no professionally reviewed youth exercise allowlist exists. The catalogue and recommendation paths require qualified review and enforceable youth restrictions.
+- P11-HIGH-001: the release provider allowlist is fail-closed and AI is disabled by default, but the terms/age/privacy/safeguarding review is not a substitute for semantic safety and external legal approval.
+
+### Newly confirmed release metadata / Play gate
+
+The manifest metadata confirms targetSdk 36, which meets the current Google Play new-app target API requirement as of 20 December 2026. This does not complete the Health Apps declaration, Data Safety form, store content/age declarations, privacy publication, signing or Play Console review. Refer to the official Play target API and Health Apps declaration guidance before submission.
+
+### Evidence and acceptance boundary
+
+- Run 1238 verifies the current source commit only for the automated gates listed above. It does not verify every one of the 76 screens individually.
+- The screen register remains **76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED**.
+- No Galaxy S23 physical-device test has been performed.
+- No signed production APK/AAB, Play Console submission or release approval is claimed.
+- The privacy notice's AI section has been corrected to remove the stale claim that under-18 users may use Gemini Nano; it now reflects the current disabled-by-default release configuration and no-AI youth policy.
+- No Phase 11 golden checkpoint is created by this reconciliation.
