@@ -391,6 +391,7 @@ private fun HistorySessionCard(session: WorkoutSessionEntity, repository: Workou
 @Composable
 fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
     val context = LocalContext.current
+    val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val db = remember(context) { DatabaseProvider.get(context) }
     var query by rememberSaveable { mutableStateOf("") }
     var muscle by rememberSaveable { mutableStateOf("ALL") }
@@ -452,6 +453,12 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
                 "Home mode: only no-equipment bodyweight exercises are shown.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (under18) {
+            FeatureCard(
+                "Youth exercise safety",
+                "This is a general exercise catalogue, not a youth-specific approved list. A parent or guardian and a qualified coach should choose suitable movements and supervise training."
             )
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search exercises") }, singleLine = true)
