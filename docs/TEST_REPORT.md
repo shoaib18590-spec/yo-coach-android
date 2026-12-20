@@ -97,3 +97,8 @@ Commits: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`, `4921f02eaa5dd4362e06911302
 ### AI release-gate copy accuracy
 
 Corrected the blocked-provider message. It no longer claims on-device coaching remains available when the current release policy blocks Gemini Nano and external providers alike. Source commit: `f153cca04c394850dda17504121ccf6e9afac454`. Awaiting full CI verification.
+
+
+### Finding register reconciliation
+
+The latest audit register assigns the Workout Calendar date-rollover defect to P11-MED-011, paused-session weekly tracker inconsistency to P11-MED-012, the Today follow-mode shortcut to P11-LOW-004, and the release-gate copy correction to P11-LOW-005. The register totals are now High 4, Medium 12 and Low 5 within the reviewed scope. All newly added repairs remain unverified pending a complete passing run.
