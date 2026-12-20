@@ -523,3 +523,12 @@ Native Kotlin/Jetpack Compose/Material 3, minSdk 28 (Android 9), premium black/g
 - My Targets now validates weight entry against the same supported metric/imperial limits as Profile: 20–500 kg or 44–1,102 lb.
 - This prevents accepting a displayed target that would later be excluded from the saved kilogram-based progress calculation.
 - No persistence or schema changes; no verification run started.
+
+
+## Phase 11 acceptance reconciliation — Run 1238 (20 December 2026)
+
+The latest verified baseline at this audit point is commit `c70c9b6ef63939512b41be4e09931334b84b06e8` on `work/phase-11-master-product-audit`, verified by successful GitHub Actions Run 1238 (ID `50641165964`). The run passed 252 unit tests, 75 emulator instrumentation tests, Android lint (0 errors, 47 warnings, 11 hints), debug/instrumentation compilation and unsigned release APK/AAB compilation.
+
+**Screen status remains unchanged:** 76 active screens IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED. The automated suite covers selected persistence, navigation, feature and safety journeys; it does not establish independent screen-by-screen visual/functional acceptance for all 76 entries. No screen is promoted by this CI run alone. Galaxy S23 physical acceptance remains outstanding.
+
+The register's earlier source snapshot identifiers and historical notes are retained as audit history. The exact Run 1238 SHA above is the current automated verification baseline, not a new product completion checkpoint.
