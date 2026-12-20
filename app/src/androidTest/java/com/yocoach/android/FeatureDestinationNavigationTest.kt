@@ -1,8 +1,8 @@
 package com.yocoach.android
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.onNodeWithTag
@@ -163,7 +163,7 @@ class FeatureDestinationNavigationTest {
                 composeRule.onAllNodesWithTag("exercise-library-item-chest_push_up").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("exercise-library-item-chest_push_up").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").assertDoesNotExist()
+            composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").assertCountEquals(0)
 
             composeRule.onNodeWithText("Gym").performClick()
             composeRule.waitUntil(10_000) {
