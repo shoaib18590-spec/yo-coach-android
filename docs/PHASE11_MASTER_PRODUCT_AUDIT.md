@@ -5,7 +5,7 @@
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
-**Latest application source commit:** `b3dc041254d38eb4e66c0300d3f2866eba7a11db`  
+**Latest application source commit:** `f153cca04c394850dda17504121ccf6e9afac454`  
 **Latest application source repair commits:** `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6` (date-bound screens and paused scheduling state), `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b` (weekly tracker touch target)  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
@@ -294,7 +294,7 @@ A further date-state review found that `WorkoutCalendarScreen` still initialized
 - The selected-date fallback correction is a subsequent source commit. A full passing run on the exact latest candidate is still required.
 - This is a source-level repair, not yet a verified or phone-tested screen.
 
-The calendar defect is added to the confirmed finding register: **P11-MED-008 (Medium)**. Phase 11 remains IN PROGRESS and NOT RELEASE READY.
+The calendar defect is added to the confirmed finding register: **P11-MED-011 (Medium)**. Phase 11 remains IN PROGRESS and NOT RELEASE READY.
 
 
 ## 19. Fourth audit tranche — paused-session weekly status
@@ -325,3 +325,20 @@ The release policy blocks on-device Gemini Nano as well as external providers fo
 
 - Source commit: `f153cca04c394850dda17504121ccf6e9afac454`.
 - Recorded as P11-LOW-005 (release-gate copy accuracy). Awaiting CI.
+
+
+## 20. Latest verification queue reconciliation — 20 December 2026
+
+The recent source candidates generated Android CI runs, but each was cancelled before a job was created:
+
+| Run | Candidate commit | Result |
+|---:|---|---|
+| 1208 | `eade96ffb0f25b6f72ab61e01095a2112a6fc6f3` | Cancelled before job creation |
+| 1209 | `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8` | Cancelled before job creation |
+| 1213 | `98e0ce8df49dc95900af838d65047d45d0a1c7ff` | Cancelled before job creation |
+| 1217 | `4921f02eaa5dd4362e06911302dbf2445e637b01` | Cancelled before job creation |
+| 1220 | `f153cca04c394850dda17504121ccf6e9afac454` | Cancelled before job creation |
+
+GitHub returned no jobs or diagnostic artifacts for these cancelled attempts. The workflow source currently declares `cancel-in-progress: false`; the reason for pre-job cancellation is not established by the available evidence. These outcomes are neither source test failures nor passing verification.
+
+The latest source candidate includes the calendar rollover/follow-mode fixes, paused-session weekly status correction and AI release-gate copy correction. **All remain unverified.** A successful full Android CI run on the latest candidate is mandatory before closing any of these findings.
