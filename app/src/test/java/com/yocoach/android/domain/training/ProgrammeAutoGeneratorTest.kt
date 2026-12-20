@@ -62,12 +62,20 @@ class ProgrammeAutoGeneratorTest {
     }
 
     @Test
-    fun youthProgrammeUsesConservativeSetsAndNoPrescribedLoads() {
-        val generated = ProgrammeAutoGenerator.generate(
-            catalogue, 3, "HOME", "GENERAL_FITNESS", under18 = true
-        )
-        assertTrue(generated.all { it.targetSets == 2 })
-        assertTrue(generated.all { it.targetWeightKilograms == null })
+    fun youthProgrammeGenerationFailsClosedUntilProfessionalAllowlistExists() {
+        assertTrue(YouthExerciseSafetyPolicy.filterApproved(catalogue).isEmpty())
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ProgrammeAutoGenerator.generate(
+                catalogue, 3, "HOME", "GENERAL_FITNESS", under18 = true
+            )
+        }
+    }
+
+    @Test
+    fun adultProgrammeGenerationIsUnaffectedByYouthAllowlist() {
+        val generated = ProgrammeAutoGenerator.generate(catalogue, 3, "HOME", "GENERAL_FITNESS")
+        assertTrue(generated.isNotEmpty())
+        assertTrue(generated.all { it.exerciseId in catalogue.map(ExerciseEntity::id) })
     }
 
     @Test
