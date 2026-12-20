@@ -262,14 +262,21 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your coach is ready", style = MaterialTheme.typography.titleMedium)
-                    Text("Ask questions, review your progress or explore suggested topics. Messages are saved locally and shared only with the permissions you choose.", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (adultEligible) {
+                            "Ask questions, review your progress or explore suggested topics. Messages are saved locally and shared only with the permissions you choose."
+                        } else {
+                            "You can save notes locally. AI replies are unavailable for under-18 profiles in this release, and no provider receives your messages."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     OutlinedButton(onClick = onOpenPlanApprovals, modifier = Modifier.fillMaxWidth()) {
                         Text("Plan approvals")
                     }
                     OutlinedButton(onClick = onOpenWeeklyReview, modifier = Modifier.fillMaxWidth()) {
                         Text("Weekly review")
                     }
-                    Button(onClick = onOpenChat, modifier = Modifier.fillMaxWidth()) { Text("Open Coach Chat") }
+                    Button(onClick = onOpenChat, modifier = Modifier.fillMaxWidth()) { Text(if (adultEligible) "Open Coach Chat" else "Open Coach Notes") }
                 }
             }
         }
@@ -339,10 +346,13 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                             }
                             CoachSendResult.ProviderUnavailable -> {
                                 draft = ""
-                                sendStatus = if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
-                                    "Your message was saved locally. No AI provider is available for under-18 profiles in this release."
-                                } else {
-                                    "Your message was saved locally. Connect an approved AI provider above, or check that your selected primary provider is ready."
+                                sendStatus = when {
+                                    AgeEligibility.isUnder18(ProfilePreferences.read(context, "age")) ->
+                                        "Your message was saved locally. No AI provider is available for under-18 profiles in this release."
+                                    !BuildConfig.DEBUG && !BuildConfig.EXTERNAL_AI_ENABLED ->
+                                        "Your message was saved locally. AI connections are disabled in this release; no provider received it."
+                                    else ->
+                                        "Your message was saved locally. Connect an approved AI provider above, or check that your selected primary provider is ready."
                                 }
                             }
                             CoachSendResult.ReplyRejected -> {
