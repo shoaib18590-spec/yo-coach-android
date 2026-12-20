@@ -9,25 +9,17 @@ package com.yocoach.android.domain.coach
  * agreement excludes consumer use. OpenRouter's dynamic model routing is not
  * approved for release until a fixed model and its model terms are reviewed.
  *
- * These providers remain available only in developer debug builds for adult,
- * internal evaluation. OpenAI is the only currently eligible external provider
- * for a future owner-approved adult-only release gate; under-18 profiles remain
- * blocked by Under18PrivacyGuard.
+ * OpenAI is the only currently eligible external provider for a future
+ * owner-approved adult-only release gate. Under-18 profiles remain blocked by
+ * AgeEligibility and Under18PrivacyGuard. Unknown future providers fail closed.
  */
 object CoachAiReleasePolicy {
-    private val NOT_APPROVED_FOR_CONSUMER_RELEASE = setOf(
-        "gemini",
-        ON_DEVICE_GEMINI_NANO_PROVIDER_ID,
-        "groq",
-        "openrouter"
-    )
+    private val APPROVED_FOR_CONSUMER_RELEASE = setOf("openai")
 
     fun isProviderAllowed(
         providerId: String,
         isDebugBuild: Boolean,
         externalAiEnabled: Boolean
-    ): Boolean {
-        if (providerId in NOT_APPROVED_FOR_CONSUMER_RELEASE) return isDebugBuild
-        return isDebugBuild || externalAiEnabled
-    }
+    ): Boolean = isDebugBuild ||
+        (externalAiEnabled && providerId in APPROVED_FOR_CONSUMER_RELEASE)
 }
