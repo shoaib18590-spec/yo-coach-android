@@ -28,7 +28,7 @@ fun PrivacyPolicyCard() {
                 if (policyUrl.isBlank()) {
                     "The public privacy notice is being prepared. It must be published and configured before release."
                 } else {
-                    "Read how Yo! Coach stores local records, uses Health Connect, handles Google Sign-In and shares only the AI context categories you approve."
+                    "Read how Yo! Coach stores local records and uses Health Connect. External AI is disabled by default; any future owner-approved adult-only build would require separate consent for selected context categories."
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
