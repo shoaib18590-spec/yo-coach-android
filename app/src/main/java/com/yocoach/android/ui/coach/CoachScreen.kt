@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.yocoach.android.BuildConfig
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.entity.CoachMessageEntity
 import com.yocoach.android.data.repository.CoachConversationRepository
