@@ -2,7 +2,7 @@
 
 **Report date:** 20 December 2026  
 **Working branch:** `work/phase-11-master-product-audit`  
-**Latest source HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
+**Latest application source commit:** `b3dc041254d38eb4e66c0300d3f2866eba7a11db`  
 **Overall status:** AUTOMATED VERIFICATION IN PROGRESS / NOT RELEASE READY
 
 ## Latest completed full verification: Run 1127
@@ -27,20 +27,33 @@ The downloaded artifact contains debug and instrumentation APKs, unsigned releas
 
 ## Current candidate verification
 
-- Latest source commit: `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`.
-- Run 1129 / ID `50562634340`: pending for the date refresh and paused-session scheduling repair.
-- Run 1130 / ID `50562658264`: pending for the weekly tracker 48 dp touch-target repair and current complete candidate.
-- The new source changes are not yet considered verified. A passing run must cover the exact commit.
+- Latest application source commit: `b3dc041254d38eb4e66c0300d3f2866eba7a11db`.
+- Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation because `FeatureDestinationNavigationTest` imported an unsupported `assertDoesNotExist` extension. The release build passed; emulator instrumentation was skipped. This is not a complete passing run.
+- The test now uses `onAllNodesWithTag(...).assertCountEquals(0)`; the correction is included in the latest source commit.
+- Run 1188 / ID `50566774191` is on the immediately preceding pre-fix commit and remains in progress; it is not the final candidate.
+- Run 1196 / ID `50567799325` was queued for the latest documented candidate before this report update. The report update itself will trigger a newer full run. No current-tranche source repair is verified until the latest full run passes.
+
+## Current audit changes awaiting full verification
+
+- Fixed stale date snapshots, paused-session scheduling state and weekly tracker touch targets.
+- Fixed Home/Gym exercise filtering and cross-screen location refresh; added a regression test.
+- Improved incomplete-day orange marker text contrast.
+- Updated the OpenAI model to `gpt-6-luna` before the published `gpt-4.1-mini` retirement date; no live API request was made.
+- Clarified the planned-meal action as loading into today's diary and added an instrumentation test for prefill-without-auto-save.
+- Under-18 profiles now have no AI provider or AI-sharing controls. Release routing has an explicit allowlist with OpenAI as the only candidate adult provider, disabled by default.
 
 ## Remaining verification and release gaps
 
 - The targeted navigation workflow is configured with the same non-cancelling concurrency policy.
-- CI now retains unsigned release APK/AAB outputs; package contents and signing still require release review.
-- The first deep audit tranche repaired stale date-scoped screens, paused-session scheduling status and the weekly tracker touch target. A regression instrumentation test covers paused scheduling. Runs 1129/1130 are pending.
+- CI retains unsigned release APK/AAB outputs; package contents and signing still require release review.
 - The 76 active screen register remains 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED. The 70 emulator tests cover selected journeys, not every screen.
 - Room version 18 was generated in CI but the schema file is not yet committed. Historical snapshots 8 and 12–17 remain missing.
 - No signed production APK/AAB, Play Store upload, Galaxy S23 installation or physical-device acceptance is claimed.
 - Restore remains disabled; the manual ZIP export is unencrypted.
-- Privacy publication, UK child privacy review, OAuth configuration, signing credentials and Play Console declarations remain outstanding.
+- Google GenAI, Groq and OpenRouter are blocked from release under the current 14+ policy; OpenAI remains a candidate only after age-assurance, privacy, semantic response-safety, safeguarding and cost review.
+- The Coach response validator checks structure and size only; semantic output-safety moderation is not implemented.
+- The 14–17 guardian acknowledgement is self-attestation; UK child privacy and age-assurance review remains outstanding.
+- There is no professionally reviewed youth-specific exercise allowlist.
+- Privacy publication, OAuth configuration, signing credentials and Play Console declarations remain outstanding.
 
 **Release decision:** Not release ready. Do not publish to Google Play or create a Phase 11 completion checkpoint.
