@@ -56,7 +56,7 @@ There is currently no approved free cloud-AI provider for release. See `AI_PROVI
 - [ ] Create or activate a gym programme and a home programme independently.
 - [ ] Generate plans at 1, 2, 3, 4, 5, 6 and 7 days per week; confirm each has the selected number of editable days and uses catalogue exercises only.
 - [ ] Confirm generated home programmes contain bodyweight-only exercises and generated prescriptions can be edited before saving.
-- [ ] For 14–17 profiles, confirm the youth exercise/supervision warning is visible. Do not treat the warning as a substitute for the outstanding qualified youth-exercise review; there is not yet a curated youth-specific exercise allowlist.
+- [ ] For 14–17 profiles, confirm automatic programme generation is blocked while the professionally reviewed youth allowlist is empty. The general exercise catalogue may be browsed, but its warning is not approval to prescribe any listed exercise. Do not treat the warning as a substitute for qualified review.
 - [ ] Confirm the frequency control is not presented as a youth-mode weekly target.
 - [ ] Confirm the home library filters to bodyweight exercises and blocks a home programme containing equipment-based exercises.
 - [ ] Confirm available exercise illustrations appear on library cards and details expand on demand.
