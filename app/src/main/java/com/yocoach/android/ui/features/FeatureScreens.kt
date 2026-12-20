@@ -26,6 +26,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.google.android.play.core.review.ReviewManagerFactory
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.local.ExerciseCatalogSeeder
 import com.yocoach.android.data.local.ExerciseMediaCatalogSeeder
@@ -47,12 +50,31 @@ import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import com.yocoach.android.ui.training.ExerciseMediaPreview
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
+
+@Composable
+private fun rememberCurrentLocalDate(): LocalDate {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var currentDate by remember { mutableStateOf(LocalDate.now()) }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val observedDate = LocalDate.now()
+                if (currentDate != observedDate) currentDate = observedDate
+                delay(60_000L)
+            }
+        }
+    }
+
+    return currentDate
+}
 
 @Composable
 fun SuggestedTopicsScreen(onSelectTopic: (String) -> Unit) {
@@ -94,7 +116,7 @@ fun HomeStatsScreen() {
     val measurements by (if (under18) flowOf(emptyList<BodyMeasurementEntity>()) else db.progressDao().observeMeasurements()).collectAsStateWithLifecycle(emptyList())
     val strength by (if (under18) flowOf(emptyList<WorkoutStrengthHistoryRow>()) else db.trainingSessionDao().observeStrengthHistory()).collectAsStateWithLifecycle(emptyList())
     val completed by db.workoutSessionDao().observeCompletedCount().collectAsStateWithLifecycle(0)
-    val today = remember { LocalDate.now().toString() }
+    val today = rememberCurrentLocalDate().toString()
     val dailySummary by remember(db, today, under18) {
         DashboardRepository(db).observe(today, includePersonalMetrics = !under18)
     }.collectAsStateWithLifecycle(DashboardSummary.empty())
@@ -141,9 +163,10 @@ fun RecoveryCheckInScreen() {
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val repository = remember(db) { RecoveryCheckInRepository(db.recoveryCheckInDao()) }
     val latest by repository.observeLatest().collectAsStateWithLifecycle(null)
+    val today = rememberCurrentLocalDate().toString()
     FeaturePage("Recovery check-in", "A quick snapshot of how you feel today.") {
         if (under18) FeatureCard("Unavailable in this mode", "Recovery check-ins are restricted in under-18 mode.")
-        else RecoveryCheckInCard(repository, latest?.takeIf { it.localDate == LocalDate.now().toString() }, LocalDate.now().toString())
+        else RecoveryCheckInCard(repository, latest?.takeIf { it.localDate == today }, today)
     }
 }
 
@@ -152,7 +175,7 @@ fun RecoveryCheckInScreen() {
 fun WorkoutSchedulingScreen() {
     val context = LocalContext.current
     val database = remember(context) { DatabaseProvider.get(context) }
-    val startDate = remember { LocalDate.now() }
+    val startDate = rememberCurrentLocalDate()
     val endDate = remember(startDate) { startDate.plusDays(20) }
     val sessions by database.workoutSessionDao()
         .observeBetweenDates(startDate.toString(), endDate.toString())
@@ -169,7 +192,7 @@ fun WorkoutSchedulingScreen() {
             val date = startDate.plusDays(offset)
             val daySessions = sessionsByDate[date.toString()].orEmpty()
             val hasCompleted = daySessions.any { it.status == "COMPLETED" }
-            val hasActive = daySessions.any { it.status == "IN_PROGRESS" }
+            val hasActive = daySessions.any { it.status == "IN_PROGRESS" || it.status == "PAUSED" }
             val isPlanned = date in plannedDates
             Card(
                 modifier = Modifier.fillMaxWidth(),
