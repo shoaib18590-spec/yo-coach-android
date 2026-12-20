@@ -32,9 +32,11 @@ The manual-only GitHub Actions release workflow expects the keystore as the prot
 
 ## AI provider configuration
 
-Cloud AI providers are configured by the app user with their own API credentials. The owner must not embed a shared API key in the APK. A consumer AI subscription is not an API key and does not authorise API usage. The release build disables cloud AI by default; the manual release workflow accepts the owner-controlled `YOCOACH_EXTERNAL_AI_ENABLED=true` variable only after privacy, safeguarding and cost review. Provider connections remain subject to per-message consent and provider-specific paid-use approval. Keep the £0 owner service-cost requirement: no shared paid API key, paid fallback or automatic billing.
+Cloud AI providers are configured by the app user with their own API credentials. The owner must not embed a shared API key in the APK. A consumer AI subscription is not an API key and does not authorise API usage. The release build disables cloud AI by default. The manual release workflow accepts the owner-controlled `YOCOACH_EXTERNAL_AI_ENABLED=true` variable only after age-assurance, privacy, semantic response-safety, safeguarding and cost review. OpenAI is the only provider retained on the candidate release allowlist, for adult profiles only; it is not enabled by default and requires a user-owned API key. API usage is billed separately from a ChatGPT subscription. Under-18 profiles have no AI provider, no AI-sharing controls and local Coach notes only.
 
-Gemini Nano availability depends on the Android device, AICore and supported model availability. Do not promise it on every Android 9+ phone.
+Gemini Developer API and ML Kit GenAI/Gemini Nano are blocked from release under the current 14+ consumer-app policy. Groq is blocked because its services agreement says its AI services are not for consumer use. OpenRouter is blocked while the app uses a dynamic model route and model-specific terms have not been reviewed. Unknown future providers fail closed. There is currently no approved free cloud-AI provider for release. See `docs/AI_PROVIDER_TERMS_REVIEW.md` for the provider-by-provider assessment.
+
+Do not promise Gemini Nano on every Android 9+ phone. The current Google supported-device list does not include the Samsung Galaxy S23, and Gemini Nano is not approved in release builds under the current age policy.
 
 ## Health Connect / Samsung Health
 
@@ -72,4 +74,5 @@ The app targets API 36, has minimum API 28, and uses release minification with P
 3. Review the installed launcher/adaptive icon and portrait startup artwork on Android 9 and Android 12+ devices.
 4. Supply the controller name, monitored privacy contact and public privacy-policy URL.
 5. Complete Health apps and Play Console declarations.
-6. Review Google, Firebase and each AI provider's current terms and privacy disclosures.
+6. Review Google, Firebase and each AI provider's current terms and privacy disclosures; keep external AI disabled until the age-assurance, privacy and semantic response-safety gates are complete.
+7. Complete UK child privacy and age-appropriate design review for the 14–17 age band; the current guardian-review acknowledgement is self-attestation, not identity-verified parental consent.
