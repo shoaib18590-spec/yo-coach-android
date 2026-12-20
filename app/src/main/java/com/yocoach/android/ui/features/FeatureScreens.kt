@@ -45,6 +45,7 @@ import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.WorkoutAchievementRules
+import com.yocoach.android.domain.training.TrainingLocationRules
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import com.yocoach.android.ui.training.ExerciseMediaPreview
 import kotlinx.coroutines.Dispatchers
@@ -394,6 +395,17 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var muscle by rememberSaveable { mutableStateOf("ALL") }
     var equipment by rememberSaveable { mutableStateOf("ALL") }
+    var trainingLocation by rememberSaveable {
+        mutableStateOf(
+            TrainingLocationRules.normalise(
+                ProfilePreferences.read(
+                    context,
+                    "training_location",
+                    ProfilePreferences.read(context, "preferred_training_location", "GYM")
+                )
+            )
+        )
+    }
     var loadError by remember { mutableStateOf<String?>(null) }
     var catalogReady by remember(db) { mutableStateOf(false) }
     LaunchedEffect(db) {
@@ -409,14 +421,47 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         }
     }
     val exercises by db.exerciseCatalogDao().searchPublished(query).collectAsStateWithLifecycle(emptyList())
-    val visible = remember(exercises, muscle, equipment) { exercises.filter { (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) && (equipment == "ALL" || it.equipment.equals(equipment, true)) } }
-    FeaturePage("Exercise library", "Search and filter reviewed exercises.") {
+    val visible = remember(exercises, muscle, equipment, trainingLocation) {
+        exercises.filter {
+            TrainingLocationRules.allowsExercise(trainingLocation, it.equipment) &&
+                (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) &&
+                (equipment == "ALL" || it.equipment.equals(equipment, true))
+        }
+    }
+    FeaturePage("Exercise library", "Choose where you train, then search and filter reviewed exercises.") {
+        Text("Where do you train?", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(TrainingLocationRules.GYM, TrainingLocationRules.HOME, TrainingLocationRules.OTHER).forEach { value ->
+                FilterChip(
+                    selected = trainingLocation == value,
+                    onClick = {
+                        trainingLocation = value
+                        equipment = "ALL"
+                        ProfilePreferences.save(context, mapOf("training_location" to value), emptyMap())
+                    },
+                    label = { Text(when (value) {
+                        TrainingLocationRules.HOME -> "At home"
+                        TrainingLocationRules.OTHER -> "Both / not sure"
+                        else -> "Gym"
+                    }) }
+                )
+            }
+        }
+        if (trainingLocation == TrainingLocationRules.HOME) {
+            Text(
+                "Home mode: only no-equipment bodyweight exercises are shown.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search exercises") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "CABLE", "MACHINE", "BOX", "TREADMILL", "BIKE", "ELLIPTICAL", "PULL_UP_BAR").forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
+            val equipmentOptions = if (trainingLocation == TrainingLocationRules.HOME) listOf("ALL", "BODYWEIGHT") else
+                listOf("ALL", "BODYWEIGHT", "DUMBBELL", "BARBELL", "CABLE", "MACHINE", "BOX", "TREADMILL", "BIKE", "ELLIPTICAL", "PULL_UP_BAR")
+            equipmentOptions.forEach { value -> FilterChip(equipment == value, { equipment = value }, label = { Text(if (value == "ALL") "Any" else value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
         loadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!catalogReady && loadError == null) {
