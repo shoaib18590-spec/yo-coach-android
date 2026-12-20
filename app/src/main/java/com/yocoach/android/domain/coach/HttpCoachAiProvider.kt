@@ -91,6 +91,9 @@ class HttpCoachAiProvider(
         } else {
             payload.put("max_completion_tokens", 1200)
         }
+        if (providerId == AiProviderId.OPENAI) {
+            payload.put("reasoning_effort", "none")
+        }
         return payload
     }
 
