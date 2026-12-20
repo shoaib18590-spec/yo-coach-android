@@ -74,11 +74,13 @@ object ProgrammeAutoGenerator {
 
         val eligible = catalogue.asSequence()
             .filter { it.isPublished }
+            .filter { !under18 || YouthExerciseSafetyPolicy.isApproved(it) }
             .filter { TrainingLocationRules.allowsExercise(canonicalLocation, it.equipment) }
             .sortedWith(compareBy<ExerciseEntity> { it.difficulty != "BEGINNER" }.thenBy { it.name })
             .toList()
         require(eligible.isNotEmpty()) {
-            if (canonicalLocation == TrainingLocationRules.HOME) "No published no-equipment exercises are available for a home programme."
+            if (under18) "Youth exercise recommendations are unavailable until a qualified exercise professional approves the youth exercise allowlist."
+            else if (canonicalLocation == TrainingLocationRules.HOME) "No published no-equipment exercises are available for a home programme."
             else "The exercise catalogue is empty. Load the offline exercise library and try again."
         }
 
