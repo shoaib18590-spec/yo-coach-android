@@ -50,18 +50,32 @@ fun AiConnectionsPanel() {
     var revision by remember { mutableIntStateOf(0) }
     val providerOrder = remember(revision) { AiConnectionPreferences.providerOrder(context) }
     val adultEligible = AgeEligibility.isAdult(ProfilePreferences.read(context, "age"))
-    val externalProvidersAllowed = adultEligible && CoachAiReleasePolicy.isProviderAllowed(
-        providerId = AiProviderId.GEMINI.id,
+    val availableExternalProviders = if (adultEligible) {
+        AiProviderId.entries.filter { provider ->
+            CoachAiReleasePolicy.isProviderAllowed(
+                providerId = provider.id,
+                isDebugBuild = BuildConfig.DEBUG,
+                externalAiEnabled = BuildConfig.EXTERNAL_AI_ENABLED
+            )
+        }
+    } else {
+        emptyList()
+    }
+    val externalProvidersAllowed = availableExternalProviders.isNotEmpty()
+    val onDeviceProviderAllowed = adultEligible && CoachAiReleasePolicy.isProviderAllowed(
+        providerId = ON_DEVICE_GEMINI_NANO_PROVIDER_ID,
         isDebugBuild = BuildConfig.DEBUG,
         externalAiEnabled = BuildConfig.EXTERNAL_AI_ENABLED
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Available AI connections", style = MaterialTheme.typography.titleMedium)
-        OnDeviceGeminiNanoConnectionCard(
-            externalProvidersAllowed = externalProvidersAllowed,
-            onProviderOrderChanged = { revision++ }
-        )
+        if (onDeviceProviderAllowed) {
+            OnDeviceGeminiNanoConnectionCard(
+                externalProvidersAllowed = externalProvidersAllowed,
+                onProviderOrderChanged = { revision++ }
+            )
+        }
         if (externalProvidersAllowed) {
             Text(
                 "These are supported developer-API connections, not automatic access to the AI apps or subscriptions installed on your phone. Add the provider's API key to authorise Yo! Coach.",
@@ -70,18 +84,18 @@ fun AiConnectionsPanel() {
             )
         } else if (adultEligible) {
             Text(
-                "Cloud AI connections are disabled in this release while provider privacy, safeguarding and cost reviews are completed. Supported on-device Gemini Nano may still be used if this phone reports it as available.",
+                "No AI provider is enabled in this release. Google Gemini Developer API and Gemini Nano are not approved for this 14+ consumer app under Google's current terms; Groq is not available for consumer use, and OpenRouter is disabled until its routed model terms are reviewed. OpenAI API may be enabled only after owner approval and privacy, safeguarding and cost review.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Text(
-                "External AI providers are disabled for profiles under 18. Only supported on-device Gemini Nano can be selected, so coaching data is not sent to an external AI service. Existing external API credentials are cleared when under-18 mode is activated.",
+                "AI connections are unavailable for under-18 profiles. Google GenAI cannot be used in this 14+ app under current terms, and external providers remain adult-only. Non-AI features remain available; no AI provider receives your data. Existing AI credentials are cleared when under-18 mode is activated.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (externalProvidersAllowed) AiProviderId.entries.forEach { provider ->
+        availableExternalProviders.forEach { provider ->
             val hasSavedKey = credentialStore.read(provider.id) != null
             val isConnected = provider.id in providerOrder && hasSavedKey &&
                 (!provider.requiresPaidApproval || AiConnectionPreferences.paidUsageApproved(context, provider.id))
