@@ -45,7 +45,7 @@ fun HelpAndSupportScreen() {
         HelpArticle("Backup and data", "Does Yo! Coach automatically back up my data to the cloud?",
             "The app is designed around local-first storage. Do not assume that your records are backed up remotely. Use the available export controls to create a copy you manage."),
         HelpArticle("Backup and data", "How can I export my records?",
-            "Open Profile settings and use the data export options when available. Review the selected data and destination before sharing a file.")
+            "Adult profiles can create a manual ZIP backup from Profile > Your data and privacy. The archive is not encrypted, so keep it private. Restore is disabled for everyone, and export is unavailable in under-18 mode.")
     )
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("All") }
