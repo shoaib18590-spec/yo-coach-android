@@ -8,7 +8,7 @@ Yo! Coach may process body measurements, weight, fitness activity, injury/pain c
 
 - Minimum user age: 14.
 - Users aged 14–17 remain local-only in the current design.
-- Firebase account features and external AI providers are restricted for users under 18 until age-appropriate consent, safeguarding, transparency and data-protection requirements have been reviewed and implemented.
+- No AI provider is available to users under 18 in the current release. Coach messages remain local notes; provider credentials and AI-sharing preferences are cleared. Firebase account features remain unavailable to under-18 profiles.
 - Do not collect or track sleep data. Legacy sleep-hour values are cleared by the Room 11→12 migration.
 - Core tracking must work offline.
 - Cloud synchronisation is not implemented and must remain disabled by default.
@@ -30,7 +30,7 @@ For each data category, document purpose, source, storage location, retention, a
 | Health Connect steps | Read only after permission | Explain source, permission revocation and local storage |
 | Food photographs | Private app storage | Do not upload automatically; support deletion |
 | AI provider API keys | Encrypted local storage | Never export, sync or log |
-| AI conversation history | Local storage according to current app design | External provider transmission requires explicit per-category consent |
+| AI conversation history | Local storage; under-18 Coach messages are notes only | Adult external-provider transmission remains disabled by default and requires explicit per-category consent |
 | Weekly planned workout dates | Local preferences | Include in local backup export |
 
 ## Cloud and Firebase safeguards
@@ -53,7 +53,10 @@ Before enabling Firestore sync:
 - External AI providers must be opt-in.
 - Re-check consent immediately before sending context.
 - Do not send sensitive data categories unless separately enabled.
-- Restrict external AI for users aged 14–17 in the current design.
+- Do not provide any AI provider or AI-sharing controls to users aged 14–17 in the current release.
+- In release builds, use an explicit provider allowlist; Gemini Developer API, ML Kit GenAI/Gemini Nano, Groq and OpenRouter are blocked under the current 14+ consumer-app policy. OpenAI is only a candidate adult-only provider and remains disabled by default pending age-assurance, privacy, semantic response-safety, safeguarding and cost review.
+- The current response validator checks structure and size only. Prompt instructions and a visible non-medical disclaimer do not constitute semantic response-safety moderation; keep external AI disabled until a suitable safety control and review are complete.
+- See `AI_PROVIDER_TERMS_REVIEW.md` for the provider-by-provider engineering assessment.
 - Do not scan installed apps or claim an AI provider is available without a supported integration.
 - Keep deterministic calculations and safety constraints in application code.
 - Do not send API keys to Firestore or backup archives.
@@ -97,6 +100,7 @@ This document is an engineering checklist only. It does not establish legal comp
 - Ages 14–17: require a recorded parent/guardian review acknowledgement before onboarding continues. The current checkbox is self-attestation; it does not verify the adult's identity or prove independent parental consent.
 - Ages 18 and over: adult feature eligibility, subject to normal permissions and consent.
 - When an existing adult profile is changed to an age from 14–17 in Profile, require a fresh parent/guardian review acknowledgement before saving the age transition. The acknowledgement remains self-attestation only and must not be represented as identity-verified parental consent. The under-18 privacy guard also clears an existing Firebase Authentication session.
-- Maintain youth safeguards for 14–17 profiles, including restrictions on adult body/nutrition metrics and external AI APIs.
+- Maintain youth safeguards for 14–17 profiles, including restrictions on adult body/nutrition metrics, all AI providers, AI data sharing, Google sign-in and manual backups.
+- Exercise Library and programme-building warnings recommend parent/guardian and qualified-coach review, but there is not yet a professionally reviewed youth-specific exercise allowlist. Complete a qualified youth-exercise safety review before public release.
 - Product availability from age 14 is the confirmed requirement. Do not change the minimum to 18 without a new explicit product decision.
 - Before public release, obtain a UK-specific review of whether this acknowledgement and the wider 14–17 experience satisfy applicable child privacy, age-appropriate design and consent obligations. Do not describe the checkbox alone as legal compliance or verified parental consent.
