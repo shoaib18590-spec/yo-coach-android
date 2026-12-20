@@ -16,7 +16,7 @@ class CoachScreenYouthSafetyTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun under18CoachUsesOnlyOnDeviceAiAndCannotEnableCloudFallback() {
+    fun under18CoachHasNoAiProviderOrSharingControls() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val aiConnections = context.getSharedPreferences("yo_coach_ai_connections", Context.MODE_PRIVATE)
@@ -26,10 +26,10 @@ class CoachScreenYouthSafetyTest {
             profile.edit().putString("age", "17").putBoolean("onboarding_completed", true).commit()
             composeRule.setContent { CoachScreen() }
             composeRule.waitForIdle()
-            composeRule.onAllNodesWithText("Under-18 mode uses on-device Gemini Nano only.", substring = true).assertCountEquals(1)
-            composeRule.onAllNodesWithText("Automatic cloud fallback is disabled for under-18 profiles.", substring = true).assertCountEquals(1)
-            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(1)
-            listOf("Automatically switch providers", "Google Gemini API", "Groq API", "OpenRouter", "OpenAI API").forEach {
+            composeRule.onAllNodesWithText("AI responses are unavailable for under-18 profiles in this release.", substring = true).assertCountEquals(2)
+            composeRule.onAllNodesWithText("AI provider routing is disabled for under-18 profiles.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(0)
+            listOf("Automatically switch providers", "Google Gemini API", "Gemini Nano", "Groq API", "OpenRouter", "OpenAI API", "Provider API key").forEach {
                 composeRule.onAllNodesWithText(it).assertCountEquals(0)
             }
         } finally {
