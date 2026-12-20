@@ -58,6 +58,9 @@ android {
 
     buildTypes {
         release {
+            // External AI remains disabled in every release variant until a separately
+            // reviewed safety, privacy, age-assurance and Play-policy approval changes source.
+            buildConfigField("boolean", "EXTERNAL_AI_ENABLED", "false")
             if (!System.getenv("YOCOACH_UPLOAD_STORE_FILE").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
