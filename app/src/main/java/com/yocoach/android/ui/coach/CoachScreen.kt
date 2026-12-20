@@ -72,8 +72,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
             providerOrder = {
                 AgeEligibility.allowedProviderIds(
                     ProfilePreferences.read(context, "age"),
-                    AiConnectionPreferences.providerOrder(context),
-                    ON_DEVICE_GEMINI_NANO_PROVIDER_ID
+                    AiConnectionPreferences.providerOrder(context)
                 )
             },
             credentialAvailable = { id ->
@@ -135,7 +134,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                     if (adultEligible) {
                         "Connect one or more supported providers below. Requests are sent directly to the provider you selected, using your own API credentials. Your notes remain local unless you enable coach-message sharing."
                     } else {
-                        "Under-18 mode uses on-device Gemini Nano only. Prompts are processed on this phone and are not sent to external AI providers."
+                        "AI responses are unavailable for under-18 profiles in this release. Your messages remain stored on this device, and no AI provider receives them."
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -170,7 +169,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                     }
                 } else {
                     Text(
-                        "Automatic cloud fallback is disabled for under-18 profiles. If on-device Gemini Nano is unavailable, no external provider receives the prompt.",
+                        "AI provider routing is disabled for under-18 profiles. No AI service receives your messages or personal summaries.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -184,7 +183,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                     if (adultEligible) {
                         "Every category starts off. Summary permissions and conversation permission are separate. Turning on a summary never gives permission to send the questions or notes you type."
                     } else {
-                        "Under-18 mode only uses on-device Gemini Nano. These choices control which local summaries and messages may be included in prompts on this phone; no external AI provider can receive them."
+                        "AI responses are unavailable for under-18 profiles in this release. These sharing controls remain off and no AI provider receives your messages or personal summaries."
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
