@@ -183,7 +183,7 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                     if (adultEligible) {
                         "Every category starts off. Summary permissions and conversation permission are separate. Turning on a summary never gives permission to send the questions or notes you type."
                     } else {
-                        "AI responses are unavailable for under-18 profiles in this release. These sharing controls remain off and no AI provider receives your messages or personal summaries."
+                        "AI responses are unavailable for under-18 profiles in this release. No AI provider receives your messages or personal summaries."
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
