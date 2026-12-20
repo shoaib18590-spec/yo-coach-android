@@ -28,7 +28,7 @@ class AiConnectionsPanelYouthSafetyTest {
             composeRule.waitForIdle()
             composeRule.onAllNodesWithText("AI connections are unavailable for under-18 profiles.", substring = true).assertCountEquals(1)
             composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(0)
-            composeRule.onAllNodesWithText("Google GenAI cannot be used in this 14+ app under current terms.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("Google GenAI cannot be used in this 14+ app under current terms", substring = true).assertCountEquals(1)
             listOf("Google Gemini API", "Gemini Nano", "Groq API", "OpenRouter", "OpenAI API", "Provider API key").forEach {
                 composeRule.onAllNodesWithText(it).assertCountEquals(0)
             }
