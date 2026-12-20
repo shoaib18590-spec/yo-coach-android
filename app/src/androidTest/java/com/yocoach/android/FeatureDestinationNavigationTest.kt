@@ -170,6 +170,10 @@ class FeatureDestinationNavigationTest {
             }
             composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performScrollTo().assertIsDisplayed()
             assertTrue(ProfilePreferences.read(context, "training_location") == "GYM")
+
+            composeRule.onNodeWithText("At home").performClick()
+            composeRule.onNodeWithText("Train").performClick()
+            composeRule.onNodeWithTag("programme-location-HOME").performScrollTo().assertIsSelected()
         } finally {
             ProfilePreferences.save(context, mapOf("training_location" to originalLocation), emptyMap())
         }
