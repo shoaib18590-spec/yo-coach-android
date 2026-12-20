@@ -15,9 +15,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import com.yocoach.android.data.local.DatabaseProvider
+import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.util.UUID
 import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 
 class FeatureDestinationNavigationTest {
@@ -100,6 +102,38 @@ class FeatureDestinationNavigationTest {
             waitForText("Rest day")
         } finally {
             if (wasPlanned) WeeklyWorkoutPlanPreferences.toggle(context, selectedDate)
+        }
+    }
+
+    @Test
+    fun workoutSchedulingShowsPausedSessionsAsInProgress() = runBlocking {
+        val database = DatabaseProvider.get(ApplicationProvider.getApplicationContext())
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now().toString()
+        val sessionId = UUID.randomUUID().toString()
+        database.workoutSessionDao().insert(
+            WorkoutSessionEntity(
+                id = sessionId,
+                programmeId = null,
+                programmeName = null,
+                sessionName = "Paused schedule acceptance",
+                startedAtEpochMillis = now - 60_000L,
+                completedAtEpochMillis = null,
+                localDate = today,
+                status = "PAUSED",
+                pausedAtEpochMillis = now
+            )
+        )
+        try {
+            composeRule.onNodeWithText("Train").performClick()
+            composeRule.onNodeWithText("Schedule workouts").performClick()
+            waitForText("Workout scheduling")
+            waitForText("Workout in progress")
+        } finally {
+            database.openHelper.writableDatabase.execSQL(
+                "DELETE FROM workout_sessions WHERE id = ?",
+                arrayOf(sessionId)
+            )
         }
     }
 
