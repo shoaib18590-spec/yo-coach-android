@@ -9,9 +9,10 @@ package com.yocoach.android.domain.coach
  * agreement excludes consumer use. OpenRouter's dynamic model routing is not
  * approved for release until a fixed model and its model terms are reviewed.
  *
- * OpenAI is the only currently eligible external provider for a future
- * owner-approved adult-only release gate. Under-18 profiles remain blocked by
- * AgeEligibility and Under18PrivacyGuard. Unknown future providers fail closed.
+ * OpenAI is the only provider currently retained on the candidate allowlist for
+ * a future owner-approved adult-only release gate; its terms and safeguards still
+ * require final review. Under-18 profiles remain blocked by AgeEligibility and
+ * Under18PrivacyGuard. Unknown future providers fail closed.
  */
 object CoachAiReleasePolicy {
     private val APPROVED_FOR_CONSUMER_RELEASE = setOf("openai")
