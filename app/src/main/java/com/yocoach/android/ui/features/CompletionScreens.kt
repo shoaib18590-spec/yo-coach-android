@@ -918,14 +918,16 @@ fun MeasurementsScreen(onAddMeasurement: (String) -> Unit) {
             FeatureCard("Not available in this mode", "Body-measurement tracking is disabled in under-18 mode.")
         } else {
             FeatureCard("Measurement guide", "Use the same tape placement and posture each time. Record a relaxed measurement without pulling the tape tight. These are circumference measurements, not body-fat estimates.")
+            val measurementGuideLineColor = MaterialTheme.colorScheme.onSurfaceVariant
+            val measurementGuideAccentColor = MaterialTheme.colorScheme.primary
             Canvas(
                 Modifier.fillMaxWidth().height(220.dp).semantics {
                     contentDescription = "Simple body measurement guide showing chest, waist, hips, upper arm and thigh tape positions."
                 }
             ) {
                 val centre = size.width / 2f
-                val line = Color.LightGray
-                val accent = Color(0xFFD8AD45)
+                val line = measurementGuideLineColor
+                val accent = measurementGuideAccentColor
                 val stroke = 5.dp.toPx()
                 drawCircle(line, radius = 19.dp.toPx(), center = Offset(centre, 25.dp.toPx()), style = Stroke(stroke))
                 drawLine(line, Offset(centre, 45.dp.toPx()), Offset(centre, 65.dp.toPx()), strokeWidth = stroke, cap = StrokeCap.Round)
@@ -1456,13 +1458,14 @@ fun NutritionSummaryScreen() {
                 val ordered = (0..(if (range == "Today") 0 else if (range == "Week") 6 else 29)).map { start.plusDays(it.toLong()).toString() }
                 val values = ordered.map { dailyCalories[it] ?: 0.0 }
                 val max = values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
+                val chartAccent = MaterialTheme.colorScheme.primary
                 Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                     val gap = 5.dp.toPx()
                     val barWidth = ((size.width - gap * (values.size + 1)) / values.size).coerceAtLeast(1f)
                     values.forEachIndexed { index, value ->
                         val barHeight = (value / max * size.height * 0.88f).toFloat()
                         drawRoundRect(
-                            color = Color(0xFFD8AD45),
+                            color = chartAccent,
                             topLeft = Offset(gap + index * (barWidth + gap), size.height - barHeight),
                             size = Size(barWidth, barHeight),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
@@ -1541,14 +1544,15 @@ fun StrengthProgressScreen() {
                 val values = loaded.map { ProfilePreferences.displayWeight(context, it.maximumLoadKilograms!!) }
                 val min = values.minOrNull() ?: 0.0
                 val max = values.maxOrNull() ?: 1.0
+                val chartAccent = MaterialTheme.colorScheme.primary
                 Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                     val points = values.mapIndexed { index, value ->
                         val x = if (values.size == 1) 0f else size.width * index / (values.size - 1)
                         val y = size.height - (((value - min) / (max - min).coerceAtLeast(0.1)) * size.height * 0.85).toFloat()
                         Offset(x, y)
                     }
-                    points.zipWithNext().forEach { (a, b) -> drawLine(Color(0xFFD8AD45), a, b, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round) }
-                    points.forEach { drawCircle(Color(0xFFD8AD45), radius = 5.dp.toPx(), center = it) }
+                    points.zipWithNext().forEach { (a, b) -> drawLine(chartAccent, a, b, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round) }
+                    points.forEach { drawCircle(chartAccent, radius = 5.dp.toPx(), center = it) }
                 }
                 Text("Earlier sessions appear on the left. A change in equipment, range of motion or exercise variation can affect comparability.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
@@ -1631,13 +1635,14 @@ fun TrainingAnalysisScreen() {
                 style = MaterialTheme.typography.titleMedium
             )
             val max = chartValues.maxOrNull()?.coerceAtLeast(1) ?: 1
+            val chartAccent = MaterialTheme.colorScheme.primary
             Canvas(Modifier.fillMaxWidth().height(130.dp)) {
                 val gap = 3.dp.toPx()
                 val width = ((size.width - gap * (chartValues.size + 1)) / chartValues.size).coerceAtLeast(1f)
                 chartValues.forEachIndexed { index, value ->
                     val barHeight = size.height * value / max.toFloat()
                     drawRoundRect(
-                        Color(0xFFD8AD45),
+                        chartAccent,
                         Offset(gap + index * (width + gap), size.height - barHeight),
                         Size(width, barHeight),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
@@ -1881,7 +1886,7 @@ fun IntegrationsScreen(onOpenSharing: () -> Unit) {
     FeaturePage("Integrations", "Connect supported services only when you choose. Permissions and data sharing remain separate.") {
         if (under18) {
             FeatureCard("Health Connect", "Step integration is unavailable in under-18 mode.")
-            FeatureCard("AI providers", "Under-18 mode uses on-device Gemini Nano only. External AI providers and paid AI services are disabled.")
+            FeatureCard("AI providers", "No AI provider is available in under-18 mode in this release. Coach notes stay on this device and AI data sharing is disabled.")
         } else {
             Text("Health and activity", style = MaterialTheme.typography.titleMedium)
             HealthConnectStepsCard()

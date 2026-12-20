@@ -1,3 +1,7 @@
+> **CURRENT POSITION (20 December 2026):** The latest fully successful run is Run 1257 / ID `50645209188` on exact commit `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d`: 253 unit tests, 75 emulator tests, lint with 0 errors, debug/instrumentation compilation, unsigned release APK/AAB compilation and final enforcement all passed. Later audit repair edits are grouped into one batch and remain unverified. No CI run has been started after those edits. The Run 1257 report and current audit-batch status are recorded later in this document; older run notes are historical.
+
+---
+
 # Yo! Coach — Test and Verification Report
 
 **Report date:** 20 December 2026  
@@ -156,3 +160,21 @@ Additional changes after Run 1238:
 - Added `docs/PLAY_STORE_READINESS.md` and `docs/ACCOUNT_DELETION_WEB_PAGE_TEMPLATE.md`.
 
 The source and workflow changes require a full passing CI run on the exact final commit. Run 1238 is historical evidence for its own SHA only. The current candidate is not yet verified.
+
+
+## Latest completed full verification — Run 1257 (20 December 2026)
+
+- Run ID: `50645209188`.
+- Exact verified commit: `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d`.
+- Result: **SUCCESS**; every workflow step and the final enforcement gate completed successfully.
+- Unit tests: **253 passed**, 0 failures, 0 errors, 0 skipped (58 XML reports).
+- Android lint: passed, 0 errors, 47 warnings, 11 hints.
+- Emulator instrumentation: **75 passed**, 0 failures, 0 errors, 0 skipped.
+- Debug app and instrumentation APK compilation: passed.
+- Unsigned release APK and App Bundle compilation: passed.
+- Artifact ID: `17375660127`, name `yo-coach-android-verification-50645209188-1`.
+- The CI emulator is API 36 Google ATD / Pixel 6 profile, not a physical Samsung Galaxy S23. Release packages are unsigned.
+
+The subsequent whole-product audit found that the empty youth exercise allowlist was not applied to every manual exercise and workout entry path. A consolidated repair batch now extends the fail-closed rule to the library, manual programme builder, standalone workouts, saved programme start and set logging in an already-open session. It also corrects stale youth AI copy and aligns visual colour tokens. **No CI run has been started after that batch.** Those changes and the new regression test are pending one final consolidated verification run.
+
+**Current report status: latest baseline CI PASSED; post-Run-1257 audit repair batch UNVERIFIED; product NOT RELEASE READY.**

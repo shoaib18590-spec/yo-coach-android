@@ -1,3 +1,9 @@
+# Current Phase 11 readiness pointer — 20 December 2026
+
+This file contains dated historical phase close-outs. For the authoritative current release decision and latest evidence, use `docs/PHASE11_MASTER_PRODUCT_AUDIT.md`, `docs/TEST_REPORT.md`, `docs/OUTSTANDING_ISSUES.md` and `docs/76_SCREEN_DELIVERY_REGISTER.md`. The latest fully CI-verified candidate is `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d` (Run 1257 / ID `50645209188`, SUCCESS: 253 unit tests, 75 emulator tests, lint with 0 errors, debug/test and unsigned release APK/AAB compilation passed). Later audit repair edits have not yet been run through CI. Product release remains blocked by professional youth review, legal/privacy and age-assurance review, AI semantic moderation/reporting (AI disabled), public privacy/deletion pages, owner release configuration, physical-device acceptance, 76-screen verification and data-export/schema evidence.
+
+---
+
 ## Phase 3 Training and Programme Management source close-out (19 December 2026)
 
 This is the latest phase status and supersedes the Phase 2 note below that described Phase 3 as the next phase.

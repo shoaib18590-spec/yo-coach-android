@@ -1,3 +1,11 @@
+# Current acceptance status — 20 December 2026
+
+The latest full automated run passed on commit `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d` (Run 1257 / ID `50645209188`): 253 unit tests and 75 selected emulator tests passed; lint had 0 errors; debug/test and unsigned release APK/AAB compilation plus final enforcement passed.
+
+The 76 active entries remain **76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED**. “Implemented” is a source inventory status, not proof of visual, accessibility, end-to-end or physical-device acceptance. The 75 instrumentation tests exercise selected journeys and do not certify all 76 screens. The post-Run-1257 audit repair batch includes new youth-safety gates and visual token alignment; no CI run has been started after those edits, so they remain unverified pending one consolidated final run.
+
+---
+
 ## Phase 8 cross-feature reconciliation (19 December 2026)
 
 **Phase 8 status:** COMPLETE — source-level integration close-out only. See docs/PHASE8_FULL_INTEGRATION_PRODUCT_ACCEPTANCE.md.

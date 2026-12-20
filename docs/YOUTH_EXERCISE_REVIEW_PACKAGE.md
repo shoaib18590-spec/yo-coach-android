@@ -153,3 +153,10 @@ Verification is pending until the full Android CI workflow passes on the final c
 - [ ] Repeat CI and record evidence after any allowlist change.
 
 **Release rule:** Until these actions are complete, do not enable youth exercise auto-recommendations or describe the catalogue as youth-approved.
+
+
+## Phase 11 whole-path safeguarding update — 20 December 2026
+
+The youth allowlist remains empty. The final source audit found that earlier fail-closed behaviour covered automatic programme generation but not all manual entry points. A consolidated source repair now applies the same allowlist to exercise browsing, Train exercise selection, manual programme building, standalone workout creation, saved-programme start and set logging in an already-open workout. With no professionally approved exercise IDs, these workout paths are unavailable in under-18 mode. This is intentional fail-closed behaviour, not professional approval and not a permanent product design decision.
+
+The new UI regression test and source changes have not yet been verified by CI. Do not add catalogue IDs to the allowlist until the qualified review package is completed and documented.

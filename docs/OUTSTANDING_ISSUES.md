@@ -1,3 +1,15 @@
+# Current Phase 11 position — 20 December 2026
+
+**Latest fully CI-verified commit:** `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d` (Run 1257 / ID `50645209188`, SUCCESS). The run passed 253 unit tests, 75 emulator tests, lint with 0 errors, debug/instrumentation compilation, unsigned release APK/AAB compilation and the final enforcement gate.
+
+**Current audit repair batch:** source changes have been grouped and committed after the above verified candidate. No new CI run has been started after those changes. The next run is deliberately deferred until the audit batch is complete and must be a single consolidated run on its exact final SHA.
+
+**Newly identified and repaired in source, pending verification:** the youth allowlist previously gated only automatic generation. This batch also gates manual library selection, manual programme creation, standalone workout creation, saved-programme start and set logging in an already-open session. The youth allowlist remains empty until a qualified professional reviews the catalogue. Stale under-18 Gemini Nano copy was corrected. Theme and status colours were aligned to approved design tokens.
+
+**Still open:** professional youth-exercise review; UK child privacy/legal/age-assurance review; guardian acknowledgement is self-attestation; semantic AI moderation and in-app report/flag UX (external AI remains disabled); public privacy/contact and account-deletion web pages; Play Console declarations; signed release credentials; physical Galaxy S23 testing; 76-screen acceptance (0 verified / 0 phone tested); uncommitted Room v18 schema and missing historical exports; unencrypted manual ZIP export. No Phase 11 completion checkpoint is authorised.
+
+---
+
 # Yo! Coach — Outstanding Issues and Release Dependencies
 
 **Last updated:** 20 December 2026  

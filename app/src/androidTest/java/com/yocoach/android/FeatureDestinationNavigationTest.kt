@@ -275,6 +275,26 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithTag("home-widget-training").performClick()
     }
 
+
+    @Test
+    fun under18ExerciseCatalogueAndWorkoutCreationFailClosed() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val originalAge = ProfilePreferences.read(context, "age", "30")
+        try {
+            ProfilePreferences.save(context, mapOf("age" to "16"), emptyMap())
+            composeRule.onNodeWithTag("home-open-exercises").performClick()
+            waitForText("No youth-approved exercises")
+            composeRule.onAllNodesWithTag("exercise-library-item-chest_push_up").assertCountEquals(0)
+
+            composeRule.onNodeWithText("Train").performClick()
+            waitForText("No exercise has been professionally approved for under-18 use yet.")
+            composeRule.onAllNodesWithTag("programme-exercise-add-chest_push_up").assertCountEquals(0)
+            composeRule.onAllNodesWithText("Start standalone workout").assertCountEquals(0)
+        } finally {
+            ProfilePreferences.save(context, mapOf("age" to originalAge), emptyMap())
+        }
+    }
+
     @Test
     fun rateAppDestinationIsOptionalAndDoesNotAutoLaunchStore() {
         composeRule.onNodeWithText("Rate the app").performScrollTo().performClick()

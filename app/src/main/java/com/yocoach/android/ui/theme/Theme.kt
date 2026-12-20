@@ -11,12 +11,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val CoachGold = Color(0xFFD8B45A)
-private val CoachBackground = Color(0xFF0D0E10)
-private val CoachSurface = Color(0xFF151619)
-private val CoachSurfaceVariant = Color(0xFF202126)
-private val CoachText = Color(0xFFF4F1E8)
-private val CoachMuted = Color(0xFFB9B5AA)
+private val CoachGold = Color(0xFFD8AD45)
+private val CoachBackground = Color(0xFF080808)
+private val CoachSurface = Color(0xFF121212)
+private val CoachSurfaceVariant = Color(0xFF1B1B1B)
+private val CoachText = Color(0xFFF5F2EA)
+private val CoachMuted = Color(0xFFB7B2A7)
+
+/** Semantic status tokens shared by the dashboard and feature screens. */
+object YoCoachStatusColors {
+    val success = Color(0xFF36C779)
+    val warning = Color(0xFFE5A93D)
+    val danger = Color(0xFFE05252)
+    val info = Color(0xFF69A9D8)
+    val onStatus = Color(0xFF101010)
+}
 
 /**
  * Restrained section accents: the brand stays black and gold; muted colours
@@ -50,18 +59,18 @@ private val YoCoachColors = darkColorScheme(
     onSurfaceVariant = CoachMuted,
     surfaceTint = CoachGold,
     outline = Color(0xFF62583F),
-    outlineVariant = Color(0xFF39352D),
-    error = Color(0xFFE58B83),
-    onError = Color(0xFF32110E),
+    outlineVariant = Color(0xFF34302A),
+    error = YoCoachStatusColors.danger,
+    onError = YoCoachStatusColors.onStatus,
     errorContainer = Color(0xFF5B211C),
     onErrorContainer = Color(0xFFFFDAD4),
-    surfaceDim = Color(0xFF0D0E10),
+    surfaceDim = CoachBackground,
     surfaceBright = Color(0xFF303136),
-    surfaceContainerLowest = Color(0xFF101114),
-    surfaceContainerLow = Color(0xFF18191D),
-    surfaceContainer = Color(0xFF1C1D21),
-    surfaceContainerHigh = Color(0xFF24252A),
-    surfaceContainerHighest = Color(0xFF2B2C31)
+    surfaceContainerLowest = CoachBackground,
+    surfaceContainerLow = CoachSurface,
+    surfaceContainer = CoachSurfaceVariant,
+    surfaceContainerHigh = Color(0xFF242424),
+    surfaceContainerHighest = Color(0xFF2B2B2B)
 )
 
 private val YoCoachShapes = Shapes(

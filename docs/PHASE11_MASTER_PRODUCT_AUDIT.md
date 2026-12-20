@@ -1,3 +1,7 @@
+> **CURRENT POSITION (20 December 2026):** Run 1257 / ID `50645209188` passed on `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d` (253 unit tests, 75 emulator tests, lint 0 errors, debug/instrumentation and unsigned release APK/AAB builds, final gate all passed). A later consolidated audit repair batch addresses youth manual-exercise pathways, stale AI copy and visual-token drift. No CI run has been started after that batch. The batch is pending one final consolidated verification. Product remains NOT RELEASE READY. See **Final audit tranche and current evidence** near the end of this document for the authoritative current register; earlier candidate/run notes are historical.
+
+---
+
 # Yo! Coach Phase 11 — Master Product Audit
 
 **Status:** IN PROGRESS. This is the live audit/evidence register, not a final acceptance declaration.  
@@ -448,3 +452,48 @@ The official policy links and exact owner tasks are in `docs/PLAY_STORE_READINES
 ### Verification boundary
 
 All changes above were committed after Run 1238. They are not VERIFIED until the final branch candidate completes the full Android CI workflow successfully. Do not create a Phase 11 checkpoint. Current project status remains **NOT READY FOR RELEASE**.
+
+
+## Final audit tranche and current evidence — 20 December 2026
+
+This section is the current authoritative Phase 11 position. Older candidate SHAs, queued-run notes and intermediate statuses below are retained as historical evidence and are superseded where they conflict with this addendum.
+
+### Latest fully verified source candidate
+
+- Branch: `work/phase-11-master-product-audit`.
+- Exact verified commit: `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d`.
+- Android CI Run 1257 / ID `50645209188`: **SUCCESS** on that exact commit.
+- Unit tests: **253 passed**, 0 failures, 0 errors, 0 skipped (58 JUnit XML reports).
+- Emulator instrumentation: **75 passed**, 0 failures, 0 errors, 0 skipped.
+- Android lint: passed with 0 errors, 47 warnings and 11 hints.
+- Debug APK, instrumentation APK, unsigned release APK and unsigned release App Bundle compilation: passed.
+- Final enforcement gate: passed.
+- The run artifact is `yo-coach-android-verification-50645209188-1` (artifact ID `17375660127`). The release APK/AAB are unsigned. The emulator is a hosted API 36 Google Android Test Device image, not the owner's Samsung Galaxy S23.
+
+### Additional whole-product audit findings and repairs in this batch
+
+1. **Youth exercise safety was not consistently fail-closed.** The earlier empty professional allowlist blocked automatic programme generation, but manual exercise browsing, the programme builder, standalone workout creation and existing-programme start paths still exposed the general catalogue. This batch applies the empty youth allowlist to the Exercise Library and Train selectors, blocks standalone workout creation, blocks starting saved programmes containing unapproved exercises, and prevents set logging in an already-open session when youth approval is absent. A regression instrumentation test now checks the youth library and workout-creation paths. The allowlist remains intentionally empty; no exercise is professionally approved for under-18 use.
+2. **Age-specific copy was stale.** The Integrations screen incorrectly claimed under-18 users could use Gemini Nano. It now states that no AI provider is available in under-18 mode in this release and that coach notes remain local.
+3. **Visual token drift was found.** The primary gold, background, surface, text and muted-text values are aligned to the approved UI/UX tokens. Weekly tracker status colours and the progress ring now use shared semantic success, warning, danger and info tokens with dark foreground text for readable contrast. The Compose splash background, Android system bars, launcher foreground, measurement illustration and chart accents now use the same approved brand palette rather than the former #D8B45A/#D8AD45 and #101418/#080808 mixtures.
+4. **OpenAI model configuration was checked against the current official model catalogue.** `gpt-6-luna` is a valid model ID. The official model page lists Chat Completions support and states that Chat Completions use requires `reasoning_effort: none`. No live provider request was made. External AI remains hard-disabled in release.
+5. **Source hygiene scan:** 27 primary UI/navigation Kotlin files were inspected. No actual TODO/FIXME/NotImplemented markers or empty click handlers were found in that inspected set. This is not a substitute for visual or accessibility acceptance.
+
+### Verification policy for this repair batch
+
+- The changes above are grouped as one audit repair batch. No GitHub Actions run, APK/AAB build, emulator session or test run has been started after these edits.
+- The next CI run is deferred until the audit and repair batch is complete. It must run once on the exact final batch commit, not after each individual edit.
+- The newly added youth UI regression test and all other source changes remain **UNVERIFIED** until that single consolidated run passes.
+
+### Remaining release blockers / owner-controlled evidence
+
+- Qualified youth-exercise professional review of all 66 catalogue entries and programme rules; only documented approved IDs may be added to the allowlist.
+- Legal/privacy review of the 14+ audience, UK child privacy obligations, age assurance and guardian acknowledgement. The current guardian checkbox is self-attestation, not independently verified guardian identity or legal consent.
+- Semantic AI response moderation, adversarial evaluation and in-app report/flag workflow are not implemented. Release AI is disabled; do not enable it until these are complete and approved.
+- Public privacy policy with real controller/contact details, hosted account-deletion web page and accurate Play Console declarations.
+- Signed production package, OAuth/Firebase owner configuration and Play Console declarations.
+- Physical Samsung Galaxy S23 testing and owner acceptance.
+- Screen-by-screen visual/functional acceptance remains outstanding: 76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED. The 75 emulator tests cover selected journeys, not all 76 screens.
+- Room schema version 18 was generated in the Run 1257 artifact with 19 entities, but `18.json` is not committed to the repository. Historical schema exports 8 and 12–17 are also absent. Do not fabricate historical snapshots.
+- Manual ZIP export remains unencrypted; restore is disabled. This requires explicit privacy/security risk acceptance or a separately implemented encrypted export design.
+
+**Current release decision: NOT RELEASE READY. No Phase 11 completion checkpoint is authorised.**

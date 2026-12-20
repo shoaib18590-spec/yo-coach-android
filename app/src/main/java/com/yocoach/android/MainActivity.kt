@@ -98,7 +98,7 @@ private fun YoCoachStartup() {
     if (showSplash) {
         Box(
             modifier = Modifier.fillMaxSize()
-                .background(Color(0xFF0D0E10))
+                .background(MaterialTheme.colorScheme.background)
                 .testTag("startup-splash"),
             contentAlignment = Alignment.Center
         ) {

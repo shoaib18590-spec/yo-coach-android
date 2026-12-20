@@ -1,3 +1,7 @@
+> **CURRENT POSITION (20 December 2026):** Run 1257 / ID `50645209188` passed on `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d` (253 unit tests, 75 emulator tests, lint 0 errors, debug/test and unsigned release APK/AAB builds, final enforcement). A later whole-product repair batch is being completed without starting CI after each change. Run the full workflow once on the exact final batch SHA after the audit is complete. The batch is currently unverified; product release and checkpoint remain blocked.
+
+---
+
 # Yo! Coach — Final Verification and Acceptance Plan
 
 **Working branch:** `work/phase-11-master-product-audit`  
@@ -62,3 +66,12 @@ Use `docs/DEVICE_TEST_CHECKLIST.md` on the Samsung Galaxy S23 only after the fin
 ## Checkpoint policy
 
 Preserve Phase 9 branch `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94` and Phase 10 baseline branch `work/phase-10-device-acceptance` at `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`. No official Phase 10 completion checkpoint exists. GitHub branch protection is disabled on these branches; preserve them by project policy and enable server-side protection through repository administration. Do not create a Phase 11 checkpoint until all mandatory gates pass.
+
+
+## Consolidated final audit batch — 20 December 2026
+
+Latest completed CI is Run 1257 / ID `50645209188` on exact SHA `d13bf2d7e72ffa75d101005e0d1cf0377ae9593d`: 253 unit tests and 75 emulator tests passed; lint had 0 errors (47 warnings, 11 hints); debug/instrumentation compilation, unsigned release APK/AAB compilation and final enforcement passed.
+
+A later whole-product source audit identified missing youth allowlist enforcement in manual exercise and workout flows, stale under-18 AI copy and drift in visual colour tokens. These have been grouped into one repair batch with a new instrumentation regression test. **Do not run CI after individual edits.** After the audit and batch repairs are complete, run the full verification workflow once on the exact final batch commit and inspect all artifacts. The new batch is currently unverified.
+
+Remaining non-CI acceptance: professional youth-exercise approval; legal/UK child privacy and age-assurance review; semantic AI moderation/reporting before enabling AI; hosted privacy/account-deletion pages; signed package and Play Console owner declarations; physical Galaxy S23 testing; 76-screen manual acceptance; Room schema 18 commit and missing historical schema evidence; explicit decision on unencrypted export.

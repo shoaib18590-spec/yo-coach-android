@@ -65,6 +65,7 @@ import com.yocoach.android.domain.training.ProgrammeDayRules
 import com.yocoach.android.domain.training.ProgrammeAutoGenerator
 import com.yocoach.android.domain.training.RecoveryReadinessRules
 import com.yocoach.android.domain.training.RecoveryCheckInPromptRules
+import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
 import com.yocoach.android.domain.training.RecoveryReadiness
 import com.yocoach.android.domain.training.SessionPerformanceEvidence
 import com.yocoach.android.domain.training.ProgrammeLoadEvidence
@@ -264,8 +265,10 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val publishedProgrammeExerciseOptions by database.exerciseCatalogDao().observePublished()
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    val approvedYouthExerciseOptions = YouthExerciseSafetyPolicy.filterApproved(publishedProgrammeExerciseOptions)
     val availableProgrammeExerciseOptions = programmeExerciseOptions.filter {
-        TrainingLocationRules.allowsExercise(location, it.equipment)
+        TrainingLocationRules.allowsExercise(location, it.equipment) &&
+            (!under18 || YouthExerciseSafetyPolicy.isApproved(it))
     }
     var selectedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAllWorkoutHistory by rememberSaveable { mutableStateOf(false) }
@@ -394,7 +397,8 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
     val exercises by database.exerciseCatalogDao().searchPublished(exerciseSearch)
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val visibleExercises = exercises.filter {
-        (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
+        (!under18 || YouthExerciseSafetyPolicy.isApproved(it)) &&
+            (exerciseMuscleFilter == "ALL" || it.primaryMuscleGroup == exerciseMuscleFilter) &&
             (!homeWorkoutMode || TrainingLocationRules.allowsExercise(TrainingLocationRules.HOME, it.equipment))
     }
     LaunchedEffect(initialExerciseId, exercises) {
@@ -433,6 +437,12 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                     else ProgrammeDayRules.exercisesForDay(allPrescriptions, dayLabel) { it.dayLabel }
                 check(prescriptions.isNotEmpty()) { "This programme day has no exercises yet." }
                 if (under18) {
+                    check(prescriptions.all { prescription ->
+                        database.exerciseCatalogDao().getPublishedById(prescription.exerciseId)
+                            ?.let(YouthExerciseSafetyPolicy::isApproved) == true
+                    }) {
+                        "This programme includes exercises that have not been professionally approved for under-18 use. It cannot be started in youth mode."
+                    }
                     check(ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)) {
                         "This programme has an adult-only goal. Edit it to use a youth-appropriate goal before starting."
                     }
@@ -883,18 +893,29 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
             Text("Adding exercises to: ${selectedSession.sessionName}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             WorkoutDurationCard(startedAtEpochMillis = selectedSession.startedAtEpochMillis, totalPausedDurationMillis = selectedSession.totalPausedDurationMillis, pausedAtEpochMillis = selectedSession.pausedAtEpochMillis)
-            WorkoutSessionExerciseList(
-                sessionId = selectedSession.id,
-                repository = exerciseRepository,
-                goalValue = ProfilePreferences.read(context, "goal", ""),
-                workContext = workContext,
-                recoveryReadiness = recoveryReadiness,
-                currentPainReported = currentPainReported,
-                currentEnergyLevel = currentRecovery?.energyLevel,
-                currentSorenessLevel = currentRecovery?.sorenessLevel,
-                proposalRepository = adjustmentProposalRepository,
-                under18 = under18
-            )
+            if (under18 && approvedYouthExerciseOptions.isEmpty()) {
+                Text(
+                    "This workout was already in progress before youth safeguards were applied. Set logging is blocked until its exercises have been professionally reviewed.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                TextButton(onClick = { pendingInterruptionSessionId = selectedSession.id }) {
+                    Text("Pause and leave workout")
+                }
+            } else {
+                WorkoutSessionExerciseList(
+                    sessionId = selectedSession.id,
+                    repository = exerciseRepository,
+                    goalValue = ProfilePreferences.read(context, "goal", ""),
+                    workContext = workContext,
+                    recoveryReadiness = recoveryReadiness,
+                    currentPainReported = currentPainReported,
+                    currentEnergyLevel = currentRecovery?.energyLevel,
+                    currentSorenessLevel = currentRecovery?.sorenessLevel,
+                    proposalRepository = adjustmentProposalRepository,
+                    under18 = under18
+                )
+            }
             Text("Exercise library", style = MaterialTheme.typography.titleMedium)
             if (homeWorkoutMode) {
                 Text("Home workout mode: only no-equipment bodyweight exercises are shown.",
@@ -922,8 +943,11 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                     }
                 }
             if (visibleExercises.isEmpty()) {
-                Text("No matching exercises. Try another search.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (under18) "No exercises are currently approved for under-18 use. Workout creation is unavailable until a qualified youth-exercise professional reviews the catalogue."
+                    else "No matching exercises. Try another search.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
                 visibleExercises.forEach { exercise ->
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -1135,7 +1159,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                         if (programme.isActive) {
                             Button(
                                 enabled = exerciseCatalogReady &&
-                                    (!under18 || ProgrammeGoalRules.isAllowed(programme.goal, under18 = true)),
+                                    (!under18 || (approvedYouthExerciseOptions.isNotEmpty() && ProgrammeGoalRules.isAllowed(programme.goal, under18 = true))),
                                 onClick = { requestProgrammeStart(programme) },
                                 modifier = Modifier.fillMaxWidth().testTag("programme-start-${programme.id}")
                             ) { Text("Start workout") }
@@ -1145,17 +1169,25 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
             }
         }
 
-        Button(onClick = {
-            scope.launch {
-                selectedSessionId = sessionRepository.start(
-                    programmeId = null,
-                    programmeName = null,
-                    sessionName = "Standalone workout",
-                    startedAtEpochMillis = System.currentTimeMillis(),
-                    localDate = today
-                )
-            }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
+        if (!under18 || approvedYouthExerciseOptions.isNotEmpty()) {
+            Button(onClick = {
+                scope.launch {
+                    selectedSessionId = sessionRepository.start(
+                        programmeId = null,
+                        programmeName = null,
+                        sessionName = "Standalone workout",
+                        startedAtEpochMillis = System.currentTimeMillis(),
+                        localDate = today
+                    )
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Start standalone workout") }
+        } else {
+            Text(
+                "Standalone workouts are unavailable until the youth exercise catalogue has been professionally reviewed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         Text(if (editingProgrammeId == null) "Create a programme" else "Edit programme", style = MaterialTheme.typography.titleLarge)
         if (!under18) {
@@ -1226,20 +1258,21 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         )
         } else {
             Text(
-                "For younger users, the weekly training target is not used. This shared catalogue is not a youth-specific approved list; a parent or guardian and qualified coach should select suitable movements and supervise training.",
+                "No exercise has been professionally approved for under-18 use yet. Exercise selection and workout creation remain unavailable until a qualified youth-exercise professional completes the review.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = programmeExerciseSearch,
-            onValueChange = { programmeExerciseSearch = it },
-            label = { Text("Search the exercise library") },
-            modifier = Modifier.fillMaxWidth().testTag("programme-exercise-search"),
-            singleLine = true
-        )
-        availableProgrammeExerciseOptions.take(6).forEach { exercise ->
+        if (!under18 || approvedYouthExerciseOptions.isNotEmpty()) {
+            Text("Add exercises to your programme", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = programmeExerciseSearch,
+                onValueChange = { programmeExerciseSearch = it },
+                label = { Text("Search the exercise library") },
+                modifier = Modifier.fillMaxWidth().testTag("programme-exercise-search"),
+                singleLine = true
+            )
+            availableProgrammeExerciseOptions.take(6).forEach { exercise ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExerciseMediaPreview(
                     exerciseName = exercise.name,
@@ -1278,6 +1311,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
                     selectedProgrammeExerciseDays[exercise.id] = "Day 1"
                 }) { Text("Add") }
             }
+        }
         }
         if (selectedProgrammeExercises.isNotEmpty()) {
             Text("Selected (${selectedProgrammeExercises.size})", style = MaterialTheme.typography.titleSmall)

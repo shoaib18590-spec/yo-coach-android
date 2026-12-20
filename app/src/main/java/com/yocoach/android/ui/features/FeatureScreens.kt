@@ -46,6 +46,7 @@ import com.yocoach.android.data.settings.WeeklyWorkoutPlanPreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.WorkoutAchievementRules
 import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
 import com.yocoach.android.ui.training.RecoveryCheckInCard
 import com.yocoach.android.ui.training.ExerciseMediaPreview
 import kotlinx.coroutines.Dispatchers
@@ -434,9 +435,10 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
         }
     }
     val exercises by db.exerciseCatalogDao().searchPublished(query).collectAsStateWithLifecycle(emptyList())
-    val visible = remember(exercises, muscle, equipment, trainingLocation) {
+    val visible = remember(exercises, muscle, equipment, trainingLocation, under18) {
         exercises.filter {
-            TrainingLocationRules.allowsExercise(trainingLocation, it.equipment) &&
+            (!under18 || YouthExerciseSafetyPolicy.isApproved(it)) &&
+                TrainingLocationRules.allowsExercise(trainingLocation, it.equipment) &&
                 (muscle == "ALL" || it.primaryMuscleGroup.equals(muscle, true)) &&
                 (equipment == "ALL" || it.equipment.equals(equipment, true))
         }
@@ -468,12 +470,6 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (under18) {
-            FeatureCard(
-                "Youth exercise safety",
-                "This is a general exercise catalogue, not a youth-specific approved list. A parent or guardian and a qualified coach should choose suitable movements and supervise training."
-            )
-        }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("exercise-library-search"), label = { Text("Search exercises") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
@@ -488,7 +484,10 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
             Text("Loading reviewed exercises…", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (catalogReady) {
             Text(visible.size.toString() + " exercises", color = MaterialTheme.colorScheme.primary)
-            if (visible.isEmpty()) FeatureCard("No matching exercises", "Change your search or filters.")
+            if (visible.isEmpty()) {
+                if (under18) FeatureCard("No youth-approved exercises", "No exercises are currently approved for under-18 use. Exercise browsing and workout creation remain unavailable until a qualified youth-exercise professional reviews the catalogue.")
+                else FeatureCard("No matching exercises", "Change your search or filters.")
+            }
         }
         if (catalogReady) visible.forEach { exercise ->
             Card(

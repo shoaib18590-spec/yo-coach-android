@@ -32,6 +32,7 @@ import com.yocoach.android.data.local.entity.WorkoutSessionEntity
 import com.yocoach.android.domain.training.WeeklyWorkoutDayStatus
 import com.yocoach.android.domain.training.WorkoutDayActivity
 import com.yocoach.android.domain.training.WeeklyWorkoutTracker
+import com.yocoach.android.ui.theme.YoCoachStatusColors
 import java.time.LocalDate
 
 @Composable
@@ -91,8 +92,8 @@ fun WeeklyWorkoutTrackerCard(
                     val color = statusColor(status)
                     val textColor = when (status) {
                         WeeklyWorkoutDayStatus.REST -> MaterialTheme.colorScheme.onSurfaceVariant
-                        WeeklyWorkoutDayStatus.INCOMPLETE -> Color(0xFF1B1B1B)
-                        else -> Color.White
+                        WeeklyWorkoutDayStatus.INCOMPLETE -> YoCoachStatusColors.onStatus
+                        else -> YoCoachStatusColors.onStatus
                     }
                     Column(
                         modifier = Modifier.width(48.dp),
@@ -144,16 +145,16 @@ fun WeeklyWorkoutTrackerCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendItem(Color(0xFF2E7D32), "Done")
-                    LegendItem(Color(0xFFF57C00), "Incomplete")
-                    LegendItem(Color(0xFFC62828), "Missed")
+                    LegendItem(YoCoachStatusColors.success, "Done")
+                    LegendItem(YoCoachStatusColors.warning, "Incomplete")
+                    LegendItem(YoCoachStatusColors.danger, "Missed")
                 }
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendItem(Color(0xFF1565C0), "Planned")
+                    LegendItem(YoCoachStatusColors.info, "Planned")
                     LegendItem(MaterialTheme.colorScheme.surfaceVariant, "Rest")
                 }
             }
@@ -171,10 +172,10 @@ private fun LegendItem(color: Color, label: String) {
 
 @Composable
 private fun statusColor(status: WeeklyWorkoutDayStatus): Color = when (status) {
-    WeeklyWorkoutDayStatus.COMPLETED -> Color(0xFF2E7D32)
-    WeeklyWorkoutDayStatus.INCOMPLETE -> Color(0xFFF57C00)
-    WeeklyWorkoutDayStatus.MISSED -> Color(0xFFC62828)
-    WeeklyWorkoutDayStatus.PLANNED -> Color(0xFF1565C0)
+    WeeklyWorkoutDayStatus.COMPLETED -> YoCoachStatusColors.success
+    WeeklyWorkoutDayStatus.INCOMPLETE -> YoCoachStatusColors.warning
+    WeeklyWorkoutDayStatus.MISSED -> YoCoachStatusColors.danger
+    WeeklyWorkoutDayStatus.PLANNED -> YoCoachStatusColors.info
     WeeklyWorkoutDayStatus.REST -> MaterialTheme.colorScheme.surfaceVariant
 }
 

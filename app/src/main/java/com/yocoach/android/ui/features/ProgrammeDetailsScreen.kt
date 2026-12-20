@@ -26,6 +26,7 @@ import com.yocoach.android.data.local.DatabaseProvider
 import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
+import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
 
 @Composable
 internal fun ProgrammeDetailsScreen(
@@ -42,6 +43,10 @@ internal fun ProgrammeDetailsScreen(
     val programme = programmes?.firstOrNull { it.id == programmeId }
     val names = catalogue.orEmpty().associate { it.id to it.name }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
+    val approvedYouthExerciseIds = YouthExerciseSafetyPolicy.filterApproved(catalogue.orEmpty()).map { it.id }.toSet()
+    val youthProgrammeApproved = !under18 || (
+        prescriptions != null && prescriptions.orEmpty().all { it.exerciseId in approvedYouthExerciseIds }
+    )
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -122,13 +127,20 @@ internal fun ProgrammeDetailsScreen(
         }
         Spacer(Modifier.height(4.dp))
         if (programme != null && programme.completedAtEpochMillis == null && !prescriptions.isNullOrEmpty()) {
-            Button(
-                onClick = {
-                    val firstDay = prescriptions.orEmpty().sortedBy { it.sortOrder }.firstOrNull()?.dayLabel
-                    onStartProgramme(programmeId, firstDay)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Start this programme") }
+            if (youthProgrammeApproved) {
+                Button(
+                    onClick = {
+                        val firstDay = prescriptions.orEmpty().sortedBy { it.sortOrder }.firstOrNull()?.dayLabel
+                        onStartProgramme(programmeId, firstDay)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Start this programme") }
+            } else {
+                FeatureCard(
+                    "Youth exercise safeguards",
+                    "This programme contains exercises that have not been professionally approved for under-18 use. It cannot be started in youth mode."
+                )
+            }
         }
         Button(onClick = onBackToTrain, modifier = Modifier.fillMaxWidth()) {
             Text("Return to Train")
