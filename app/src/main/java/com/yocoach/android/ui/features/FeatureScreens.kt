@@ -474,7 +474,7 @@ fun ExerciseLibraryScreen(onOpenExercise: (String) -> Unit) {
                 "This is a general exercise catalogue, not a youth-specific approved list. A parent or guardian and a qualified coach should choose suitable movements and supervise training."
             )
         }
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search exercises") }, singleLine = true)
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("exercise-library-search"), label = { Text("Search exercises") }, singleLine = true)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("ALL", "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "GLUTES", "CORE", "CARDIO").forEach { value -> FilterChip(muscle == value, { muscle = value }, label = { Text(value.lowercase().replaceFirstChar { it.uppercase() }) }) }
         }
