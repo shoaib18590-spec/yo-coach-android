@@ -71,6 +71,16 @@ class FeatureDestinationNavigationTest {
 
 
     @Test
+    fun workoutCalendarTodayShortcutRestoresCurrentDateFollowing() {
+        val today = LocalDate.now()
+        composeRule.onNodeWithTag("home-open-calendar").performClick()
+        waitForText("Browse completed sessions, active workouts and your planned training days.")
+        composeRule.onNodeWithText("Previous").performClick()
+        composeRule.onNodeWithText("Today").performClick()
+        composeRule.onNodeWithText(today.toString()).assertIsDisplayed()
+    }
+
+    @Test
     fun workoutCalendarCanPlanAndUnplanAnEmptyDate() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val database = DatabaseProvider.get(context)
