@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +63,11 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     val proteinValid = targetProtein.isBlank() || targetProtein.toIntOrNull()?.let { it in 1..500 } == true
     val nutritionTargetsValid = !nutritionEnabled || (caloriesValid && proteinValid)
 
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
     Column(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -257,6 +263,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 ) { Text("Complete setup") }
             }
         }
+    }
     }
 }
 

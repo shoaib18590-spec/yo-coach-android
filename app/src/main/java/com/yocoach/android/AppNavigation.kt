@@ -301,6 +301,9 @@ internal fun AppNavigation(
                     ProgrammeDetailsScreen(
                         programmeId = programmeId,
                         onBackToTrain = { navController.navigate(AppRoutes.TRAIN) { launchSingleTop = true } },
+                        onOpenExercise = { exerciseId ->
+                            navController.navigate(AppRoutes.exerciseDetails(exerciseId))
+                        },
                         onStartProgramme = { id, day ->
                             navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_id", id)
                             navController.currentBackStackEntry?.savedStateHandle?.set("start_programme_day", day)

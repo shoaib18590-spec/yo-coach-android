@@ -1,5 +1,6 @@
 package com.yocoach.android.ui.features
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +28,14 @@ import com.yocoach.android.data.repository.ProgrammeRepository
 import com.yocoach.android.data.settings.ProfilePreferences
 import com.yocoach.android.domain.eligibility.AgeEligibility
 import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
+import com.yocoach.android.ui.training.ExerciseMediaPreview
 
 @Composable
 internal fun ProgrammeDetailsScreen(
     programmeId: String,
     onBackToTrain: () -> Unit,
-    onStartProgramme: (String, String?) -> Unit = { _, _ -> }
+    onStartProgramme: (String, String?) -> Unit = { _, _ -> },
+    onOpenExercise: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val database = DatabaseProvider.get(context)
@@ -41,7 +44,7 @@ internal fun ProgrammeDetailsScreen(
     val prescriptions by repository.observeExercises(programmeId).collectAsStateWithLifecycle(initialValue = null)
     val catalogue by database.exerciseCatalogDao().observePublished().collectAsStateWithLifecycle(initialValue = null)
     val programme = programmes?.firstOrNull { it.id == programmeId }
-    val names = catalogue.orEmpty().associate { it.id to it.name }
+    val exercisesById = catalogue.orEmpty().associateBy { it.id }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     val approvedYouthExerciseIds = YouthExerciseSafetyPolicy.filterApproved(catalogue.orEmpty()).map { it.id }.toSet()
     val youthProgrammeApproved = !under18 || (
@@ -100,9 +103,19 @@ internal fun ProgrammeDetailsScreen(
                     .forEach { (day, exercises) ->
                         Text(day, style = MaterialTheme.typography.titleMedium)
                         exercises.forEach { exercise ->
-                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(names[exercise.exerciseId] ?: "Saved exercise", style = MaterialTheme.typography.titleSmall)
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { onOpenExercise(exercise.exerciseId) },
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    val catalogueExercise = exercisesById[exercise.exerciseId]
+                                    val exerciseName = catalogueExercise?.name ?: "Saved exercise"
+                                    ExerciseMediaPreview(
+                                        exerciseName = exerciseName,
+                                        assetId = catalogueExercise?.demonstrationMediaAssetId,
+                                        compact = true
+                                    )
+                                    Text(exerciseName, style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         "${exercise.targetSets} sets · ${exercise.minReps}–${exercise.maxReps} reps · ${exercise.restSeconds}s rest",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -119,6 +132,11 @@ internal fun ProgrammeDetailsScreen(
                                     exercise.notes?.takeIf { it.isNotBlank() }?.let {
                                         Text(it, style = MaterialTheme.typography.bodySmall)
                                     }
+                                    Text(
+                                        "View exercise guide",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
                                 }
                             }
                         }
