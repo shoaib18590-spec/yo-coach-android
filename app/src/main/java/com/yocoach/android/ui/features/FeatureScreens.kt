@@ -259,7 +259,7 @@ fun WorkoutCalendarScreen() {
     }
     val sessions by db.workoutSessionDao().observeBetweenDates(month.atDay(1).toString(), month.atEndOfMonth().toString()).collectAsStateWithLifecycle(emptyList())
     val grouped = remember(sessions) { sessions.groupBy { it.localDate } }
-    val selectedDate = remember(selected) { runCatching { LocalDate.parse(selected) }.getOrDefault(LocalDate.now()) }
+    val selectedDate = remember(selected, today) { runCatching { LocalDate.parse(selected) }.getOrDefault(today) }
     val selectedSessions = grouped[selectedDate.toString()].orEmpty()
     val hasProtectedSession = selectedSessions.any { it.status == "COMPLETED" || it.status == "IN_PROGRESS" || it.status == "PAUSED" }
     val selectedIsPlanned = selectedDate in plannedDates
