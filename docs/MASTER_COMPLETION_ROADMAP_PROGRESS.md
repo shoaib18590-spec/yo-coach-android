@@ -2,7 +2,7 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Current working branch:** `work/phase-11-master-product-audit`  
-**Latest source HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
+**Latest documented candidate HEAD:** `b5f4187810cf99a32f95a40e2c8206a1ce99624d`  
 **Roadmap:** 11 phases
 
 ## Current position
@@ -48,16 +48,22 @@ Implementation completion in earlier phases must not be confused with physical-d
 - Emulator instrumentation: 70 passed, 0 failures, 0 errors, 0 skipped.
 - Debug app and instrumentation APK compilation: passed.
 - Unsigned release APK and App Bundle compilation: passed.
-- The CI artifact retained debug/test APKs and reports, but not the unsigned release APK/AAB packages. No signed production build is claimed.
+- The CI artifact retained debug and instrumentation APKs, unsigned release APK/AAB packages, reports and genuine Room v18 schema. No signed production build is claimed.
 
 Run 1127 verified the main CI queue-not-cancel policy and retained unsigned release APK/AAB outputs. The targeted navigation workflow is also configured not to cancel active same-branch runs. Run 1127 artifact sizes: debug APK ~131.6 MiB, unsigned release APK ~53.4 MiB, unsigned AAB ~42.4 MiB.
 
 ## Current audit repairs awaiting verification
 
-- Home Stats, Recovery Check-in and Workout Scheduling now refresh their local-date context while foregrounded, preventing stale date-scoped views across midnight.
-- Workout Scheduling now treats PAUSED sessions as active and an instrumentation regression test covers the state.
-- Weekly workout tracker day controls now have 48 × 48 dp hit targets with horizontal scrolling at compact widths.
-- Runs 1129 / ID `50562634340` and 1130 / ID `50562658264` are pending. Do not mark these repairs verified until a successful run covers their exact source commits.
+- Home Stats, Recovery Check-in and Workout Scheduling refresh local-date context while foregrounded.
+- Workout Scheduling treats PAUSED sessions as active; an instrumentation regression test covers the state.
+- Weekly tracker day hit targets are 48 × 48 dp, with horizontal scrolling at compact widths.
+- Exercise Library Home/Gym filtering now respects the saved location preference, and Training refreshes the selected location when returning from the library.
+- Incomplete-day orange status markers now use dark text for readable contrast.
+- OpenAI model configuration was updated from retiring `gpt-4.1-mini` to `gpt-6-luna`; no live API request has been made.
+- Planned meals prefill today's Nutrition diary without creating a record until the user saves; an instrumentation regression test was added.
+- Under-18 profiles now have no AI provider or AI-sharing controls; provider selections and credentials are cleared. Release provider routing uses an explicit allowlist with OpenAI as the only candidate adult provider, disabled by default.
+- Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation on an unsupported Compose assertion import; release compilation passed and emulator instrumentation was skipped. The test assertion was corrected.
+- Run 1188 / ID `50566774191` is verifying the immediately preceding commit. Run 1196 / ID `50567799325` is queued for the latest documented candidate. Do not mark the current repairs verified until a complete full run passes.
 
 ## Checkpoint register
 
@@ -72,15 +78,18 @@ Run 1127 verified the main CI queue-not-cancel policy and retained unsigned rele
 ## Outstanding acceptance gates
 
 1. Complete the whole-product source, UI/state, navigation, accessibility, configuration and asset audit.
-2. Resolve all repository-fixable critical/high defects; resolve or explicitly accept lower-severity findings with evidence.
-3. Run the full final CI suite against the exact final source commit after the current audit repairs.
-4. Commit the genuine generated Room version-18 schema if it can be added without fabricating missing historical snapshots; historical versions 8 and 12–17 remain unavailable.
-5. Complete Galaxy S23 installation, onboarding, navigation, workout, persistence, Samsung Health/Health Connect, notification, lifecycle and visual acceptance.
-6. Complete and publish the privacy policy with real controller contact details.
-7. Supply owner-controlled Google OAuth web client configuration and upload-keystore signing credentials through protected configuration.
-8. Inspect actual signed APK/AAB outputs and their signatures after the manual release workflow is run.
-9. Obtain explicit owner approval before any Google Play publication.
-10. Create a Phase 11 completion checkpoint only when the mandatory acceptance evidence supports it.
+2. Complete the provider-terms review and keep Google GenAI, Groq and OpenRouter blocked in release under the current 14+ policy. OpenAI remains a candidate adult-only provider, disabled by default.
+3. Implement and verify semantic AI response-safety controls before enabling any adult AI provider; prompt instructions and structural validation are insufficient.
+4. Complete UK child privacy, age-assurance and guardian-consent review; the current guardian-review acknowledgement is self-attestation.
+5. Complete qualified youth-exercise review; there is no professionally reviewed youth-specific exercise allowlist yet.
+6. Run the full final CI suite against the exact final source commit after the current audit repairs.
+7. Commit the genuine generated Room version-18 schema if it can be added without fabricating missing historical snapshots; historical versions 8 and 12–17 remain unavailable.
+8. Complete Galaxy S23 installation, onboarding, navigation, workout, persistence, Samsung Health/Health Connect, notification, lifecycle and visual acceptance.
+9. Complete and publish the privacy policy with real controller contact details.
+10. Supply owner-controlled Google OAuth web client configuration and upload-keystore signing credentials through protected configuration.
+11. Inspect actual signed APK/AAB outputs and their signatures after the manual release workflow is run.
+12. Obtain explicit owner approval before any Google Play publication.
+13. Create a Phase 11 completion checkpoint only when the mandatory acceptance evidence supports it.
 
 ## Evidence documents
 
@@ -89,6 +98,7 @@ Run 1127 verified the main CI queue-not-cancel policy and retained unsigned rele
 - Device procedure: `docs/DEVICE_TEST_CHECKLIST.md`
 - External owner configuration: `docs/EXTERNAL_CONFIGURATION.md`
 - Security/privacy review: `docs/SECURITY_PRIVACY_REVIEW.md`
+- AI provider terms and release eligibility: `docs/AI_PROVIDER_TERMS_REVIEW.md`
 
 No Phase 11 completion checkpoint has been created.
 
@@ -97,7 +107,10 @@ No Phase 11 completion checkpoint has been created.
 
 - The 76-screen register remains 76 IMPLEMENTED, 0 VERIFIED and 0 PHONE TESTED.
 - Firestore rules have static UID-scope review only; no Firebase Rules emulator test is configured and no Firestore personal-record sync is implemented.
-- Under-18 guardian review is self-attestation; UK child privacy review remains outstanding.
+- Under-18 guardian review is self-attestation; UK child privacy and age-assurance review remain outstanding.
+- No AI provider is available to under-18 profiles. Google GenAI, Groq and OpenRouter are blocked from release under the current 14+ consumer-app policy; OpenAI is only a candidate adult provider and remains disabled by default.
+- AI response validation is structural only; semantic response-safety moderation is not implemented.
+- The youth exercise catalogue has warnings but no professionally reviewed youth-specific allowlist.
 - Manual ZIP export is unencrypted; restore remains disabled for all profiles.
 - Launcher, adaptive icon, foreground vector and splash resource blobs are unchanged from Phase 9 and Phase 10 baselines.
-- Run 1125 debug APK size is approximately 132 MiB; optimized release package size remains unverified.
+- Run 1127 package sizes are known: debug APK ~131.6 MiB, unsigned release APK ~53.4 MiB and unsigned AAB ~42.4 MiB. The release packages remain unsigned.
