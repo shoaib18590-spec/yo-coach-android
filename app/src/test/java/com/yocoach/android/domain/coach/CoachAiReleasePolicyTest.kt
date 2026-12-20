@@ -30,4 +30,9 @@ class CoachAiReleasePolicyTest {
     fun allowsOpenAiInReleaseOnlyWhenOwnerEnablesTheGate() {
         assertTrue(CoachAiReleasePolicy.isProviderAllowed("openai", false, true))
     }
+
+    @Test
+    fun blocksUnknownFutureProvidersFromConsumerReleases() {
+        assertFalse(CoachAiReleasePolicy.isProviderAllowed("new-provider", false, true))
+    }
 }
