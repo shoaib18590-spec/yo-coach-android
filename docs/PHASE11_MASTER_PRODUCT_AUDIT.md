@@ -69,13 +69,17 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-MED-008 | Medium | Exercise Library Home/Gym filters and the Training programme builder could show different equipment choices after the user changed location in the library and returned to Training. | Exercise Library filtering now uses the saved location preference; Training refreshes location on resume. Added a navigation regression test. | Source/test committed; current full CI verification pending. |
 | P11-MED-009 | Medium | Incomplete workout-day markers used white text on an orange background, producing poor text contrast. | Changed the marker text to a dark foreground while retaining the orange status colour. | Source committed; current full CI and screenshot/device review pending. |
 | P11-MED-010 | Medium | OpenAI provider catalog still selected `gpt-4.1-mini` ahead of its published 14 January 2027 retirement date. | Updated the provider model to `gpt-6-luna` with `reasoning_effort: none`; retained the existing Chat Completions-compatible request path. | Unit/catalog source updated; no live API request; current full CI pending. |
+| P11-MED-011 | Medium | Workout Calendar initialized month/selection from one-off `now()` snapshots and could remain stale across local midnight. | Uses the shared lifecycle-aware local-date monitor; automatically follows Today until the user manually browses. Added a Today shortcut to restore follow mode and an instrumentation regression test. | Source/test committed; full CI verification pending. |
+| P11-MED-012 | Medium | Weekly workout tracker omitted `PAUSED` sessions and could label a paused planned workout as MISSED. | PAUSED is now classified as INCOMPLETE, consistent with the calendar/scheduling screens; added a unit regression case. | Source/test committed; full CI verification pending. |
 | P11-LOW-003 | Low | The Meal Planner action label did not make clear that it pre-fills today's diary, rather than the date selected in the planner. | Clarified the action as “Load to today's diary” and added an instrumentation regression test proving the meal name is prefilled without auto-saving a diary record. | Current full CI pending. |
+| P11-LOW-004 | Low | After manually browsing another month/date, Workout Calendar had no visible control to resume automatic following of Today. | Added a Today shortcut that restores the current date/month and re-enables follow mode. Added an instrumentation regression test. | Current full CI pending. |
+| P11-LOW-005 | Low | The blocked-provider message claimed on-device coaching remained available, although the current release policy blocks Gemini Nano as well as external providers. | Corrected the message to state that AI provider access is disabled in this release pending required reviews. | Source committed; current full CI pending. |
 | P11-HIGH-001 | High | Google Gemini Developer API and ML Kit GenAI terms conflict with the current 14+ consumer-app audience; Groq and the dynamic OpenRouter route are also not approved for the current consumer release. The previous under-18 Nano-only design was not compatible with ML Kit GenAI terms. | Release policy now uses an explicit allowlist containing only OpenAI as a candidate adult provider; under-18 profiles have no AI provider, credentials or sharing controls. Gemini, Groq, OpenRouter and unknown providers fail closed. | Source/UI/tests updated; current full CI pending. See `docs/AI_PROVIDER_TERMS_REVIEW.md`. |
 | P11-HIGH-002 | High | Coach prompt instructions and structural response validation do not provide semantic output-safety moderation. | Limitation documented explicitly; external AI remains disabled by default and must not be enabled until suitable semantic response-safety controls and adversarial testing are complete. | Open release blocker; no code moderation layer implemented. |
 | P11-HIGH-003 | High | Ages 14–17 use a guardian-review acknowledgement that is self-attestation, not independently verified guardian identity or consent. | Limitation is now explicit in privacy/safeguarding documentation; retain 14+ policy but require UK child privacy, age-assurance and guardian-consent review before release. | Owner/legal review outstanding. |
 | P11-HIGH-004 | High | Youth exercise warnings exist, but the app has no professionally reviewed youth-specific exercise allowlist. | Warning copy remains; no unsafe allowlist was invented. Qualified youth-exercise review is required before public release. | Open release blocker. |
 
-**Finding totals so far:** Critical 0 · High 4 · Medium 10 · Low 3. Counts cover confirmed findings in the reviewed scope only; the whole-product audit remains incomplete.
+**Finding totals so far:** Critical 0 · High 4 · Medium 12 · Low 5. Counts cover confirmed findings in the reviewed scope only; the whole-product audit remains incomplete.
 
 ## 5. Data, database and migration findings
 
@@ -303,7 +307,7 @@ Cross-screen state reconciliation found that the weekly workout tracker treated 
 - Implementation commit: `176c7d4fa069e1872fc8526b0d2a32803ad27f9d`.
 - Regression-test commit: `98e0ce8df49dc95900af838d65047d45d0a1c7ff`.
 
-**Finding:** P11-MED-009 (Medium), cross-screen workout-state consistency. The repair is committed but awaits full CI verification on the latest candidate.
+**Finding:** P11-MED-012 (Medium), cross-screen workout-state consistency. The repair is committed but awaits full CI verification on the latest candidate.
 
 
 ### Workout Calendar follow-mode recovery
@@ -312,7 +316,7 @@ The date-rollover repair deliberately stops following Today when a user manually
 
 - UI commit: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`.
 - Instrumentation test commit: `4921f02eaa5dd4362e06911302dbf2445e637b01`.
-- Recorded as P11-LOW-003 (calendar follow-mode discoverability/recovery). Awaiting CI.
+- Recorded as P11-LOW-004 (calendar follow-mode discoverability/recovery). Awaiting CI.
 
 
 ### Release-gate message accuracy
@@ -320,4 +324,4 @@ The date-rollover repair deliberately stops following Today when a user manually
 The release policy blocks on-device Gemini Nano as well as external providers for the current 14+ audience. The no-provider-allowed error message incorrectly said on-device coaching remained available. Updated the message to state accurately that AI provider access is disabled in this release until provider, privacy, safeguarding and cost reviews are complete.
 
 - Source commit: `f153cca04c394850dda17504121ccf6e9afac454`.
-- Recorded as P11-LOW-004 (release-gate copy accuracy). Awaiting CI.
+- Recorded as P11-LOW-005 (release-gate copy accuracy). Awaiting CI.
