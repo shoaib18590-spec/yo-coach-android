@@ -2,7 +2,7 @@
 
 **Report date:** 20 December 2026  
 **Working branch:** `work/phase-11-master-product-audit`  
-**Latest application source commit:** `98e0ce8df49dc95900af838d65047d45d0a1c7ff`  
+**Latest application source commit:** `4921f02eaa5dd4362e06911302dbf2445e637b01`  
 **Overall status:** AUTOMATED VERIFICATION IN PROGRESS / NOT RELEASE READY
 
 ## Latest completed full verification: Run 1127
@@ -85,3 +85,10 @@ A cross-screen state review found that the weekly tracker omitted `PAUSED` from 
 Commits: `176c7d4fa069e1872fc8526b0d2a32803ad27f9d`, `98e0ce8df49dc95900af838d65047d45d0a1c7ff`.
 
 The repair is not verified until a complete passing CI run covers the exact latest source candidate.
+
+
+### Workout Calendar follow-mode recovery
+
+The Workout Calendar now provides a visible Today shortcut. Selecting a date or navigating months disables automatic date following to preserve deliberate browsing; tapping Today restores the current month/date and re-enables follow mode. An instrumentation regression test covers navigating to the previous month and returning to Today.
+
+Commits: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`, `4921f02eaa5dd4362e06911302dbf2445e637b01`. Awaiting full CI verification.
