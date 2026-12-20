@@ -21,14 +21,13 @@ object AgeEligibility {
     fun canEnterApp(rawAge: String?, guardianReviewAcknowledged: Boolean): Boolean =
         isEligible(rawAge) && (!isUnder18(rawAge) || guardianReviewAcknowledged)
 
-    /** Under-18 profiles may use only an explicitly available on-device provider. */
+    /**
+     * Under-18 profiles have no AI provider until an age-appropriate provider with
+     * terms approved for this consumer app is available. Google GenAI is not suitable
+     * for the current 14+ audience under its published terms.
+     */
     fun allowedProviderIds(
         rawAge: String?,
-        configuredProviderIds: List<String>,
-        onDeviceProviderId: String
-    ): List<String> = when {
-        isAdult(rawAge) -> configuredProviderIds.distinct()
-        isUnder18(rawAge) -> configuredProviderIds.filter { it == onDeviceProviderId }.distinct()
-        else -> emptyList()
-    }
+        configuredProviderIds: List<String>
+    ): List<String> = if (isAdult(rawAge)) configuredProviderIds.distinct() else emptyList()
 }
