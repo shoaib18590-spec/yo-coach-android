@@ -1,6 +1,10 @@
 package com.yocoach.android.domain.coach
 
-/** Validates untrusted model output before it is shown or stored. */
+/**
+ * Validates untrusted model output structure and size before display or storage.
+ * This is not semantic safety moderation; prompt instructions alone are not a
+ * release-grade response-safety control.
+ */
 object CoachResponseRules {
     const val MAX_REPLY_LENGTH = 4_000
     const val MAX_SUGGESTIONS = 5
