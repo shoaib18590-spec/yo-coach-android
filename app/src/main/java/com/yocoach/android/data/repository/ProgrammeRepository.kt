@@ -7,6 +7,7 @@ import com.yocoach.android.data.local.entity.ProgrammeExerciseEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
 import com.yocoach.android.domain.training.TrainingLocationRules
 import com.yocoach.android.domain.training.ProgrammeGoalRules
+import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -51,6 +52,8 @@ class ProgrammeRepository(
             else "Choose a training goal."
         }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
+        validateYouthExerciseSafety(under18, prescriptions)
+        validateYouthExerciseSafety(under18, prescriptions)
         validateHomeEquipment(trainingLocation, prescriptions)
         if (under18) {
             require(prescriptions.all { it.targetWeightKilograms == null }) {
@@ -145,6 +148,30 @@ class ProgrammeRepository(
     suspend fun setActive(programmeId: String, active: Boolean, nowEpochMillis: Long) {
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
         dao.setActive(programmeId, active, nowEpochMillis)
+    }
+
+
+    /**
+     * Enforces the professionally reviewed youth allowlist at the persistence boundary.
+     * UI filtering alone is not a safety boundary because programmes can be edited or
+     * created through other repository callers. The allowlist intentionally remains
+     * empty until the qualified review is complete.
+     */
+    private suspend fun validateYouthExerciseSafety(
+        under18: Boolean,
+        prescriptions: List<ProgrammeExerciseEntity>
+    ) {
+        if (!under18) return
+        require(prescriptions.isNotEmpty()) {
+            "Youth programmes are unavailable until a qualified youth-exercise professional approves the exercise catalogue."
+        }
+        prescriptions.forEach { prescription ->
+            val exercise = exerciseCatalogDao.getPublishedById(prescription.exerciseId)
+                ?: throw IllegalArgumentException("A selected exercise is no longer available.")
+            require(YouthExerciseSafetyPolicy.isApproved(exercise)) {
+                "This exercise has not been professionally approved for under-18 use."
+            }
+        }
     }
 
     private suspend fun validateHomeEquipment(

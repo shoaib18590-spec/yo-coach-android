@@ -7,6 +7,7 @@ import com.yocoach.android.data.local.entity.WorkoutSessionExerciseEntity
 import com.yocoach.android.data.local.entity.WorkoutSetEntity
 import com.yocoach.android.domain.training.WorkoutInputRules
 import com.yocoach.android.domain.training.TrainingLocationRules
+import com.yocoach.android.domain.training.YouthExerciseSafetyPolicy
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -75,6 +76,9 @@ class WorkoutExerciseRepository(
             }
         }
         if (under18) {
+            require(YouthExerciseSafetyPolicy.isApproved(exercise)) {
+                "This exercise has not been professionally approved for under-18 use."
+            }
             require(targetWeightKilograms == null) {
                 "Under-18 workouts do not use programme-prescribed starting loads. Choose resistance with qualified supervision."
             }

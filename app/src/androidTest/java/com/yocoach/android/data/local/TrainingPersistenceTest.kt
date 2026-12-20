@@ -20,6 +20,112 @@ import java.time.LocalDate
 /** Exercises programme editing and independent same-day workout records against real Room. */
 @RunWith(AndroidJUnit4::class)
 class TrainingPersistenceTest {
+
+    @Test
+    fun youthProgrammeAndWorkoutRepositoriesRejectUnapprovedExercises() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, YoCoachDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalogueDao = database.exerciseCatalogDao()
+            ExerciseCatalogSeeder.seedCatalog(catalogueDao)
+            val programmeRepository = ProgrammeRepository(database.programmeDao(), catalogueDao)
+            val workoutRepository = WorkoutExerciseRepository(catalogueDao, database.trainingSessionDao())
+            val now = System.currentTimeMillis()
+            val unsafePrescription = ProgrammeExerciseEntity(
+                id = "",
+                programmeId = "",
+                exerciseId = "chest_machine_press",
+                sortOrder = 0,
+                dayLabel = "Day 1",
+                targetSets = 2,
+                minReps = 8,
+                maxReps = 12,
+                restSeconds = 90
+            )
+
+            val emptyYouthProgramme = runCatching {
+                programmeRepository.create(
+                    name = "Youth empty programme",
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "GYM",
+                    goal = "GENERAL_FITNESS",
+                    prescriptions = emptyList(),
+                    nowEpochMillis = now,
+                    under18 = true
+                )
+            }
+            assertTrue("Youth programme creation must remain closed until the allowlist is approved",
+                emptyYouthProgramme.isFailure)
+
+            val unapprovedYouthProgramme = runCatching {
+                programmeRepository.create(
+                    name = "Youth unapproved programme",
+                    description = null,
+                    origin = "USER_CREATED",
+                    trainingLocation = "GYM",
+                    goal = "GENERAL_FITNESS",
+                    prescriptions = listOf(unsafePrescription),
+                    nowEpochMillis = now,
+                    under18 = true
+                )
+            }
+            assertTrue("Unapproved catalogue exercises must be rejected by the programme repository",
+                unapprovedYouthProgramme.isFailure)
+
+            val adultProgrammeId = programmeRepository.create(
+                name = "Adult programme for youth-edit test",
+                description = null,
+                origin = "USER_CREATED",
+                trainingLocation = "GYM",
+                goal = "GENERAL_FITNESS",
+                prescriptions = listOf(unsafePrescription),
+                nowEpochMillis = now
+            )
+            val youthEdit = runCatching {
+                programmeRepository.update(
+                    programmeId = adultProgrammeId,
+                    name = "Youth edit attempt",
+                    description = null,
+                    trainingLocation = "GYM",
+                    goal = "GENERAL_FITNESS",
+                    prescriptions = programmeRepository.getExercises(adultProgrammeId),
+                    nowEpochMillis = now + 1L,
+                    under18 = true
+                )
+            }
+            assertTrue("Existing adult prescriptions must not bypass the youth allowlist when edited",
+                youthEdit.isFailure)
+
+            val sessionId = WorkoutSessionRepository(database.workoutSessionDao()).start(
+                programmeId = null,
+                programmeName = null,
+                sessionName = "Youth direct repository test",
+                startedAtEpochMillis = now,
+                localDate = LocalDate.now().toString()
+            )
+            val directWorkoutAdd = runCatching {
+                workoutRepository.addExercise(
+                    sessionId = sessionId,
+                    exerciseId = unsafePrescription.exerciseId,
+                    targetSets = 2,
+                    minReps = 8,
+                    maxReps = 12,
+                    restSeconds = 90,
+                    under18 = true
+                )
+            }
+            assertTrue("Direct workout repository calls must enforce the youth allowlist",
+                directWorkoutAdd.isFailure)
+            assertTrue("Rejected youth exercise must not be persisted",
+                workoutRepository.observeExercises(sessionId).first().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun editedProgrammeKeepsStablePrescriptionAndSameDaySessionsRemainIndependent() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
