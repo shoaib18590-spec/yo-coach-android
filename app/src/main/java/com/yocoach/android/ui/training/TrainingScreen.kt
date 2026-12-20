@@ -1209,7 +1209,7 @@ fun TrainingScreen(onOpenFeature: (String) -> Unit = {}, initialProgrammeId: Str
         )
         } else {
             Text(
-                "For younger users, programmes are built with age-appropriate exercise choices and qualified supervision rather than a weekly training target.",
+                "For younger users, the weekly training target is not used. This shared catalogue is not a youth-specific approved list; a parent or guardian and qualified coach should select suitable movements and supervise training.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
