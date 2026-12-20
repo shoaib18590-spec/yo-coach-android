@@ -71,6 +71,14 @@ interface TrainingSessionDao {
     @Query("SELECT * FROM workout_sets WHERE id = :setId LIMIT 1")
     suspend fun getSetById(setId: String): WorkoutSetEntity?
 
+    @Query("""
+        SELECT workout_session_exercises.* FROM workout_session_exercises
+        INNER JOIN workout_sets ON workout_sets.sessionExerciseId = workout_session_exercises.id
+        WHERE workout_sets.id = :setId
+        LIMIT 1
+    """)
+    suspend fun getSessionExerciseForSet(setId: String): WorkoutSessionExerciseEntity?
+
     @Query("SELECT status FROM workout_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getSessionStatus(sessionId: String): String?
 

@@ -121,6 +121,32 @@ class TrainingPersistenceTest {
                 directWorkoutAdd.isFailure)
             assertTrue("Rejected youth exercise must not be persisted",
                 workoutRepository.observeExercises(sessionId).first().isEmpty())
+
+            val adultExerciseSessionId = workoutRepository.addExercise(
+                sessionId = sessionId,
+                exerciseId = unsafePrescription.exerciseId,
+                targetSets = 1,
+                minReps = 8,
+                maxReps = 12,
+                restSeconds = 90,
+                under18 = false
+            )
+            val adultSet = workoutRepository.observeSets(adultExerciseSessionId).first().single()
+            val youthSetLogging = runCatching {
+                workoutRepository.recordSet(
+                    setId = adultSet.id,
+                    completedReps = 8,
+                    weightKilograms = null,
+                    perceivedEffort = null,
+                    completedAtEpochMillis = now + 1_000L,
+                    under18 = true,
+                    qualifiedSupervisionConfirmed = true
+                )
+            }
+            assertTrue("Youth set logging must reject an existing exercise that is not on the professional allowlist",
+                youthSetLogging.isFailure)
+            assertTrue("Rejected youth set logging must not save a completed set",
+                workoutRepository.observeSets(adultExerciseSessionId).first().single().isCompleted.not())
         } finally {
             database.close()
         }

@@ -128,6 +128,15 @@ class WorkoutExerciseRepository(
 
         val set = sessionDao.getSetById(setId)
             ?: throw IllegalArgumentException("This set could not be found.")
+        if (under18) {
+            val sessionExercise = sessionDao.getSessionExerciseForSet(setId)
+                ?: throw IllegalArgumentException("This workout exercise could not be found.")
+            val exercise = catalogDao.getPublishedById(sessionExercise.exerciseId)
+                ?: throw IllegalArgumentException("This exercise is no longer available in the reviewed catalogue.")
+            require(YouthExerciseSafetyPolicy.isApproved(exercise)) {
+                "This exercise has not been professionally approved for under-18 use. Set logging is unavailable."
+            }
+        }
         sessionDao.saveSetForActiveSession(
             set.copy(
                 completedReps = completedReps,
