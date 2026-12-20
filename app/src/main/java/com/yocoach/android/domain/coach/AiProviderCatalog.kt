@@ -43,7 +43,7 @@ enum class AiProviderId(
         "https://platform.openai.com/api-keys",
         "https://api.openai.com/v1/chat/completions",
         "gpt-6-luna", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "OpenAI API usage is billed separately from ChatGPT subscriptions. GPT-6 Luna standard rates are $0.10 per 1M input tokens and $0.50 per 1M output tokens. Explicit paid-use approval is required in Yo! Coach; confirm current rates and account limits before use."
+        "OpenAI API usage is billed separately from ChatGPT subscriptions. GPT-6 Luna standard rates are $0.10 per 1M input tokens and $0.50 per 1M output tokens. Yo! Coach restricts this candidate provider to adult profiles and keeps it disabled in release unless the owner enables the protected gate after privacy and safeguarding review. Confirm current rates and account limits before use."
     );
 
     companion object {
