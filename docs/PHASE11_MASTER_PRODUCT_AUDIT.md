@@ -313,3 +313,11 @@ The date-rollover repair deliberately stops following Today when a user manually
 - UI commit: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`.
 - Instrumentation test commit: `4921f02eaa5dd4362e06911302dbf2445e637b01`.
 - Recorded as P11-LOW-003 (calendar follow-mode discoverability/recovery). Awaiting CI.
+
+
+### Release-gate message accuracy
+
+The release policy blocks on-device Gemini Nano as well as external providers for the current 14+ audience. The no-provider-allowed error message incorrectly said on-device coaching remained available. Updated the message to state accurately that AI provider access is disabled in this release until provider, privacy, safeguarding and cost reviews are complete.
+
+- Source commit: `f153cca04c394850dda17504121ccf6e9afac454`.
+- Recorded as P11-LOW-004 (release-gate copy accuracy). Awaiting CI.
