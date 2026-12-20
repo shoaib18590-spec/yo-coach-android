@@ -161,14 +161,14 @@ class FeatureDestinationNavigationTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("exercise-library-item-chest_push_up").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("exercise-library-item-chest_push_up").assertIsDisplayed()
+            composeRule.onNodeWithTag("exercise-library-item-chest_push_up").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").assertDoesNotExist()
 
             composeRule.onNodeWithText("Gym").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").assertIsDisplayed()
+            composeRule.onNodeWithTag("exercise-library-item-chest_machine_press").performScrollTo().assertIsDisplayed()
             assertTrue(ProfilePreferences.read(context, "training_location") == "GYM")
         } finally {
             ProfilePreferences.save(context, mapOf("training_location" to originalLocation), emptyMap())
