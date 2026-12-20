@@ -384,3 +384,20 @@ The manifest metadata confirms targetSdk 36, which meets the current Google Play
 - No signed production APK/AAB, Play Console submission or release approval is claimed.
 - The privacy notice's AI section has been corrected to remove the stale claim that under-18 users may use Gemini Nano; it now reflects the current disabled-by-default release configuration and no-AI youth policy.
 - No Phase 11 golden checkpoint is created by this reconciliation.
+
+
+## 18. Youth exercise recommendation gate — implementation added
+
+A further source-level audit of `ProgrammeAutoGenerator` found that under-18 plan generation previously relied on two sets per exercise and generic technique/supervision notes, but still selected exercises from the adult catalogue. Those heuristics did not constitute a professionally reviewed youth exercise allowlist.
+
+Implemented on the working branch:
+- Added `YouthExerciseSafetyPolicy` with an intentionally empty allowlist.
+- Updated `ProgrammeAutoGenerator` to filter under-18 recommendations through the policy and fail closed with a clear message while no exercise has been approved.
+- Adult generation is unchanged.
+- Updated unit tests to prove youth generation is blocked while the allowlist is empty and adult generation remains functional.
+- Added `docs/YOUTH_EXERCISE_REVIEW_PACKAGE.md` with all 66 starter catalogue entries, review criteria and the professional/owner sign-off process.
+- Corrected both youth AI statements in `docs/PRIVACY_POLICY.md`: under-18 profiles have no AI provider, including Gemini Nano/on-device AI; the current release AI configuration is disabled by default.
+
+**Finding status:** P11-HIGH-004's technical recommendation gate is IMPLEMENTED; professional approval remains BLOCKED BY PROFESSIONAL REVIEW. No youth exercise is represented as approved. The source tests require a complete passing CI run on the final candidate before the implementation can be marked VERIFIED.
+
+**Latest candidate before this audit-log commit:** `b3db75fe52829f795ab5673bb3f1b916ee87171a`. The final commit created by this update is the candidate that must receive the next complete Android CI run. Previous Run 1238 remains valid only for its own SHA. No Phase 11 completion checkpoint is created.
