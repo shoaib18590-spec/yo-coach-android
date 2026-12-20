@@ -38,12 +38,12 @@ enum class AiProviderId(
         false
     ),
     OPENAI(
-        "openai", "OpenAI API", "Direct access to GPT-4.1 mini through the OpenAI developer API.",
+        "openai", "OpenAI API", "Direct access to GPT-6 Luna through the OpenAI developer API.",
         "Create an API key in the OpenAI developer platform. ChatGPT Plus/Pro subscriptions do not include API credits.",
         "https://platform.openai.com/api-keys",
         "https://api.openai.com/v1/chat/completions",
-        "gpt-4.1-mini", AiProviderProtocol.OPENAI_COMPATIBLE,
-        "OpenAI API usage is billed separately from ChatGPT subscriptions. Explicit paid-use approval is required in Yo! Coach. Check the current model pricing and account limits before use."
+        "gpt-6-luna", AiProviderProtocol.OPENAI_COMPATIBLE,
+        "OpenAI API usage is billed separately from ChatGPT subscriptions. GPT-6 Luna standard rates are $0.10 per 1M input tokens and $0.50 per 1M output tokens. Explicit paid-use approval is required in Yo! Coach; confirm current rates and account limits before use."
     );
 
     companion object {
