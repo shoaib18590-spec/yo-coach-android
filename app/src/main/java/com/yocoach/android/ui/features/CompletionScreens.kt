@@ -409,9 +409,9 @@ fun AiDataSharingScreen() {
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
     var consent by remember { mutableStateOf(CoachSharingPreferences.read(context)) }
     var paidEnabled by remember { mutableStateOf(AiConnectionPreferences.paidAiServicesEnabled(context)) }
-    FeaturePage("AI data sharing", "Choose what may be shared with a connected AI provider.") {
+    FeaturePage("AI data sharing", if (under18) "AI providers are unavailable for under-18 profiles in this release." else "Choose what may be shared with a connected AI provider.") {
         if (under18) {
-            FeatureCard("AI sharing is unavailable", "External AI data sharing and paid AI services are disabled in under-18 mode.")
+            FeatureCard("AI sharing is unavailable", "No AI provider is available for under-18 profiles in this release. Provider access, data sharing and paid AI services are disabled.")
         } else {
         CoachContextCategory.entries.forEach { category ->
             val checked = category in consent.enabledCategories
