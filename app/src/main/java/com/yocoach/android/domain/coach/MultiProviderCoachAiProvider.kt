@@ -26,7 +26,7 @@ class MultiProviderCoachAiProvider(
         }
         if (ordered.isEmpty()) {
             throw AiProviderNotConfiguredException(
-                "External AI is disabled in this release until provider, privacy, safeguarding and cost reviews are complete. On-device coaching remains available."
+                "AI provider access is disabled in this release until provider, privacy, safeguarding and cost reviews are complete."
             )
         }
 
