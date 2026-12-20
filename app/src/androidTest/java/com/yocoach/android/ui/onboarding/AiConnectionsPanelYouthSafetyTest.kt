@@ -16,7 +16,7 @@ class AiConnectionsPanelYouthSafetyTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun under18ProfileCanSeeOnlyOnDeviceConnection() {
+    fun under18ProfileCannotAccessAnyAiConnection() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val aiConnections = context.getSharedPreferences("yo_coach_ai_connections", Context.MODE_PRIVATE)
@@ -26,10 +26,10 @@ class AiConnectionsPanelYouthSafetyTest {
             profile.edit().putString("age", "17").commit()
             composeRule.setContent { AiConnectionsPanel() }
             composeRule.waitForIdle()
-            composeRule.onAllNodesWithText("External AI providers are disabled for profiles under 18.", substring = true).assertCountEquals(1)
-            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(1)
-            composeRule.onAllNodesWithText("External AI is disabled for this profile.", substring = true).assertCountEquals(1)
-            listOf("Google Gemini API", "Groq API", "OpenRouter", "OpenAI API", "Provider API key").forEach {
+            composeRule.onAllNodesWithText("AI connections are unavailable for under-18 profiles.", substring = true).assertCountEquals(1)
+            composeRule.onAllNodesWithText("On-device AI · Gemini Nano").assertCountEquals(0)
+            composeRule.onAllNodesWithText("Google GenAI cannot be used in this 14+ app under current terms.", substring = true).assertCountEquals(1)
+            listOf("Google Gemini API", "Gemini Nano", "Groq API", "OpenRouter", "OpenAI API", "Provider API key").forEach {
                 composeRule.onAllNodesWithText(it).assertCountEquals(0)
             }
         } finally {
