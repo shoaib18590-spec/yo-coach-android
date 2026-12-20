@@ -187,60 +187,68 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
-                CoachContextCategory.entries.forEach { category ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(category.title, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                category.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                if (adultEligible) {
+                    CoachContextCategory.entries.forEach { category ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(category.title, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    category.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = sharingConsent.allows(category),
+                                onCheckedChange = { enabled ->
+                                    CoachSharingPreferences.setEnabled(context, category, enabled)
+                                    val updated = sharingConsent.enabledCategories.toMutableSet()
+                                    if (enabled) updated.add(category) else updated.remove(category)
+                                    sharingConsent = CoachDataSharingConsent(updated)
+                                }
                             )
                         }
-                        Switch(
-                            checked = sharingConsent.allows(category),
-                            onCheckedChange = { enabled ->
-                                CoachSharingPreferences.setEnabled(context, category, enabled)
-                                val updated = sharingConsent.enabledCategories.toMutableSet()
-                                if (enabled) updated.add(category) else updated.remove(category)
-                                sharingConsent = CoachDataSharingConsent(updated)
-                            }
-                        )
                     }
+                    TextButton(
+                        onClick = {
+                            CoachSharingPreferences.disableAll(context)
+                            sharingConsent = CoachDataSharingConsent()
+                        },
+                        enabled = sharingConsent.enabledCategories.isNotEmpty()
+                    ) { Text("Turn all sharing off") }
+                    Text(
+                        when {
+                            sharingConsent.allowsChatMessages ->
+                                "Coach-message sharing is enabled. Only the selected summary categories may accompany those messages. You can switch this permission off at any time."
+                            sharingConsent.allowsAnyContext ->
+                                "Your selected summaries are saved on this device, but AI cannot receive your coach messages until the separate Coach messages permission is enabled."
+                            else ->
+                                "No conversation or personal-summary sharing is permitted."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        "All AI data-sharing permissions are disabled for under-18 profiles. These controls cannot be enabled until an age-appropriate, contractually approved AI provider is available.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                TextButton(
-                    onClick = {
-                        CoachSharingPreferences.disableAll(context)
-                        sharingConsent = CoachDataSharingConsent()
-                    },
-                    enabled = sharingConsent.enabledCategories.isNotEmpty()
-                ) { Text("Turn all sharing off") }
-                Text(
-                    when {
-                        sharingConsent.allowsChatMessages && adultEligible ->
-                            "Coach-message sharing is enabled. Only the selected summary categories may accompany those messages. You can switch this permission off at any time."
-                        sharingConsent.allowsChatMessages ->
-                            "Coach messages and selected summaries may be included in on-device prompts only. Nothing is sent to an external AI provider."
-                        sharingConsent.allowsAnyContext && adultEligible ->
-                            "Your selected summaries are saved on this device, but AI cannot receive your coach messages until the separate Coach messages permission is enabled."
-                        sharingConsent.allowsAnyContext ->
-                            "Your selected summaries remain on this device and may be included in local prompts only when the separate Coach messages permission is enabled."
-                        else ->
-                            "No conversation or personal-summary sharing is permitted."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Your coach is learning your routine", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "You can start chatting straight away. A week of consistent logs can reveal early patterns; a month gives a steadier picture across training, nutrition, hydration and recovery. Only the sharing categories you enable can accompany a Coach message.",
+                    if (adultEligible) {
+                        "You can start chatting straight away. A week of consistent logs can reveal early patterns; a month gives a steadier picture across training, nutrition, hydration and recovery. Only the sharing categories you enable can accompany a Coach message."
+                    } else {
+                        "You can save notes locally. AI replies are unavailable for under-18 profiles in this release, and no provider receives these notes."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -323,11 +331,19 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                             }
                             CoachSendResult.ContextSharingNotApproved -> {
                                 draft = ""
-                                sendStatus = "Your message was saved locally. Coach-message permission is off or was revoked before the AI request. Re-enable it if you want an AI reply."
+                                sendStatus = if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
+                                    "Your message was saved locally. AI replies are unavailable for under-18 profiles in this release."
+                                } else {
+                                    "Your message was saved locally. Coach-message permission is off or was revoked before the AI request. Re-enable it if you want an AI reply."
+                                }
                             }
                             CoachSendResult.ProviderUnavailable -> {
                                 draft = ""
-                                sendStatus = "Your message was saved locally. Connect a supported AI provider above, or check that your selected primary provider is ready."
+                                sendStatus = if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
+                                    "Your message was saved locally. No AI provider is available for under-18 profiles in this release."
+                                } else {
+                                    "Your message was saved locally. Connect an approved AI provider above, or check that your selected primary provider is ready."
+                                }
                             }
                             CoachSendResult.ReplyRejected -> {
                                 draft = ""
