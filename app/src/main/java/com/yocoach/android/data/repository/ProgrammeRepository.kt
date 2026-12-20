@@ -53,7 +53,6 @@ class ProgrammeRepository(
         }
         require(nowEpochMillis >= 0L) { "The creation time is invalid." }
         validateYouthExerciseSafety(under18, prescriptions)
-        validateYouthExerciseSafety(under18, prescriptions)
         validateHomeEquipment(trainingLocation, prescriptions)
         if (under18) {
             require(prescriptions.all { it.targetWeightKilograms == null }) {
@@ -106,6 +105,7 @@ class ProgrammeRepository(
             else "Choose a training goal."
         }
         require(nowEpochMillis >= 0L) { "The update time is invalid." }
+        validateYouthExerciseSafety(under18, prescriptions)
         require(prescriptions.all {
             WorkoutInputRules.validatePrescription(
                 it.targetSets, it.minReps, it.maxReps, it.restSeconds
