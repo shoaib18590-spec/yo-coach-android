@@ -84,7 +84,7 @@ fun AiConnectionsPanel() {
             )
         } else if (adultEligible) {
             Text(
-                "No AI provider is enabled in this release. Google Gemini Developer API and Gemini Nano are not approved for this 14+ consumer app under Google's current terms; Groq is not available for consumer use, and OpenRouter is disabled until its routed model terms are reviewed. OpenAI API may be enabled only after owner approval and privacy, safeguarding and cost review.",
+                "No AI provider is enabled in this release. Google Gemini Developer API and Gemini Nano are not approved for this 14+ consumer app under Google's current terms; Groq is not available for consumer use, and OpenRouter is disabled until its routed model terms are reviewed. OpenAI API may be enabled only after owner approval, age-assurance, privacy, semantic response-safety and cost review.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
