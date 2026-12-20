@@ -144,3 +144,15 @@ A fail-closed technical restriction has now been added:
 The professional review package is `docs/YOUTH_EXERCISE_REVIEW_PACKAGE.md`; it inventories all 66 starter catalogue entries for qualified review. No exercise has been approved for minors.
 
 Latest source/document candidate at the time of this report update: `b3db75fe52829f795ab5673bb3f1b916ee87171a`. The relevant automated verification has not yet been observed on this candidate. Do not count Run 1238 as verification of these later changes. The exact final branch SHA and its complete CI result must be recorded after the next run completes.
+
+
+## Release hardening and Play policy audit — verification pending
+
+Additional changes after Run 1238:
+- Release build variants now hard-set `EXTERNAL_AI_ENABLED=false`, overriding any environment value. Debug builds retain their separate development configuration.
+- The manual signed-release workflow now supplies `YOCOACH_EXTERNAL_AI_ENABLED=false`; a repository variable cannot accidentally enable AI in the signed release workflow.
+- The in-app privacy-policy description now accurately says external AI is disabled by default and any future owner-approved adult-only build would require separate consent.
+- The device checklist now verifies youth auto-program generation is blocked while the professional allowlist is empty.
+- Added `docs/PLAY_STORE_READINESS.md` and `docs/ACCOUNT_DELETION_WEB_PAGE_TEMPLATE.md`.
+
+The source and workflow changes require a full passing CI run on the exact final commit. Run 1238 is historical evidence for its own SHA only. The current candidate is not yet verified.
