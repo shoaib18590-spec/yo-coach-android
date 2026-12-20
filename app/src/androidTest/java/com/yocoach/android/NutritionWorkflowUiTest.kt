@@ -124,7 +124,7 @@ class NutritionWorkflowUiTest {
                 runBlocking { plannedDao.observeAll().first().any { it.name == mealName && it.localDate == plannedDate } }
             }
             composeRule.onNodeWithText("Load to today’s diary").performScrollTo().performClick()
-            composeRule.onNodeWithTag("nutrition-food-description").assertTextEquals(mealName)
+            composeRule.onNodeWithTag("nutrition-food-description").assertTextEquals(mealName, includeEditableText = true)
             assertFalse(foodDao.observeAll().first().any { it.description == mealName })
         } finally {
             plannedDao.observeAll().first().filter { it.name == mealName }.forEach { plannedDao.delete(it.id) }
