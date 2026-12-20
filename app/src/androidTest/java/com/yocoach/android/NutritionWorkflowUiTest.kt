@@ -3,7 +3,7 @@ package com.yocoach.android
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -124,7 +124,8 @@ class NutritionWorkflowUiTest {
                 runBlocking { plannedDao.observeAll().first().any { it.name == mealName && it.localDate == plannedDate } }
             }
             composeRule.onNodeWithText("Load to today’s diary").performScrollTo().performClick()
-            composeRule.onNodeWithTag("nutrition-food-description").assertTextEquals(mealName, includeEditableText = true)
+            val descriptionField = composeRule.onNodeWithTag("nutrition-food-description").fetchSemanticsNode()
+            assertEquals(mealName, descriptionField.config[SemanticsProperties.EditableText].text)
             assertFalse(foodDao.observeAll().first().any { it.description == mealName })
         } finally {
             plannedDao.observeAll().first().filter { it.name == mealName }.forEach { plannedDao.delete(it.id) }
