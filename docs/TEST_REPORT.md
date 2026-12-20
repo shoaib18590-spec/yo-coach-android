@@ -2,7 +2,7 @@
 
 **Report date:** 20 December 2026  
 **Working branch:** `work/phase-11-master-product-audit`  
-**Latest application source commit:** `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8`  
+**Latest application source commit:** `98e0ce8df49dc95900af838d65047d45d0a1c7ff`  
 **Overall status:** AUTOMATED VERIFICATION IN PROGRESS / NOT RELEASE READY
 
 ## Latest completed full verification: Run 1127
@@ -76,3 +76,12 @@ A source audit found that Workout Calendar still used direct `LocalDate.now()` /
 Commits: `eade96ffb0f25b6f72ab61e01095a2112a6fc6f3`, `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8`.
 
 Run 1208 / ID `50590448548` was pending on the first calendar fix. The subsequent fallback correction and this report update require verification on the exact latest candidate. The source repair is not yet marked verified.
+
+
+## Fourth audit tranche — paused workout state
+
+A cross-screen state review found that the weekly tracker omitted `PAUSED` from its active-session predicate. This could classify a paused session on a past planned day as MISSED, even though scheduling and calendar screens correctly recognise it as active. The tracker now classifies PAUSED as INCOMPLETE, and its unit test covers IN_PROGRESS, PAUSED and CANCELLED states.
+
+Commits: `176c7d4fa069e1872fc8526b0d2a32803ad27f9d`, `98e0ce8df49dc95900af838d65047d45d0a1c7ff`.
+
+The repair is not verified until a complete passing CI run covers the exact latest source candidate.
