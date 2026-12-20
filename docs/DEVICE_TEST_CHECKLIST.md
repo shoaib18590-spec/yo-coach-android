@@ -11,32 +11,34 @@ Do not start this checklist until the integrated build has passed the final auto
 - [ ] Install the APK on a clean test profile or after uninstalling the previous test build.
 - [ ] Confirm the preserved Yo! Coach launcher/adaptive icon, app name, dark launch window and portrait startup splash appear correctly without cropping the artwork.
 - [ ] Confirm the first-run age gate accepts ages 14–120 and rejects ages below 14 or invalid values.
-- [ ] Confirm ages 14–17 can complete onboarding, receive no adult BMI reference guidance, and cannot configure or use external AI API providers.
-- [ ] Check the AICore/ML Kit runtime status on this Galaxy S23; do not assume Gemini Nano is supported. Confirm supported on-device Gemini Nano is the only AI provider eligible for under-18 profiles. If unavailable, adult Coach use requires an enabled cloud provider and the user's own API key.
+- [ ] Confirm ages 14–17 can complete onboarding, receive no adult BMI reference guidance, and cannot configure or use any AI provider or AI-sharing controls. Coach messages must remain local notes.
+- [ ] Do not treat Gemini Nano as an acceptance target on this Galaxy S23: the current official supported-device list does not include the S23, and ML Kit GenAI is blocked from release under the current 14+ audience policy. Confirm the release UI does not expose Gemini Developer API, Gemini Nano, Groq or OpenRouter.
 - [ ] Complete profile, goal, height/units, home-or-gym, weekly target and basic health-screening steps.
 - [ ] Skip optional nutrition targets and confirm onboarding still completes.
 - [ ] Confirm AI provider setup can be skipped without blocking the rest of the app.
+- [ ] Confirm the under-18 Coach screen offers local notes only and no AI provider, AI-sharing switch or paid-AI control.
 
 ## 2. AI Coach
 
-- [ ] Confirm no provider is connected by default.
-- [ ] Confirm the paid-AI master switch is OFF on a fresh install and requires explicit confirmation before enabling.
-- [ ] Confirm each provider/model billing note is visible and paid providers require individual approval even when the master switch is ON.
-- [ ] Turn the paid-AI master switch OFF during testing and confirm cloud paid routing stops immediately.
-- [ ] Connect one supported provider using a test API key and verify the first response.
-- [ ] Confirm message sharing must be enabled before any provider request is sent.
+- [ ] Confirm no provider is connected by default and release cloud AI is disabled.
+- [ ] Confirm under-18 profiles show no provider cards, no AI-sharing switches and no paid-AI controls; messages are saved as local notes only.
+- [ ] Confirm release builds do not expose Gemini Developer API, Gemini Nano, Groq or OpenRouter.
+- [ ] Confirm OpenAI is also unavailable while the owner-controlled release flag is OFF.
+- [ ] Do not connect Google GenAI, Groq or OpenRouter for release acceptance. They are not approved for the current 14+ consumer-app policy. Do not assume a free-tier account makes a provider eligible.
+- [ ] Only test an adult OpenAI connection if the owner has explicitly approved the test, supplied their own API key and completed the required age-assurance, privacy, semantic response-safety, safeguarding and cost review. API billing is separate from a ChatGPT subscription.
+- [ ] Confirm message sharing must be enabled before any approved adult provider request is sent.
 - [ ] Confirm every context category starts off and only selected categories are included.
 - [ ] Revoke message or category consent while a request is being prepared and confirm no provider call occurs.
-- [ ] Connect two providers and test automatic fallback using a deliberately unavailable/quota-limited first provider.
-- [ ] Confirm fallback never uses a provider the user did not select.
+- [ ] If an approved adult provider is enabled, connect two selected providers only where both are explicitly approved and test fallback without bypassing user selection or consent.
 - [ ] Confirm paid providers are skipped unless their explicit paid-use approval is enabled.
 - [ ] Confirm API credentials are not shown in plaintext after saving and are not included in exported backups.
 - [ ] Confirm a provider failure leaves the user's message in local history and shows a clear retry/error state.
 - [ ] Confirm oversized messages are capped at 4,000 characters.
 - [ ] Confirm the Coach explains that it learns from accumulated logs and that its advice is not medical care.
 - [ ] Confirm Coach cannot directly change programmes, settings or logged data.
+- [ ] Record that prompt instructions and schema validation are not semantic response-safety moderation. Do not enable release AI until the separate safety review is complete.
 
-Use only free-tier provider credentials for the first pass unless paid use is deliberately approved. Provider pricing and quotas are controlled by the provider, not Yo! Coach.
+There is currently no approved free cloud-AI provider for release. See `AI_PROVIDER_TERMS_REVIEW.md`.
 
 ## 3. Health Connect and Samsung Health
 
@@ -54,6 +56,7 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Create or activate a gym programme and a home programme independently.
 - [ ] Generate plans at 1, 2, 3, 4, 5, 6 and 7 days per week; confirm each has the selected number of editable days and uses catalogue exercises only.
 - [ ] Confirm generated home programmes contain bodyweight-only exercises and generated prescriptions can be edited before saving.
+- [ ] For 14–17 profiles, confirm the youth exercise/supervision warning is visible. Do not treat the warning as a substitute for the outstanding qualified youth-exercise review; there is not yet a curated youth-specific exercise allowlist.
 - [ ] Confirm the frequency control is not presented as a youth-mode weekly target.
 - [ ] Confirm the home library filters to bodyweight exercises and blocks a home programme containing equipment-based exercises.
 - [ ] Confirm available exercise illustrations appear on library cards and details expand on demand.
@@ -76,6 +79,7 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 - [ ] Confirm barcode scanning gracefully offers manual entry when Google Play services scanning is unavailable or the device is offline.
 - [ ] Open a meal photo and confirm it reveals the dish name and ingredients rather than opening an image-only popup.
 - [ ] Confirm meal estimates cannot be saved until the user confirms the serving.
+- [ ] Load a planned meal into today's diary; confirm its name is prefilled and no diary record is created until the user saves it.
 - [ ] Add water and confirm hydration remains separate from food diary entries.
 - [ ] Import a food photo, verify classification/manual correction and delete the photo.
 - [ ] Confirm food photos remain private to app storage and work offline after assets have been installed.
@@ -109,7 +113,7 @@ Use only free-tier provider credentials for the first pass unless paid use is de
 ## 8. Offline and lifecycle
 
 - [ ] Turn on airplane mode and confirm local workout, nutrition, progress and recovery records remain usable.
-- [ ] Confirm AI requests fail gracefully without internet and do not lose local messages.
+- [ ] Confirm AI is unavailable in the default release configuration; local Coach notes remain available. If an owner-approved adult OpenAI test configuration is deliberately enabled, confirm requests fail gracefully without internet and local messages are retained.
 - [ ] Rotate the device and switch between tabs during a workout.
 - [ ] Background and resume the app.
 - [ ] Restart the device and confirm local data remains intact.
