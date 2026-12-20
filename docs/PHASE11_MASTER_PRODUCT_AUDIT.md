@@ -304,3 +304,12 @@ Cross-screen state reconciliation found that the weekly workout tracker treated 
 - Regression-test commit: `98e0ce8df49dc95900af838d65047d45d0a1c7ff`.
 
 **Finding:** P11-MED-009 (Medium), cross-screen workout-state consistency. The repair is committed but awaits full CI verification on the latest candidate.
+
+
+### Workout Calendar follow-mode recovery
+
+The date-rollover repair deliberately stops following Today when a user manually browses another month or selects a date. Review found that the screen had no visible way to resume automatic following without leaving and re-entering the destination. Added a **Today** shortcut that restores the current month/date and re-enables follow mode. Added an instrumentation regression test that navigates to the previous month and returns to the current date.
+
+- UI commit: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`.
+- Instrumentation test commit: `4921f02eaa5dd4362e06911302dbf2445e637b01`.
+- Recorded as P11-LOW-003 (calendar follow-mode discoverability/recovery). Awaiting CI.
