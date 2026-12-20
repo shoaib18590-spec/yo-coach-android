@@ -1,5 +1,7 @@
 package com.yocoach.android.ui.nutrition
 
+import com.yocoach.android.ui.common.rememberCurrentLocalDate
+
 import androidx.activity.compose.BackHandler
 import com.yocoach.android.ui.features.UnsavedWorkExitDialog
 
@@ -45,10 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
@@ -203,21 +202,10 @@ fun NutritionScreen(initialFoodName: String? = null, initialQuickAction: String?
     val foodRepository = remember { FoodLogRepository(dao) }
     val hydrationDao = remember { database.hydrationEntryDao() }
     val under18 = AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))
-    var today by remember { mutableStateOf(LocalDate.now().toString()) }
+    val currentLocalDate = rememberCurrentLocalDate()
+    val today = currentLocalDate.toString()
     var summaryRange by rememberSaveable { mutableStateOf("Today") }
-    var weekStart by remember { mutableStateOf(LocalDate.now().minusDays(6).toString()) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val currentDate = LocalDate.now()
-                today = currentDate.toString()
-                weekStart = currentDate.minusDays(6).toString()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val weekStart = currentLocalDate.minusDays(6).toString()
     val entries by dao.observeForDate(today).collectAsStateWithLifecycle(initialValue = emptyList())
     val allFoodEntriesFlow = if (under18) flowOf(emptyList()) else dao.observeAll()
     val allFoodEntries by allFoodEntriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
