@@ -30,8 +30,9 @@ The downloaded artifact contains debug and instrumentation APKs, unsigned releas
 - Latest application source commit: `b3dc041254d38eb4e66c0300d3f2866eba7a11db`.
 - Run 1179 / ID `50565877103` passed unit tests and lint but failed debug/instrumentation compilation because `FeatureDestinationNavigationTest` imported an unsupported `assertDoesNotExist` extension. The release build passed; emulator instrumentation was skipped. This is not a complete passing run.
 - The test now uses `onAllNodesWithTag(...).assertCountEquals(0)`; the correction is included in the latest source commit.
-- Run 1188 / ID `50566774191` is on the immediately preceding pre-fix commit and remains in progress; it is not the final candidate.
-- Run 1196 / ID `50567799325` was queued for the latest documented candidate before this report update. The report update itself will trigger a newer full run. No current-tranche source repair is verified until the latest full run passes.
+- Run 1188 / ID `50566774191` completed with a compile failure on pre-fix commit `2ed49bf175581a697878bfda2be1fb1569d2a0e8`; the unresolved `assertDoesNotExist` import was the cause.
+- Run 1189 / ID `50567403070` on corrected commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db` was cancelled and is not verification evidence.
+- The previously cited Run 1196 / ID `50567799325` returned no jobs or artifacts during reconciliation and is not counted. A new full run is required on the current branch head after this report update.
 
 ## Current audit changes awaiting full verification
 
@@ -57,3 +58,12 @@ The downloaded artifact contains debug and instrumentation APKs, unsigned releas
 - Privacy publication, OAuth configuration, signing credentials and Play Console declarations remain outstanding.
 
 **Release decision:** Not release ready. Do not publish to Google Play or create a Phase 11 completion checkpoint.
+
+
+## Verification reconciliation — 20 December 2026
+
+The retained Run 1188 artifact confirms that its failure was limited to compiling the instrumentation test source: `FeatureDestinationNavigationTest.kt` imported unresolved `assertDoesNotExist`. Unit tests, lint and unsigned release compilation passed; debug/instrumentation compilation failed, emulator instrumentation was skipped and final enforcement failed. This run used the pre-fix commit `2ed49bf175581a697878bfda2be1fb1569d2a0e8`.
+
+The import/assertion correction is in commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db`. Its Run 1189 was cancelled. Run 1196 could not be reconciled to a job or artifact and is not counted.
+
+**Current status: AUTOMATED VERIFICATION PENDING / NOT RELEASE READY.** The next full Android CI run triggered by this documentation update must pass on the exact new branch HEAD before any current-tranche repair is marked verified.
