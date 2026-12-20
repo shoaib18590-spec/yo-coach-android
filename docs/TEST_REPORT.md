@@ -2,7 +2,7 @@
 
 **Report date:** 20 December 2026  
 **Working branch:** `work/phase-11-master-product-audit`  
-**Latest application source commit:** `b3dc041254d38eb4e66c0300d3f2866eba7a11db`  
+**Latest application source commit:** `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8`  
 **Overall status:** AUTOMATED VERIFICATION IN PROGRESS / NOT RELEASE READY
 
 ## Latest completed full verification: Run 1127
@@ -67,3 +67,12 @@ The retained Run 1188 artifact confirms that its failure was limited to compilin
 The import/assertion correction is in commit `b3dc041254d38eb4e66c0300d3f2866eba7a11db`. Its Run 1189 was cancelled. Run 1196 could not be reconciled to a job or artifact and is not counted.
 
 **Current status: AUTOMATED VERIFICATION PENDING / NOT RELEASE READY.** The next full Android CI run triggered by this documentation update must pass on the exact new branch HEAD before any current-tranche repair is marked verified.
+
+
+## Third audit tranche — Workout Calendar rollover
+
+A source audit found that Workout Calendar still used direct `LocalDate.now()` / `YearMonth.now()` snapshots and could remain on a stale date after local midnight. It now shares the lifecycle-aware date monitor. Automatic following advances the selected day/month only while the user is following Today; manual month/day selection disables automatic following so browsing is not overwritten. The selected-date fallback also uses the observed date value.
+
+Commits: `eade96ffb0f25b6f72ab61e01095a2112a6fc6f3`, `e1c419f5c1b3765f69a4d098feb6192dc3ddf4c8`.
+
+Run 1208 / ID `50590448548` was pending on the first calendar fix. The subsequent fallback correction and this report update require verification on the exact latest candidate. The source repair is not yet marked verified.
