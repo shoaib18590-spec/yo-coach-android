@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +13,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class Under18PrivacyGuardTest {
     @Test
-    fun removesAdultProfileContextAndExternalAiAccess() {
+    fun removesAdultProfileContextAndAllAiAccess() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val profile = context.getSharedPreferences("yo_coach_profile", Context.MODE_PRIVATE)
         val sharing = context.getSharedPreferences("yo_coach_ai_sharing", Context.MODE_PRIVATE)
@@ -45,7 +44,7 @@ class Under18PrivacyGuardTest {
             AiConnectionPreferences.saveSetup(
                 context,
                 automaticFallback = true,
-                selectedIds = setOf("openai", ON_DEVICE_GEMINI_NANO_PROVIDER_ID)
+                selectedIds = setOf("openai", "gemini_nano")
             )
             AiCredentialStore(context).save("openai", "test-api-key-for-youth-privacy-test")
 
@@ -66,7 +65,7 @@ class Under18PrivacyGuardTest {
             assertFalse(profile.getBoolean("nutrition_notifications", true))
             assertFalse(profile.getBoolean("recovery_notifications", true))
             assertTrue(sharing.all.isEmpty())
-            assertEquals(setOf(ON_DEVICE_GEMINI_NANO_PROVIDER_ID), AiConnectionPreferences.selectedProviderIds(context))
+            assertTrue(AiConnectionPreferences.selectedProviderIds(context).isEmpty())
             assertFalse(AiConnectionPreferences.automaticFallbackEnabled(context))
             assertFalse(AiCredentialStore(context).hasCredential("openai"))
         } finally {
