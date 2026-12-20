@@ -5,8 +5,8 @@
 **Starting branch:** `work/phase-10-device-acceptance`  
 **Starting SHA:** `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`  
 **Phase 11 branch:** `work/phase-11-master-product-audit`  
-**Current branch HEAD:** `014836d9a8169355c96f085544f49b5c57ec5e63`  
-**Latest application source repair commit:** `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`  
+**Current branch HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
+**Latest application source repair commits:** `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6` (date-bound screens and paused scheduling state), `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b` (weekly tracker touch target)  
 **Protected Phase 9 checkpoint:** `checkpoint/phase-9-complete-2026-12-19` at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`
 
 ## 1. Baseline and change control
@@ -16,7 +16,7 @@
 - Phase 9 checkpoint resolved to the exact protected SHA and rechecked after Phase 11 changes; it remains unchanged.
 - Phase 11 branch was created directly from the Phase 10 baseline SHA.
 - No local developer working tree is exposed by the GitHub repository API. Therefore, the absence of uncommitted local changes cannot be asserted.
-- Changes are confined to six application source files and four audit/roadmap documents. No application feature was removed, no dependencies were added, no manifest permission was added, and no SDK/minimum-version setting was changed.
+- Phase 11 application and CI maintenance changes remain confined to the working branch. The latest audit tranche updates `FeatureScreens.kt`, `WeeklyWorkoutTrackerCard.kt` and `FeatureDestinationNavigationTest.kt`; no application feature was removed, no dependency or manifest permission was added, and no SDK/minimum-version setting was changed.
 - No Phase 11 completion checkpoint has been created.
 
 ## 2. Repository inventory and review depth
@@ -51,7 +51,7 @@ The retained artifact contains debug and instrumentation APKs, test reports, lin
 
 ### Phase 11 repair verification
 
-The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. Run **1125 / ID 50546634106** on branch HEAD `014836d9a8169355c96f085544f49b5c57ec5e63` subsequently passed all automated gates; detailed evidence is recorded in Section 12 below. Run **1123 / ID 50546592008** was also cancelled before it produced verification evidence. The latest branch-head documentation commit is `eb3b6d3931e8a7294d12930104370cb33ee17fe8`; the latest application source commit remains `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`.
+The source fixes are committed on the Phase 11 branch. Android CI run **1122 / ID 50545808584** on commit `fd3cf0392f541044836ebaa40722f4f997776b9f` failed. The root cause was an omitted `kotlinx.coroutines.delay` import in the new foreground Health Connect refresh loop. The failure was confirmed directly in the Gradle logs at `HealthConnectStepsCard.kt:90`; the same compile error caused unit-test, lint, debug compilation and release compilation tasks to fail, and emulator instrumentation was skipped. The missing import has now been added in commit `67f480b3897cdea1d04727c7cb5b40dd7eb5bbc2`. Run **1125 / ID 50546634106** passed on commit `014836d9a8169355c96f085544f49b5c57ec5e63`. Run **1127 / ID 50550326617** then passed on commit `945eed1797469d6d8e924c6bced2dc0d01371a4a`, verifying the non-cancelling workflow policy and retained unsigned release outputs. The latest application repairs are in commits `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6` and `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`; their full verification is pending in Runs 1129 and 1130.
 
 ## 4. Confirmed findings and repairs
 
@@ -61,10 +61,13 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-LOW-002 | Low | `docs/PHASE10_DEVICE_ACCEPTANCE.md` still marked automated verification pending despite run 1109 passing on its exact baseline SHA. | Added exact run, commit and gate results; retained physical-device and signed-release limitations. | Compared with the workflow artifact and run/job outcomes. |
 | P11-MED-001 | Medium | Android 15+ edge-to-edge enforcement could obscure custom first-launch content because several full-screen Compose layouts lacked safe system-bar insets; the health rationale also lacked scrolling, and the age gate could be clipped when the keyboard reduced available height. | Applied safe-drawing insets to onboarding, AI setup, onboarding completion and Health Connect rationale; added IME-aware scrolling to onboarding and age gate; made the health rationale scrollable. | Source diff reviewed. Android CI run 1121 was pending; no pass is claimed yet. |
 | P11-MED-002 | Medium | `HealthConnectStepsCard` refreshed on manual request and activity resume only. If left open across local midnight or a timezone change, it could continue showing the previous local-day total. | Added a foreground-only date/timezone monitor; it refreshes when the local date or system timezone changes and stops polling while paused. No background Health Connect read permission was added. | Run 1125 passed on the final branch HEAD; see Section 12. |
-| P11-MED-003 | Medium | Android CI and targeted navigation workflow allowed a newer same-branch push to cancel an in-flight verification run. | Main Android CI changed to `cancel-in-progress: false`; targeted workflow is being aligned to the same queue-not-cancel policy. | Run 1126 verifies main CI; next full run verifies both workflows. |
-| P11-MED-004 | Medium | CI diagnostic artifact retained debug/test APKs but omitted generated unsigned release APK/AAB outputs, preventing package-size/content inspection despite successful compilation. | Add unsigned release APK/AAB output paths to the diagnostic artifact. | Next full CI run must verify artifact retention.
+| P11-MED-003 | Medium | Android CI and targeted navigation workflow allowed a newer same-branch push to cancel an in-flight verification run. | Main Android CI and targeted navigation workflow now use `cancel-in-progress: false`; same-branch runs queue instead of cancelling an active run. | Run 1127 passed on the updated main workflow. Targeted workflow policy is confirmed in source; no separate targeted workflow run has yet been used as runtime evidence. |
+| P11-MED-004 | Medium | CI diagnostic artifact retained debug/test APKs but omitted generated unsigned release APK/AAB outputs, preventing package-size/content inspection despite successful compilation. | Added unsigned release APK/AAB output paths to the diagnostic artifact. | Run 1127 artifact retained both outputs. Their sizes are known; signature/content inspection remains a separate release task. |
+| P11-MED-005 | Medium | Home Stats captured `LocalDate.now()` once, Recovery Check-in recalculated the date only on recomposition, and Workout Scheduling froze its three-week window at screen creation. A screen left open across local midnight could show yesterday's totals/check-in date or an outdated scheduling horizon. | Added a lifecycle-aware local-date refresh helper that checks once per minute while the screen is STARTED; applied it to Home Stats, Recovery Check-in and Workout Scheduling. No background service or permission was added. | Source repair committed in `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6`; Runs 1129/1130 pending. |
+| P11-MED-006 | Medium | Workout Scheduling treated only `IN_PROGRESS` sessions as active. A `PAUSED` session was incorrectly displayed as a planned/rest day even though Workout Calendar correctly treated paused sessions as active. | Scheduling now treats both `IN_PROGRESS` and `PAUSED` as “Workout in progress”. Added an instrumentation regression test that inserts a paused session and checks the screen. | Source and test committed in `50c6d5c6bbd3157c5b725cf638aba04a5ed826d6`; Runs 1129/1130 pending. |
+| P11-MED-007 | Medium | Weekly tracker day controls had a 34 dp clickable area, below the approved 48 × 48 dp minimum interactive target. | Expanded the hit area to 48 × 48 dp while preserving the 34 dp visual marker; enabled horizontal scrolling on compact widths so the seven targets do not compress. | Source committed in `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`; Run 1130 pending. |
 
-**Finding totals so far:** Critical 0 · High 0 · Medium 4 · Low 2. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
+**Finding totals so far:** Critical 0 · High 0 · Medium 7 · Low 2. These counts are confirmed findings within the reviewed scope, not a claim that the whole-product audit is finished. These counts apply only to confirmed findings discovered so far, not the unfinished whole-product audit.
 
 ## 5. Data, database and migration findings
 
@@ -91,7 +94,7 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 - Records are filtered to Samsung Health's package origin.
 - Day boundaries use the local date and system timezone; unit tests cover a 23-hour London daylight-saving day and a normal 24-hour day.
 - Missing permission returns an unavailable state; an empty aggregate becomes zero steps; permission revocation is caught and the card clears the displayed value.
-- The newly found foreground midnight/timezone refresh issue has been corrected in source, pending CI verification.
+- The Health Connect foreground midnight/timezone refresh issue is covered by the passing run 1125/1127. A separate audit found stale date snapshots on Home Stats, Recovery Check-in and Workout Scheduling; those are repaired in the current candidate and await Runs 1129/1130.
 - No genuine Samsung Health / Galaxy S23 hardware acceptance has been performed. Health Connect UI permission/revocation behaviour still needs a real-device pass.
 
 ## 8. Security, privacy and release observations
@@ -112,6 +115,7 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 - The first-launch safe-area/IME defects listed above have been corrected in source.
 - Lint reported a launcher round-icon shape warning and duplicate icon-resource warning; these were not changed because the approved artwork should not be altered without visual review.
 - Lint also reports dependency-version suggestions, KTX style suggestions and obsolete SDK-check hints. These are not automatically upgraded/refactored during this repair pass.
+- The Home weekly tracker day control was only 34 dp clickable, below the approved 48 dp minimum. The hit target is now 48 dp with a 34 dp visual marker; compact widths can scroll the row. Runtime verification is pending.
 - No screenshot-based audit across display densities, font scales, gesture/three-button navigation or Galaxy S23 has yet been completed. Source inspection cannot prove rendered pixel-level quality.
 
 ## 10. Remaining observations and external acceptance gates
@@ -125,7 +129,7 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-005 | External AI | No live external-provider call was tested; release gate remains disabled pending owner review. |
 | P11-OBS-006 | AI app discovery | Arbitrary installed-AI app discovery is not implemented; supported integrations are disclosed accurately. |
 | P11-OBS-007 | Visual acceptance | No full device screenshot, font-scale, density or navigation-mode audit has been completed. |
-| P11-OBS-008 | Release artifact retention | CI compiled unsigned release APK/AAB but the diagnostic artifact retained only debug/test APKs; release outputs were not available for package inspection. |
+| P11-OBS-008 | Release artifact retention | RESOLVED IN RUN 1127: the diagnostic artifact now retains unsigned release APK/AAB. Inspect their package contents/signature separately; they are not production-signed. |
 | P11-OBS-009 | Lint polish | Baseline lint task passed with 47 warnings and 11 hints; review/fix only issues justified by product or release risk. |
 | P11-OBS-010 | Health Connect test depth | Pure date-boundary rules are unit-tested; permission revocation, Samsung data-origin aggregation and real-device refresh still need device-level verification. |
 | P11-OBS-011 | Checkpoint enforcement | Phase 9 checkpoint branch resolves to the correct SHA, but GitHub reports branch protection disabled. Preserve it by project policy; do not claim server-side branch protection is active. No official Phase 10 completion checkpoint branch exists. |
@@ -133,19 +137,19 @@ The source fixes are committed on the Phase 11 branch. Android CI run **1122 / I
 | P11-OBS-013 | Firebase rules verification | Firestore rules are UID-scoped and deny unmatched paths, but no Firebase Rules emulator test is configured. Firestore personal-record sync is not implemented. |
 | P11-OBS-014 | Youth/privacy review | Current minimum age is 14. Ages 14–17 receive a guardian-review acknowledgement, but it is self-attestation rather than verified guardian identity/consent. UK child privacy and age-appropriate design review remains mandatory. |
 | P11-OBS-015 | Backup limitation | Adult manual ZIP export is unencrypted and restore is disabled for every profile. Both limitations are disclosed; restore must not be re-enabled without separate approval and round-trip/rollback/photo tests. |
-| P11-OBS-016 | Release package size | Run 1125's debug APK is approximately 132 MiB. Optimized release APK/AAB size is unknown because the previous CI artifact omitted those outputs. Retain and inspect them before release. |
+| P11-OBS-016 | Release package size | Run 1127 artifact: debug APK approximately 131.6 MiB, unsigned release APK approximately 53.4 MiB, unsigned AAB approximately 42.4 MiB. Review split/install footprint and contents before production signing. |
 | P11-OBS-017 | Approved brand assets | Launcher bitmap, adaptive icon XML, foreground vector and splash resource blob IDs are unchanged from Phase 9 and Phase 10 baselines. Lint still reports icon shape/duplicate-content warnings; physical visual acceptance remains open. |
 
 ## 11. Current completion decision
 
-**Phase 11 is not complete.** Five confirmed findings have been identified: two documentation defects, two medium application defects and one CI workflow reliability defect. The two documentation defects and two application defects have been corrected. The main CI concurrency correction is under verification in Run 1126. The targeted workflow alignment and unsigned release artifact retention require the next full run. Remaining whole-product screen/state review, hardware acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
+**Phase 11 is not complete.** Nine confirmed findings have been recorded so far: seven medium and two low, with no critical/high finding in the reviewed scope. The latest audit tranche corrected three additional product defects: stale local-date state, paused-session status in scheduling and an undersized weekly-tracker touch target. These repairs and the added paused-session regression test are awaiting Runs 1129/1130. Remaining whole-product screen/state review, Galaxy S23 acceptance, privacy publication, owner-controlled OAuth/signing and release verification prevent final acceptance.
 
 Do not create `checkpoint/phase-11-complete-2026-12-19` yet. Continue the audit and only create it when the evidence genuinely supports completion.
 
 
 ## 12. Latest complete automated verification
 
-GitHub Actions **Android CI run 1125**, run ID `50546634106`, completed successfully on **19 December 2026** against exact branch HEAD `014836d9a8169355c96f085544f49b5c57ec5e63`.
+GitHub Actions **Android CI run 1127**, run ID `50550326617`, completed successfully on **19 December 2026** against exact commit `945eed1797469d6d8e924c6bced2dc0d01371a4a`. It is the latest fully passing run before the current audit-tranche source repairs.
 
 | Gate | Result |
 |---|---|
@@ -158,7 +162,7 @@ GitHub Actions **Android CI run 1125**, run ID `50546634106`, completed successf
 | Unsigned release App Bundle compilation | Passed |
 | Final enforcement gate | Passed |
 
-The downloaded run artifact contains the debug APK, instrumentation APK, unit/instrumentation reports, lint report, build diagnostics and a genuine generated Room schema version 18 with 19 entities. The artifact does not contain the unsigned release APK/AAB outputs, so those packages cannot be inspected from this artifact. The emulator run is not Galaxy S23 acceptance.
+The downloaded run artifact contains the debug APK, instrumentation APK, unsigned release APK and AAB, unit/instrumentation reports, lint report, build diagnostics and a genuine generated Room schema version 18 with 19 entities. Approximate package sizes: debug APK 131.6 MiB, unsigned release APK 53.4 MiB, unsigned AAB 42.4 MiB. The release packages are unsigned; the emulator run is not Galaxy S23 acceptance.
 
 Lint warnings include an older target-API recommendation, dependency update suggestions, a discouraged resource-reflection call, SDK-version/resource-folder hints, KTX suggestions and launcher icon shape/duplicate-content warnings. No dependency or icon asset was changed solely to silence suggestions. The launcher artwork remains subject to visual acceptance.
 
@@ -166,12 +170,14 @@ The workflow log also contains transient emulator/ADB diagnostic warnings, but t
 
 ## 13. Current branch and checkpoint integrity
 
-- Phase 11 branch HEAD at the time of Run 1125: `014836d9a8169355c96f085544f49b5c57ec5e63`.
+- Latest audited Phase 11 branch HEAD: `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`.
+- Run 1129 / ID `50562634340` is pending for the date-refresh and paused-scheduling repairs.
+- Run 1130 / ID `50562658264` is pending for the 48 dp weekly tracker target and complete current candidate.
 - Phase 9 checkpoint branch remains at `58c1f91b0676a4ed97295b942ee4f361a4deeb94`.
 - Phase 10 baseline branch remains at `1e4d2997c877d4b3f4e8f10b4b09386e7f224581`; it is not an official completion checkpoint.
 - GitHub branch-protection settings are disabled on the Phase 9 checkpoint branch. Its preservation is currently a project/process rule, not server-enforced protection.
 - No Phase 11 completion checkpoint has been created.
-- The CI concurrency correction and documentation updates require a fresh final run on the resulting exact commit.
+- Current source repairs require a passing full CI run on the exact latest candidate before they can be considered verified.
 
 
 ## 14. Expanded acceptance gaps and workflow corrections
@@ -183,3 +189,27 @@ The workflow log also contains transient emulator/ADB diagnostic warnings, but t
 - Run 1125's debug APK is approximately 132 MiB. Optimized release package size remains unknown until unsigned release outputs are retained and inspected.
 - Launcher/splash resource blob IDs are identical across Phase 9, Phase 10 baseline and current Phase 11 branch. No approved branding asset has been modified during this mission.
 - Run 1126 is in progress on commit `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`; unit tests, lint and debug/instrumentation compilation passed. Emulator and release gates remain pending.
+
+
+## 15. Initial deep product-audit tranche — 20 December 2026
+
+The current pass traced the Home Stats, Recovery Check-in, Workout Scheduling and weekly tracker implementations against the UI specification and persistence/navigation contracts.
+
+### Repairs committed
+
+| Finding | Confirmed source defect | Repair |
+|---|---|---|
+| P11-MED-005 | Date-scoped feature screens did not consistently refresh when left open across local midnight. | Shared lifecycle-aware date refresh added and used by Home Stats, Recovery Check-in and Workout Scheduling. |
+| P11-MED-006 | Workout Scheduling omitted PAUSED from its active-session predicate, so paused sessions could be shown as rest/planned rather than in progress. | PAUSED and IN_PROGRESS are now both recognised. Added an instrumentation regression test. |
+| P11-MED-007 | Weekly workout day hit targets were 34 dp, below the design specification's 48 × 48 dp interactive minimum. | 48 × 48 dp clickable hit targets now surround the unchanged 34 dp visual indicators; the row scrolls on compact widths. |
+
+### Verification in progress
+
+- Run 1129 / ID `50562634340`: pending on the first audit-tranche repair commit.
+- Run 1130 / ID `50562658264`: pending on the latest touch-target repair commit.
+- No repair above is yet marked verified by CI.
+- The 76-screen register remains 76 IMPLEMENTED, 0 VERIFIED, 0 PHONE TESTED. This tranche covers selected high-risk state and accessibility defects, not the complete screen-by-screen audit.
+
+### Remaining audit coverage
+
+Continue across Training, Nutrition, Progress, Profile, Coach, onboarding, app settings, privacy/data export, AI consent/provider fallback, Health Connect, reminders, database lifecycle, imagery/licensing, responsive layouts, typography, copy consistency and TalkBack. Physical-device visual acceptance remains owner-side work on the Galaxy S23.
