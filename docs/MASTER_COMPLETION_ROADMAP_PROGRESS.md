@@ -2,7 +2,7 @@
 
 **Repository:** `shoaib18590-spec/yo-coach-android`  
 **Current working branch:** `work/phase-11-master-product-audit`  
-**Current branch HEAD before this documentation/CI update:** `0654b8fe407a6285f7c48dfb63fe45e5e8f7d061`  
+**Latest source HEAD:** `8ccceb1ef2d5a1baea5af6bb87bf306f12357c1b`  
 **Roadmap:** 11 phases
 
 ## Current position
@@ -39,10 +39,10 @@ Implementation completion in earlier phases must not be confused with physical-d
 - Recorded emulator instrumentation: 70 passed, 0 failures, 0 errors, 0 skipped.
 - Unit tests, lint, debug/instrumentation compilation and unsigned release APK/AAB compilation passed.
 
-### Latest Phase 11 verification before this update
+### Latest complete Phase 11 verification before the current audit repairs
 - Branch: `work/phase-11-master-product-audit`
-- SHA: `014836d9a8169355c96f085544f49b5c57ec5e63`
-- Android CI run 1125 / ID `50546634106`: SUCCESS on the exact branch HEAD.
+- SHA: `945eed1797469d6d8e924c6bced2dc0d01371a4a`
+- Android CI run 1127 / ID `50550326617`: SUCCESS on the exact commit.
 - Unit tests: 251 passed, 0 failures, 0 errors, 0 skipped.
 - Android lint: passed, 0 errors, 47 warnings, 11 hints.
 - Emulator instrumentation: 70 passed, 0 failures, 0 errors, 0 skipped.
@@ -50,7 +50,14 @@ Implementation completion in earlier phases must not be confused with physical-d
 - Unsigned release APK and App Bundle compilation: passed.
 - The CI artifact retained debug/test APKs and reports, but not the unsigned release APK/AAB packages. No signed production build is claimed.
 
-The main Phase 11 CI workflow now queues same-branch runs rather than cancelling them. Run 1126 is verifying this change. The targeted navigation workflow is being aligned and unsigned release APK/AAB outputs are being added to the retained artifact; the next full run will verify those changes.
+Run 1127 verified the main CI queue-not-cancel policy and retained unsigned release APK/AAB outputs. The targeted navigation workflow is also configured not to cancel active same-branch runs. Run 1127 artifact sizes: debug APK ~131.6 MiB, unsigned release APK ~53.4 MiB, unsigned AAB ~42.4 MiB.
+
+## Current audit repairs awaiting verification
+
+- Home Stats, Recovery Check-in and Workout Scheduling now refresh their local-date context while foregrounded, preventing stale date-scoped views across midnight.
+- Workout Scheduling now treats PAUSED sessions as active and an instrumentation regression test covers the state.
+- Weekly workout tracker day controls now have 48 × 48 dp hit targets with horizontal scrolling at compact widths.
+- Runs 1129 / ID `50562634340` and 1130 / ID `50562658264` are pending. Do not mark these repairs verified until a successful run covers their exact source commits.
 
 ## Checkpoint register
 
@@ -66,7 +73,7 @@ The main Phase 11 CI workflow now queues same-branch runs rather than cancelling
 
 1. Complete the whole-product source, UI/state, navigation, accessibility, configuration and asset audit.
 2. Resolve all repository-fixable critical/high defects; resolve or explicitly accept lower-severity findings with evidence.
-3. Run the full final CI suite against the exact final source commit after the CI workflow correction.
+3. Run the full final CI suite against the exact final source commit after the current audit repairs.
 4. Commit the genuine generated Room version-18 schema if it can be added without fabricating missing historical snapshots; historical versions 8 and 12–17 remain unavailable.
 5. Complete Galaxy S23 installation, onboarding, navigation, workout, persistence, Samsung Health/Health Connect, notification, lifecycle and visual acceptance.
 6. Complete and publish the privacy policy with real controller contact details.
