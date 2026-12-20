@@ -287,7 +287,11 @@ class FeatureDestinationNavigationTest {
             composeRule.onAllNodesWithTag("exercise-library-item-chest_push_up").assertCountEquals(0)
 
             composeRule.onNodeWithText("Train").performClick()
-            waitForText("No exercise has been professionally approved for under-18 use yet.")
+            waitForText("Training")
+            composeRule.onNodeWithText(
+                "No exercise has been professionally approved for under-18 use yet.",
+                substring = true
+            ).performScrollTo().assertIsDisplayed()
             composeRule.onAllNodesWithTag("programme-exercise-add-chest_push_up").assertCountEquals(0)
             composeRule.onAllNodesWithText("Start standalone workout").assertCountEquals(0)
         } finally {
