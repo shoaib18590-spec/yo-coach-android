@@ -268,6 +268,7 @@ fun WorkoutCalendarScreen() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { followsToday = false; monthText = month.minusMonths(1).toString(); selected = month.minusMonths(1).atDay(1).toString() }) { Text("Previous") }
             Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { followsToday = true; monthText = currentMonth.toString(); selected = today.toString() }) { Text("Today") }
             TextButton(onClick = { followsToday = false; monthText = month.plusMonths(1).toString(); selected = month.plusMonths(1).atDay(1).toString() }) { Text("Next") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
