@@ -129,3 +129,18 @@ The retained emulator logs show transient ADB/emulator-console startup diagnosti
 Merged manifest metadata in the artifact: application ID `com.yocoach.android`, versionCode 2, versionName `0.2.0-trial2`, minSdk 28, targetSdk 36. Release Gradle configuration enables minification and resource shrinking; without owner-provided signing credentials, both release outputs are unsigned.
 
 **Interpretation:** Run 1238 is a successful automated verification baseline for this exact commit. It is not evidence of Galaxy S23 acceptance, all-76-screen verification, semantic AI safety, legal approval, production signing or Play Console readiness. The latest source changes after this commit must trigger and pass a new full run before they can be called verified.
+
+
+## Youth recommendation safety change — verification pending
+
+After Run 1238, a source review confirmed that the automatic programme generator still selected ordinary published catalogue exercises for under-18 profiles, relying on reduced sets and a warning note rather than a professionally reviewed youth allowlist.
+
+A fail-closed technical restriction has now been added:
+- New `YouthExerciseSafetyPolicy` has an intentionally empty allowlist.
+- `ProgrammeAutoGenerator` filters all under-18 candidates through this policy and refuses to generate a youth programme while no professional approvals exist.
+- Adult programme generation remains unchanged.
+- Unit tests now assert youth generation fails closed and adult generation remains available.
+
+The professional review package is `docs/YOUTH_EXERCISE_REVIEW_PACKAGE.md`; it inventories all 66 starter catalogue entries for qualified review. No exercise has been approved for minors.
+
+Latest source/document candidate at the time of this report update: `b3db75fe52829f795ab5673bb3f1b916ee87171a`. The relevant automated verification has not yet been observed on this candidate. Do not count Run 1238 as verification of these later changes. The exact final branch SHA and its complete CI result must be recorded after the next run completes.
