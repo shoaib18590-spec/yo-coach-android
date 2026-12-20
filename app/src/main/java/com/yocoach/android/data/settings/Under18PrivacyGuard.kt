@@ -4,13 +4,12 @@ import android.content.Context
 import com.yocoach.android.data.notifications.CoachReminderScheduler
 import com.yocoach.android.data.auth.GoogleSignInManager
 import com.yocoach.android.domain.coach.AiProviderId
-import com.yocoach.android.domain.coach.ON_DEVICE_GEMINI_NANO_PROVIDER_ID
 
 /**
  * Applies local-only safeguards whenever a saved profile is in the 14–17 age band.
  * Historical records are retained on-device but youth-facing screens suppress adult
- * body metrics and nutrition totals. External provider credentials and sharing choices
- * are cleared; an explicitly selected on-device provider may remain available.
+ * body metrics and nutrition totals. All AI provider selections, credentials and sharing
+ * choices are cleared until an age-appropriate, contractually approved provider exists.
  */
 object Under18PrivacyGuard {
     private val youthGoals = setOf(
@@ -46,7 +45,7 @@ object Under18PrivacyGuard {
         CoachSharingPreferences.disableAll(app)
         AiConnectionPreferences.restrictToProviders(
             app,
-            allowedProviderIds = setOf(ON_DEVICE_GEMINI_NANO_PROVIDER_ID)
+            allowedProviderIds = emptySet()
         )
         AiProviderId.entries.forEach { provider ->
             AiConnectionPreferences.setPaidUsageApproval(app, provider.id, false)
