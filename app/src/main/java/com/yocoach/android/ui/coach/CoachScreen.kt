@@ -338,10 +338,13 @@ fun CoachScreen(initialTopic: String? = null, onOpenSuggestedTopics: () -> Unit 
                             }
                             CoachSendResult.ContextSharingNotApproved -> {
                                 draft = ""
-                                sendStatus = if (AgeEligibility.isUnder18(ProfilePreferences.read(context, "age"))) {
-                                    "Your message was saved locally. AI replies are unavailable for under-18 profiles in this release."
-                                } else {
-                                    "Your message was saved locally. Coach-message permission is off or was revoked before the AI request. Re-enable it if you want an AI reply."
+                                sendStatus = when {
+                                    AgeEligibility.isUnder18(ProfilePreferences.read(context, "age")) ->
+                                        "Your message was saved locally. AI replies are unavailable for under-18 profiles in this release."
+                                    !BuildConfig.DEBUG && !BuildConfig.EXTERNAL_AI_ENABLED ->
+                                        "Your message was saved locally. AI connections are disabled in this release; no provider received it."
+                                    else ->
+                                        "Your message was saved locally. Coach-message permission is off or was revoked before the AI request. Re-enable it if you want an AI reply."
                                 }
                             }
                             CoachSendResult.ProviderUnavailable -> {
