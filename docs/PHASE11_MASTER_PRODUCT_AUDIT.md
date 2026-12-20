@@ -401,3 +401,50 @@ Implemented on the working branch:
 **Finding status:** P11-HIGH-004's technical recommendation gate is IMPLEMENTED; professional approval remains BLOCKED BY PROFESSIONAL REVIEW. No youth exercise is represented as approved. The source tests require a complete passing CI run on the final candidate before the implementation can be marked VERIFIED.
 
 **Latest candidate before this audit-log commit:** `b3db75fe52829f795ab5673bb3f1b916ee87171a`. The final commit created by this update is the candidate that must receive the next complete Android CI run. Previous Run 1238 remains valid only for its own SHA. No Phase 11 completion checkpoint is created.
+
+
+## 19. Release AI hard gate and Google Play policy audit
+
+### Release AI fail-closed strengthening
+
+A configuration review found that the release build previously accepted `YOCOACH_EXTERNAL_AI_ENABLED` from the build environment. The default was false, but a repository/environment variable could have enabled the candidate OpenAI route before semantic moderation and safeguarding approval were complete.
+
+Implemented:
+- The Gradle `release` build type now overrides `EXTERNAL_AI_ENABLED` to literal `false`, independent of environment variables.
+- The manual signed-release workflow now supplies `YOCOACH_EXTERNAL_AI_ENABLED=false`.
+- The in-app privacy-policy card copy now accurately states that external AI is disabled by default and describes any future adult-only sharing as conditional.
+- The signed release build remains blocked from AI until a deliberate source-level approval changes this hard gate.
+
+The semantic moderation layer and in-app AI report/flag UX are still not implemented. This is intentional fail-closed handling, not a claim that AI output is safe. Do not enable any AI-generated content in a production build until moderation, red-team tests, reporting, provider/legal review and age/safeguarding approval are complete.
+
+### Google Play readiness findings
+
+Added:
+- `docs/PLAY_STORE_READINESS.md`: technical metadata, current Play Console declarations, Health Apps and Data Safety requirements, AI-generated content policy gate, store assets, signing and owner actions.
+- `docs/ACCOUNT_DELETION_WEB_PAGE_TEMPLATE.md`: accurate external account-deletion disclosure and an owner completion procedure. This template is not hosted and is not a working request endpoint.
+
+Current Google Play policy review identifies:
+- New app submissions must target API 36 or higher from 31 August 2026. The app's targetSdk 36 meets that technical requirement.
+- Health Apps declaration is required for apps published on Google Play, including testing tracks; Yo! Coach includes fitness/workout, nutrition/weight management and Health Connect steps.
+- Data Safety declarations must include data handled by SDKs and external services and must be completed by the owner.
+- Apps that create accounts need an in-app deletion route and an external web resource for initiating account deletion. The app has an in-app Firebase account deletion route, but no external request webpage is published.
+- Apps generating AI content must provide an in-app report/flag feature for offensive content. The current Coach screen has no report/flag control. Release AI is therefore hard-disabled pending implementation and approval.
+- Privacy policy, Data Safety, Health Apps declaration, age/content rating, target audience, app access, account deletion URL and store listing are not verified in Play Console.
+
+### Remaining high/critical blockers
+
+- P11-HIGH-002: semantic AI output-safety moderation absent. Release gate now hard-disabled; future AI requires a real moderation layer and adversarial verification.
+- P11-HIGH-003: under-18 guardian acknowledgement remains self-attestation, not independently verified guardian consent; UK child privacy/age-assurance/legal review required.
+- P11-HIGH-004: youth recommendation generation now fails closed with an empty allowlist. Qualified exercise professional review and owner approval remain outstanding.
+- PLAY-002: external account-deletion webpage/request route not hosted or configured.
+- PLAY-003/004: Data Safety and Health Apps declarations not completed in Play Console.
+- PLAY-007: AI report/flag UX absent; not a current generated-content path while release AI is hard-disabled, but required before any AI-enabled release.
+- PLAY-008: production signing credentials not supplied.
+- PLAY-009: Galaxy S23 physical-device acceptance not performed.
+- PLAY-010: Play Store listing assets/declarations remain unverified.
+
+The official policy links and exact owner tasks are in `docs/PLAY_STORE_READINESS.md`. These are policy requirements and engineering observations, not legal advice or a claim of Play approval.
+
+### Verification boundary
+
+All changes above were committed after Run 1238. They are not VERIFIED until the final branch candidate completes the full Android CI workflow successfully. Do not create a Phase 11 checkpoint. Current project status remains **NOT READY FOR RELEASE**.
