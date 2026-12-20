@@ -1092,13 +1092,13 @@ fun MealPlannerScreen(onLoadToDiary: (String) -> Unit, onDirtyStateChanged: (Boo
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = { editingId = meal.id; name = meal.name; slot = meal.mealSlot; status = null; showMealDialog = true }) { Text("Edit") }
                         TextButton(onClick = { pendingDeleteId = meal.id }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                        TextButton(onClick = { onLoadToDiary(meal.name) }) { Text("Load to diary") }
+                        TextButton(onClick = { onLoadToDiary(meal.name) }) { Text("Load to today’s diary") }
                     }
                 }
             }
         }
         if (under18) Text("Under-18 meal-journal mode: calorie and macro targets are not shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Loading a planned meal opens the editable Nutrition diary with its name prefilled. No diary record is created until you save it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Loading a planned meal opens today’s editable Nutrition diary with its name prefilled. No diary record is created until you save it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (showUnsavedExitDialog) {
             UnsavedWorkExitDialog(
                 onSave = { saveMeal() },
