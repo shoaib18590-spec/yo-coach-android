@@ -66,7 +66,7 @@ class FeatureDestinationNavigationTest {
         composeRule.onNodeWithText("Home").performClick()
         waitForText("Exercises")
         composeRule.onNodeWithTag("home-open-exercises").performClick()
-        waitForText("Search and filter reviewed exercises.")
+        waitForText("Choose where you train, then search and filter reviewed exercises.")
     }
 
 
@@ -175,7 +175,7 @@ class FeatureDestinationNavigationTest {
             composeRule.onNodeWithTag("exercise-library-item-chest_push_up").performScrollTo().assertIsDisplayed()
             composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").assertCountEquals(0)
 
-            composeRule.onNodeWithText("Gym").performClick()
+            composeRule.onNodeWithTag("exercise-library-location-gym").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("exercise-library-item-chest_machine_press").fetchSemanticsNodes().isNotEmpty()
             }
