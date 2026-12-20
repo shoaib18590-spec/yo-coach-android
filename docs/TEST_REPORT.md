@@ -2,7 +2,7 @@
 
 **Report date:** 20 December 2026  
 **Working branch:** `work/phase-11-master-product-audit`  
-**Latest application source commit:** `4921f02eaa5dd4362e06911302dbf2445e637b01`  
+**Latest application source commit:** `f153cca04c394850dda17504121ccf6e9afac454`  
 **Overall status:** AUTOMATED VERIFICATION IN PROGRESS / NOT RELEASE READY
 
 ## Latest completed full verification: Run 1127
@@ -92,3 +92,8 @@ The repair is not verified until a complete passing CI run covers the exact late
 The Workout Calendar now provides a visible Today shortcut. Selecting a date or navigating months disables automatic date following to preserve deliberate browsing; tapping Today restores the current month/date and re-enables follow mode. An instrumentation regression test covers navigating to the previous month and returning to Today.
 
 Commits: `209fed0fb7187f4bec7b847e6b7fbeb33ca2e42a`, `4921f02eaa5dd4362e06911302dbf2445e637b01`. Awaiting full CI verification.
+
+
+### AI release-gate copy accuracy
+
+Corrected the blocked-provider message. It no longer claims on-device coaching remains available when the current release policy blocks Gemini Nano and external providers alike. Source commit: `f153cca04c394850dda17504121ccf6e9afac454`. Awaiting full CI verification.
